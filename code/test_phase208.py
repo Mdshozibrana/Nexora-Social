@@ -6,11 +6,11 @@ Owner order (Nov 27, 23:01): "গেমস সেকশনের পুরো �
 গ্রীন করে দাও" — the whole Games section dark green, list +
 in-game views. The palette lives in --gx-* vars scoped to
 #view-games / #view-game, so nothing outside the Games section is
-touched. The five flat 2D canvases (Tetris, Breakout, Pong, Space
-Invaders, Pac-Man) share one very-dark-green board colour
-GX_CANVAS_BG; Snake keeps its Nokia-LCD green, Archery keeps its
-theme gradient sky and Flappy keeps its sky — those colours ARE
-the games' look. Phase 197's vivid buttons (GAS green / BRAKE red
+touched. Phase 212 removed the five flat 2D canvas games (Tetris,
+Breakout, Pong, Space Invaders, Pac-Man) and their shared board
+colour GX_CANVAS_BG, plus Snake's Nokia-LCD green and Flappy's
+sky. Archery keeps its theme gradient sky — that colour IS the
+game's look. Phase 197's vivid buttons (GAS green / BRAKE red
 / steer blue-teal) and Phase 198's SVG mini-scene icons are
 untouched, as are the full-screen game view and the HUD layout.
 
@@ -48,25 +48,23 @@ CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 c = TestClient(app)
 
-# --- 1. games.js: one shared dark-green board, old fills gone. -------
-assert 'const GX_CANVAS_BG = "#0C2115";' in GAMES, "GX const missing"
-assert GAMES.count("ctx.fillStyle = GX_CANVAS_BG;") == 5, \
-    GAMES.count("ctx.fillStyle = GX_CANVAS_BG;")
+# --- 1. games.js: the 2D canvas games + their board are gone. --------
+# Phase 212 removed Tetris/Breakout/Pong/Invaders/Pac-Man (the five
+# flat 2D canvases) and Snake/Flappy — GX_CANVAS_BG, the old fills
+# and the Snake/Flappy palettes all go with them. Archery keeps its
+# theme-gradient sky (asserted in the harness); the 4 kept games
+# are still registered and the 197 buttons + 198 icons are wired.
+assert "GX_CANVAS_BG" not in GAMES, "GX board const still present"
 for old in ('"#14141f"', '"#101408"', '"#070714"', '"#0B1035"',
-            '"rgba(7,7,20,.85)"'):
-    assert old not in GAMES, f"old fill still present: {old}"
-# The game-over overlays were retinted to the same dark green.
-assert GAMES.count('ctx.fillStyle = "rgba(12,33,21,.85)";') == 2, \
-    GAMES.count('ctx.fillStyle = "rgba(12,33,21,.85)";')
-# Kept palettes: Snake's Nokia-LCD green, Flappy's sky.
-assert GAMES.count('"#b7c25e"') == 1, GAMES.count('"#b7c25e"')
-assert GAMES.count('"#8ED6F2"') == 1, GAMES.count('"#8ED6F2"')
-# All 14 games still registered; 197 buttons + 198 icons wired.
-assert GAMES.count("registerGame({") == 14, GAMES.count("registerGame({")
+            '"rgba(7,7,20,.85)"', '"#b7c25e"', '"#8ED6F2"',
+            'ctx.fillStyle = "rgba(12,33,21,.85)";'):
+    assert old not in GAMES, f"removed-game fill still present: {old}"
+# All 4 kept games registered; 197 buttons + 198 icons wired.
+assert GAMES.count("registerGame({") == 4, GAMES.count("registerGame({")
 for m in ("fd-gas", "fd-brake", "fd-left", "fd-right", "rr-steer",
           "g-icon", "game-card"):
     assert m in GAMES, f"Phase 197/198 marker lost: {m}"
-print("1. games.js: GX board x5, old fills gone, kept palettes OK")
+print("1. games.js: 2D canvases + GX board gone, 4 games kept OK")
 
 # --- 2. CSS: dark-green room, theme-var based, buttons/icons kept. ---
 assert "Phase 208 — Games section dark green" in CSS, "block missing"
@@ -106,17 +104,17 @@ assert ".game-card .g-icon svg { width: 44px; height: 44px;" in CSS, \
 print("2. CSS: dark-green room, var discipline, buttons/icons kept OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=211") == 10, HTML.count("?v=211")
+assert HTML.count("?v=212") == 10, HTML.count("?v=212")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=211" in HTML and "games.js?v=211" in HTML
-assert "style.css?v=211" in HTML
-assert 'menu_url.rstrip("/") + "/?v=211"' in BOT
+assert "app.js?v=212" in HTML and "games.js?v=212" in HTML
+assert "style.css?v=212" in HTML
+assert 'menu_url.rstrip("/") + "/?v=212"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 196, len(paths)
 assert len(_BACKUP_TABLES) == 55, len(_BACKUP_TABLES)
-assert _health_version() == 211, _health_version()
-print("3. version ?v=211, routes 191, backup 55, health 208 OK")
+assert _health_version() == 212, _health_version()
+print("3. version ?v=212, routes 191, backup 55, health 208 OK")
 
 # --- 4. JS still parses + the Node harness proves the dark green. ----
 for name in ("app.js", "games.js"):

@@ -1,19 +1,17 @@
 """Phase-198 tests: clear recognizable game icons (owner, Nov 27, 15:37).
 
 Every game's icon must say what the game is at a glance, without its
-label. The 14 registerGame defs moved from a single emoji to a small
-inline-SVG mini-scene tile (viewBox 0 0 64 64): snake, tetromino
-stack, bricks + ball + paddle, two cards, paddles + ball, pixel
-alien, mine grid + bomb, bird + pipes, numbered tiles, pac with
-mouth, target + arrow, jeep on a road, bike + carrot. The games list
+label. The 4 kept registerGame defs (Phase 212 removed the other 10)
+carry a small inline-SVG mini-scene tile (viewBox 0 0 64 64):
+target + arrow, jeep on a road, bike + carrot, jet + runway. The games list
 (.g-icon) and the game head (#game-title) both render the same SVG;
 titles are plain names now. No game names, mechanics, scoring or
 list order change. No backend/schema change.
 
 Checks: per-game icon SVG + scene markers + XML well-formedness,
 no old emoji icon anywhere in games.js, titles plain, list renders
-all 14 cards with the SVG icon, openGame renders icon + title in
-the head, version ?v=211 everywhere, CSS sizing rules present.
+all 4 cards with the SVG icon, openGame renders icon + title in
+the head, version ?v=212 everywhere, CSS sizing rules present.
 """
 import os
 import re
@@ -28,16 +26,6 @@ OLD_EMOJI = ["🐍", "🧱", "🏓", "🃏", "🎾", "👾", "💣", "🐦",
 
 # id -> (expected plain title, scene markers that must be in the SVG)
 EXPECTED = {
-    "snake": ("Snake", ["2FA84F", "E5484D", "<path"]),
-    "tetris": ("Tetris", ["7C5CFF", "FFC53D", "22B8CF"]),
-    "breakout": ("Breakout", ["E5484D", "FFC53D", "<circle", 'rx="3"']),
-    "memory": ("Memory Match", ["3E8FD0", "FFC53D", "<path"]),
-    "pong": ("Pong", ["9DB8C6", "E5484D", "dasharray"]),
-    "invaders": ("Space Invaders", ["2FA84F", "<rect"]),
-    "mines": ("Minesweeper", ["B9C2CC", "1F2937"]),
-    "flappy": ("Flappy Bird", ["2FA84F", "FFC53D", "<circle"]),
-    "g2048": ("2048", ["776E65", "F59563", ">2<", ">4<", ">8<", ">16<"]),
-    "pacman": ("Pac-Man", ["232946", "FFD93D", "<path"]),
     "archery": ("Archery — Aim Less, Shoot More", ["E5484D", "8B5E34"]),
     "forest-drive": ("Forest Drive", ["E5484D", "6B7280", "BFE3F2"]),
     "runner-rush": ("Runner Rush", ["F97316", "1F2937"]),
@@ -51,7 +39,7 @@ def _extract_defs():
         r'id: "([\w-]+)", icon: \'(<svg.*?</svg>)\', name: "([^"]+)",'
         r'\s*title: "([^"]+)",', re.DOTALL)
     defs = pat.findall(js)
-    assert len(defs) == 14, "14 game defs, got %d" % len(defs)
+    assert len(defs) == 4, "4 game defs, got %d" % len(defs)
     return js, defs
 
 
@@ -68,9 +56,7 @@ def test_icons_static():
         ET.fromstring(icon)  # well-formed XML
         for m in markers:
             assert m in icon, "%s icon missing scene marker %r" % (gid, m)
-    # No old emoji on any icon/title surface. (Emoji still legitimately
-    # appears INSIDE gameplay — invader sprites, mine cells, score
-    # prefixes — those are game content, not the game's icon.)
+    # No old emoji on any icon/title surface.
     for line in js.splitlines():
         if "icon:" in line or "title:" in line:
             for e in OLD_EMOJI:
@@ -79,19 +65,19 @@ def test_icons_static():
     assert '_gi.innerHTML = def.icon;' in js, "head must render the SVG icon"
     assert '$("game-title").textContent = def.title;' not in js, \
         "head must not render emoji text title"
-    print("icons static OK (14 SVG tiles, no old emoji)")
+    print("icons static OK (4 SVG tiles, no old emoji)")
 
 
 def test_version():
     html = open(os.path.join(ROOT, "webapp/index.html"),
                 encoding="utf-8").read()
-    assert html.count("?v=211") == 10, html.count("?v=211")
-    assert "app.js?v=211" in html and "games.js?v=211" in html
-    assert "?v=19" + "7" not in html, "stale ?v=211 in shell"
+    assert html.count("?v=212") == 10, html.count("?v=212")
+    assert "app.js?v=212" in html and "games.js?v=212" in html
+    assert "?v=19" + "7" not in html, "stale ?v=212 in shell"
     bot = open(os.path.join(ROOT, "app/bot.py"), encoding="utf-8").read()
-    assert '/?v=211' in bot, "menu button URL not ?v=211"
-    assert "?v=19" + "7" not in bot, "stale ?v=211 in bot.py"
-    print("version ?v=211 OK")
+    assert '/?v=212' in bot, "menu button URL not ?v=212"
+    assert "?v=19" + "7" not in bot, "stale ?v=212 in bot.py"
+    print("version ?v=212 OK")
 
 
 def test_css():
@@ -135,15 +121,10 @@ function showView() {}
 '''
 
 HARNESS_MAIN = r'''
-assert(GameRegistry.length === 14, "14 games registered, got " + GameRegistry.length);
+assert(GameRegistry.length === 4, "4 games registered, got " + GameRegistry.length);
 const grid = $("game-grid");
-assert(grid.children.length === 14, "14 cards rendered, got " + grid.children.length);
+assert(grid.children.length === 4, "4 cards rendered, got " + grid.children.length);
 const EXPECT = {
-  "snake": ["2FA84F", "E5484D"], "tetris": ["7C5CFF", "FFC53D"],
-  "breakout": ["E5484D", "FFC53D"], "memory": ["3E8FD0", "FFC53D"],
-  "pong": ["9DB8C6", "E5484D"], "invaders": ["2FA84F"],
-  "mines": ["B9C2CC", "1F2937"], "flappy": ["2FA84F", "FFC53D"],
-  "g2048": ["776E65", "F59563"], "pacman": ["232946", "FFD93D"],
   "archery": ["E5484D", "8B5E34"], "forest-drive": ["E5484D", "6B7280"],
   "runner-rush": ["F97316", "1F2937"],
   "plane-landing": ["0D9488", "F59E0B", "0C2115"],
@@ -163,7 +144,7 @@ GameRegistry.forEach((g, i) => {
     "title must be plain text for " + g.id);
 });
 // openGame renders the same SVG + plain name in the head.
-["snake", "forest-drive", "runner-rush", "pacman"].forEach((id) => {
+["archery", "forest-drive", "runner-rush", "plane-landing"].forEach((id) => {
   const def = GameRegistry.find((g) => g.id === id);
   def.start = () => null;
   openGame(id);
@@ -189,7 +170,7 @@ def test_node_harness():
                        timeout=30)
     assert r.returncode == 0, "harness failed:\n" + r.stdout + r.stderr
     assert "HARNESS OK" in r.stdout, r.stdout
-    print("games node harness OK (14 cards render SVG icons, head icon+title)")
+    print("games node harness OK (4 cards render SVG icons, head icon+title)")
 
 
 def main():
@@ -197,7 +178,7 @@ def main():
     test_version()
     test_css()
     test_node_harness()
-    print("phase198 OK: 14 clear SVG icons, grid + head render, ?v=211")
+    print("phase198 OK: 4 clear SVG icons, grid + head render, ?v=212")
 
 
 if __name__ == "__main__":

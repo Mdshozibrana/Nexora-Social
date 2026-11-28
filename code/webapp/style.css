@@ -143,12 +143,6 @@ img.avatar { object-fit: cover; width: 42px; height: 42px;
   background: var(--tg-theme-secondary-bg-color, #e9eaf2); padding: 0; }
 .grow { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .grow button { padding: 10px 16px; font-size: 15px; }
-.mem-grid { display: grid; grid-template-columns: repeat(4, 64px);
-  gap: 8px; justify-content: center; }
-.mem-card { height: 64px; font-size: 28px; border-radius: 12px; padding: 0;
-  background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; }
-.mem-card.open { background: var(--tg-theme-secondary-bg-color, #fff); }
-.mem-card.done { background: #d1fae5; }
 
 .card, .post, .task-card, .mon-card, .user-row {
   background: var(--tg-theme-secondary-bg-color, #fff);
@@ -686,9 +680,6 @@ button { background: #334155; color: var(--ink); }
 .pick-send.sent { background: #334155; color: var(--ink); }
 .game-card .g-play { background: #EC4899; color: #121212; }
 .dpad button, .grow button { background: #334155; color: var(--ink); }
-.mem-card { background: #334155; color: var(--ink); }
-.mem-card.open { background: #1F2937; }
-.mem-card.done { background: rgba(236,72,153,.30); }
 .game-head #game-score { color: #EC4899; }
 .bottom-nav { background: rgba(31,41,55,.85);
   border-top: 1px solid rgba(241,245,249,.10);
@@ -860,10 +851,6 @@ button.wide { background: #FFFBFC; -webkit-backdrop-filter: none;
   color: #fff; box-shadow: 4px 6px 12px rgba(62,143,208,.35); }
 .dpad button, .grow button { background: #FFFBFC; color: var(--ink);
   box-shadow: var(--clay-shadow-sm); border-radius: 16px; }
-.mem-card { background: linear-gradient(145deg, #CFC2FF, #A78BFA); color: #fff;
-  box-shadow: var(--clay-shadow-sm); }
-.mem-card.open { background: #FFFBFC; color: var(--ink); }
-.mem-card.done { background: #BDE8C9; }
 .game-head #game-score { color: #2F7FBF; }
 #game-stage canvas { border-radius: 20px; border: 4px solid #fff;
   box-shadow: var(--clay-shadow); }
@@ -1901,17 +1888,6 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
 .ds-edit-row { display: flex; gap: 8px; margin-top: 8px; }
 .ds-edit-row button { flex: 1; }
 
-/* Phase 47: Minesweeper board */
-.mine-grid { display: grid; grid-template-columns: repeat(9, 1fr);
-  gap: 3px; max-width: 306px; margin: 0 auto; }
-.mine-cell { aspect-ratio: 1; border: none; border-radius: 6px;
-  background: linear-gradient(145deg, #FFD3E6, #F7A8C4);
-  box-shadow: 0 2px 5px rgba(60, 120, 160, .25);
-  font-size: 14px; font-weight: 800; color: #3A2E33;
-  cursor: pointer; padding: 0; }
-.mine-cell.mine-open { background: #FDF3F8;
-  box-shadow: inset 1px 1px 3px rgba(60, 120, 160, .18); }
-.mine-cell.mine-hit { background: #FFE0E6; }
 
 /* Phase 48: the sidebar pill is draggable — it snaps to the
    nearer edge, keeps its height, and the panel opens from
@@ -1925,12 +1901,6 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
 #glassbar.gb-right.open #gb-toggle {
   transform: scaleX(-1) rotate(180deg); }
 
-/* Phase 52: 2048 board */
-.g2048-grid { display: grid; grid-template-columns: repeat(4, 1fr);
-  gap: 6px; max-width: 300px; margin: 0 auto; }
-.g2048-cell { aspect-ratio: 1; border-radius: 10px;
-  display: flex; align-items: center; justify-content: center;
-  font-weight: 800; background: #EDE7D8; color: #3A2E33; }
 
 /* ================================================================
    Phase 55 — camera badges on profile photo + cover; points card
@@ -2527,11 +2497,6 @@ html[data-theme] .game-card:nth-child(4n+2),
 html[data-theme] .game-card:nth-child(4n+3),
 html[data-theme] .game-card:nth-child(4n+4) {
   background: var(--t-tile, #FFFBFC); }
-html[data-theme] .mem-card {
-  background: linear-gradient(145deg, var(--t-acc1, #CFC2FF), var(--t-acc2, #A78BFA));
-  color: var(--t-onacc, #FFFFFF); }
-html[data-theme] .mem-card.open { background: var(--t-card, #FFFBFC);
-  color: var(--ink); }
 html[data-theme] .bottom-nav { background: var(--t-card, #FFFBFC); }
 html[data-theme] #nav-pill {
   background: linear-gradient(160deg, var(--t-acc1, #A8D8F8), var(--t-acc2, #3E8FD0));

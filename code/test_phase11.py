@@ -68,7 +68,11 @@ with TestClient(app) as c:
     print("verified badge data on comments OK")
 
     r = c.get("/webapp/games.js")
-    assert r.status_code == 200 and "Snake" in r.text and "Tetris" in r.text
+    assert r.status_code == 200 and "Archery" in r.text and "Forest Drive" in r.text
+    # The removed games are named once in the games.js header comment
+    # (the Phase 212 removal record) — check the body below it.
+    body = r.text.split("were removed in Phase 212.\n", 1)[1]
+    assert "Snake" not in body and "Tetris" not in body, "removed games still served"
     r = c.get("/webapp/")
     assert "nav-games" in r.text and "view-games" in r.text
     print("games page assets served OK")

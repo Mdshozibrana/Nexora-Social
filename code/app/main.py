@@ -11036,9 +11036,8 @@ _NEXA_SYSTEM = (
     "forgotten PIN is cleared after a fresh Telegram sign-in "
     "check. "
     "GAMES: open the Games page and pull the lamp cord to "
-    "light the room, then play 14 games — Snake, Tetris, "
-    "Breakout, Memory Match, Pong, Space Invaders, "
-    "Minesweeper, Flappy Bird, 2048, Pac-Man, Archery, Forest Drive, Runner Rush and Island Plane Landing "
+    "light the room, then play 4 games — Archery, "
+    "Forest Drive, Runner Rush and Island Plane Landing "
     "(Archery: drag to aim past the drifting bars at the SUCCESS "
     "target; solo is a level climb — score the quota in 10 "
     "arrows to advance, each level has a new sky and gets "
@@ -11186,11 +11185,11 @@ def _nexa_fallback(text):
                 "Tap Forgot PIN on the lock screen and your Telegram "
                 "identity clears it.")
     if has("game", "গেম", "খেল"):
-        return ("Games পেজে ১৪টা গেম আছে — Snake, 2048, "
-                "Pac-Man, Archery, Forest Drive, Runner Rush, Island Plane Landing আরো অনেক! ল্যাম্পটা টেনে আলো জ্বালাও "
+        return ("Games পেজে ৪টা গেম আছে — Archery, Forest Drive, "
+                "Runner Rush, Island Plane Landing! ল্যাম্পটা টেনে আলো জ্বালাও "
                 "প্রথমে।" if bn else
-                "The Games page has 14 games — Snake, 2048, "
-                "Pac-Man, Archery, Forest Drive, Runner Rush, Island Plane Landing and more! Pull the lamp cord to light "
+                "The Games page has 4 games — Archery, Forest Drive, "
+                "Runner Rush and Island Plane Landing! Pull the lamp cord to light "
                 "the room first.")
     if has("suggest", "who to follow", "কাকে ফলো", "সাজেস্ট",
            "follow করব", "new people"):

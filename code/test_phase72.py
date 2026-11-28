@@ -72,7 +72,7 @@ HTML = open("webapp/index.html").read()
 assert '"thinkingBudget": 0' in MAIN
 for topic in ("1000 followers", "60 days", "lamp cord",
               "NexoraSocial_bot", "12 qualified referrals",
-              "500 followers", "24 hours", "Pac-Man",
+              "500 followers", "24 hours", "Island Plane Landing",
               "Monetization", "VERIFICATION"):
     assert topic in MAIN, topic
 print("manual + speed OK")
@@ -109,5 +109,5 @@ assert "ptr-global" in JS and "Pull to refresh" in JS
 assert 'id="design-ptr"' in HTML
 print("ptr OK")
 
-assert "app.js?v=211" in HTML and "style.css?v=211" in HTML
+assert "app.js?v=212" in HTML and "style.css?v=212" in HTML
 print("PHASE 72 OK")
