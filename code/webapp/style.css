@@ -3549,3 +3549,68 @@ button.just-on { animation: microPop .32s cubic-bezier(.34,1.45,.64,1); }
   .settings-switch-knob, .entry-remember .pill::after,
   .btn::after { transition: none !important; }
 }
+
+/* Phase 216: visiting-card templates — the owner's 10
+   business-card references, rebuilt as CSS-only cards.
+   Palettes are deliberately FIXED per template (the luxury
+   dark/gold looks ARE the design); they do not follow the
+   member's theme. Compact: one card high, content-sized. */
+.vc-card { border-radius: 14px; padding: 14px 16px 10px; margin: 0 0 14px; position: relative; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 8px; min-height: 132px; }
+.vc-id { display: flex; align-items: center; gap: 10px; }
+.vc-mark { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; flex: none; }
+.vc-who { min-width: 0; }
+.vc-name { font-size: 17px; font-weight: 800; line-height: 1.15; }
+.vc-role { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; margin-top: 2px; }
+.vc-contacts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.vc-line { display: flex; flex-direction: column; min-width: 0; }
+.vc-label { font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+.vc-value { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vc-foot { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; opacity: .6; margin-top: auto; }
+.vc-select { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--t-line, #ddd); background: var(--t-card, #fff); color: var(--t-ink, #111); font-size: 15px; margin: 6px 0 10px; }
+.vc-preview { margin: 0 0 10px; }
+/* 1. Jalilian Gold — frosted pale card, thin ring mark. */
+.vc-jalilian-gold { background: linear-gradient(135deg, #f2f7f8, #d8e5e8); color: #54666b; }
+.vc-jalilian-gold .vc-mark { border: 2px solid #9fb6bb; color: #7d939a; background: rgba(255,255,255,.55); }
+.vc-jalilian-gold .vc-label { color: #8aa0a6; }
+/* 2. KAYSA — minimal grey, centred name, thin rules. */
+.vc-kaysa { background: #8f8f8f; color: #1e1e1e; }
+.vc-kaysa .vc-id { flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.vc-kaysa .vc-mark { border: 2px solid #3a3a3a; color: #222; background: transparent; }
+.vc-kaysa .vc-contacts { border-top: 1px solid rgba(0,0,0,.3); padding-top: 8px; text-align: center; }
+.vc-kaysa .vc-value { font-size: 11px; letter-spacing: .06em; }
+/* 3. Maxwell Gold — brushed gold metallic, dark ink. */
+.vc-maxwell-gold { background: linear-gradient(135deg, #e3c184, #c69c4e 45%, #dcbb7d); color: #3a2b10; }
+.vc-maxwell-gold .vc-mark { border: 2px solid #4a3712; color: #3a2b10; background: rgba(255,255,255,.18); }
+.vc-maxwell-gold .vc-label { color: #6b5518; }
+/* 4. Karnabhushanam — dark teal + gold band, serif name. */
+.vc-karnabhushanam { background: linear-gradient(180deg, #0d3438, #0a2b2e); color: #f3e9c8; border-bottom: 5px solid #c9a227; }
+.vc-karnabhushanam .vc-name { font-family: Georgia, 'Times New Roman', serif; color: #d4af37; }
+.vc-karnabhushanam .vc-mark { border: 2px solid #d4af37; color: #d4af37; background: transparent; font-family: Georgia, 'Times New Roman', serif; }
+.vc-karnabhushanam .vc-label { color: #c9a227; }
+/* 5. Royal Monogram — black + gold, serif monogram. */
+.vc-royal-monogram { background: #101010; color: #e8c96a; }
+.vc-royal-monogram .vc-name { font-family: Georgia, 'Times New Roman', serif; }
+.vc-royal-monogram .vc-mark { border: 2px solid #d4af37; outline: 1px solid #d4af37; outline-offset: 3px; color: #d4af37; background: transparent; font-family: Georgia, 'Times New Roman', serif; }
+.vc-royal-monogram .vc-label { color: #c9a227; }
+/* 6. Laeeq Gold — gold front, dark ink (the reference's gold face). */
+.vc-laeeq-gold { background: linear-gradient(135deg, #e0bc62, #c9a227); color: #1c1a14; }
+.vc-laeeq-gold .vc-mark { border: 2px solid #241d08; color: #241d08; background: rgba(255,255,255,.2); }
+.vc-laeeq-gold .vc-label { color: #6b5518; }
+/* 7. Masum Rana — teal + gold top band. */
+.vc-masum-rana { background: #0f4c4c; color: #f5f5f0; border-top: 6px solid #c9a227; }
+.vc-masum-rana .vc-mark { border: 2px solid #d4af37; color: #d4af37; background: transparent; }
+.vc-masum-rana .vc-label { color: #c9a227; }
+/* 8. Larana — burgundy + blush, elegant serif. */
+.vc-larana { background: linear-gradient(135deg, #5c1a2e, #7a2540); color: #f6dcd8; }
+.vc-larana .vc-name { font-family: Georgia, 'Times New Roman', serif; font-style: italic; }
+.vc-larana .vc-mark { border: 2px solid #f3d9d7; color: #f3d9d7; background: transparent; font-family: Georgia, 'Times New Roman', serif; }
+.vc-larana .vc-label { color: #e8b4ac; }
+/* 9. Beige Wave — beige with brown flowing waves. */
+.vc-beige-wave { background: #e9ddc2; background-image: radial-gradient(ellipse 220px 90px at 15% 0%, #8a6d4b 0 58px, transparent 60px), radial-gradient(ellipse 240px 100px at 95% 100%, #a08055 0 62px, transparent 64px); color: #4a3823; }
+.vc-beige-wave .vc-mark { border: 2px solid #8a6d4b; color: #6b5433; background: rgba(255,255,255,.35); }
+.vc-beige-wave .vc-label { color: #8a6d4b; }
+/* 10. Royal Crown — black + gold crown mark, serif name. */
+.vc-royal-crown { background: #0d0d0d; color: #e8c96a; }
+.vc-royal-crown .vc-name { font-family: Georgia, 'Times New Roman', serif; }
+.vc-royal-crown .vc-mark { border: none; color: #d4af37; font-size: 30px; background: transparent; }
+.vc-royal-crown .vc-label { color: #c9a227; }

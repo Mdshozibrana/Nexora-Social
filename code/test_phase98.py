@@ -45,15 +45,29 @@ for pid, (name, stops) in NEW.items():
     assert f'name: "{name}"' in JS, name
     for hx in stops:
         assert hx in JS, (pid, hx)
-# exactly 33 palettes, all ids unique
-ids = re.findall(r'\{ id: "([a-z0-9-]+)", name: ', JS)
+# exactly 33 palettes, all ids unique. Scoped to
+# THEME_PALETTES: Phase 216's CARD_DESIGNS entries share the
+# { id, name } shape and must not be counted as themes.
+_tp = JS.index('const THEME_PALETTES = [')
+_depth = 0
+_end = None
+for _i in range(_tp, len(JS)):
+    if JS[_i] == '[':
+        _depth += 1
+    elif JS[_i] == ']':
+        _depth -= 1
+        if _depth == 0:
+            _end = _i
+            break
+assert _end is not None
+ids = re.findall(r'\{ id: "([a-z0-9-]+)", name: ', JS[_tp:_end])
 assert len(ids) == 33, len(ids)
 assert len(set(ids)) == 33
 # the new ids are valid theme saves (Phase 96 id rule)
 import re as _re2
 for pid in NEW:
     assert _re2.match(r"^[a-z0-9][a-z0-9-]{0,39}$", pid)
-assert "app.js?v=215" in HTML and "style.css?v=215" in HTML
+assert "app.js?v=216" in HTML and "style.css?v=216" in HTML
 print("static contract OK")
 
 def make_init_data(user):

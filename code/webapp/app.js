@@ -681,15 +681,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=215"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=215")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=216"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=216")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=215"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=215")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=216"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=216")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -877,8 +877,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=215"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=215")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=216"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=216")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -5013,6 +5013,86 @@ function portfolioDropdownEl(userId, currentTab) {
   return wrap;
 }
 
+// Phase 216: the 10 visiting-card templates — the owner's 10
+// business-card references, rebuilt as CSS-only cards. Each
+// keeps its reference's palette, layout feel and typography
+// (serif vs sans, letterspacing, gold accents). The luxury
+// palettes are deliberately FIXED (dark/gold) — that IS the
+// design, not a theme violation. Name = the member's profile
+// name, role = the portfolio role; contact lines show ONLY
+// when the member filled them in — empty ones are hidden,
+// never filled with sample details.
+const CARD_DESIGNS = [
+  { id: "jalilian-gold", name: "Jalilian Gold" },
+  { id: "kaysa", name: "KAYSA" },
+  { id: "maxwell-gold", name: "Maxwell Gold" },
+  { id: "karnabhushanam", name: "Karnabhushanam" },
+  { id: "royal-monogram", name: "Royal Monogram" },
+  { id: "laeeq-gold", name: "Laeeq Gold" },
+  { id: "masum-rana", name: "Masum Rana" },
+  { id: "larana", name: "Larana" },
+  { id: "beige-wave", name: "Beige Wave" },
+  { id: "royal-crown", name: "Royal Crown" },
+];
+const CARD_DESIGN_IDS = CARD_DESIGNS.map(d => d.id);
+function visitingCardEl(pf) {
+  const id = CARD_DESIGN_IDS.includes(pf.card_design)
+    ? pf.card_design : "jalilian-gold";
+  const card = document.createElement("div");
+  card.className = "vc-card vc-" + id;
+  card.dataset.design = id;
+  const idBox = document.createElement("div");
+  idBox.className = "vc-id";
+  const mark = document.createElement("div");
+  mark.className = "vc-mark";
+  // Royal Crown's mark is the crown itself; every other
+  // template uses the member's initial as its logo mark.
+  mark.textContent = id === "royal-crown" ? "\u265B"
+    : (pf.first_name || "N").trim().charAt(0).toUpperCase();
+  const who = document.createElement("div");
+  who.className = "vc-who";
+  const nm = document.createElement("div");
+  nm.className = "vc-name vname";
+  const nmText = document.createElement("span");
+  nmText.className = "vname-text";
+  nmText.textContent = pf.first_name || "";
+  nm.appendChild(nmText);
+  if (pf.is_verified) nm.appendChild(verifiedBadge());
+  const role = document.createElement("div");
+  role.className = "vc-role";
+  role.textContent = pf.role || "";
+  who.append(nm, role);
+  idBox.append(mark, who);
+  card.appendChild(idBox);
+  // Contact lines: ONLY the fields the member filled in.
+  const contacts = [
+    ["Phone", pf.card_phone], ["Email", pf.card_email],
+    ["Website", pf.card_website], ["Address", pf.card_address],
+  ].filter(([, v]) => (v || "").trim());
+  if (contacts.length) {
+    const cl = document.createElement("div");
+    cl.className = "vc-contacts";
+    contacts.forEach(([label, value]) => {
+      const ln = document.createElement("div");
+      ln.className = "vc-line";
+      const lb = document.createElement("span");
+      lb.className = "vc-label";
+      lb.textContent = label;
+      const vl = document.createElement("span");
+      vl.className = "vc-value";
+      vl.textContent = value;
+      ln.append(lb, vl);
+      cl.appendChild(ln);
+    });
+    card.appendChild(cl);
+  }
+  const foot = document.createElement("div");
+  foot.className = "vc-foot";
+  foot.textContent = "Nexora Social";
+  card.appendChild(foot);
+  return card;
+}
+
 async function renderPortfolioTab(userId) {
   const box = $("profile-box");
   const postsEl = $("profile-posts");
@@ -5144,6 +5224,14 @@ async function renderPortfolioTab(userId) {
     }
     wcard.appendChild(grid);
     box.appendChild(wcard);
+    // Phase 216 (owner): visiting card at the very bottom of
+    // the Portfolio, below the Work grid — one compact card in
+    // the member's selected template style.
+    const vcH = document.createElement("div");
+    vcH.className = "pf-sec-title";
+    vcH.textContent = "Visiting card";
+    box.appendChild(vcH);
+    box.appendChild(visitingCardEl(pf));
     if (ownPf) {
       const eBtn = document.createElement("button");
       eBtn.className = "wide";
@@ -5215,6 +5303,58 @@ async function openPortfolioEditor() {
   aboutIn.placeholder = "About you…";
   aboutIn.value = pf.about || "";
   box.append(roleIn, aboutIn);
+  // Phase 216 (owner): Visiting card — pick one of the 10
+  // business-card designs from the dropdown; the card below
+  // the Work grid shows the selected one. The preview below
+  // re-renders on every change. Contact fields are optional;
+  // empty ones are hidden on the card, never sample-filled.
+  const vcH = document.createElement("b");
+  vcH.className = "settings-head";
+  vcH.textContent = "\u{1FAAA} Visiting card";
+  const vcSel = document.createElement("select");
+  vcSel.className = "vc-select";
+  CARD_DESIGNS.forEach(d => {
+    const o = document.createElement("option");
+    o.value = d.id;
+    o.textContent = d.name;
+    vcSel.appendChild(o);
+  });
+  vcSel.value = pf.card_design || "jalilian-gold";
+  const vcPrev = document.createElement("div");
+  vcPrev.className = "vc-preview";
+  const vcPhone = document.createElement("input");
+  vcPhone.type = "tel";
+  vcPhone.maxLength = 64;
+  vcPhone.placeholder = "Phone (optional)";
+  vcPhone.value = pf.card_phone || "";
+  const vcEmail = document.createElement("input");
+  vcEmail.type = "email";
+  vcEmail.maxLength = 128;
+  vcEmail.placeholder = "Email (optional)";
+  vcEmail.value = pf.card_email || "";
+  const vcWeb = document.createElement("input");
+  vcWeb.type = "text";
+  vcWeb.maxLength = 256;
+  vcWeb.placeholder = "Website (optional)";
+  vcWeb.value = pf.card_website || "";
+  const vcAddr = document.createElement("input");
+  vcAddr.type = "text";
+  vcAddr.maxLength = 256;
+  vcAddr.placeholder = "Address (optional)";
+  vcAddr.value = pf.card_address || "";
+  const paintVcPreview = () => {
+    vcPrev.innerHTML = "";
+    vcPrev.appendChild(visitingCardEl({
+      first_name: pf.first_name, is_verified: pf.is_verified,
+      role: roleIn.value, card_design: vcSel.value,
+      card_phone: vcPhone.value, card_email: vcEmail.value,
+      card_website: vcWeb.value, card_address: vcAddr.value }));
+  };
+  vcSel.onchange = paintVcPreview;
+  [vcPhone, vcEmail, vcWeb, vcAddr, roleIn].forEach(
+    el => el.addEventListener("input", paintVcPreview));
+  paintVcPreview();
+  box.append(vcH, vcSel, vcPrev, vcPhone, vcEmail, vcWeb, vcAddr);
   // Phase 204 (owner): the cover comes FRESH from the phone
   // gallery — not from previous posts/designs. The upload goes
   // up at once (shrink + progress + retry, like every other
@@ -5290,7 +5430,12 @@ async function openPortfolioEditor() {
         body: JSON.stringify({ about: aboutIn.value,
                                role: roleIn.value,
                                cover_file_id: coverFileId,
-                               enabled: enChk.checked }) });
+                               enabled: enChk.checked,
+                               card_design: vcSel.value,
+                               card_phone: vcPhone.value,
+                               card_email: vcEmail.value,
+                               card_website: vcWeb.value,
+                               card_address: vcAddr.value }) });
       settingsPortfolio = pf;
       setStatus("Portfolio saved.");
       renderPortfolioTab(me.telegram_id);
@@ -5303,7 +5448,12 @@ async function openPortfolioEditor() {
         body: JSON.stringify({ about: aboutIn.value,
                                role: roleIn.value,
                                cover_file_id: coverFileId,
-                               enabled: enChk.checked }) });
+                               enabled: enChk.checked,
+                               card_design: vcSel.value,
+                               card_phone: vcPhone.value,
+                               card_email: vcEmail.value,
+                               card_website: vcWeb.value,
+                               card_address: vcAddr.value }) });
       settingsPortfolio = pf;
       setStatus(enChk.checked ? "Portfolio is now visible on your profile." : "Portfolio hidden.");
     } catch (e) {

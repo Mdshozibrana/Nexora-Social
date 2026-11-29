@@ -119,7 +119,9 @@ mine = my_pf(ALICE)
 assert mine == {"user_id": 1991, "first_name": "Alice", "username": "alice",
                 "photo_file_id": None, "is_verified": False, "about": "",
                 "role": "", "cover_file_id": None, "enabled": False,
-                "items": []}, mine
+                "card_design": "jalilian-gold",
+                "card_phone": "", "card_email": "", "card_website": "",
+                "card_address": "", "items": []}, mine
 print("1. default OFF + hidden OK")
 
 # --- 2. Save + validation: banned words, foreign cover. ------------------
@@ -412,11 +414,11 @@ assert '(currentTab === "portfolio" ? "Portfolio" : "Profile") + " ▾"' in JS
 assert "pf-cover" in CSS and ".pf-shade" in CSS and ".pf-work-grid" in CSS
 assert ".pf-dd-menu" in CSS and ".pf-edit-row" in CSS
 assert ".pf-work-card" in CSS and ".pf-picker" in CSS
-assert HTML.count("?v=215") == 5, HTML.count("?v=215")
+assert HTML.count("?v=216") == 5, HTML.count("?v=216")
 assert "?v=20" + "0" not in HTML
-assert "app.js?v=215" in HTML and "games.js?v=215" in HTML
+assert "app.js?v=216" in HTML and "games.js?v=216" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=215" in BOT and "/?v=19" + "8" not in BOT
+assert "/?v=216" in BOT and "/?v=19" + "8" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
@@ -721,15 +723,20 @@ try {
   };
   walkTitle(box);
   assert(titleIn, "work title input");
-  let selects = 0;
+  let selects = [];
   const walkSel = (el) => {
     for (const ch of el.children) {
-      if (ch.tag === "select") selects++;
+      if (ch.tag === "select") selects.push(ch);
       walkSel(ch);
     }
   };
   walkSel(box);
-  assert(selects === 0, "no kind select in the editor, got " + selects);
+  // Phase 216: the kind select is gone; the ONE select left is
+  // the visiting-card design dropdown.
+  assert(selects.length === 1,
+    "one design dropdown, got " + selects.length);
+  assert(selects[0].className === "vc-select",
+    "the select is the Phase 216 design dropdown");
   assert(!findBtn(box, "📷 Choose one of my posts"), "no post picker");
   assert(!findBtn(box, "🎨 Choose a design"), "no design picker");
   assert(!findBtn(box, "🖼️ Choose a photo"), "no photo picker");

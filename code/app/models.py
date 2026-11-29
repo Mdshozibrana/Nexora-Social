@@ -341,6 +341,16 @@ class Portfolio(Base):
     role = Column(String(100), default="")
     cover_file_id = Column(String(256), nullable=True)
     enabled = Column(Boolean, default=False)
+    # Phase 216 (owner): visiting-card template + optional
+    # contact fields. The template id picks one of the 10
+    # business-card designs; the four contact fields are
+    # optional — empty ones are hidden on the rendered card,
+    # never filled with sample details.
+    card_design = Column(String(32), default="jalilian-gold")
+    card_phone = Column(String(64), default="")
+    card_email = Column(String(128), default="")
+    card_website = Column(String(256), default="")
+    card_address = Column(String(256), default="")
     updated_at = Column(DateTime, default=datetime.utcnow,
                         onupdate=datetime.utcnow)
 

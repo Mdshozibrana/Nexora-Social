@@ -2886,3 +2886,112 @@ green; on failure it shakes), tap Upload from gallery in the
 Portfolio editor (same spinner/success/error), switch the Feed
 tabs (active pill fades). If the bell has unread notifications,
 its badge pops when it appears. Games feel exactly as before.
+
+## Phase 216 — Portfolio visiting-card templates (owner order Nov 29, 20:52 Dhaka)
+
+Owner sent 10 Instagram business-card references and ordered: add
+THEM ALL as visiting-card designs at the very bottom of the
+Portfolio (below the Work grid), keeping each reference's size,
+colour, style and font; each design gets a NAME, and the Portfolio
+editor gets a DROPDOWN listing the 10 names — whichever the member
+selects is the one shown. (Earlier the same evening he twice said
+the card must be small — "ছোট হবে" — and asked to be shown the
+design first; two previews were shown and the luxury dark+gold
+direction confirmed by the reference set.)
+
+The 10 templates (id — name — reference language):
+1. jalilian-gold — Jalilian Gold: frosted/translucent pale card,
+   thin ring mark, contact lines right.
+2. kaysa — KAYSA: minimal grey, centred name, thin rules, tiny
+   letterspaced contact lines.
+3. maxwell-gold — Maxwell Gold: brushed-gold metallic, dark ink.
+4. karnabhushanam — Karnabhushanam: dark teal + gold band, serif
+   name in gold.
+5. royal-monogram — Royal Monogram: black + gold, serif monogram
+   in a double gold ring.
+6. laeeq-gold — Laeeq Gold: gold face, dark ink (the reference's
+   gold front; its back is black+gold).
+7. masum-rana — Masum Rana: teal + gold top band.
+8. larana — Larana: burgundy + blush pink, elegant italic serif.
+9. beige-wave — Beige Wave: beige with brown flowing waves.
+10. royal-crown — Royal Crown: black + gold crown mark, serif name.
+
+Data: portfolios gains card_design (VARCHAR(32), default
+"jalilian-gold") + four OPTIONAL contact fields card_phone (64),
+card_email (128), card_website (256), card_address (256) — all
+empty by default. Migration via _migrate() guarded ALTERs (plain
+VARCHARs; Postgres-strict, no boolean defaults involved). RLS
+role script untouched: it already grants DML on portfolios at
+table level, which covers the new columns. PortfolioIn carries
+the same five fields; save validates card_design against the
+10-id allow-list (400 otherwise). _portfolio_out and the
+get_my_portfolio no-row fallback expose the fields. No new
+routes (196), no new tables (backup 55).
+
+Editor (openPortfolioEditor): a "Visiting card" section with the
+identity fields, before the cover upload — (a) a <select>
+listing the 10 design NAMES in the owner's order; changing it
+re-renders the live preview below it immediately; (b) four
+optional inputs (phone/email/website/address, placeholders say
+optional). BOTH save paths (Save button + enable toggle) send
+the card fields, or toggling would wipe them. Name comes from
+the member's profile, role from portfolio.role.
+
+Render (renderPortfolioTab): one compact card below the Work
+grid card (above the Edit button), CSS-only — no screenshot
+images. visitingCardEl(pf) builds it; unknown design ids fall
+back to Jalilian Gold. EMPTY contact fields are HIDDEN — the
+card never shows sample/fake details. The card is content-sized
+(min-height 132px), roughly one card high. The luxury palettes
+are deliberately FIXED per template (dark/gold) — that IS the
+design, not a theme violation; the Phase 207 two-card structure
+above it is untouched.
+
+QR: designs 6 & 7 have a QR area in the references, but the
+card OMITS it — no real QR is feasible on a card viewed by
+another member (/me/qr-token only issues the caller's own
+token), and a fake QR must never be rendered. The member's own
+Nexora QR still lives in Settings → My QR (Phase 144).
+
+Contact fields are NOT banned-word screened (structured contact
+data, like DMs which are also unscreened); about/role screening
+is unchanged. No behaviour change to feed, games (untouched),
+Settings, the Portfolio toggle/dropdown/edit flow, or uploads.
+
+Proof: Node harness phase216_card_proof.js 41/41 PASS on patched
+code (10 ids/names in order, every template renders its class,
+empty fields hidden, partial fill shows exactly the filled
+lines, unknown id falls back, crown mark is the crown glyph,
+both save paths carry the fields, card sits below the Work
+grid); negative control on pre-patch code fails (CARD_DESIGNS
+not found). test_phase216.py standalone "PHASE 216 SUITE
+GREEN" (server round-trip, invalid design 400, public
+portfolio exposes the fields, migration columns exist).
+First full regression 199/210 — 11 failures, all diagnosed:
+(a) the six on-demand vendor URLs in app.js still said ?v=215
+(the sweep covers shell/bot.py/tests only) — bumped to ?v=216
+in the patch; (b) test_phase98/104's theme-id regex also
+matched the 10 CARD_DESIGNS entries (same { id, name } shape)
+— scoped to THEME_PALETTES; (c) verifiedBadge() call sites
+19 → 20 (the card's name line) in test_phase160/163;
+(d) test_phase199's editor harness asserted zero <select>
+elements — now allows exactly the one design dropdown;
+(e) test_phase201's app.js size ceiling 517614 re-based to
+525000 (museum-absence checks untouched); (f) test_phase216's
+sqlite survived reruns (run.sh only wipes test_*.db under
+code/) — deleted before import. A patch re-run mid-fix
+DUPLICATED three blocks (the patch helper's skip-check failed
+when the new text contains the old anchor) — repaired by
+removing the second copies, and the helper now skips on
+`new in s`; re-runs prove idempotent (all SKIP, counts ×1).
+Second full regression 210/210 green. Client+server; routes
+196, backup 55.
+
+Visual contact sheet (real CSS, sample contact lines marked
+SAMPLE): ~/workspace/nexora_designs/phase216_templates.html.
+
+Owner phone check: open Portfolio, open the editor, pick each
+of the 10 designs from the Visiting card dropdown — the preview
+and the card below the Work grid must show in that design's
+style; fill the contact fields and check they appear, leave
+some empty and check they are hidden (never sample text).

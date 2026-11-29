@@ -247,6 +247,20 @@ def _migrate():
                 "UPDATE users SET username = :u "
                 "WHERE telegram_id = :t"),
                 {"u": uname.lstrip("@"), "t": tid})
+    # Phase 216: visiting-card template + optional contact
+    # fields on portfolios (see the Portfolio model).
+    pf_cols = {c["name"]
+               for c in inspect(engine).get_columns("portfolios")}
+    pf_wanted = {"card_design": "VARCHAR(32)",
+                 "card_phone": "VARCHAR(64)",
+                 "card_email": "VARCHAR(128)",
+                 "card_website": "VARCHAR(256)",
+                 "card_address": "VARCHAR(256)"}
+    with engine.begin() as conn:
+        for name, ddl in pf_wanted.items():
+            if name not in pf_cols:
+                conn.execute(text(
+                    f"ALTER TABLE portfolios ADD COLUMN {name} {ddl}"))
 
 
 # Phase 186 (RLS H4): same rule as create_all above — under the
@@ -3514,11 +3528,48 @@ def remove_from_collection(cid: int, post_id: int,
 # no payments. Visibility reuses the Phase 136/174 rules.
 # ---------------------------------------------------------------------------
 
+# Phase 216: the 10 visiting-card template ids — the
+# Portfolio editor dropdown lists these NAMES, in this order:
+# Jalilian Gold, KAYSA, Maxwell Gold, Karnabhushanam,
+# Royal Monogram, Laeeq Gold, Masum Rana, Larana, Beige Wave,
+# Royal Crown. A QR area exists on designs 6 & 7 in the
+# references; the card OMITS it (no real QR is feasible on a
+# card viewed by another member — /me/qr-token only issues the
+# caller's own token — and a fake QR must never be rendered).
+CARD_DESIGN_IDS = ("jalilian-gold", "kaysa", "maxwell-gold",
+                   "karnabhushanam", "royal-monogram", "laeeq-gold",
+                   "masum-rana", "larana", "beige-wave", "royal-crown")
+
+
+
+# Phase 216: the 10 visiting-card template ids — the
+# Portfolio editor dropdown lists these NAMES, in this order:
+# Jalilian Gold, KAYSA, Maxwell Gold, Karnabhushanam,
+# Royal Monogram, Laeeq Gold, Masum Rana, Larana, Beige Wave,
+# Royal Crown. A QR area exists on designs 6 & 7 in the
+# references; the card OMITS it (no real QR is feasible on a
+# card viewed by another member — /me/qr-token only issues the
+# caller's own token — and a fake QR must never be rendered).
+CARD_DESIGN_IDS = ("jalilian-gold", "kaysa", "maxwell-gold",
+                   "karnabhushanam", "royal-monogram", "laeeq-gold",
+                   "masum-rana", "larana", "beige-wave", "royal-crown")
+
+
 class PortfolioIn(BaseModel):
     about: str = Field(default="", max_length=1000)
     role: str = Field(default="", max_length=100)
     cover_file_id: Optional[str] = Field(default=None, max_length=256)
     enabled: bool = False
+    card_design: str = Field(default="jalilian-gold", max_length=32)
+    card_phone: str = Field(default="", max_length=64)
+    card_email: str = Field(default="", max_length=128)
+    card_website: str = Field(default="", max_length=256)
+    card_address: str = Field(default="", max_length=256)
+    card_design: str = Field(default="jalilian-gold", max_length=32)
+    card_phone: str = Field(default="", max_length=64)
+    card_email: str = Field(default="", max_length=128)
+    card_website: str = Field(default="", max_length=256)
+    card_address: str = Field(default="", max_length=256)
 
 
 class PortfolioItemIn(BaseModel):
@@ -3656,6 +3707,11 @@ def _portfolio_out(db, viewer_id, pf):
         "role": pf.role or "",
         "cover_file_id": pf.cover_file_id,
         "enabled": bool(pf.enabled),
+        "card_design": pf.card_design or "jalilian-gold",
+        "card_phone": pf.card_phone or "",
+        "card_email": pf.card_email or "",
+        "card_website": pf.card_website or "",
+        "card_address": pf.card_address or "",
         "items": out_items,
     }
 
@@ -3696,7 +3752,9 @@ def get_my_portfolio(user: models.User = Depends(current_user),
                 "photo_file_id": user.photo_file_id,
                 "is_verified": bool(user.is_verified),
                 "about": "", "role": "", "cover_file_id": None,
-                "enabled": False, "items": []}
+                "enabled": False, "card_design": "jalilian-gold",
+                "card_phone": "", "card_email": "", "card_website": "",
+                "card_address": "", "items": []}
     return _portfolio_out(db, user.telegram_id, pf)
 
 
@@ -3715,11 +3773,18 @@ def save_my_portfolio(body: PortfolioIn,
                 db, user.telegram_id):
             raise HTTPException(
                 400, "Cover photo must be one of your own photos")
+    if body.card_design not in CARD_DESIGN_IDS:
+        raise HTTPException(400, "Unknown visiting-card design")
     pf = _get_my_portfolio(db, user.telegram_id)
     pf.about = (body.about or "").strip()
     pf.role = (body.role or "").strip()
     pf.cover_file_id = body.cover_file_id or None
     pf.enabled = bool(body.enabled)
+    pf.card_design = body.card_design
+    pf.card_phone = (body.card_phone or "").strip()
+    pf.card_email = (body.card_email or "").strip()
+    pf.card_website = (body.card_website or "").strip()
+    pf.card_address = (body.card_address or "").strip()
     db.commit()
     db.refresh(pf)
     return _portfolio_out(db, user.telegram_id, pf)
