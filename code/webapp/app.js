@@ -5144,11 +5144,18 @@ async function openPortfolioEditor() {
   const coverBtn = document.createElement("button");
   coverBtn.className = "wide";
   coverBtn.textContent = "📷 Upload cover from gallery";
+  // Phase 213 (owner: a Portfolio upload looked dead — its only
+  // feedback was the page-top status line, scrolled out of view
+  // down here): upload feedback lives right under the button it
+  // belongs to, where the user is looking.
+  const coverHint = document.createElement("div");
+  coverHint.className = "hint pf-hint";
   coverBtn.onclick = () => coverInput.click();
   coverInput.onchange = async () => {
     const f = coverInput.files[0];
     coverInput.value = "";
     if (!f) return;
+    coverHint.textContent = "";
     coverBtn.disabled = true;
     coverBtn.textContent = "Uploading cover…";
     try {
@@ -5162,14 +5169,17 @@ async function openPortfolioEditor() {
       coverFileId = up.cover_file_id || coverFileId;
       pf = up;
       paintCover();
+      coverHint.textContent = "Cover photo updated.";
       setStatus("Cover photo updated.");
     } catch (e) {
+      coverHint.textContent =
+        e.message || "Could not upload the cover photo.";
       setStatus(e.message || "Could not upload the cover photo.");
     }
     coverBtn.disabled = false;
     coverBtn.textContent = "📷 Upload cover from gallery";
   };
-  box.append(coverPrev, coverBtn, coverInput);
+  box.append(coverPrev, coverBtn, coverHint, coverInput);
   // Save.
   const saveBtn = document.createElement("button");
   saveBtn.className = "wide btn";
@@ -5269,6 +5279,18 @@ async function openPortfolioEditor() {
   titleIn.type = "text";
   titleIn.maxLength = 100;
   titleIn.placeholder = "Work sample title";
+  // Phase 213: the upload outcome — and the "title first"
+  // prompt for a staged photo — is shown right here, where
+  // the user is looking, not on the page-top status line.
+  const workHint = document.createElement("div");
+  workHint.className = "hint pf-hint";
+  // Typing a title clears the flag the upload button raises.
+  titleIn.oninput = () => {
+    titleIn.classList.remove("pf-title-needed");
+    if (workHint.textContent === "Give the work sample a title first."
+        || workHint.textContent === "Photo ready — give the work sample a title first, then tap Upload again.")
+      workHint.textContent = "";
+  };
   const workInput = document.createElement("input");
   workInput.type = "file";
   workInput.accept = "image/*";
@@ -5276,17 +5298,34 @@ async function openPortfolioEditor() {
   const upBtn = document.createElement("button");
   upBtn.className = "wide";
   upBtn.textContent = "📷 Upload from gallery";
-  upBtn.onclick = () => {
-    if (!titleIn.value.trim()) {
-      setStatus("Give the work sample a title first.");
+  // Phase 213: the picker opens on tap, like every other upload
+  // point — the title is asked for AFTER the photo is picked,
+  // not before it. A photo picked without a title is staged
+  // (never auto-titled from the file name — "IMG_2049" would
+  // look bad in a portfolio) and uploads on the next tap once
+  // the title is typed. The server still 400s a title-less
+  // sample, so the rule itself is unchanged.
+  let stagedWorkFile = null;
+  upBtn.onclick = async () => {
+    if (stagedWorkFile) {
+      if (!titleIn.value.trim()) {
+        workHint.textContent = "Photo ready — give the work sample a title first, then tap Upload again.";
+        titleIn.classList.add("pf-title-needed");
+        titleIn.focus();
+        setStatus("Give the work sample a title first.");
+        return;
+      }
+      const f = stagedWorkFile;
+      stagedWorkFile = null;
+      await uploadWorkFile(f);
       return;
     }
     workInput.click();
   };
-  workInput.onchange = async () => {
-    const f = workInput.files[0];
-    workInput.value = "";
-    if (!f) return;
+  // Phase 213: the upload itself, shared by a fresh pick and by
+  // a staged photo uploaded on the next tap.
+  async function uploadWorkFile(f) {
+    workHint.textContent = "";
     upBtn.disabled = true;
     upBtn.textContent = "Uploading…";
     try {
@@ -5301,14 +5340,36 @@ async function openPortfolioEditor() {
       pf = await api("/me/portfolio");
       titleIn.value = "";
       loadWork();
+      workHint.textContent = "Work sample added.";
       setStatus("Work sample added.");
     } catch (e) {
+      workHint.textContent = e.message || "Could not add the sample.";
       setStatus(e.message || "Could not add the sample.");
     }
     upBtn.disabled = false;
     upBtn.textContent = "📷 Upload from gallery";
+  }
+  workInput.onchange = async () => {
+    const f = workInput.files[0];
+    workInput.value = "";
+    if (!f) return;
+    if (!titleIn.value.trim()) {
+      // No title yet: keep the photo staged and ask for the
+      // title right here — the server 400s a title-less sample,
+      // and an auto-title from the file name would look bad in
+      // a portfolio. The button label says what the next tap
+      // will do now.
+      stagedWorkFile = f;
+      workHint.textContent = "Photo ready — give the work sample a title first, then tap Upload again.";
+      titleIn.classList.add("pf-title-needed");
+      titleIn.focus();
+      setStatus("Give the work sample a title first.");
+      upBtn.textContent = "⬆️ Upload photo";
+      return;
+    }
+    await uploadWorkFile(f);
   };
-  box.append(titleIn, upBtn, workInput);
+  box.append(titleIn, workHint, upBtn, workInput);
 }
 
 async function loadProfilePosts(reset) {

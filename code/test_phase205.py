@@ -240,11 +240,11 @@ assert r.status_code == 200, r.text
 print("API smoke OK (notif prefs + wallet + blocked/muted)")
 
 # --- 8. Version pins + routes + backup + health ---------------------
-assert HTML.count("?v=212") == 10, HTML.count("?v=212")
-assert "app.js?v=212" in HTML and "games.js?v=212" in HTML
+assert HTML.count("?v=213") == 10, HTML.count("?v=213")
+assert "app.js?v=213" in HTML and "games.js?v=213" in HTML
 assert ("?v=20" + "6") not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=212"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=213"' in BOT
 assert ("/?v=20" + "6") not in BOT
 paths = set()
 for route in app.routes:
@@ -255,9 +255,9 @@ try:
     r = c.get("/admin/health")
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 212, h["version"]
+    assert h["version"] == 213, h["version"]
 finally:
     app.dependency_overrides.clear()
 assert len(_BACKUP_TABLES) == 55, len(_BACKUP_TABLES)
-print("version ?v=212 + routes 191 + backup 55 OK")
+print("version ?v=213 + routes 191 + backup 55 OK")
 print("PHASE 205 ALL OK")

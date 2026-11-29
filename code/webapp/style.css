@@ -3363,6 +3363,11 @@ body.game-open #mascot-wrap { display: none; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pf-edit-row button { flex: none; border-radius: 10px; padding: 6px 10px; }
 
+/* Phase 213: the title the work-sample upload needs — flagged in
+   place, because the page-top status line is scrolled out of view
+   down in the Portfolio editor. */
+.pf-title-needed { outline: 2px solid #E5484D; outline-offset: 2px; }
+
 /* ================================================================
    Phase 208 — Games section dark green (owner order Nov 27, 23:01):
    the whole Games section — the list AND the in-game views — is

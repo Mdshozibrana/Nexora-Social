@@ -286,9 +286,9 @@ with TestClient(app) as c:
     print("backup restore round-trip: security rows back identical OK")
 
     # ------------------------------------------------------------- client --
-    assert HTML.count("?v=212") == 10, HTML.count("?v=212")
+    assert HTML.count("?v=213") == 10, HTML.count("?v=213")
     assert "?v=127" not in HTML
-    assert "app.js?v=212" in HTML and "style.css?v=212" in HTML
+    assert "app.js?v=213" in HTML and "style.css?v=213" in HTML
     for marker in ("loadSecurityLog", "renderSecLog", "secKind",
                    "secEntries", "/admin/security-log"):
         assert marker in JS, marker
@@ -302,6 +302,6 @@ with TestClient(app) as c:
                    "loadPayoutBox", "loadPayoutList", "loadPayouts",
                    "decidePayout", "markPayoutPaid"):
         assert marker in JS, marker
-    print("client: ?v=212 + security markers + 123-127 markers OK")
+    print("client: ?v=213 + security markers + 123-127 markers OK")
 
 print("ALL PHASE-128 CHECKS PASSED")
