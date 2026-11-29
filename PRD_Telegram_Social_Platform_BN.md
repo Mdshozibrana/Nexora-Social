@@ -2737,3 +2737,75 @@ Owner order Nov 27, 23:14: "Crazy Plane Landing" ভিডিও পাঠিয
 সীমা: staged ছবি থাকা অবস্থায় অন্য ছবি বাছতে চাইলে এডিটর থেকে বেরিয়ে আবার ঢুকতে হয় (staged ফাইল ইন-মেমরি)। Phase 204-এর সৎ ঝুঁকি অপরিবর্তিত — ফোন→সার্ভার আপলোড পথটাই Nov 1-এ বারবার ব্যর্থ হয়ে সরিয়ে রাখা হয়েছিল; মালিকের ফোন চেকই আসল পরীক্ষা; ব্যর্থ হলে fallback = bot-chat attach। RLS ফাঁক অপরিবর্তিত — নতুন টেবিল নেই।
 
 মালিকের ফোন চেক: Portfolio এডিটরে — cover আপলোড আর Work আপলোড দুটোই, title লিখে আর title না লিখে — গ্যালারি থেকে ছবি বাছলে ছবিটা আপলোড হয়ে দেখাতে হবে (title না থাকলে বোতামের নিচেই বলবে title দিতে, তারপর ট্যাপ করলেই আপলোড হবে)।
+
+## Phase 214 — Bot smooth + fast loading (performance only, LIVE Nov 29)
+
+Owner order (Nov 29, 12:52 Dhaka): "bot kivabe ki korle smooth ar
+druto response o loading druto kora jay. Koro." Performance ONLY —
+no new features, no UI redesign, no behaviour change.
+
+Measured FIRST (warm service, keepalive running; curl from the
+sandbox, so absolute TTFB includes the egress proxy + Render free
+tier — deltas, not absolutes, are the evidence):
+- /health TTFB 0.46-0.78s for a trivial dict return (no DB in the
+  handler) — infrastructure noise, NOT app code. Nothing to fix.
+- gzip ALREADY live since Phase 38 (the baseline missed
+  Accept-Encoding): app.js 516,440 B -> 135,886 B gzip; style.css
+  203,529 -> 45,468; three.min.js 608,081 -> 152,772.
+- Cache-Control public, max-age=604800 already on .js/.css.
+- Feed queries are batched (_post_view_counts, _warm_authors).
+- BUT every boot synchronously downloaded + parsed SIX scripts
+  (~3.29 MB raw, ~846 KB gzip): app.js, games.js, three.min.js,
+  maplibre 803 KB, mapillary 1,092 KB, leaflet 148 KB — the map
+  libraries are used ONLY when the member opens Nearby / Street
+  View. telegram-web-app.js also sat in <head>, blocking parse +
+  CSS. Every feed photo / avatar / chat photo loaded FULL-size
+  through the /media proxy, while the ?w=480 thumbnail path
+  (Phase 202) was used only by the Design gallery.
+
+Fixes (all behaviour-preserving):
+1. Map vendors load ON DEMAND (loadVendor/loadVendorCSS in
+   app.js — promise-cached, never rejects): Nearby fetches
+   MapLibre/Leaflet when the map is first needed; Street View
+   fetches MapillaryJS in parallel with its photo lookup. The
+   existing guards (nbCan3D, typeof L, nbSVCanInteractive)
+   already cover a failed load, so a failed load falls back
+   exactly as before (flat map / static photo). Three.js stays
+   eager: the 3D mascot renders on first paint on every view.
+   Boot JS drops ~846 KB -> ~320 KB gzip (-62%); boot CSS drops
+   ~172 KB (the three vendor stylesheets leave <head> too).
+2. Feed/profile photos (albumFrame), avatars, Nearby map pins,
+   DM bubble photos, story-reply chips, highlight covers and
+   Portfolio work grids use the {thumb: true} 480px thumbnail.
+   The full-size photo viewer, video sources, profile/portfolio
+   covers and the full-screen story viewer keep full size.
+3. telegram-web-app.js moves from <head> to the end of <body>,
+   immediately before app.js (still synchronous, so app.js still
+   sees the real tg object; the Phase 188 stub still guards a
+   failed load). app.js is preloaded from <head> so its download
+   starts during head parse. Shell versioned-asset count 10 -> 5.
+4. The Phase 149 Node harness slices the real loader functions
+   now and its document stub gains a head that fires onload.
+
+NOT changed (measured, already fine): gzip (Phase 38), /health,
+feed batching, DM 8s poll (full-thread refetch but small JSON +
+browser-cached images; an incremental poll needs a server
+`since` param — future work, not this phase), cold start 30-50s
+(free-tier fact; keepalive 10 min already in place).
+
+Proof: Node harness phase214_perf_proof.js 15/15 PASS on patched
+code; negative control on pre-patch code fails (EVAL_THROW:
+loadVendor is not defined). test_phase214.py standalone
+"PHASE 214 OK". First full regression 206/208 — test_phase190
+(watchdog pin hit the new preload link; now names the script
+tag) and test_phase80 (nbAvaHTML pin now expects the thumbnail)
+were test-only contract updates; second full run 208/208 green.
+Client-only; routes 196, backup 55.
+
+Owner phone check: open the app — the entry screen and Feed
+should appear faster on a slow connection; scroll the Feed —
+photos should fill in faster; open Nearby — the map loads on
+first open (a brief load, then the map as before); open a pin's
+Street View — the viewer opens as before. If Nearby or Street
+View ever shows its old fallback line ("map is still loading" /
+static photo), that is the loader failing, not the map breaking.

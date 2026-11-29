@@ -69,7 +69,7 @@ CSP hosts; backup still 42 tables; no token committed; node
 harness runs the real SV helpers with stubs (lookup shape,
 bbox fallback, nearest pick, attribution, token-missing,
 no-imagery, WebGL-static fallback, viewer success, viewer
-failure, close teardown); ?v=213 x9, no old-version literals; neighbouring
+failure, close teardown); ?v=214 x9, no old-version literals; neighbouring
 markers intact.
 """
 CSS = open("webapp/style.css").read()
@@ -92,8 +92,11 @@ for _id in ("streetview", "sv-title", "sv-close", "sv-viewer",
 assert 'id="streetview" class="sv-overlay" hidden' in HTML
 assert HTML.index('id="streetview"') > HTML.index('id="nearby-map"')
 assert HTML.index('id="streetview"') < HTML.index('id="nearby-list"')
-assert 'vendor/mapillary/mapillary.js?v=213' in HTML
-assert 'vendor/mapillary/mapillary.css?v=213' in HTML
+# Phase 214: MapillaryJS loads on demand, not from the shell.
+assert 'vendor/mapillary/mapillary.js' not in HTML
+assert 'vendor/mapillary/mapillary.css' not in HTML
+assert 'loadVendor("vendor/mapillary/mapillary.js?v=214")' in JS
+assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=214")' in JS
 assert 'View on Mapillary' in HTML
 print("Street View overlay markup OK")
 
@@ -133,7 +136,7 @@ for m in (".sv-overlay", ".sv-overlay[hidden]", ".sv-viewer[hidden]",
 print("Street View style OK")
 
 # 4. Menu-button URL versioning (bot.py, start_bot only).
-assert 'menu_url.rstrip("/") + "/?v=213"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=214"' in BOT
 assert "web_app=WebAppInfo(url=menu_url)" in BOT
 assert BOT.count("WebAppInfo(url=settings.WEBAPP_URL)") == 1
 print("menu-button URL versioning OK")
@@ -206,6 +209,8 @@ def _slice_line(name):
 
 
 helpers = "\n".join((
+    _slice("loadVendor(src) {"),
+    _slice("loadVendorCSS(href) {"),
     _slice("nbSVToken() {"),
     _slice("nbSVWebGL() {"),
     _slice("nbSVCanInteractive() {"),
@@ -219,7 +224,9 @@ helpers = "\n".join((
     _slice_async("nbSVOpen(lat, lon, label) {"),
     _slice("nbSVClose() {"),
 ))
-for fn in ("function nbSVToken() {", "function nbSVWebGL() {",
+for fn in ("function loadVendor(src) {",
+           "function loadVendorCSS(href) {",
+           "function nbSVToken() {", "function nbSVWebGL() {",
            "function nbSVCanInteractive() {",
            "function nbSVPickNearest(lat, lon, imgs) {",
            "function nbFetchTimeout(url, ms) {",
@@ -235,6 +242,7 @@ for fn in ("function nbSVToken() {", "function nbSVWebGL() {",
 harness = """
 let me = { mapillary_client_token: "TESTTOKEN" };
 let nbSVViewer = null;
+let _vendorPromises = {};
 const NB_SV_GRAPH = "https://graph.mapillary.com/images";
 const NB_SV_FIELDS = "id,computed_geometry,thumb_1024_url,thumb_512_url,captured_at,creator,is_pano";
 function makeEl() {
@@ -248,7 +256,11 @@ let els = {};
  "sv-note", "sv-credit", "sv-mapillary-link"].forEach(id => els[id] = makeEl());
 function $(id) { return els[id] || null; }
 let webglAvailable = true;
-let document = { createElement: function (tag) {
+let document = { head: { appendChild: function (el) {
+  // Phase 214: the on-demand loader resolves on load — fire it
+  // at once so nbSVOpen's await proceeds in the harness.
+  if (el.onload) el.onload();
+} }, createElement: function (tag) {
   if (tag === "canvas") return { getContext: function () { return webglAvailable ? {} : null; } };
   return {};
 } };
@@ -417,7 +429,7 @@ assert r.returncode == 0, r.stderr or r.stdout
 print("node harness: 149 helpers OK")
 
 # 10. Client markers + asset version.
-assert HTML.count("?v=213") == 10, HTML.count("?v=213")
+assert HTML.count("?v=214") == 5, HTML.count("?v=214")
 assert "?v=14" + "8" not in HTML
 for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "loadProfilePosts", "openProfile", "loadMe",
@@ -446,6 +458,6 @@ for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "nb3DWhy", "nbPaint3DNote", "nbPaintModeBtn",
           "Try 3D", "NB_3D_NOTES"):
     assert m in JS, m
-print("client markers + ?v=213 OK")
+print("client markers + ?v=214 OK")
 
 print("PHASE-149 TESTS PASSED")

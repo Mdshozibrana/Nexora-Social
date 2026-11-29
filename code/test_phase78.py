@@ -32,9 +32,13 @@ HTML = open("webapp/index.html").read()
 MAIN = open("app/main.py").read()
 
 # --- client + wiring contract ------------------------------------
+# Phase 214: Leaflet loads on demand now, not from the shell.
+assert "vendor/leaflet/leaflet.js" not in HTML
+assert "vendor/leaflet/leaflet.css" not in HTML
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=214")' in JS
+assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=214")' in JS
 for bit in ('data-go="nearby"', 'id="view-nearby"', 'id="nearby-map"',
-            'id="nearby-toggle"', "vendor/leaflet/leaflet.js?v=213",
-            "vendor/leaflet/leaflet.css?v=213"):
+            'id="nearby-toggle"'):
     assert bit in HTML, bit
 for bit in ("function openNearby()", "function stopNearby()",
             '"nearby") openNearby()', "nbLocate", "LocationManager",
@@ -45,7 +49,7 @@ for bit in ("function openNearby()", "function stopNearby()",
 assert "routing.openstreetmap.de" in MAIN  # CSP connect-src
 assert "share_location" in open("app/models.py").read()
 assert '"location": (300, 3600)' in open("app/config.py").read()
-assert "app.js?v=213" in HTML and "style.css?v=213" in HTML
+assert "app.js?v=214" in HTML and "style.css?v=214" in HTML
 import os.path
 assert os.path.getsize("webapp/vendor/leaflet/leaflet.js") > 100000
 print("client + wiring contract OK")

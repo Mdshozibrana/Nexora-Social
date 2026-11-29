@@ -46,6 +46,43 @@ function mediaUrl(id, opts) {
   if (opts && opts.thumb) u += (u.includes("?") ? "&" : "?") + "w=480";
   return u;
 }
+
+// Phase 214 (owner: make the bot smooth and fast): the heavy map
+// libraries — MapLibre (803 KB), Mapillary (1,092 KB) and Leaflet
+// (148 KB) — no longer load on every boot. They are fetched on
+// demand, once, the first time the member opens Nearby (map) or
+// Street View, and the existing guards (nbCan3D, typeof L,
+// nbSVCanInteractive) already cover a failed load by falling back
+// to the flat map / a static photo. Three.js stays eager: the 3D
+// mascot renders on first paint on every view. A loader never
+// rejects — it resolves false on error so callers keep their
+// fallback path.
+const _vendorPromises = {};
+function loadVendor(src) {
+  if (_vendorPromises[src]) return _vendorPromises[src];
+  const p = new Promise((resolve) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = () => resolve(true);
+    s.onerror = () => resolve(false);
+    document.head.appendChild(s);
+  });
+  _vendorPromises[src] = p;
+  return p;
+}
+function loadVendorCSS(href) {
+  if (_vendorPromises[href]) return _vendorPromises[href];
+  const p = new Promise((resolve) => {
+    const l = document.createElement("link");
+    l.rel = "stylesheet";
+    l.href = href;
+    l.onload = () => resolve(true);
+    l.onerror = () => resolve(false);
+    document.head.appendChild(l);
+  });
+  _vendorPromises[href] = p;
+  return p;
+}
 let tab = "explore";
 let feedCursor = null;
 let profileId = null;
@@ -614,9 +651,21 @@ function nbEnsureMap() {
   if (nbInitPromise) return nbInitPromise;
   nbInitPromise = (async () => {
     try {
+      // Phase 214: fetch the map engine on demand — MapLibre
+      // only when 3D is even a candidate. A failed load falls
+      // through to the existing fallbacks below (nbCan3D false
+      // / the typeof L check), exactly as before.
+      if (!nb3DFailed && nbModePref !== "2d") {
+        await Promise.all([
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=214"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=214")]);
+      }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
+      await Promise.all([
+        loadVendor("vendor/leaflet/leaflet.js?v=214"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=214")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -800,6 +849,12 @@ async function nbSVOpen(lat, lon, label) {
     return;
   }
   nbSVShowNote("Looking for a street-level photo…");
+  // Phase 214: MapillaryJS loads on demand, in parallel with
+  // the photo lookup — a failed load falls back to the static
+  // photo via nbSVCanInteractive() below, exactly as before.
+  const svLib = Promise.all([
+    loadVendor("vendor/mapillary/mapillary.js?v=214"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=214")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -820,6 +875,7 @@ async function nbSVOpen(lat, lon, label) {
   if (cr) cr.textContent = att.text;
   const lk = $("sv-mapillary-link");
   if (lk) lk.href = att.link;
+  await svLib;
   if (nbSVCanInteractive()) {
     let ok = false;
     try {
@@ -872,7 +928,7 @@ function nbPal(id) { return NB_PALS[Math.abs(id) % NB_PALS.length]; }
 function nbAvaHTML(q, cls) {
   if (q.photo_file_id)
     return '<img class="' + cls + '" src="' +
-      mediaUrl(q.photo_file_id) + '" alt="">';
+      mediaUrl(q.photo_file_id, {thumb: true}) + '" alt="">';
   const pal = nbPal(q.id);
   return '<span class="' + cls + ' nb-ini" style="background:linear-gradient(160deg,' +
     pal[0] + "," + pal[1] + ')">' +
@@ -1289,7 +1345,7 @@ function avatarEl(name, id, big, photoId) {
   if (photoId) {
     const img = document.createElement("img");
     img.className = "avatar" + (big ? " big" : "");
-    img.src = mediaUrl(photoId);
+    img.src = mediaUrl(photoId, {thumb: true});
     img.alt = name || "";
     img.loading = "lazy";
     img.draggable = false;
@@ -1510,7 +1566,7 @@ function albumFrame(p) {
   frame.className = "post-media";
   if (items.length <= 1) {
     const img = document.createElement("img");
-    img.src = mediaUrl(items[0].file_id);
+    img.src = mediaUrl(items[0].file_id, {thumb: true});
     img.loading = "lazy";
     img.alt = "photo";
     img.onclick = () => openPhotoViewer(items[0].file_id, "", items, 0);
@@ -1521,7 +1577,7 @@ function albumFrame(p) {
   track.className = "carousel-track";
   items.forEach((it, i) => {
     const img = document.createElement("img");
-    img.src = mediaUrl(it.file_id);
+    img.src = mediaUrl(it.file_id, {thumb: true});
     img.loading = "lazy";
     img.alt = "photo " + (i + 1);
     img.onclick = () => openPhotoViewer(it.file_id, "", items, i);
@@ -5030,7 +5086,7 @@ async function renderPortfolioTab(userId) {
       const card = document.createElement("div");
       card.className = "pf-work-card";
       const th = document.createElement("img");
-      th.src = mediaUrl(it.image_file_id);
+      th.src = mediaUrl(it.image_file_id, {thumb: true});
       th.alt = "";
       th.loading = "lazy";
       const ti = document.createElement("div");
@@ -5225,7 +5281,7 @@ async function openPortfolioEditor() {
       const row = document.createElement("div");
       row.className = "pf-edit-row";
       const th = document.createElement("img");
-      th.src = mediaUrl(it.image_file_id);
+      th.src = mediaUrl(it.image_file_id, {thumb: true});
       th.alt = "";
       const ti = document.createElement("span");
       ti.className = "pf-edit-title";
@@ -11907,7 +11963,7 @@ function buildChatBubble(m) {
       } else if (m.media_file_id) {
         const img = document.createElement("img");
         img.className = "bubble-photo";
-        img.src = mediaUrl(m.media_file_id);
+        img.src = mediaUrl(m.media_file_id, {thumb: true});
         img.alt = "Photo";
         img.onclick = e => { e.stopPropagation();
           openPhotoViewer(m.media_file_id, "Photo"); };
@@ -11921,7 +11977,7 @@ function buildChatBubble(m) {
         if (m.story.live && m.story.media_file_id) {
           const th = document.createElement("img");
           th.className = "story-reply-thumb";
-          th.src = mediaUrl(m.story.media_file_id);
+          th.src = mediaUrl(m.story.media_file_id, {thumb: true});
           th.alt = "Story";
           chip.appendChild(th);
         }
@@ -12977,7 +13033,7 @@ function hlCircle(h) {
   ring.className = "hl-ring";
   if (h.cover_media_file_id) {
     const img = document.createElement("img");
-    img.src = mediaUrl(h.cover_media_file_id);
+    img.src = mediaUrl(h.cover_media_file_id, {thumb: true});
     img.alt = h.title || "Highlight";
     img.loading = "lazy";
     ring.appendChild(img);

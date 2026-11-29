@@ -23,7 +23,7 @@ print("markup OK")
 # --- client behaviour ----------------------------------------------
 for bit in ("function nbPaintStories(people)", "function nbBubbleIcon(q)",
             "function nbMeIcon()", "function nbAvaHTML(q, cls)",
-            "mediaUrl(q.photo_file_id)", "nb-route-btn",
+            "mediaUrl(q.photo_file_id, {thumb: true})", "nb-route-btn",
             '" online"', "t.me/share/url",
             "https://t.me/NexoraSocial_bot"):
     assert bit in JS, bit
@@ -43,5 +43,5 @@ for bit in (".nb-ring.r0", "conic-gradient(from 210deg",
 assert ".nb-wrap { background: transparent !important;" in CSS
 print("style OK")
 
-assert "app.js?v=213" in HTML and "style.css?v=213" in HTML
+assert "app.js?v=214" in HTML and "style.css?v=214" in HTML
 print("PHASE 80 OK")
