@@ -86,10 +86,13 @@ assert "albumFrame image is a w=480 thumbnail" in r.stdout, r.stdout
 assert "avatar image is a w=480 thumbnail" in r.stdout, r.stdout
 print("perf harness OK (15/15 on patched app.js)")
 
-# --- 3. Negative control: the harness must fail on HEAD app.js ------
+# --- 3. Negative control: the harness must fail on pre-214 app.js --
+# Pinned to the fixed Phase 213 commit c5650ac (NOT HEAD — HEAD moves
+# every phase, so a HEAD-anchored control goes stale the next phase
+# and starts testing the patched code against itself).
 with tempfile.TemporaryDirectory() as td:
     old = subprocess.run(
-        ["git", "show", "HEAD:code/webapp/app.js"],
+        ["git", "show", "c5650ac:code/webapp/app.js"],
         capture_output=True, text=True, cwd=ROOT)
     assert old.returncode == 0, old.stderr
     open(os.path.join(td, "app.js"), "w").write(old.stdout)
@@ -107,13 +110,13 @@ print("negative control OK (harness fails on pre-patch app.js)")
 for vendor in ("vendor/maplibre/", "vendor/mapillary/",
                "vendor/leaflet/"):
     assert vendor not in HTML, vendor
-assert "vendor/three/three.min.js?v=214" in HTML
+assert "vendor/three/three.min.js?v=215" in HTML
 assert HTML.count("telegram-web-app.js") == 1
 assert HTML.index("telegram-web-app.js") > HTML.index("<body>")
 assert HTML.index("telegram-web-app.js") < HTML.index(
-    '<script src="app.js?v=214">')
-assert '<link rel="preload" as="script" href="app.js?v=214">' in HTML
-assert HTML.count("?v=214") == 5, HTML.count("?v=214")
+    '<script src="app.js?v=215">')
+assert '<link rel="preload" as="script" href="app.js?v=215">' in HTML
+assert HTML.count("?v=215") == 5, HTML.count("?v=215")
 assert ("?v=21" + "3") not in HTML
 print("shell OK (no map vendors, telegram before app.js, preload, x5)")
 
@@ -121,12 +124,12 @@ print("shell OK (no map vendors, telegram before app.js, preload, x5)")
 assert "function loadVendor(src) {" in JS
 assert "function loadVendorCSS(href) {" in JS
 assert "const _vendorPromises = {};" in JS
-assert 'loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=214")' in JS
-assert 'loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=214")' in JS
-assert 'loadVendor("vendor/leaflet/leaflet.js?v=214")' in JS
-assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=214")' in JS
-assert 'loadVendor("vendor/mapillary/mapillary.js?v=214")' in JS
-assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=214")' in JS
+assert 'loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=215")' in JS
+assert 'loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=215")' in JS
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=215")' in JS
+assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=215")' in JS
+assert 'loadVendor("vendor/mapillary/mapillary.js?v=215")' in JS
+assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=215")' in JS
 assert "await svLib;" in JS
 nb = JS.index("function nbEnsureMap()")
 nb_block = JS[nb:nb + 2000]
@@ -157,7 +160,7 @@ print("gzip + cache headers intact")
 # (the "version" field lives on /admin/health, which needs admin
 # initData — the _health_version() pin reads the same first ?v=NN
 # from the served shell, which is what the sweep bumps.)
-assert _health_version() == 214, _health_version()
+assert _health_version() == 215, _health_version()
 assert c.get("/health").status_code == 200
 print("health version 214 OK")
 

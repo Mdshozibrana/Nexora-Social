@@ -255,6 +255,30 @@ async function shrinkForUpload(file) {
 }
 
 function setStatus(msg) { $("status").textContent = msg || ""; }
+// Phase 215 (owner): micro-interactions — one shared
+// async-button state (loading spinner / success flash /
+// error shake) and one pop-on-flip helper for Follow /
+// Repost. Classes only; labels, API calls and outcomes
+// are the caller's, unchanged.
+function setBtnState(btn, state) {
+  if (!btn) return;
+  btn.classList.remove("is-loading", "is-success", "is-error");
+  if (state === "loading") btn.classList.add("is-loading");
+  else if (state === "success") {
+    btn.classList.add("is-success");
+    setTimeout(() => btn.classList.remove("is-success"), 1500);
+  } else if (state === "error") {
+    btn.classList.add("is-error");
+    setTimeout(() => btn.classList.remove("is-error"), 400);
+  }
+}
+function popOnce(el) {
+  if (!el) return;
+  el.classList.remove("just-on");
+  void el.offsetWidth;
+  el.classList.add("just-on");
+  setTimeout(() => el.classList.remove("just-on"), 350);
+}
 
 // ---------------------------------------------------------------
 // Phase 30 (owner report): a video kept playing after being
@@ -657,15 +681,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=214"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=214")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=215"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=215")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=214"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=214")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=215"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=215")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -853,8 +877,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=214"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=214")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=215"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=215")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1743,9 +1767,12 @@ function postCard(p) {
 
   // Phase 118: repost — share a post to your own feed (toggle).
   const rpBtn = document.createElement("button");
+  let prevReposted = !!p.reposted_by_me;
   const paintRepost = () => {
     rpBtn.textContent = "🔁 " + (p.repost_count || 0);
     rpBtn.classList.toggle("reposted", !!p.reposted_by_me);
+    if (p.reposted_by_me && !prevReposted) popOnce(rpBtn);
+    prevReposted = !!p.reposted_by_me;
   };
   paintRepost();
   rpBtn.onclick = async () => {
@@ -2500,10 +2527,14 @@ function suggestCard(users) {
     let following = false, requested = false;
     // Phase 136: a private account shows Requested until the
     // owner accepts the follow request.
+    let prevOn = false;
     const paint = () => {
       fBtn.textContent = requested ? "Requested ✓"
         : following ? "Following ✓" : "Follow";
-      fBtn.classList.toggle("on", following || requested);
+      const on = following || requested;
+      if (on && !prevOn) popOnce(fBtn);
+      prevOn = on;
+      fBtn.classList.toggle("on", on);
     };
     paint();
     fBtn.onclick = async () => {
@@ -4777,10 +4808,14 @@ async function openProfile(userId) {
       fBtn.className = "wide btn";
       // Phase 136: a private account shows Requested until the
       // owner accepts; tapping again cancels the request.
+      let prevFollow = !!u.following || !!u.has_pending_request;
       const paint = () => {
         fBtn.textContent = u.has_pending_request
           ? "Requested ✓ — tap to cancel"
           : u.following ? "Unfollow" : "Follow";
+        const on = !!u.following || !!u.has_pending_request;
+        if (on && !prevFollow) popOnce(fBtn);
+        prevFollow = on;
       };
       paint();
       fBtn.onclick = async () => {
@@ -5032,10 +5067,16 @@ async function renderPortfolioTab(userId) {
       const fBtn = document.createElement("button");
       fBtn.className = "pf-follow";
       fBtn.type = "button";
+      let prevPfFollow = !!(profileUser &&
+        (profileUser.following || profileUser.has_pending_request));
       const paintF = () => {
         fBtn.textContent = profileUser && profileUser.has_pending_request
           ? "Requested ✓"
           : (profileUser && profileUser.following ? "Unfollow" : "Follow");
+        const on = !!(profileUser &&
+          (profileUser.following || profileUser.has_pending_request));
+        if (on && !prevPfFollow) popOnce(fBtn);
+        prevPfFollow = on;
       };
       paintF();
       fBtn.onclick = async () => {
@@ -5214,6 +5255,7 @@ async function openPortfolioEditor() {
     coverHint.textContent = "";
     coverBtn.disabled = true;
     coverBtn.textContent = "Uploading cover…";
+    setBtnState(coverBtn, "loading");
     try {
       const form = new FormData();
       form.append("file", await shrinkForUpload(f));
@@ -5226,10 +5268,12 @@ async function openPortfolioEditor() {
       pf = up;
       paintCover();
       coverHint.textContent = "Cover photo updated.";
+      setBtnState(coverBtn, "success");
       setStatus("Cover photo updated.");
     } catch (e) {
       coverHint.textContent =
         e.message || "Could not upload the cover photo.";
+      setBtnState(coverBtn, "error");
       setStatus(e.message || "Could not upload the cover photo.");
     }
     coverBtn.disabled = false;
@@ -5384,6 +5428,7 @@ async function openPortfolioEditor() {
     workHint.textContent = "";
     upBtn.disabled = true;
     upBtn.textContent = "Uploading…";
+    setBtnState(upBtn, "loading");
     try {
       const form = new FormData();
       form.append("file", await shrinkForUpload(f));
@@ -5397,9 +5442,11 @@ async function openPortfolioEditor() {
       titleIn.value = "";
       loadWork();
       workHint.textContent = "Work sample added.";
+      setBtnState(upBtn, "success");
       setStatus("Work sample added.");
     } catch (e) {
       workHint.textContent = e.message || "Could not add the sample.";
+      setBtnState(upBtn, "error");
       setStatus(e.message || "Could not add the sample.");
     }
     upBtn.disabled = false;
@@ -8079,6 +8126,7 @@ $("composer-post").onclick = async () => {
   }
   const btn = $("composer-post");
   btn.disabled = true;
+  setBtnState(btn, "loading");
   composerStatus("");
   try {
     if (composerFiles.length > 1) {
@@ -8185,9 +8233,11 @@ $("composer-post").onclick = async () => {
     $("composer-text").value = "";
     setTab("explore");
     loadMe().catch(() => {});
+    setBtnState(btn, "success");
   } catch (e) {
     $("composer-progress").hidden = true;
     composerStatus(e.message || "Could not post.");
+    setBtnState(btn, "error");
     setStatus(e.message || "Could not post.");
   }
   btn.disabled = false;
@@ -9645,6 +9695,7 @@ $("design-post").onclick = async () => {
   }
   const btn = $("design-post");
   btn.disabled = true;
+  setBtnState(btn, "loading");
   const fd = new FormData();
   fd.append("file", await shrinkForUpload(designFile));
   fd.append("prompt", $("design-prompt").value.trim());
@@ -9660,12 +9711,12 @@ $("design-post").onclick = async () => {
     $("design-prompt").value = "";
     if (paintDesignCount) paintDesignCount();
     $("design-status").textContent = "Design posted ✨";
-    btn.classList.add("is-success");
-    setTimeout(() => btn.classList.remove("is-success"), 1500);
+    setBtnState(btn, "success"); // Phase 215: design posted
     loadDesigns(true);
   } catch (e) {
     $("design-status").textContent =
       "Upload failed — designs are images only, up to 20 MB.";
+    setBtnState(btn, "error");
   }
   btn.disabled = false;
 };

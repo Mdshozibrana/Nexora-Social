@@ -3490,3 +3490,62 @@ body.game-open #mascot-wrap { display: none; }
 .pin-brand { margin-top: 28px; font-size: 15px; font-weight: 700; letter-spacing: 4px; color: #6B7A74; text-transform: uppercase; }
 @media (max-width: 380px) { .pin-lockbody { width: 180px; height: 344px; } .pin-keys { grid-template-columns: repeat(3, 60px); gap: 10px; } .pin-key { width: 60px; height: 60px; font-size: 24px; } }
 
+
+/* ================================================================
+   Phase 215 — Micro-interactions (owner reference: "30 Professional
+   Micro Interaction Buttons", @gfx.om). The reference is the MOTION
+   language only — every colour follows the member's theme (CSS vars
+   or the existing semantic success/error tints); the reference's
+   purple is NOT copied. CSS-only transform/opacity, no layout
+   shift, no new libraries, no behaviour change. Game buttons
+   (Phase 197/208) are untouched — nothing here selects the Games
+   views. Like hearts already pop (heartPop); this phase fills the
+   gaps: async button states, Follow/Repost flips, bell badge,
+   segmented tabs, switch spring, primary-button hover slide.
+   ================================================================ */
+@keyframes microPop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@keyframes bellPop { 0% { transform: scale(.5); } 55% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes dotPulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes btnSpin { to { transform: rotate(360deg); } }
+@keyframes btnShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+/* Async button states, shared by composer / upload / save buttons:
+   loading spinner, success flash, error shake. Labels stay the
+   caller's; only the feel changes. */
+button.is-loading { opacity: .65; pointer-events: none; }
+button.is-loading::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; border-radius: 50%; border: 2px solid rgba(127,127,127,.35); border-top-color: currentColor; animation: btnSpin .7s linear infinite; }
+button.is-success { background: #BDE8C9; color: #1E7B45; }
+button.is-error { animation: btnShake .3s ease; background: #FDE8E8; color: #B42318; }
+/* Follow / Repost flip pop (transient .just-on, added by popOnce). */
+button.just-on { animation: microPop .32s cubic-bezier(.34,1.45,.64,1); }
+/* Follow buttons cross-fade their on/off colours instead of
+   snapping (the global :active press already gives tap feedback). */
+.suggest-follow, .pf-follow { transition: background .2s ease, color .2s ease, transform .12s ease; }
+.actions button { transition: background .2s ease, color .2s ease; }
+/* Segmented tabs (Explore / Following / Hashtags + saved chips)
+   cross-fade the active pill instead of snapping. (A gradient
+   background itself cannot tween in CSS, so the pill still snaps
+   its fill — the text colour and shadow fade.) */
+.tabs button, .saved-chip { transition: background .2s ease, color .2s ease, box-shadow .2s ease; }
+/* Bell: the badge pops when it appears; the unread dot breathes. */
+.bell-badge:not([hidden]), .gb-badge:not([hidden]) { animation: bellPop .45s cubic-bezier(.34,1.45,.64,1); }
+.notif-dot { position: relative; }
+.notif-dot::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid #3E8FD0; animation: dotPulse 2.2s ease-out infinite; }
+/* Switches: a springier slide + a knob that grows under the finger
+   (same specificity as the earlier rules, later in the file, so
+   these win). */
+.settings-switch-knob { transition: left .22s cubic-bezier(.34,1.45,.64,1), transform .15s ease; }
+.settings-switch:active .settings-switch-knob { transform: scale(1.18); }
+.entry-remember .pill::after { transition: left .22s cubic-bezier(.34,1.45,.64,1); }
+/* Primary buttons: a light sheen slides across on hover (the
+   composer's own #composer-post sheen keeps its own, higher-
+   specificity rule). */
+.btn { position: relative; overflow: hidden; }
+.btn::after { content: ""; position: absolute; top: 0; bottom: 0; width: 45%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.4), transparent); transform: translateX(-180%); transition: transform .55s ease; pointer-events: none; }
+.btn:hover:not(:disabled)::after { transform: translateX(260%); }
+@media (prefers-reduced-motion: reduce) {
+  .bell-badge, .gb-badge, .notif-dot::after, button.just-on,
+  button.is-loading::before, button.is-error { animation: none !important; }
+  .tabs button, .saved-chip, .suggest-follow, .pf-follow,
+  .settings-switch-knob, .entry-remember .pill::after,
+  .btn::after { transition: none !important; }
+}

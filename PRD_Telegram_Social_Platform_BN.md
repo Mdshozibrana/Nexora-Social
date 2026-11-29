@@ -2809,3 +2809,80 @@ first open (a brief load, then the map as before); open a pin's
 Street View — the viewer opens as before. If Nearby or Street
 View ever shows its old fallback line ("map is still loading" /
 static photo), that is the loader failing, not the map breaking.
+
+## Phase 215 — Micro-interactions (owner reference, Nov 29 2026)
+Owner brief: a phone screenshot, no text — an Instagram Reel by
+@gfx.om, "30 Professional Micro Interaction Buttons for UI
+Designers" (30 numbered cells: Hover Slide, Border Fill, Icon
+Pulse, Icon Bounce, Toggle Switch, Checkbox, Radio Button,
+Segmented, Dropdown, Press Effect, Share, More Options, Like,
+Heart, Delete, Refresh, Download, Save, Next Step, Back, Floating
+Action, Slider, Stepper, Progress Ring, Notification, Loading,
+Success, Error, Favorite, Theme Toggle; footer: "Use subtle
+animations, clean icons and clear states for a better user
+experience."). Applied as the MOTION language for Nexora's
+existing controls — no new buttons, no new features.
+
+Already existed (pinned, not duplicated): feed/reel/comment like
+buttons pop (button.liked + heartPop); every button presses
+(button:active scale(.96)); settings switch + entry pill slide;
+.btn hover lift + .is-loading/.is-success (used once, design-post);
+composer progress bar busy/done. New in this phase:
+1. Shared async-button state (app.js setBtnState): loading spinner
+   (12px ring, btnSpin), success flash (existing green tint),
+   error shake (btnShake + soft red tint) — wired into composer
+   Post, the two Portfolio upload buttons (Phase 213) and the
+   design-post button (its old inline is-success now goes through
+   the helper). Labels, API calls, outcomes unchanged.
+2. Follow / Repost flip pop (popOnce + transient .just-on, microPop
+   .32s): feed suggestions, profile Follow, Portfolio Follow, feed
+   Repost. The same buttons cross-fade their on/off colours
+   (transition on background/color) instead of snapping.
+3. Bell badge pops (bellPop) when it appears; the unread dot
+   breathes (dotPulse ring, 2.2s).
+4. Segmented tabs (Explore/Following/Hashtags + saved chips)
+   cross-fade the active pill. (A gradient fill cannot tween in
+   CSS, so the pill still snaps its fill — text colour and shadow
+   fade.)
+5. Switches: springier slide (cubic-bezier overshoot) + knob grows
+   under the finger (:active scale 1.18).
+6. Primary buttons: a light sheen slides across on hover
+   (.btn::after; the composer's own #composer-post sheen keeps its
+   higher-specificity rule).
+7. prefers-reduced-motion disables every new animation/transition.
+
+Hard constraints honoured: colours follow the member's theme —
+the reference purple appears NOWHERE in the new CSS (pinned by
+test); the success green / error red reuse the existing semantic
+tints. CSS-only transform/opacity, no layout shift, no new
+libraries, no behaviour change. Games untouched (no Games-view
+selector in the new block; games.js has no setBtnState/just-on/
+is-loading). Phase 214 performance work intact (loadVendor x8,
+{thumb: true} x12, shell ?v=215 x5).
+
+Mid-phase fixes (test-only, no behaviour change): (a) the ?v sweep
+rewrote this suite's own negative "?v=214" literal — now written
+split ("?v=21" + "4"). (b) The six on-demand vendor URLs in app.js
+still carried ?v=214 (the sweep only touches shell/bot.py/tests)
+while test_phase147/149/214 pin them to the current version — the
+patch now bumps them (?v=214 -> ?v=215). (c) test_phase214 §3's
+negative control was anchored to HEAD, which moves every phase —
+it broke in this phase by testing the patched code against itself;
+pinned to the fixed Phase 213 commit c5650ac. test_phase215 §9's
+negative control is pinned to the fixed Phase 214 commit f595a9f
+from the start, so it cannot rot the same way.
+
+Proof: Node harness phase215_micro_proof.js 35/35 PASS on patched
+code; negative control on pre-patch code fails (EVAL_THROW:
+setBtnState is not defined). test_phase215.py standalone
+"PHASE 215 OK". Neighbours re-run standalone: 213, 199, 204, 197,
+198, 147, 149, 214 all PASS. Full regression 209/209 green.
+Client-only; routes 196, backup 55.
+
+Owner phone check: tap a post's like (heart pops), follow someone
+(button flips with a pop), switch a Settings toggle (knob slides
+with a spring), post something (Post button spins, then flashes
+green; on failure it shakes), tap Upload from gallery in the
+Portfolio editor (same spinner/success/error), switch the Feed
+tabs (active pill fades). If the bell has unread notifications,
+its badge pops when it appears. Games feel exactly as before.
