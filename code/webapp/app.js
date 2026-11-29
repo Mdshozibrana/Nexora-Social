@@ -681,15 +681,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=216"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=216")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=217"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=217")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=216"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=216")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=217"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=217")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -877,8 +877,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=216"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=216")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=217"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=217")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -7790,7 +7790,12 @@ function buildPinLock() {
   rose.id = "pin-rose";
   rose.appendChild(pinEl("div", "pin-handle"));
   const slot = pinEl("div", "pin-slot");
-  body.append(disp, rose, slot);
+  // Phase 217: the brand moves INTO the door card (owner report
+  // Nov 29: the old brand sat below the keypad, off-screen on his
+  // phone, and the door showed only the small slot dash).
+  // Rendered uppercase by CSS, same as the old .pin-brand.
+  const doorBrand = pinEl("div", "pin-doorbrand", "Nexora Social");
+  body.append(disp, rose, slot, doorBrand);
   const title = pinEl("div", "pin-title", "Enter your PIN");
   title.id = "pin-title";
   const msg = pinEl("div", "pin-msg");
@@ -7809,8 +7814,7 @@ function buildPinLock() {
   forgot.type = "button";
   forgot.id = "pin-forgot";
   forgot.onclick = () => pinForgot();
-  const brand = pinEl("div", "pin-brand", "Nexora Social");
-  door.append(body, title, msg, keys, forgot, brand);
+  door.append(body, title, msg, keys, forgot);
   ov.append(close, door);
   document.body.appendChild(ov);
   pinLockEl = ov;

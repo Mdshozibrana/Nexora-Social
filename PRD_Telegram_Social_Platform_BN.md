@@ -2995,3 +2995,49 @@ of the 10 designs from the Visiting card dropdown — the preview
 and the card below the Work grid must show in that design's
 style; fill the contact fields and check they appear, leave
 some empty and check they are hidden (never sample text).
+
+## Phase 217 — PIN lock screen fix (owner bug report Nov 29, 22:46 Dhaka, ?v=217)
+
+Owner screenshot (Screenshot_20261129_224614_Telegram.jpg): two problems.
+(1) Keypad digits too big — the 0/backspace row was cut off below the
+fold. Fix: smaller door card (372→340px), smaller keys (66→60px,
+font 26→24), tighter margins, and a short-screen tier
+(@media max-height:720px: door 288px, keys 46px) so the whole screen
+fits one viewport with no scroll — base 360x800 stack 750px, compact
+360x640 stack 608px (both parsed from the live CSS and asserted in
+the harness and the suite). The rose now sits at top:44% so it scales
+with the door instead of a fixed 168px.
+(2) "NEXORA SOCIAL" missing from the bottom of the door card: the old
+.pin-brand sat BELOW the keypad, so once the keypad overflowed the
+brand was pushed off-screen and the door showed only the small slot
+dash. The brand moved INTO the door card as .pin-doorbrand (above the
+slot, absolute, bottom:36px, letter-spaced, rendered uppercase by CSS
+— same pattern as the old brand: literal "Nexora Social" +
+text-transform, so the Phase 210 harness check still passes).
+Dots (grey→blue→red→green), handle press, shake, lockout (5 wrong →
+5-min), forgot-PIN via fresh Telegram identity, PBKDF2 storage:
+untouched. No behaviour change, no new routes, no new tables.
+Games untouched.
+
+Test-only moves: test_phase210's two .pin-brand pins now pin
+.pin-doorbrand (the element moved). Harness
+~/workspace/nexora_designs/phase217_pin_proof.js (base 750px,
+compact 608px, negative control on pre-217 code pinned to e89e69d).
+
+Regression history: first full run 207/211 — the same vendor-URL
+trap as Phase 216 (the six on-demand loadVendor URLs in app.js
+still said ?v=216; the sweep covers shell/bot.py/tests only) —
+bumped to ?v=217 in app.js; the 4 suites (78/147/149/214) then
+passed standalone. Second full run was interrupted by a sandbox
+restart at 144/211 (test_phase147 already PASS in-run); resumed
+from .ok files to DONE pass=211 total=211. Incident during the
+phase: a run.sh (PID 6021, near completion) was already running
+when the first regression was launched; its .ok/result artifacts
+were wiped by the pre-clear and a second run.sh was launched —
+killed at once; the first run had already exited. Rule re-learned:
+pgrep -f run.sh BEFORE clearing anything.
+
+Owner phone check: open the app with a PIN set — whole keypad
+visible on one screen, 0 row not cut off; "NEXORA SOCIAL" reads at
+the bottom of the door card; wrong PIN still red, right PIN still
+unlocks (handle presses down).
