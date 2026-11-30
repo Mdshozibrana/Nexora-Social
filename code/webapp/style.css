@@ -3717,3 +3717,219 @@ button.just-on { animation: microPop .32s cubic-bezier(.34,1.45,.64,1); }
 .vc-royal-crown .vc-name { font-family: Georgia, 'Times New Roman', serif; }
 .vc-royal-crown .vc-mark { border: none; color: #d4af37; font-size: 30px; background: transparent; }
 .vc-royal-crown .vc-label { color: #c9a227; }
+
+/* ================================================================
+   Phase 221 — Feed unslop, variant A "quiet chrome, photos lead"
+   (owner pick Nov 30, 2026; audit + site-wide direction: Phase 220;
+   method: the unslop skill's 9 passes).
+   Feed surfaces only. The shared post-card / avatar / comment
+   components carry the same treatment wherever they render
+   (profile, Saved, Trending, Shared) — direction-consistent;
+   the Reels card keeps its own emoji until its own pass (the
+   shared comment-like heart and post-name/sub do change there,
+   via the shared classes). Blood / Skills untouched.
+   What changes: solid theme surfaces (no hue gradient on any
+   Feed surface), weights <= 600, nav labels 11px, one inline-SVG
+   line-icon set (18px / 1.5 stroke, currentColor), 4px-grid
+   spacing, radii that add up (cards 16, photo 16, controls 10,
+   tabs 12/8, badge 12, pill 8, nav 0), the floating capsule nav
+   becomes a quiet bar, the Post-button loop sheen and the
+   .ptr-indicator height animation are gone.
+   KEPT (feedback, not decoration): heart pop, follow/repost flip
+   pop, tab cross-fade, press scale-down, carousel slide, mascot
+   sway, bell badge pop, cardIn entrance.
+   The body washes + aurora blobs are hidden app-wide: they are
+   the "colour washes behind everything" from audit finding #2.
+   No behaviour change, no new routes/tables, no invented content.
+   ================================================================ */
+
+/* Backdrop: one solid theme surface; the washes and the aurora
+   blobs behind everything are gone. */
+body, html[data-theme] body { background-color: var(--t-bg, #F6F1E7);
+  background-image: none; }
+body::before, body::after { display: none; }
+
+/* The icon set: one 18px / 1.5-stroke line set, currentColor. */
+svg.ic { width: 18px; height: 18px; flex: none; fill: none;
+  stroke: currentColor; stroke-width: 1.5; stroke-linecap: round;
+  stroke-linejoin: round; }
+
+/* Hero: a quiet card surface with a hairline; solid ink wordmark. */
+#app-scroll .hero { background: var(--t-card, #FFFBFC);
+  border-bottom: 1px solid var(--t-line, rgba(58,46,51,.12));
+  border-radius: 0; box-shadow: none; margin: 0 -12px 12px;
+  padding: 16px 16px 12px; }
+#app-scroll #app-name { background: none;
+  -webkit-background-clip: border-box; background-clip: border-box;
+  color: var(--ink, #3A2E33);
+  -webkit-text-fill-color: var(--ink, #3A2E33); font-weight: 600; }
+#app-scroll .hero .icon-btn { background: transparent;
+  color: var(--ink-dim, #6B5D66);
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  box-shadow: none; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center; }
+#app-scroll .hero .icon-btn svg.ic { width: 18px; height: 18px; }
+.bell-badge { min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 12px; font-size: 11px; font-weight: 600;
+  line-height: 20px; color: var(--t-card, #FFFBFC);
+  background: var(--t-acctext, #2F7FBF); box-shadow: none; }
+
+/* Act-as banner: a solid chip with quiet buttons. */
+#actas-banner { background: var(--t-chip, #EAF3F8);
+  color: var(--ink, #3A2E33); font-weight: 600; border-radius: 12px;
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  box-shadow: none; margin: 12px 12px 0; padding: 10px 12px; }
+#actas-banner button { background: transparent;
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  box-shadow: none; color: var(--ink, #3A2E33); border-radius: 8px;
+  font-weight: 600; }
+#actas-text svg.ic, #actas-admin svg.ic { width: 16px; height: 16px;
+  vertical-align: -3px; margin-right: 4px; }
+
+/* Composer: solid card, quiet tools, one solid Post button. */
+#view-feed .composer { background: var(--t-card, #FFFBFC);
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  border-radius: 16px; box-shadow: none; padding: 12px; }
+#view-feed .composer-as { font-size: 12px; margin-bottom: 8px; }
+#view-feed .composer-as button { background: transparent;
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  box-shadow: none; color: var(--ink-dim, #6B5D66); border-radius: 8px;
+  font-weight: 600; font-size: 12px; padding: 6px 10px; }
+#composer-as-btn svg.ic { width: 16px; height: 16px;
+  vertical-align: -3px; margin-right: 4px; }
+#view-feed .composer .tool-btn { background: transparent;
+  color: var(--ink-dim, #6B5D66);
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  border-radius: 10px; box-shadow: none; font-weight: 500;
+  font-size: 13px; padding: 8px 12px;
+  display: inline-flex; align-items: center; gap: 6px; }
+#view-feed .composer .tool-btn svg.ic { width: 18px; height: 18px; }
+#view-feed .attach-chip { background: transparent;
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  color: var(--ink-dim, #6B5D66); border-radius: 8px;
+  padding: 4px 8px; font-size: 13px; }
+#view-feed .attach-chip .attach-x { color: var(--t-acctext, #2F7FBF); }
+/* The Post button: the Phase 219 pair, solid acctext on card —
+   re-verified >= 4.5 on all 33 shades by test_phase221. The two
+   state rules below must sit AFTER this one: the ID alone beats
+   the generic .btn.is-success / button.is-error rules, so the
+   Phase 215 async states are re-asserted here in the same colours. */
+#composer-post { background: var(--t-acctext, #2F7FBF);
+  color: var(--t-card, #FFFBFC); font-weight: 600; border-radius: 10px;
+  box-shadow: none; font-size: 14px; padding: 8px 16px; }
+#composer-post.is-success { background: #BDE8C9; color: #1E7B45; }
+#composer-post.is-error { background: #FDE8E8; color: #B42318; }
+/* The looping sheen is gone (the Phase 215 hover sheen on other
+   .btn buttons is untouched — this button never had a working
+   hover sheen: the Phase 30 transform outranks it). */
+#composer-post::after { animation: none; }
+
+/* Announce bar: a solid notice, not a pink-to-blue wash. */
+#view-feed .announce-bar { margin: 12px 0; padding: 12px 16px;
+  border-radius: 12px; background: var(--t-card, #FFFBFC);
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  font-weight: 600; color: var(--ink, #3A2E33); box-shadow: none; }
+
+/* Tabs: chip container, 12px; buttons 8px, active is a solid
+   card with the accent — the cross-fade transition stays. */
+#view-feed .tabs { background: var(--t-chip, #EAF3F8); border: 0;
+  box-shadow: none; border-radius: 12px; padding: 4px; gap: 4px;
+  margin: 12px 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#view-feed .tabs button { border-radius: 8px; font-weight: 500;
+  color: var(--ink-dim, #6B5D66); font-size: 15px; padding: 8px;
+  box-shadow: none; }
+#view-feed .tabs button.active { background: var(--t-card, #FFFBFC);
+  color: var(--t-acctext, #2F7FBF); font-weight: 600; box-shadow: none; }
+
+/* Post card: solid card, hairline, 16px; 4px-grid spacing. */
+.post { background: var(--t-card, #FFFBFC);
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  border-radius: 16px; box-shadow: none; padding: 12px;
+  margin-bottom: 12px; }
+.post-top { gap: 12px; }
+.post-name { font-weight: 600; }
+.post-sub { opacity: 1; color: var(--ink-faint, #8A6D7B); }
+.post .caption { margin: 12px 0 4px; }
+.post .tags { margin-top: 8px; }
+/* Hashtag chips: quiet text, no pill. */
+.post .chip, html[data-theme] .post .chip { background: transparent; border: 0;
+  color: var(--t-acctext, #2F7FBF); padding: 4px 8px 4px 0;
+  margin: 0 8px 0 0; font-weight: 500; border-radius: 8px; }
+/* Photo: its own rounded frame, 16px, no white frame. */
+.post-media { margin-top: 12px; border: 0; border-radius: 16px;
+  background: var(--t-chip, #EAF3F8); box-shadow: none; }
+/* Actions: quiet text buttons; counts ride beside a line icon. */
+.post .actions { margin-top: 12px; }
+.post .actions button { background: transparent; box-shadow: none;
+  color: var(--ink-dim, #6B5D66); font-weight: 600; border-radius: 8px;
+  padding: 4px 8px; }
+.post .actions button svg.ic { width: 16px; height: 16px;
+  vertical-align: -3px; margin-right: 4px; }
+.post .actions button.liked, html[data-theme] .post .actions button.liked {
+  background: transparent;
+  color: var(--t-acctext, #2F7FBF); font-weight: 600; }
+.post .actions button.liked svg.ic { fill: currentColor; }
+.post .actions button.reposted { background: transparent;
+  color: var(--t-acctext, #2F7FBF); font-weight: 600; }
+/* Repost banner + pinned badge: line icon + quiet text. */
+.repost-banner { color: var(--ink-dim, #6B5D66); font-weight: 500; }
+.repost-banner svg.ic { width: 14px; height: 14px;
+  vertical-align: -2px; margin-right: 4px; }
+.pin-badge { font-weight: 600; background: var(--t-chip, #EAF3F8);
+  color: var(--t-acctext, #2F7FBF); border-radius: 8px;
+  padding: 4px 8px; margin: 8px 12px 0; }
+.pin-badge svg.ic { width: 14px; height: 14px; vertical-align: -2px;
+  margin-right: 4px; }
+/* Poll question: chart icon, quiet weight. */
+.poll-q { font-weight: 600; }
+.poll-q svg.ic { width: 16px; height: 16px; vertical-align: -3px;
+  margin-right: 4px; }
+/* Comment hearts: line icon, filled when liked. */
+.comment-like-btn svg.ic { width: 14px; height: 14px;
+  vertical-align: -2px; margin-right: 2px; }
+.comment-like-btn.liked svg.ic { fill: currentColor; }
+/* Initials avatars: one solid theme tile, never a gradient. */
+.avatar-initials { background: var(--t-chip, #EAF3F8);
+  color: var(--ink-dim, #6B5D66); }
+
+/* Suggested-for-you card: solid card, 16px; quiet title + tiles. */
+#view-feed .suggest-card { background: var(--t-card, #FFFBFC);
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  border-radius: 16px; box-shadow: none;
+  padding: 16px 8px 16px 16px; margin: 12px 0; }
+#view-feed .suggest-title { font-size: 16px; font-weight: 600;
+  color: var(--ink, #3A2E33); }
+#view-feed .suggest-title svg.ic { width: 18px; height: 18px;
+  vertical-align: -3px; margin-right: 6px; }
+#view-feed .suggest-scroll { gap: 12px; padding: 16px 8px 4px 0; }
+#view-feed .suggest-person { background: var(--t-chip, #EAF3F8);
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  border-radius: 16px; box-shadow: none; padding: 12px 8px; }
+#view-feed .suggest-name { font-weight: 600; }
+#view-feed .suggest-follow { background: var(--t-acctext, #2F7FBF);
+  color: var(--t-card, #FFFBFC); font-weight: 600; border-radius: 10px;
+  box-shadow: none; padding: 8px 10px; }
+#view-feed .suggest-follow.on { background: var(--t-chip, #EAF3F8);
+  color: var(--ink-dim, #6B5D66); }
+
+/* Bottom nav: a quiet bar, not a floating capsule. The pill
+   survives as a soft chip (no gradient, no spring, no glow):
+   it spans exactly one slot, so the translateX(idx * 100%)
+   in moveNavPill() lands on the active tab exactly. */
+#bottom-nav { left: 0; right: 0; bottom: 0; border-radius: 0;
+  border: 0; border-top: 1px solid var(--t-line, rgba(58,46,51,.12));
+  padding: 4px 0 calc(4px + env(safe-area-inset-bottom)); gap: 0;
+  box-shadow: none; background: var(--t-card, #FFFBFC);
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+#bottom-nav button span { font-size: 11px; }
+#bottom-nav button > svg.ic { width: 18px; height: 18px; }
+#bottom-nav button.active { color: var(--t-acctext, #2F7FBF);
+  animation: none; }
+html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
+  width: calc(100% / 7); border-radius: 8px;
+  background: var(--t-chip, #EAF3F8); box-shadow: none;
+  animation: none; transition: transform .15s ease, opacity .15s ease; }
+
+/* Pull-to-refresh: the height animation is gone — the indicator
+   height is driven by JS already; only opacity may transition. */
+.ptr-indicator { transition: opacity .18s ease; }

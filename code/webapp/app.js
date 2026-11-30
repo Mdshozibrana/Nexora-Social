@@ -681,15 +681,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=219"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=219")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=221"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=221")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=219"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=219")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=221"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=221")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -877,8 +877,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=219"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=219")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=221"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=221")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1326,6 +1326,17 @@ function verifiedBadge() {
   return b;
 }
 
+// Phase 221: ONE inline-SVG line-icon set for the Feed (unslop
+// icon pass) — the sprite lives in index.html; icon() returns
+// the <svg> markup for a symbol. 18px, 1.5 stroke,
+// currentColor; a liked heart is filled by CSS
+// (fill: currentColor on the svg). User content is NEVER
+// passed through here — names/captions ride text nodes.
+function icon(n) {
+  return '<svg class="ic" aria-hidden="true"><use href="#ic-' + n +
+    '"></use></svg>';
+}
+
 // Phase 160: ONE shared verified-name fit for the whole app
 // (owner: "সবখানেই এই নিয়ম এপ্লাই করো"). Every name + tick
 // renders as a .vname line with a .vname-text span; this one
@@ -1389,9 +1400,9 @@ function avatarEl(name, id, big, photoId) {
   el.className = "avatar" + (big ? " big" : "");
   const parts = (name || "?").trim().split(/\s+/);
   el.textContent = (parts[0][0] || "?") + (parts.length > 1 ? parts[parts.length - 1][0] : "");
-  const hue = Math.abs(Number(id) || 0) % 360;
-  el.style.background = "linear-gradient(135deg, hsl(" + hue +
-    ",70%,45%), hsl(" + ((hue + 50) % 360) + ",75%,55%))";
+  // Phase 221 (unslop): initials are one solid theme tile,
+  // never a random-hue gradient.
+  el.classList.add("avatar-initials");
   return el;
 }
 
@@ -1453,7 +1464,8 @@ function pollBlock(p) {
   box.className = "poll-block";
   const q = document.createElement("div");
   q.className = "poll-q";
-  q.textContent = "📊 " + p.poll.question;
+  q.innerHTML = icon("chart-bar") + " ";
+  q.appendChild(document.createTextNode(p.poll.question));
   const paint = () => {
     box.innerHTML = "";
     box.appendChild(q);
@@ -1670,7 +1682,8 @@ function postCard(p) {
   if (p.reposted) {
     const rp = document.createElement("button");
     rp.className = "repost-banner";
-    rp.textContent = "🔁 " + p.reposted_by_name + " reposted";
+    rp.innerHTML = icon("repeat") + " ";
+    rp.appendChild(document.createTextNode(p.reposted_by_name + " reposted"));
     rp.onclick = () => openProfile(p.reposted_by_id);
     el.appendChild(rp);
   }
@@ -1679,7 +1692,7 @@ function postCard(p) {
   if (p.is_pinned) {
     const pin = document.createElement("div");
     pin.className = "pin-badge";
-    pin.textContent = "📌 Pinned";
+    pin.innerHTML = icon("pin") + " Pinned";
     el.appendChild(pin);
   }
 
@@ -1748,7 +1761,7 @@ function postCard(p) {
 
   const likeBtn = document.createElement("button");
   const paintLike = () => {
-    likeBtn.textContent = (p.liked ? "❤️ " : "🤍 ") + p.like_count;
+    likeBtn.innerHTML = icon("heart") + " " + p.like_count;
     likeBtn.classList.toggle("liked", !!p.liked);
   };
   paintLike();
@@ -1762,14 +1775,14 @@ function postCard(p) {
 
   const cBtn = document.createElement("button");
   cBtn.className = "cmt-btn";
-  cBtn.textContent = "💬 " + p.comment_count;
+  cBtn.innerHTML = icon("message-circle") + " " + p.comment_count;
   actions.appendChild(cBtn);
 
   // Phase 118: repost — share a post to your own feed (toggle).
   const rpBtn = document.createElement("button");
   let prevReposted = !!p.reposted_by_me;
   const paintRepost = () => {
-    rpBtn.textContent = "🔁 " + (p.repost_count || 0);
+    rpBtn.innerHTML = icon("repeat") + " " + (p.repost_count || 0);
     rpBtn.classList.toggle("reposted", !!p.reposted_by_me);
     if (p.reposted_by_me && !prevReposted) popOnce(rpBtn);
     prevReposted = !!p.reposted_by_me;
@@ -1793,7 +1806,7 @@ function postCard(p) {
   if (!me || p.author_id !== me.telegram_id) {
     const tipBtn = document.createElement("button");
     tipBtn.className = "tip-btn";
-    tipBtn.textContent = "⭐ Tip";
+    tipBtn.innerHTML = icon("star") + " Tip";
     tipBtn.onclick = () => openTipSheet({
       postId: p.id, name: p.author_name });
     actions.appendChild(tipBtn);
@@ -1880,7 +1893,7 @@ function postCard(p) {
       replyTarget = null;
       paintReplyChip();
       p.comment_count += 1;
-      cBtn.textContent = "💬 " + p.comment_count;
+      cBtn.innerHTML = icon("message-circle") + " " + p.comment_count;
     } catch (e) { setStatus("Could not send the comment."); }
   };
   fitVerifiedNamesSoon(el);
@@ -1918,8 +1931,7 @@ function commentRow(cm, onReply) {
   const lb = document.createElement("button");
   lb.className = "comment-like-btn";
   const paintCl = () => {
-    lb.textContent = (cm.liked_by_me ? "❤️ " : "♡ ") +
-      (cm.like_count || 0);
+    lb.innerHTML = icon("heart") + " " + (cm.like_count || 0);
     lb.classList.toggle("liked", !!cm.liked_by_me);
   };
   paintCl();
@@ -1993,7 +2005,7 @@ async function loadFeed(reset) {
       $("feed-empty").textContent = "Follow a hashtag to see its " +
         "posts here — tap any #tag to follow it.";
     } else {
-      $("feed-empty").textContent = "No posts yet. Be the first to post!";
+      $("feed-empty").textContent = "No posts yet. Be the first to post.";
     }
     fitVerifiedNames($("feed-list"));
   } catch (e) { setStatus("Could not load the feed."); }
@@ -2482,7 +2494,7 @@ function suggestCard(users) {
   const hcol = document.createElement("div");
   const title = document.createElement("div");
   title.className = "suggest-title";
-  title.textContent = "👥 Suggested for you";
+  title.innerHTML = icon("users") + " Suggested for you";
   const sub = document.createElement("div");
   sub.className = "suggest-sub";
   sub.textContent = "People you may like to follow";
@@ -8992,9 +9004,11 @@ function paintActAs() {
   const on = !!actAsId();
   $("actas-banner").hidden = !on;
   if (on) {
-    $("actas-text").textContent = "🎭 Acting as " +
+    const at = $("actas-text");
+    at.innerHTML = icon("megaphone") + " ";
+    at.appendChild(document.createTextNode("Acting as " +
       (sessionStorage.getItem("nx_actas_name") || "a managed user") +
-      " — posts, likes, comments and follows are theirs.";
+      " — posts, likes, comments and follows are theirs."));
   }
   paintComposerAs();
 }
@@ -11552,7 +11566,7 @@ function paintComposerAs() {
   } else if (me && me.is_admin) {
     row.hidden = false;
     $("composer-as-label").textContent = "Posting as you";
-    $("composer-as-btn").textContent = "Post as Official 📣";
+    $("composer-as-btn").innerHTML = icon("megaphone") + " Post as Official";
   } else {
     row.hidden = true;
   }

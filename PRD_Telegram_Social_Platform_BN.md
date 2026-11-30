@@ -3196,3 +3196,85 @@ Owner phone check: open a Portfolio profile — clean minimal card,
 name as large bold hero type below the cover, real photo cover
 with nothing over it, one main Follow action with Message as a
 quiet text link; Work grid and Visiting Card exactly as before.
+
+## Phase 221 — Feed unslop build, variant A "quiet chrome, photos lead" (?v=221, 214/214 green)
+
+Owner pick Nov 30, 11:57 Dhaka: variant A from the Phase 220 preview
+sheet (phase220_feed_samples.html, frame A). Applied to the Feed
+screen ONLY (header, tabs, post cards, composer entry, bottom nav,
+pull-to-refresh), following the Phase 220 audit (20 findings) and the
+site-wide direction (neighbourhood noticeboard + photo album; cream
+paper, sky-blue ink; mascot as signature). No behaviour change, no new
+routes (196), no new tables (55 backup tables).
+
+Colour: hero gradient -> solid theme surface; wordmark gradient text ->
+solid ink; composer Post button sky gradient -> solid --t-acctext on
+--t-card (the Phase 219 pair, re-verified >= 4.5 on all 33 shades,
+worst 4.59 Lavender Beige; ink >= 7.02, dim >= 4.21); bell badge
+gradient pill -> solid; initials avatars random-hue gradients -> solid
+theme tile (avatar-initials class); nav pill sliding gradient gone;
+single accent per theme (no hot-pink second accent in dark themes, no
+purple tints in base rules). Type: weights capped at 600 on the Feed;
+nav labels 10px -> 11px; post sub-name muted-by-opacity -> --ink-faint.
+Icons: every Feed emoji label gone, replaced by ONE inline-SVG
+line-icon set — 20 symbols (Feather/Lucide paths, ISC) in an SVG sprite
+after <body>, icon(n) JS helper, 13 call sites converted (poll prefix,
+repost banner, pin badge, like, comment x2, repost, tip, comment-like,
+suggest title, act-as text, composer-as button). Spacing onto the 4px
+grid (12/16). Radii by size: cards 16, photo 16 as its own rounded
+frame (3px white frame gone), controls 10, tabs 12 / tab buttons 8,
+badge 12, pill 8, nav 0. Copy: placeholder drops the instruction
+("Share something"), empty state loses the exclamation, tip shortened
+with the emoji out, "Post as Official" a plain label with its line
+icon. Components: pills -> the 12px family; the floating capsule nav
+becomes a QUIET BAR (full-width, hairline top border, no shadow, no
+sliding gradient pill, no bouncy .48s overshoot spring; the pill element
+stays, restyled as a soft chip with a fast non-bouncy transition).
+Motion: looping sheen on the Post button removed; .ptr-indicator height
+animation replaced with an opacity transition. KEPT deliberately
+(feedback, not decoration): heart pop on like, follow/repost flip pop,
+tab cross-fade, press scale-down, carousel slide, mascot idle sway.
+Verified tick (shared .vname), message reactions (member content), and
+Blood/Skills emojis stay exactly as-is; Blood/Skills views untouched.
+
+Notes and known limitations. (1) The .post component is shared with
+the profile / Saved / Trending views, so the restyle propagates there —
+direction-consistent, not a leak. (2) The body background washes +
+aurora blobs are hidden app-wide by the 221 block (a direction win, no
+behaviour change). (3) The Reels card keeps its emoji until its own
+pass. (4) Cross-palette worst accText-on-card is 3.45 (Mustard
+Anthracite accent x Crimson Velvet card) — informational only, NOT
+gated; the pair is identical to Phase 219's Follow button, same
+property; recorded as a known limitation, not a 221 regression.
+(5) Two real cascade bugs found by the harness and fixed in the patch:
+.post.chip and .post.actions button.liked lost their background to the
+html[data-theme] theme rules (the theme selector carries an extra html
+element) — both upgraded to selector lists. (6) Sheet-vs-brief
+discrepancies, decided in favour of the design authority where it is
+explicit: post-name weight follows the brief (600; the sheet's shared
+CSS kept 700); photo radius follows the sheet (16/16, not
+card-minus-padding); radii follow the sheet by size except the bell
+badge at 12px per the brief; nav label 11px and wordmark 600 follow the
+brief/audit (the sheet never overrides them).
+
+Tests: new test_phase221.py (client + CSS + version/health checks,
+harness 25/25 PASS, negative control on pre-221 files fails exactly
+19 checks). Harness: nexora_designs/phase221_feed_proof.js. Patch:
+nexora_designs/phase221_patch.py (idempotent, asserted anchors).
+
+Regression history: round 1 DONE pass=212 total=214. The two failures
+were stale assertions pinning pre-221 Feed UI, not 221 bugs:
+test_phase123 asserted the removed '💾 Save draft' label and
+'"📌 Pinned"' badge text (updated to the new line-icon + plain-label
+forms); test_phase201 asserted app.js < 525000 chars (the 221 icon
+system grew it to 525,101 — ceiling re-based to 527000, same pattern as
+Phase 216). Both suites re-ran standalone green, then the full
+regression was relaunched; a sandbox restart killed that run at 77/214
+(waiter SIGTERMed too) and it resumed from its surviving .ok files.
+Round 2: DONE pass=214 total=214, no suite failed. Note: the 219/221
+suite logs print their negative-control FAIL lines by design — the .ok
+file, not a log grep for "FAIL", is the pass signal.
+
+Owner phone check: open the Feed — quiet chrome, photos lead, no emoji
+labels anywhere, solid surfaces, readable Post button on every theme,
+calm bar nav (no floating capsule, no sliding pill).

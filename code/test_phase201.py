@@ -101,10 +101,11 @@ for bit in ("openMuseum", "reloadMuseum", "loadMuseum",
     assert bit not in CSS, bit
     assert bit not in HTML, bit
 # The app got smaller: the 3D museum block is gone. Ceiling
-# re-based by Phase 216 (app.js 523,754 B with the visiting-card
-# templates); the museum bits above are still asserted absent,
-# so the removal itself is still proven here.
-assert len(JS) < 525000, len(JS)
+# re-based by Phase 221 (app.js 525,101 chars with the Feed
+# line-icon system: icon() helper + 13 call sites); the museum
+# bits above are still asserted absent, so the removal itself
+# is still proven here.
+assert len(JS) < 527000, len(JS)
 print("1. client museum-free + app.js smaller OK")
 
 # --- 2. Server: no museum routes, helpers, or text. ----------------------
@@ -146,12 +147,12 @@ assert "museum_items" not in RLS
 print("3. museum_items retained (backup compat) OK")
 
 # --- 4. Version. ----------------------------------------------------------
-assert HTML.count("?v=219") == 5, HTML.count("?v=219")
+assert HTML.count("?v=221") == 5, HTML.count("?v=221")
 assert "?v=20" + "3" not in HTML
-assert "app.js?v=219" in HTML and "games.js?v=219" in HTML
-assert 'menu_url.rstrip("/") + "/?v=219"' in BOT
+assert "app.js?v=221" in HTML and "games.js?v=221" in HTML
+assert 'menu_url.rstrip("/") + "/?v=221"' in BOT
 assert ("/?v=20" + "2") not in BOT
-print("4. version ?v=219 OK")
+print("4. version ?v=221 OK")
 
 # --- 5. app.js still parses. ----------------------------------------------
 r = subprocess.run(["node", "--check",
