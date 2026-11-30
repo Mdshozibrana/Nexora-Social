@@ -1,6 +1,6 @@
 """Phase-121 tests: Obsidian redesign of the Admin Control Panel.
 
-Presentation only, admin view only (#view-admin). The reference is
+Presentation only, admin view only (#view-admin). The reference was
 the owner's "Obsidian Home" screenshot: near-black background,
 dark cards, purple accent, a central dial whose big number is the
 Members count and whose purple arc is Active-now / Members, round
@@ -8,6 +8,9 @@ quick-action buttons wired to the EXISTING controls, and a
 2-column card grid. No endpoint, id, or JS behaviour changes:
 maintenance / announcement / backup still behave as in
 test_phase119 / test_phase107 (reused here, not duplicated).
+Phase 218 (owner order Nov 30): Obsidian is REPLACED by the bot
+theme — same hero/dial/nav/endpoints, colours from the theme
+variables. Only the CSS marker list below changed.
 """
 import hashlib
 import hmac
@@ -85,9 +88,10 @@ CP_TARGETS = ("cp-sec-overview", "cp-sec-site", "cp-sec-backup",
 
 def test_obsidian_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=217") == 5, html.count("?v=217")
+    assert html.count("?v=218") == 5, html.count("?v=218")
     assert "?v=120" not in html
-    # Obsidian header: eyebrow, greeting (name in purple), subtitle.
+    # Themed header: eyebrow, greeting (name in the theme accent),
+    # subtitle.
     for marker in ("NEXORA ADMIN", "Good Evening,",
                    'class="obs-accent"', "Your platform is in harmony."):
         assert marker in html, marker
@@ -139,7 +143,10 @@ def test_obsidian_markers():
     block = css[idx:end if end != -1 else None]
     # The slice starts mid-comment; drop everything up to its close.
     block = block[block.index("*/") + 2:]
-    for marker in ("#0D0D17", "#1B1B2A", "#A78BFA", "#8B5CF6",
+    # Phase 218: Obsidian is gone by owner order — the block now
+    # wears the bot theme (variables, Organic Clay fallbacks).
+    for marker in ("var(--t-card", "var(--t-acc1", "var(--t-acc2",
+                   "var(--t-onacc", "var(--ink)",
                    ".obs-dial", ".obs-qa", "prefers-reduced-motion",
                    "#view-admin .cp-nav", "#view-admin .admin-sec"):
         assert marker in block, marker

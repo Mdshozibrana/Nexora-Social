@@ -3041,3 +3041,83 @@ Owner phone check: open the app with a PIN set — whole keypad
 visible on one screen, 0 row not cut off; "NEXORA SOCIAL" reads at
 the bottom of the door card; wrong PIN still red, right PIN still
 unlocks (handle presses down).
+
+## Phase 218 — Admin Dashboard tidy-up + aesthetic, in the bot's theme (owner order Nov 30, 06:40 Dhaka, ?v=218)
+
+Owner: "Admin Dashboard-টা গুছাও আর আরো Aesthetic করো, কালার-টা Bot-এর থিম অনুযায়ী রাখো। আর ড্যাশবোর্ড-টা স্ক্রিন নাড়াচাড়া করে ঠিক করো।"
+
+Restyle only. The Phase 121 Obsidian block in style.css (147 lines:
+fixed near-black #0D0D17/#1B1B2A cards, purple #8B5CF6/#A78BFA
+accents) is replaced wholesale by a Phase 218 block that takes every
+colour from the theme variables applyUserTheme() sets (--t-card,
+--t-carda, --t-input, --t-line, --t-tile, --t-acc1, --t-acc2,
+--t-onacc, --t-chip, --t-acctext, --t-glow1, --ink, --ink-dim,
+--ink-faint, --clay-shadow-sm, --clay-inset) with Organic Clay
+fallbacks. All 16 Obsidian hex literals are gone from every
+#view-admin-scoped rule (asserted by harness + suite); the hero
+(gradient acc1→acc2, on-accent text, dial arc in on-accent — CSS
+beats the inline stroke="#A78BFA" attribute on the SVG), quick-action
+buttons, nav, stat tiles, rows, inputs, buttons, bars, detail cells
+and the whole Earn panel are re-tinted. The Phase 43 pastel
+stat-tile gradients are overridden by theme tints (color-mix over
+--t-card, six variants). No new hardcoded palette anywhere in the
+dashboard — a dark shade proves it: Navy Mirage renders with derived
+vars (card #d3dbe3), not the Organic Clay fallback (#FFFBFC).
+Tidy-up: consistent gutters (#view-admin padding 14px 12px 24px),
+inline-flex pill section headers with max-width, nav buttons as flex
+rows with counts pushed right (margin-left:auto), min-width:0 on stat
+tiles / searchbar input / admin rows, bc-card inputs width 100%,
+#view-admin overflow-x hidden, nav buttons wrap (no nowrap).
+Layout ("screen narachara"): the harness asserts no fixed width
+inside #view-admin exceeds the 360px content width (336px after
+gutters) or the 390px content width (366px); all 15 sections present
+in the same order; contact sheet
+~/workspace/nexora_designs/phase218_admin.html (real served style.css
+embedded verbatim; Organic Clay 360px frame with fallbacks only +
+Navy Mirage 390px frame with real deriveTheme() vars; dial arc keeps
+its inline Obsidian stroke attribute so the sheet shows the CSS
+override working).
+
+Theme proof (harness phase218_admin_proof.js, 105 checks, 0 failures):
+it evals the REAL deriveTheme() + THEME_PALETTES from app.js and
+checks all 33 shades — card lifted light (worst crimson-velvet
+0.644), ink/card contrast >= 7 (worst champagne-slate 7.02),
+accText/card >= 4.5 (worst lavender-beige 4.59). Engine quirk
+recorded, NOT fixed (out of scope, app-wide): deriveTheme's lift
+loop aims at card luminance 0.72 but caps at 8 mixes of 0.3 toward
+white, so the darkest palettes land at 0.644-0.701 — still light
+surfaces, and the contrast gates (what readability turns on) hold
+everywhere. Raising the cap would change every themed card in the
+app. Also: the no-pick fallback accent text #2F7FBF is 4.17:1 on
+#FFFBFC — large/bold text only (stat numbers, section pills), the
+same app-wide default as before this phase.
+The Phase 194 glassy TOTP gate is untouched: its CSS region is
+byte-identical to commit 2d6104a, and the 218 block's card/hint/input
+rules explicitly exclude .totp-glass / .totp-digit (the gate has no
+buttons, so the button rule cannot reach it either). No behaviour,
+route, permission or admin-function change. No new routes/tables.
+Games untouched (4 kept games). Routes 196, backup 55 tables.
+
+Test-only moves: test_phase121's CSS marker list now pins the theme
+variables (its structure pins — hero, dial, nav, endpoints — are
+unchanged; docstring notes the Phase 218 replacement). New suite
+test_phase218.py (10 sections; harness + negative control pinned to
+the fixed Phase 217 commit 2d6104a, which fails 43 checks on pre-218
+code; TOTP region byte-identical check; served ?v=218 markers;
+contact-sheet check). Sweep ?v=217→218 x648, health pins x46; the
+six on-demand loadVendor URLs in app.js bumped by hand (same trap as
+Phases 216/217 — the sweep covers shell/bot.py/tests only).
+
+Regression history: DONE pass=212 total=212. Two sandbox restarts
+interrupted the run (at 34/212, test_phase38 mid-run with an empty
+log; and at 158/212, test_phase165 mid-run with an empty log) — both
+times the run resumed from its surviving .ok files after a pgrep
+check (no run.sh was live either time); no suite failed in this run.
+Note: test_phase161.py / test_phase162.py do not exist as files
+(their suites live elsewhere), so the 212 total is the real file
+count (211 + test_phase218).
+
+Owner phone check: open the Admin Panel, scroll through all 15
+sections — tidy, aesthetic, colours matching the app theme (try a
+dark theme too — the panel must follow it); no horizontal overflow,
+no clipped text, no overlap anywhere.
