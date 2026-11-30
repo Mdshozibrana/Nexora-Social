@@ -681,15 +681,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=224"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=224")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=225"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=225")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=224"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=224")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=225"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=225")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -877,8 +877,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=224"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=224")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=225"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=225")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9359,8 +9359,9 @@ function designCard(d) {
   // designs look bad): the grid card is image-only now — no prompt
   // text, no meta row below the image. The full prompt lives in the
   // detail sheet (tap the design). Like + views ride as small glass
-  // chips over the image's bottom corners; the like keeps its 44px
-  // touch target (Phase 99) and its data-did so paintDesignLike
+  // chips over the image's bottom corners — one compact row, same
+  // height (Phase 225); the like keeps an invisible 44px hit zone
+  // (Phase 99) and its data-did so paintDesignLike
   // still finds it, and the views chip keeps data-dviews.
   const like = document.createElement("button");
   like.className = "design-like design-ov-like" +

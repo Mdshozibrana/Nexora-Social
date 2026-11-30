@@ -236,22 +236,22 @@ with TestClient(app) as c:
 
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=224") == 5, html.count("?v=224")
+    assert html.count("?v=225") == 5, html.count("?v=225")
     assert ("?v=22" + "3") not in html
-    assert "app.js?v=224" in html and "games.js?v=224" in html
-    assert "style.css?v=224" in html
+    assert "app.js?v=225" in html and "games.js?v=225" in html
+    assert "style.css?v=225" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=224") == 6, js.count("?v=224")
+    assert js.count("?v=225") == 6, js.count("?v=225")
     assert ("?v=22" + "3") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=224"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=225"' in BOT
     assert ("/?v=22" + "3") not in BOT
     assert html.count('<symbol id="ic-') == 39, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 199, len(paths)
     assert "/admin/overview" in paths, paths
     assert len(main_mod._BACKUP_TABLES) == 57, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 224, main_mod._health_version()
+    assert main_mod._health_version() == 225, main_mod._health_version()
     print("version pins + routes + backup + health + sprite OK")
 
     # --- app.js parses + the Node harness proves the panel ---

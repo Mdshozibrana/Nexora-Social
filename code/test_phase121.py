@@ -93,7 +93,7 @@ CP_TARGETS = ("cp-sec-overview", "cp-sec-site", "cp-sec-backup",
 
 def test_obsidian_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=224") == 5, html.count("?v=224")
+    assert html.count("?v=225") == 5, html.count("?v=225")
     assert "?v=120" not in html
     # Themed header: eyebrow, greeting (name in the theme accent),
     # subtitle.
