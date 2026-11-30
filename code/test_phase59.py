@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 JS = open("webapp/app.js").read()
-for marker in ('row("✏️", "Edit"', "openPostEditor",
+for marker in ('row(icon("edit"), "Edit"', "openPostEditor",
                '"/posts/" + p.id + "/edit"', "sheet-edit-ta"):
     assert marker in JS, marker
 print("client contract OK")

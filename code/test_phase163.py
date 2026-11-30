@@ -265,10 +265,10 @@ assert len(paths) == 196, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 10. Version.
-assert HTML.count("?v=221") == 5, HTML.count("?v=221")
+assert HTML.count("?v=222") == 5, HTML.count("?v=222")
 assert "?v=16" + "2" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=221"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=222"' in BOT
 assert "Phase 163" in CSS and "Phase 163" in JS and "Phase 163" in MAIN
-print("version OK (?v=221 x10, no old-version literals)")
+print("version OK (?v=222 x10, no old-version literals)")
 
 print("PHASE 163 OK")

@@ -16,7 +16,7 @@ backup still 42 tables (no schema change); the profile slice of
 app.js carries NEITHER the stars line NOR the level block, while
 every other profile element is intact (name, username, verified
 tick, bio, cover, avatar, followers line, posts loader, Follow /
-Unfollow, ⭐ Tip button, Block); Settings STILL renders "My level"
+Unfollow, Tip button (line icon since Phase 222), Block); Settings STILL renders "My level"
 (renderLevelBlock via myExtras) and "My tips"; the shared
 renderLevelBlock() and the level CSS stay; ?v=145 x5, no older shell version.
 """
@@ -125,8 +125,8 @@ with TestClient(app) as c:
               'u.followers + " followers"',
               'u.following_count + " following"', '" · "',
               "refreshStats", "loadProfilePosts", "wave-div",
-              '"Unfollow"', '"Follow"', "⭐ Tip ", "openTipSheet",
-              "🚫 Block this member", "profile-file", "cover-file"):
+              '"Unfollow"', '"Follow"', 'icon("star") + " Tip "', "openTipSheet",
+              'icon("ban") + " " + (u.blocked_by_me', "profile-file", "cover-file"):
         assert m in prof, m
     print("profile slice: both elements gone, rest intact OK")
 
@@ -146,13 +146,13 @@ with TestClient(app) as c:
 
     # 6. Client markers + asset version.
     HTML = open("webapp/index.html").read()
-    assert HTML.count("?v=221") == 5, HTML.count("?v=221")
+    assert HTML.count("?v=222") == 5, HTML.count("?v=222")
     assert "?v=14" + "4" not in HTML
     for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
               "loadProfilePosts", "openProfile", "loadMe",
               "loadDrafts", "loadScheduled", "loadFollowRequests",
               "themeCard", "dataCard", "loadBlocked"):
         assert m in JS, m
-    print("client markers + ?v=221 OK")
+    print("client markers + ?v=222 OK")
 
 print("PHASE-145 TESTS PASSED")

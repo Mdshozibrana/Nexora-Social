@@ -3933,3 +3933,106 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 /* Pull-to-refresh: the height animation is gone — the indicator
    height is driven by JS already; only opacity may transition. */
 .ptr-indicator { transition: opacity .18s ease; }
+
+/* ================================================================
+   Phase 222 — Me + Profile unslop, variant A "quiet chrome"
+   (owner order: whole site, screen by screen; Feed done as 221;
+   Me audit: hero wash + glowing wave, pill buttons, emoji labels,
+   off-grid spacing. Method: the unslop skill's 9 passes.)
+   Profile surfaces only, plus the shared post sheet rows and the
+   drafts hint (Phase 221 leftovers). Blood / Skills untouched.
+   The wave SHAPE stays — it is the owner's Nov 13 design; only
+   its glow is gone (quiet hairline now). No behaviour change,
+   no new routes/tables, no invented content.
+   KEPT (feedback, not decoration): Follow flip pop, press
+   scale-down, carousel slide, mascot sway.
+   ================================================================ */
+
+/* Hero: solid theme card-top; the wave is a quiet hairline now. */
+#view-profile .profile-hero { background: var(--t-card, #FFFBFC);
+  border-radius: 16px 16px 0 0; box-shadow: none; margin-bottom: 12px; }
+#view-profile .profile-cover { background: var(--t-tile, #e9eaf2);
+  border-radius: 16px 16px 12px 12px; box-shadow: none; }
+#view-profile .wave-div .wave-line { stroke: var(--ink-faint, #7E93AB);
+  stroke-width: 2; filter: none; }
+#view-profile .profile-name { font-weight: 600; }
+#view-profile .profile-sub { color: var(--ink-faint, #7E93AB); opacity: 1; }
+
+/* Camera badges: solid accent discs, line icon inside. */
+#view-profile .cam-badge { background: var(--t-acctext, #2F7FBF);
+  color: var(--t-card, #FFFBFC); border-color: var(--t-card, #FFFBFC);
+  box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+#view-profile .cam-badge svg.ic { width: 16px; height: 16px; }
+
+/* Donor badge: quiet chip; the blood drop stays (owner carve-out). */
+#view-profile .blood-badge { background: var(--t-chip, #EAF3F8);
+  color: var(--ink, #3A2E33);
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  border-radius: 12px; font-weight: 600; }
+
+/* Skill lines: line icons from the same 16px set. */
+#view-profile .skill-line svg.ic { width: 16px; height: 16px;
+  vertical-align: -3px; margin-right: 4px; }
+
+/* Wide buttons: quiet cards; Follow is the one solid primary. */
+#view-profile button.wide { margin-top: 12px;
+  background: var(--t-card, #FFFBFC); color: var(--ink, #3A2E33);
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  box-shadow: none; border-radius: 10px; font-weight: 600;
+  backdrop-filter: none; -webkit-backdrop-filter: none; }
+#view-profile button.wide svg.ic { width: 16px; height: 16px;
+  vertical-align: -3px; margin-right: 6px; }
+#view-profile .wide.btn { background: var(--t-acctext, #2F7FBF);
+  color: var(--t-card, #FFFBFC); border-color: transparent; }
+#view-profile .btn:hover { transform: none; }
+#view-profile .btn::after { content: none; }
+#view-profile .btn:active { background: var(--t-acctext, #2F7FBF);
+  color: var(--t-card, #FFFBFC); }
+
+/* Portfolio dropdown: control radii, quiet menu. */
+#view-profile .pf-dd-wrap { margin-bottom: 12px; }
+#view-profile .pf-dd-btn { border-radius: 10px; font-weight: 600; }
+#view-profile .pf-dd-menu { border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+#view-profile .pf-dd-opt.active { font-weight: 600; }
+
+/* Edit form: grid spacing, theme inputs. */
+#view-profile .profile-edit { gap: 8px; padding: 16px; margin-top: 12px; }
+#view-profile .profile-edit input,
+#view-profile .profile-edit textarea {
+  border: 1px solid var(--t-line, rgba(58,46,51,.12));
+  border-radius: 12px; padding: 12px;
+  background: var(--t-card, #FFFBFC); }
+#view-profile .profile-edit input:focus,
+#view-profile .profile-edit textarea:focus {
+  border-color: var(--t-acc2, #3E8FD0); }
+#view-profile .profile-edit .gb-foot-sub svg.ic { width: 16px; height: 16px;
+  vertical-align: -3px; margin-right: 4px; }
+
+/* Private lock: grid padding, line icon. */
+#view-profile .private-lock { padding: 16px 12px; }
+#view-profile .private-lock svg.ic { width: 16px; height: 16px;
+  vertical-align: -3px; margin-right: 4px; }
+
+/* Highlights: quiet rings, theme surfaces, grid spacing. */
+.hl-row { gap: 12px; }
+.hl-ring { border-color: var(--t-acctext, #2F7FBF);
+  background: var(--t-card, #FFFBFC); }
+.hl-initial { font-weight: 600; color: var(--ink-dim, #6B5D66); }
+.hl-new .hl-ring { border-color: var(--ink-dim, #6B5D66); }
+.hl-plus { color: var(--ink-dim, #6B5D66); }
+.hl-sheet { background: var(--t-card, #FFFBFC); color: var(--ink, #3A2E33);
+  border-radius: 16px 16px 0 0; padding: 16px 16px 20px; }
+.hl-form-title { font-weight: 600; margin: 12px 0 8px; }
+.hl-title-input { padding: 8px 12px;
+  border-color: var(--t-line, rgba(58,46,51,.12)); }
+.hl-pick-item.selected { border-color: var(--t-acctext, #2F7FBF); }
+.hl-expired-tag { font-size: 11px; padding: 4px 8px; border-radius: 8px; }
+.hl-manage-row input { border-color: var(--t-line, rgba(58,46,51,.12)); }
+
+/* Post sheet rows: grid padding, centred line icons. */
+#reel-sheet .sheet-row { padding: 12px 8px; font-size: 15px; }
+#reel-sheet .sheet-row .ic { display: inline-flex; align-items: center;
+  justify-content: center; }
+#reel-sheet .sheet-row .ic svg.ic { width: 18px; height: 18px; }
+#reel-sheet .sheet-title { font-weight: 600; }

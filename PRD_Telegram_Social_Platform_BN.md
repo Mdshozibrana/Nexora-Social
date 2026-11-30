@@ -3278,3 +3278,106 @@ file, not a log grep for "FAIL", is the pass signal.
 Owner phone check: open the Feed — quiet chrome, photos lead, no emoji
 labels anywhere, solid surfaces, readable Post button on every theme,
 calm bar nav (no floating capsule, no sliding pill).
+
+## Phase 222 — Me + Profile unslop, variant A "quiet chrome" (LIVE, ?v=222, 215/215)
+
+Owner order: whole site, screen by screen, Feed first (221 done); Me
+(+ Profile) is the next screen in the Phase 220 ranked order. Variant
+A from the Phase 220 preview sheet, frame A is the design authority.
+
+Me audit (verified against live ?v=221 code, not taken on trust):
+colour — hero 3-stop sky-to-mint-to-blue wash, cover 3-stop gradient
+placeholder + coloured shadow, cam-badge sky gradient + coloured
+shadow, highlight ring hot pink #EC4899, hardcoded colours
+(blood-badge #FCE8E8/#B71C1C, hl-initial/hl-plus #8A6D7B, hl-sheet
+#FFFBFC/#3A2E33, hl inputs #E5D5DC), button.wide translucent white
++ blur; type — 700/800 weights (profile-name, .btn, pf-dd-btn,
+pf-dd-opt.active, blood-badge 800, hl-initial, hl-form-title,
+.sheet-title), profile-sub muted by opacity; icons — profile emoji
+(📷 cam x2, ⭐ Tip, 💬 Message x2, 🚫 Block, 🔇 Mute, ✏️ Edit,
+🔒 x2, 🎓/📚 skill lines; 🩸 STAYS); spacing — off-grid gaps,
+paddings, margins across the profile-edit form, sheet rows, wide
+buttons, highlight rows/sheet, dropdown; radii — hero 30px top,
+cover 24px, inputs 14px, .btn/pf-dd-btn/blood-badge 999px pills,
+menu 14px, hl-sheet 18px; copy — pin status 📌, drafts hint 💾,
+follow-request status 👥; components — everything a pill;
+motion — .btn hover lift + hover sheen wash.
+
+Opening item — two Phase 221 leftovers, fixed first: (1) the post
+options sheet (openReelMenu) carried 15 emoji rows, not the 3 the
+brief named (Save, Save to collection, Share, Repost, Copy link,
+Copy public link, Download, View profile, Follow, Not interested,
+Report, Pin, Edit, Insights, Delete) — all 15 now use the 221
+icon() set; row() changed from ic.textContent = icon to
+ic.innerHTML = icon (the label stays a text node, so user content
+is never innerHTML'd); pin status "Pinned to your profile 📌"
+is plain text. (2) Drafts empty-state hint "tap 💾 Save draft"
+is "tap Save draft". Also the Edit-post sheet's Save button
+(💾, same sheet family) is the check line icon.
+
+Fixes (9 passes, variant A): hero + cover solid theme surfaces
+(hero 16px 16px 0 0, cover 16px 16px 12px 12px, no shadow);
+the glowing snake-wave divider is KEPT as a shape but de-glowed
+— the wave is the owner's own Nov 13 design; the slop was its
+glow + the gradient hero (wave-line stroke var(--ink-faint),
+width 2, filter none; hero padding-bottom 72px stays, so the
+test_phase105/106 pins hold); profile name 600, sub ink-faint
+at full opacity; cam badges solid accent discs with the camera
+line icon; blood badge a quiet chip (🩸 stays); skill lines
+grad-cap / book-open icons with the names on text nodes; wide
+buttons quiet cards (12px gap, radius 10, weight 600, no blur)
+with Follow the one solid primary (the Phase 219 acctext/card
+pair, re-verified ≥4.5 on all 33 shades, worst 4.59 Lavender
+Beige; ink ≥7.02, dim ≥4.21) and Tip demoted to the quiet
+secondary (class "wide", no longer "wide btn"); .btn hover lift
+and ::after sheen killed within #view-profile, active state no
+dark flash; dropdown radii 10/12, active option 600; edit form
+on the 4px grid with theme inputs and accent focus; private lock
+grid padding + lock icon at both sites; highlights quiet (ring
+accent border, sheet card surface 16px 16px 0 0, title 600,
+expired tag 8px); sheet rows 12px 8px with centred 18px icons.
+
+Sprite: the 221 set grows 20 → 35 symbols (15 new Feather/Lucide
+paths: folder, send, link, download, plus, ban, flag, pushpin,
+edit, trash, grad-cap, book-open, volume-x, lock, check — check
+was missing from the 221 sprite and the Edit-sheet Save button
+calls icon("check"); the harness caught it, the symbol was added
+before shipping). Still ONE set app-wide, no second set invented.
+
+KEPT (feedback, not decoration): Follow flip pop, press
+scale-down, carousel slide, mascot sway. Blood / Skills
+untouched; verified tick, message reactions untouched. No
+behaviour change, no new routes/tables; routes stay 196,
+backup stays 55.
+
+Out of scope, noted for their own passes: the monetization card
+(Settings, not Me — gold hero wash, 800 title, six emoji check
+icons, 💰 blob, 🔒 badge); the composer status lines (composer
+pass); the portfolio editor buttons (Portfolio); the Tip /
+Insights / Followers sheet titles (pinned by 221); the
+follow-list sheet; reelCard repost banner + like button emoji
+(Reels' own pass); the sidebar glass menu; the .btn:active dark
+flash outside the profile; the points card (Settings only).
+
+Tests: new test_phase222.py (client + CSS + version/health
+checks, harness 29/29 PASS, negative control on pre-222 files
+fails exactly 21 checks). Harness:
+nexora_designs/phase222_me_proof.js. Patch:
+nexora_designs/phase222_patch.py (idempotent, asserted anchors)
++ phase222_sweep.py (?v 221→222 x666, split negatives x3,
+health pins x49, 221 sprite count 20→35; test_phase145 Tip/Block
+markers updated by hand). The 221 harness's symbol-count pin was
+updated 20→35 the same way (its other checks are unchanged).
+Round 1 regression: DONE pass=214 total=215 — the one failure
+was a stale assertion, not a 222 bug: test_phase59 pinned the
+old 'row("✏️", "Edit"' form (updated to 'row(icon("edit"),
+"Edit"'); it passes standalone). Round 2 (full, after the fix):
+DONE pass=215 total=215, no suite failed; the run was
+interrupted once by a sandbox restart and resumed from its
+surviving .ok files. Note: the 219/221/222 suite logs print
+their negative-control FAIL lines by design — the .ok file,
+not a log grep for "FAIL", is the pass signal.
+
+Owner phone check: open Me / Profile — quiet chrome, no
+gradient hero, no emoji labels, readable on every theme; post ⋮
+menu rows are line icons; drafts hint has no emoji.

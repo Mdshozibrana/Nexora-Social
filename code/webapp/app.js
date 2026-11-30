@@ -681,15 +681,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=221"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=221")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=222"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=222")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=221"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=221")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=222"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=222")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -877,8 +877,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=221"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=221")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=222"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=222")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -3012,7 +3012,7 @@ async function openReelMenu(p, reelEl) {
     b.className = "sheet-row" + (danger ? " danger" : "");
     const ic = document.createElement("span");
     ic.className = "ic";
-    ic.textContent = icon;
+    ic.innerHTML = icon;
     b.append(ic, document.createTextNode(label));
     b.onclick = async () => { closeReelMenu(); await fn(); };
     sheet.appendChild(b);
@@ -3022,17 +3022,17 @@ async function openReelMenu(p, reelEl) {
     (me && me.bot_username ? me.bot_username : "NexoraSocial_bot");
   const mine = me && p.author_id === me.telegram_id;
 
-  row("🔖", p.saved ? "Saved — tap to remove" : "Save", async () => {
+  row(icon("bookmark"), p.saved ? "Saved — tap to remove" : "Save", async () => {
     try {
       const r = await api("/posts/" + p.id + "/save", { method: "POST" });
       p.saved = r.saved;
       setStatus(r.saved ? "Saved to your collection." : "Removed from Saved.");
     } catch (e) { setStatus("Could not save."); }
   });
-  row("📁", "Save to collection", () => openSaveToCollection(p));
-  row("📤", "Share", () => openSharePicker(p));
+  row(icon("folder"), "Save to collection", () => openSaveToCollection(p));
+  row(icon("send"), "Share", () => openSharePicker(p));
   // Phase 118: repost — a post to your own feed.
-  if (!mine) row("🔁", p.reposted_by_me ? "Reposted — tap to remove" : "Repost", async () => {
+  if (!mine) row(icon("repeat"), p.reposted_by_me ? "Reposted — tap to remove" : "Repost", async () => {
     try {
       const r = await api("/posts/" + p.id + "/repost", { method: "POST" });
       p.reposted_by_me = r.reposted;
@@ -3042,7 +3042,7 @@ async function openReelMenu(p, reelEl) {
           p.reposted_by_id === (me && me.telegram_id)) reelEl.remove();
     } catch (e) { setStatus("Could not repost."); }
   });
-  row("🔗", "Copy link", async () => {
+  row(icon("link"), "Copy link", async () => {
     const link = appLink + "?start=post_" + p.id;
     try {
       await navigator.clipboard.writeText(link);
@@ -3050,14 +3050,14 @@ async function openReelMenu(p, reelEl) {
     } catch (e) { setStatus(link); }
   });
   // Phase 176: the public link opens the post outside Telegram.
-  row("🔗", "Copy public link", async () => {
+  row(icon("link"), "Copy public link", async () => {
     try {
       const r = await api("/posts/" + p.id + "/share-link");
       await navigator.clipboard.writeText(r.share_link);
       setStatus("Public link copied.");
     } catch (e) { setStatus("Could not get the public link."); }
   });
-  if (p.media_file_id) row("⬇️", "Download", () => {
+  if (p.media_file_id) row(icon("download"), "Download", () => {
     const a = document.createElement("a");
     a.href = mediaUrl(p.media_file_id);
     a.download = "";
@@ -3065,9 +3065,9 @@ async function openReelMenu(p, reelEl) {
     a.click();
     a.remove();
   });
-  row("👤", "View profile", () => openProfile(p.author_id));
+  row(icon("user"), "View profile", () => openProfile(p.author_id));
   if (!mine) {
-    const fRow = row("➕", "Follow @" + (p.author_username || p.author_name),
+    const fRow = row(icon("plus"), "Follow @" + (p.author_username || p.author_name),
                      async () => {});
     try {
       const u = await api("/users/" + p.author_id);
@@ -3097,11 +3097,11 @@ async function openReelMenu(p, reelEl) {
         };
       }
     } catch (e) { /* keep the generic row */ }
-    row("🚫", "Not interested", () => {
+    row(icon("ban"), "Not interested", () => {
       reelEl.remove();
       setStatus("Got it — this post was hidden.");
     });
-    row("⚑", "Report", async () => {
+    row(icon("flag"), "Report", async () => {
       try {
         await api("/reports", { method: "POST",
           body: JSON.stringify({ post_id: p.id, reason: "user report" }) });
@@ -3112,20 +3112,20 @@ async function openReelMenu(p, reelEl) {
   // Phase 123: pin one of your own posts (a repost cannot be
   // pinned — only your own originals); pinning a second post
   // unpins the first.
-  if (mine && !p.reposted) row("📌", p.is_pinned ? "Pinned — tap to unpin" : "Pin to profile", async () => {
+  if (mine && !p.reposted) row(icon("pushpin"), p.is_pinned ? "Pinned — tap to unpin" : "Pin to profile", async () => {
     try {
       const r = await api("/posts/" + p.id + "/pin", { method: "POST" });
       p.is_pinned = r.pinned;
-      setStatus(r.pinned ? "Pinned to your profile 📌" : "Pin removed.");
+      setStatus(r.pinned ? "Pinned to your profile." : "Pin removed.");
       if (profileId === (me && me.telegram_id)) loadProfilePosts(true);
     } catch (e) { setStatus("Could not pin this post."); }
   });
-  if (mine) row("✏️", "Edit", () => openPostEditor(p, reelEl));
+  if (mine) row(icon("edit"), "Edit", () => openPostEditor(p, reelEl));
   // Phase 134: per-post analytics for the author — originals
   // and reposts of your own posts (the endpoint resolves a
   // repost to its original).
-  if (mine) row("📊", "Insights", () => openInsights(p.id, p));
-  if (mine) row("🗑", "Delete", async () => {
+  if (mine) row(icon("chart-bar"), "Insights", () => openInsights(p.id, p));
+  if (mine) row(icon("trash"), "Delete", async () => {
     try {
       await api("/posts/" + p.id, { method: "DELETE" });
       reelEl.remove();
@@ -3271,7 +3271,7 @@ function openPostEditor(p, cardEl) {
   save.className = "sheet-row";
   const sic = document.createElement("span");
   sic.className = "ic";
-  sic.textContent = "💾";
+  sic.innerHTML = icon("check");
   save.append(sic, document.createTextNode("Save changes"));
   save.onclick = async () => {
     try {
@@ -4684,7 +4684,7 @@ async function openProfile(userId) {
       // a camera badge ON the cover does the job.
       const cam = document.createElement("button");
       cam.className = "cam-badge cover-cam";
-      cam.textContent = "📷";
+      cam.innerHTML = icon("camera");
       cam.title = "Change cover photo";
       cam.onclick = () => $("cover-file").click();
       cover.appendChild(cam);
@@ -4718,7 +4718,7 @@ async function openProfile(userId) {
       avWrap.className = "avatar-wrap";
       const cam = document.createElement("button");
       cam.className = "cam-badge avatar-cam";
-      cam.textContent = "📷";
+      cam.innerHTML = icon("camera");
       cam.title = "Change profile photo";
       cam.onclick = () => $("profile-file").click();
       avWrap.append(avEl, cam);
@@ -4768,13 +4768,15 @@ async function openProfile(userId) {
       if (u.skills.teach.length) {
         const t = document.createElement("div");
         t.className = "skill-line";
-        t.textContent = "🎓 Teaches: " + u.skills.teach.join(", ");
+        t.innerHTML = icon("grad-cap") + " Teaches: ";
+        t.appendChild(document.createTextNode(u.skills.teach.join(", ")));
         sk.appendChild(t);
       }
       if (u.skills.learn.length) {
         const l = document.createElement("div");
         l.className = "skill-line";
-        l.textContent = "📚 Wants to learn: " + u.skills.learn.join(", ");
+        l.innerHTML = icon("book-open") + " Wants to learn: ";
+        l.appendChild(document.createTextNode(u.skills.learn.join(", ")));
         sk.appendChild(l);
       }
       hero.appendChild(sk);
@@ -4812,7 +4814,7 @@ async function openProfile(userId) {
       box.appendChild(chip);
       const omBtn = document.createElement("button");
       omBtn.className = "wide";
-      omBtn.textContent = "💬 Message";
+      omBtn.innerHTML = icon("message-circle") + " Message";
       omBtn.onclick = () => openChat(userId);
       box.appendChild(omBtn);
     } else if (me && userId !== me.telegram_id) {
@@ -4848,20 +4850,21 @@ async function openProfile(userId) {
           u.followers = r.followers;
           refreshStats();
           paint();
-          if (r.requested) setStatus("Follow request sent — you'll see their posts once it's accepted 👥");
+          if (r.requested) setStatus("Follow request sent — you'll see their posts once it's accepted.");
         } catch (e) { setStatus("Could not update follow."); }
       };
       box.appendChild(fBtn);
       // Phase 133: tip this member, beside Follow.
       const tBtn = document.createElement("button");
-      tBtn.className = "wide btn";
-      tBtn.textContent = "⭐ Tip " + u.first_name;
+      tBtn.className = "wide";
+      tBtn.innerHTML = icon("star") + " Tip ";
+      tBtn.appendChild(document.createTextNode(u.first_name));
       tBtn.onclick = () => openTipSheet({
         userId, name: u.first_name });
       box.appendChild(tBtn);
       const mBtn = document.createElement("button");
       mBtn.className = "wide";
-      mBtn.textContent = "💬 Message";
+      mBtn.innerHTML = icon("message-circle") + " Message";
       mBtn.onclick = () => openChat(userId);
       box.appendChild(mBtn);
       // R5 (security §5): Block/Unblock — the member's self-help
@@ -4870,8 +4873,8 @@ async function openProfile(userId) {
       const bBtn = document.createElement("button");
       bBtn.className = "wide block-btn";
       const paintBlock = () => {
-        bBtn.textContent = u.blocked_by_me
-          ? "🚫 Blocked — tap to unblock" : "🚫 Block this member";
+        bBtn.innerHTML = icon("ban") + " " + (u.blocked_by_me
+          ? "Blocked — tap to unblock" : "Block this member");
         fBtn.hidden = !!u.blocked_by_me;
         mBtn.hidden = !!u.blocked_by_me;
         tBtn.hidden = !!u.blocked_by_me;
@@ -4896,8 +4899,8 @@ async function openProfile(userId) {
       const muBtn = document.createElement("button");
       muBtn.className = "wide";
       const paintMute = () => {
-        muBtn.textContent = u.muted_by_me
-          ? "🔇 Muted — tap to unmute" : "🔇 Mute this member";
+        muBtn.innerHTML = icon("volume-x") + " " + (u.muted_by_me
+          ? "Muted — tap to unmute" : "Mute this member");
       };
       paintMute();
       muBtn.onclick = async () => {
@@ -4922,7 +4925,7 @@ async function openProfile(userId) {
       // Phase 40: write your own name + bio.
       const eBtn = document.createElement("button");
       eBtn.className = "wide";
-      eBtn.textContent = "✏️ Edit name & bio";
+      eBtn.innerHTML = icon("edit") + " Edit name & bio";
       const form = document.createElement("div");
       form.className = "card profile-edit";
       form.hidden = true;
@@ -4958,7 +4961,7 @@ async function openProfile(userId) {
       if (u.name_locked_days > 0) {
         const note = document.createElement("div");
         note.className = "gb-foot-sub";
-        note.textContent = "🔒 Name can be changed once every"
+        note.innerHTML = icon("lock") + " Name can be changed once every"
           + " 60 days — available again in " + u.name_locked_days
           + " day" + (u.name_locked_days === 1 ? "" : "s")
           + ". Your bio can still be edited anytime.";
@@ -4976,7 +4979,7 @@ async function openProfile(userId) {
     if (u.is_private && !u.following && !ownProfile) {
       const lock = document.createElement("div");
       lock.className = "card private-lock";
-      lock.textContent = "🔒 This account is private — follow to see their posts.";
+      lock.innerHTML = icon("lock") + " This account is private — follow to see their posts.";
       $("profile-posts").appendChild(lock);
       $("profile-more").hidden = true;
     } else {
@@ -5656,7 +5659,7 @@ async function loadProfilePosts(reset) {
       if (reset) $("profile-posts").innerHTML = "";
       const lock = document.createElement("div");
       lock.className = "card private-lock";
-      lock.textContent = "🔒 This account is private — follow to see their posts.";
+      lock.innerHTML = icon("lock") + " This account is private — follow to see their posts.";
       $("profile-posts").appendChild(lock);
       $("profile-more").hidden = true;
       return;
@@ -6004,7 +6007,7 @@ async function myExtras() {
       const data = await api("/drafts");
       draftsBox.innerHTML = "";
       if (!data.drafts.length) {
-        draftsBox.textContent = "No drafts yet — write something in the composer and tap 💾 Save draft.";
+        draftsBox.textContent = "No drafts yet — write something in the composer and tap Save draft.";
         return;
       }
       data.drafts.forEach(d => {
