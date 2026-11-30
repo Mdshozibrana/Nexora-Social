@@ -3,7 +3,7 @@
 Owner order (whole site, screen by screen; Feed done as 221): the Me
 screen next. Applies the Phase 220 audit + site-wide direction to the
 profile view (openProfile): solid theme surfaces, weights <= 600,
-ONE inline-SVG line-icon set (the 221 set, extended to 35 symbols),
+ONE inline-SVG line-icon set (the 221 set, extended to 37 symbols),
 4px-grid spacing, radii that add up (hero 16/0, cover 16/12,
 controls 10, badge 12, menu 12, sheet 16/0), quiet wide buttons
 with Follow the one solid primary (the Phase 219 pair), the wave
@@ -189,19 +189,19 @@ assert "#reel-sheet .sheet-row { padding: 12px 8px; font-size: 15px; }" in CSS, 
 print("2. Phase 222 CSS block OK")
 
 # --- 4. Version pins + routes + backup + health + sprite. --------------
-assert HTML.count("?v=222") == 5, HTML.count("?v=222")
+assert HTML.count("?v=223") == 5, HTML.count("?v=223")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=222" in HTML and "games.js?v=222" in HTML
-assert "style.css?v=222" in HTML
-assert JS.count("?v=222") == 6, JS.count("?v=222")
+assert "app.js?v=223" in HTML and "games.js?v=223" in HTML
+assert "style.css?v=223" in HTML
+assert JS.count("?v=223") == 6, JS.count("?v=223")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=222"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=223"' in BOT
 assert ("/?v=22" + "1") not in BOT
-assert HTML.count('<symbol id="ic-') == 35, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 37, HTML.count('<symbol id="ic-')
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 196, len(paths)
-assert len(_BACKUP_TABLES) == 55, len(_BACKUP_TABLES)
-assert _health_version() == 222, _health_version()
+assert len(paths) == 198, len(paths)
+assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
+assert _health_version() == 223, _health_version()
 print("3. version pins + routes + backup + health + sprite OK")
 
 # --- 5. app.js parses + the Node harness proves the Me screen. ---------

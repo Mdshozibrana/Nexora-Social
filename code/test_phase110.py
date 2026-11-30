@@ -47,8 +47,8 @@ with TestClient(app) as c:
     assert "file_name" in handler, handler
     assert '"nexora-design-" + currentDesign.id' in handler, handler
     # Visible outcome on the button.
-    assert '"⬇️ Downloading…"' in handler, handler
-    assert '"✅ Downloaded!"' in handler, handler
+    assert "Downloading…" in handler, handler
+    assert '" Downloaded!"' in handler, handler
     assert '"Download cancelled."' in handler, handler
     # Extension from the media content-type.
     assert 'method: "HEAD"' in handler, handler
@@ -61,7 +61,7 @@ with TestClient(app) as c:
     # Opening a design resets the label.
     oi = js.index("function openDesignSheet(d) {")
     ci = js.index("function closeDesignSheet() {")
-    assert '$("ds-download").textContent = "⬇️ Download"' in js[oi:ci]
+    assert '$("ds-download").innerHTML = icon("download") + " Download"' in js[oi:ci]
     print("openDesignSheet reset OK")
 
     html = c.get("/webapp/").text
@@ -71,8 +71,8 @@ with TestClient(app) as c:
     assert "#app-scroll.sheet-open" in css, "Phase 108 lock gone"
     print("Phase 108/109 markers OK")
 
-    for asset in ("style.css?v=222", "app.js?v=222", "games.js?v=222"):
+    for asset in ("style.css?v=223", "app.js?v=223", "games.js?v=223"):
         assert asset in html, asset
-    print("asset version ?v=222 OK")
+    print("asset version ?v=223 OK")
 
 print("PHASE 110 OK")

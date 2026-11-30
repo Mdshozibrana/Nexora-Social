@@ -123,7 +123,7 @@ assert 'img.src = mediaUrl(d.image_file_id, {thumb: true});' in block
 oi = JS.index("function openDesignSheet(d) {")
 ci = JS.index("function closeDesignSheet() {")
 assert '$("app-scroll").classList.add("sheet-open")' in JS[oi:ci]
-assert '$("ds-download").textContent = "⬇️ Download"' in JS[oi:ci]
+assert '$("ds-download").innerHTML = icon("download") + " Download"' in JS[oi:ci]
 end = JS.index("\n}", ci)
 assert '$("app-scroll").classList.remove("sheet-open")' in JS[ci:end]
 # Phase 99/115: tap still opens the sheet (literals carry the
@@ -134,21 +134,21 @@ assert "#design-grid, .design-grid { columns: 2; column-gap: 10px; }" in CSS
 print("neighbours OK (189/202/108/109/110/99/115)")
 
 # --- 5. Version pins + routes + backup + health. ------------------
-assert HTML.count("?v=222") == 5, HTML.count("?v=222")
+assert HTML.count("?v=223") == 5, HTML.count("?v=223")
 assert "?v=21" + "0" not in HTML
-assert "app.js?v=222" in HTML and "games.js?v=222" in HTML
-assert "style.css?v=222" in HTML
-assert 'menu_url.rstrip("/") + "/?v=222"' in BOT
+assert "app.js?v=223" in HTML and "games.js?v=223" in HTML
+assert "style.css?v=223" in HTML
+assert 'menu_url.rstrip("/") + "/?v=223"' in BOT
 assert ("/?v=21" + "0") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 196, len(paths)
-assert len(_BACKUP_TABLES) == 55, len(_BACKUP_TABLES)
-assert _health_version() == 222, _health_version()
-print("5. version ?v=222, routes 196, backup 55, health 211 OK")
+assert len(paths) == 198, len(paths)
+assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
+assert _health_version() == 223, _health_version()
+print("5. version ?v=223, routes 196, backup 55, health 211 OK")
 
 # --- 6. Served assets carry the fix. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=222") == 5, html.count("?v=222")
+assert html.count("?v=223") == 5, html.count("?v=223")
 assert ("?v=21" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("let designPressed = null;", "let dsFullSeq = 0;",

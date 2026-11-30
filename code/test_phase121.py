@@ -88,7 +88,7 @@ CP_TARGETS = ("cp-sec-overview", "cp-sec-site", "cp-sec-backup",
 
 def test_obsidian_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=222") == 5, html.count("?v=222")
+    assert html.count("?v=223") == 5, html.count("?v=223")
     assert "?v=120" not in html
     # Themed header: eyebrow, greeting (name in the theme accent),
     # subtitle.
@@ -198,7 +198,7 @@ def test_admin_endpoints_still_work():
     assert r.status_code == 200, r.text
     b = r.json()
     assert b["format"] == "nexora-backup" and b["version"] == 1, b
-    assert len(b["tables"]) == 55, len(b["tables"])
+    assert len(b["tables"]) == 57, len(b["tables"])
     print("maintenance + announcement + backup endpoints OK")
 
 

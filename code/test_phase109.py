@@ -33,7 +33,8 @@ with TestClient(app) as c:
     ci = html.index('id="ds-copy"')
     di = html.index('id="ds-download"')
     assert di > ci, "Download must sit next to Copy Prompt"
-    assert "⬇️ Download" in html[di:di + 60], "button label"
+    assert "Download" in html[di:di + 60], "button label"
+    assert "⬇️" not in html[di:di + 60], "emoji label on the button"
     # It lives inside the sheet's action row.
     assert html.index("ds-actions") < di, "button outside .ds-actions"
     print("Download button in sheet OK")
@@ -55,8 +56,8 @@ with TestClient(app) as c:
     assert 'classList.add("sheet-open")' in js[oi:ci2]
     print("Phase 108 markers OK")
 
-    for asset in ("style.css?v=222", "app.js?v=222", "games.js?v=222"):
+    for asset in ("style.css?v=223", "app.js?v=223", "games.js?v=223"):
         assert asset in html, asset
-    print("asset version ?v=222 OK")
+    print("asset version ?v=223 OK")
 
 print("PHASE 109 OK")

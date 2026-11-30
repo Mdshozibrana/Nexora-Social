@@ -72,6 +72,9 @@ RATE_LIMITS = {
     # Phase 118: reposting a post to your own feed.
     "repost": (120, 3600),
     "design_like": (600, 3600),
+    # Phase 223: design stat events — one member, one count each.
+    "design_copy": (300, 3600),
+    "design_download": (300, 3600),
     "message": (300, 3600),
     "search": (240, 3600),
     "auth_ip": (120, 60),

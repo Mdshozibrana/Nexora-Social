@@ -34,7 +34,7 @@ Covers:
   loadSettings with all six sections, notification toggle rows,
   themeCard/dataCard reuse, wallet form ids, neighbouring
   markers intact; backup still 42 tables (one TEXT column, no
-  new table); ?v=222 x5, no older shell version; source guard (no BOOLEAN
+  new table); ?v=223 x5, no older shell version; source guard (no BOOLEAN
   DEFAULT 0 anywhere in the new code).
 """
 import hashlib, hmac, json, os, re, time, urllib.parse
@@ -383,7 +383,7 @@ with TestClient(app) as c:
     HTML = open("webapp/index.html").read()
     JS = open("webapp/app.js").read()
     CSS = open("webapp/style.css").read()
-    assert HTML.count("?v=222") == 5, HTML.count("?v=222")
+    assert HTML.count("?v=223") == 5, HTML.count("?v=223")
     assert "?v=14" + "3" not in HTML
     for m in ("view-settings", "settings-box", "⚙️ Settings",
               'data-go="settings"', "Settings</span>"):
@@ -413,7 +413,7 @@ with TestClient(app) as c:
               "tab-hashtags", "loadAutoBackup", "openStoryViewers",
               "themeCard", "dataCard", "rainCard", "loadMe"):
         assert m in JS, m
-    print("client markers + ?v=222 OK")
+    print("client markers + ?v=223 OK")
 
     # 10b. SCOPE UPDATE (owner 2026-11-18 23:39): Me keeps only
     # name, photo, bio, cover and posts — nothing else renders there.
@@ -440,7 +440,7 @@ with TestClient(app) as c:
     # the column itself persists on the member row.
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 55, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 57, len(r.json()["tables"])
     with SessionLocal() as db:
         u = db.get(models.User, 222)
         assert u.notif_prefs is not None, u.notif_prefs

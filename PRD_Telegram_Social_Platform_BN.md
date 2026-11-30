@@ -3381,3 +3381,132 @@ not a log grep for "FAIL", is the pass signal.
 Owner phone check: open Me / Profile — quiet chrome, no
 gradient hero, no emoji labels, readable on every theme; post ⋮
 menu rows are line icons; drafts hint has no emoji.
+
+## Phase 223 — Design-section stats, visible to everyone (?v=223)
+
+Owner order Nov 30, 14:48 Dhaka: "Design সেকশনের ডিজাইন কতজনে
+দেখেছে, কতজনে Prompt কপি করেছে, কতজন ডাউনলোড করেছে, এসব কিছু
+যেনো দেখা যায়।" He picked "সবার জন্য দেখাও" (show for everyone)
+the same minute. Decisions, made with the owner: counts are
+DISTINCT MEMBERS, not raw taps — "কতজনে" means how many people,
+so one member viewing a design 10 times is 1 viewer and copying
+its prompt twice is 1 copier; counting starts from launch — there
+is NO retroactive data, nothing was counted before this phase;
+the counts show on each design card (small, quiet) and on the
+design detail sheet, to everyone, not admin-only.
+
+Audit (verified against live ?v=222 code before building): (1)
+views EXISTED already — DesignView (design_id, user_id, unique),
+POST /designs/{id}/view recorded on sheet open, _design_dict
+returned views, the card showed an eye chip and the sheet showed
+"N views". Gallery-grid impressions do NOT count — sheet-open
+only, because an impression is not a view of the design. (2) The
+Copy Prompt button EXISTED (ds-copy) and designs carry a prompt
+field, but the tap recorded NOTHING. (3) The Download button
+EXISTED (ds-download, Phase 110 native tg.downloadFile with a
+done() callback on confirmed start) but recorded NOTHING. (4)
+The icon sprite (35 symbols) had ic-download but NO ic-eye and
+NO ic-copy. (5) The open-in-browser download fallback cannot be
+observed from the client and is NOT counted — only confirmed
+downloads are countable; this is a known limitation, stated
+honestly. (6) The long-press popup has no copy/download buttons
+and was left alone; the related-designs strip is image-only
+thumbnails with no stats chips.
+
+Build: two new tables, design_prompt_copies +
+design_downloads, each (design_id FK designs.id, user_id FK
+users.telegram_id, UniqueConstraint(design_id, user_id)) — the
+unique-per-member counting is enforced server-side, never
+trusted from the client. Two new endpoints, POST
+/designs/{id}/copy-prompt and POST /designs/{id}/download,
+each rate-limited (buckets design_copy / design_download,
+300/3600), 404 on a missing design, deduped through the
+existing _record_view helper, returning {count, counted} in the
+same shape as the view endpoint. _design_dict returns
+prompt_copies + downloads (batched grouped queries in
+list_designs, the same shape as the Phase 38 view counts;
+per-design fallback count queries when called directly).
+_delete design wipes both tables' rows. Backup 55 -> 57
+tables; the RLS role script GRANT covers both new tables
+(test_phase186 model count 55 -> 57). Routes 196 -> 198. No new
+routes or tables beyond this; the admin top-designs summary is
+NOT built here — that is Phase 224's item, it reuses this data.
+The Design section's unslop pass is NOT done here — that comes
+later in the site-wide order; only the stats were added, keeping
+the current look except the new counts/buttons.
+
+Client: ic-eye + ic-copy added to the sprite (37 symbols).
+designStatsHtml(d) renders three small plain-text groups (eye +
+N views, copy + N copies, download + N downloads) with the
+existing icon() line-icon set; the card chip keeps the Phase 202
+class "design-views design-ov-views" and its data-dviews hook
+(pinned by test_phase202) and now renders designStatsHtml(d);
+the sheet holds three spans (#ds-views, #ds-copies,
+#ds-downloads) painted by paintDesignSheetStats(d); sheet open
+paints the Copy/Download labels as line icons + plain text.
+recordDesignEvent(d, action) is fire-and-forget — a failed
+record never breaks the copy/download (it catches and drops the
+error). The copy tap captures the design first (the await can
+outlive the sheet), shows a check + "Copied!", and records only
+on success. The download tap uses a btn.dataset.busy flag (the
+old textContent !== "Download" guard is gone), records only
+inside done() (confirmed start), never via openInBrowser, and
+resets the label after 4 s. The QR download button and the
+data-export button legitimately still use the "Download" emoji
+label — they are different features, out of scope here. CSS: a
+Phase 223 block at the end of style.css (stat groups, 13px/14px
+icons, no gradient); the Phase 202 overlay rule is untouched.
+The old test_phase109/110/211 assertions that pinned the emoji
+labels were updated to the line-icon form.
+
+Tests: new test_phase223.py (client wiring, unique-per-member
+counting — same member twice = 1, second member = 2 — for both
+record endpoints; list/detail payloads carry all three counts;
+view still counts; 404s; removal wipes stat rows; version pins,
+routes 198, backup 57, health 223, sprite 37; harness 23/23
+PASS; negative control on pre-223 files fails exactly 20
+checks). Harness: nexora_designs/phase223_design_stats_proof.js
+(23 checks). Patch: nexora_designs/phase223_patch.py
+(idempotent, asserted anchors) + phase223_dedupe.py (see below).
+Sweep ?v 222->223 x674, tables 55->57, routes 196->198, health
+pins 222->223, sprite 35->37; the six loadVendor URLs in app.js
+bumped by hand; the 221/222 harness symbol pins updated 35->37.
+app.js is 527,755 chars, so test_phase201's size ceiling was
+re-based 527,000 -> 530,000 (same as Phase 221 did for
+525,000 -> 527,000 — the ceiling is a tripwire against
+accidental bloat, not a budget).
+
+Two patch bugs, found and fixed during this phase (recorded so
+the next phase does not repeat them): (1) the patch's edit()
+no-op check keyed on the NEW text, and the sheet-open edit's new
+text was a short string that already existed inside a helper
+inserted earlier in the same run — the edit was silently
+skipped. Fixed with an optional guard parameter (a longer string
+that exists only after application). (2) The first fix keyed the
+no-op on the OLD text instead, which broke insert-style edits
+(their anchor survives application) — runs 2-3 tripled every
+insert-style block (models, config, main.py, index.html symbols,
+app.js helpers). Fixed by collapsing the duplicates with
+phase223_dedupe.py (each block verified single afterwards) and
+reverting edit() to the new-text check plus the guard. The
+harness also needed a Python-aware slicer (pyBody): brace
+matching on main.py sliced only an endpoint's return dict, and
+a character-class emoji regex matched the bare variation
+selector inside the legitimate like-heart; both fixed. The
+negative control needed the temp tree in repo layout, or the
+harness's relative role-script/config reads crash before DONE.
+
+Regression: DONE pass=216 total=216, no suite failed. The run
+was interrupted once by a sandbox restart (201/216 done) and
+resumed from its surviving .ok files to 215/216; the one
+failure was the test_phase201 ceiling above, fixed by the
+re-base; the final full run (the staleness rule cleared the
+markers because test_phase201.py had changed) is 216/216.
+Note: the 219/221/222/223 suite logs print their
+negative-control FAIL lines by design — the .ok file, not a
+log grep for "FAIL", is the pass signal.
+
+Owner phone check: open the Design Gallery — each design shows
+views / Prompt copies / downloads; tap Copy Prompt and Download
+once — each count rises by exactly one for that member, and a
+second tap does not raise it again.

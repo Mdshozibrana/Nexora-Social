@@ -681,15 +681,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=222"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=222")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=223"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=223")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=222"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=222")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=223"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=223")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -877,8 +877,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=222"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=222")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=223"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=223")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9050,6 +9050,46 @@ function paintDesignLike(d) {
   }
 }
 
+// Phase 223: the three design stats, unique members per action.
+// One chip on the card (glass pill, bottom-right) and one row
+// in the detail sheet — small plain text + the line-icon set.
+function designStatsHtml(d) {
+  return '<span class="ds-stat">' + icon("eye") + " " +
+    (d.views || 0) + '</span><span class="ds-stat">' +
+    icon("copy") + " " + (d.prompt_copies || 0) +
+    '</span><span class="ds-stat">' + icon("download") + " " +
+    (d.downloads || 0) + "</span>";
+}
+function paintDesignSheetStats(d) {
+  $("ds-views").innerHTML = icon("eye") + " " +
+    (d.views || 0) + " views";
+  $("ds-copies").innerHTML = icon("copy") + " " +
+    (d.prompt_copies || 0) + " copies";
+  $("ds-downloads").innerHTML = icon("download") + " " +
+    (d.downloads || 0) + " downloads";
+}
+function paintDesignStats(d) {
+  document.querySelectorAll('[data-dviews="' + d.id + '"]')
+    .forEach(el => { el.innerHTML = designStatsHtml(d); });
+  if (currentDesign && currentDesign.id === d.id) {
+    paintDesignSheetStats(d);
+  }
+}
+// Phase 223: record a design stat event (prompt copy /
+// download). Fire-and-forget — a failed record must never
+// break the action itself, and the server dedupes per member,
+// so a repeat tap never inflates the count.
+function recordDesignEvent(d, action) {
+  api("/designs/" + d.id + "/" + action, { method: "POST" })
+    .then(r => {
+      if (action === "copy-prompt") d.prompt_copies = r.prompt_copies;
+      else if (action === "download") d.downloads = r.downloads;
+      paintDesignStats(d);
+    })
+    .catch(() => {});
+}
+
+
 async function toggleDesignLike(d) {
   try {
     const r = await api("/designs/" + d.id + "/like",
@@ -9335,10 +9375,14 @@ function designCard(d) {
   // liking) and never fall through to the card.
   like.addEventListener("pointerdown", e => e.stopPropagation());
   like.addEventListener("pointerup", e => e.stopPropagation());
+  // Phase 223: the overlay chip shows all three stats — unique
+  // views, prompt copies, downloads — as small line-icon groups.
+  // Class + data hook stay the Phase 202 names so the sheet's
+  // repaint and the 202 suite keep working unchanged.
   const views = document.createElement("span");
   views.className = "design-views design-ov-views";
   views.dataset.dviews = d.id;
-  views.textContent = "👁 " + (d.views || 0);
+  views.innerHTML = designStatsHtml(d);
   media.append(like, views);
   el.append(media);
   // Phase 66 (owner): HOLD a design and the icon popup appears
@@ -9579,7 +9623,7 @@ function openDesignSheet(d) {
   promptEl.textContent = d.prompt || "(no prompt saved)";
   promptEl.classList.add("clamped");
   $("ds-more").textContent = "See more";
-  $("ds-views").textContent = "👁 " + (d.views || 0) + " views";
+  paintDesignSheetStats(d);
   $("ds-like").textContent =
     (d.liked ? "❤️ " : "🤍 ") + d.like_count;
   $("ds-remove").hidden = !(me && (me.telegram_id === 1 || me.is_admin));
@@ -9589,8 +9633,8 @@ function openDesignSheet(d) {
   $("ds-edit-box").hidden = true;
   $("ds-edit-status").textContent = "";
   dsEditFile = null;
-  $("ds-copy").textContent = "📋 Copy Prompt";
-  $("ds-download").textContent = "⬇️ Download";
+  $("ds-copy").innerHTML = icon("copy") + " Copy Prompt";
+  $("ds-download").innerHTML = icon("download") + " Download";
   $("design-sheet-wrap").hidden = false;
   $("app-scroll").classList.add("sheet-open");
   updateBackButton();
@@ -9609,10 +9653,7 @@ function openDesignSheet(d) {
   // Opening the sheet is the design's view (unique per member).
   markViewed("designs", d.id, views => {
     d.views = views;
-    $("ds-views").textContent = "👁 " + views + " views";
-    const card = document.querySelector(
-      '[data-dviews="' + d.id + '"]');
-    if (card) card.textContent = "👁 " + views;
+    paintDesignStats(d);
   });
 }
 function closeDesignSheet() {
@@ -9718,9 +9759,14 @@ async function copyText(t) {
 }
 $("ds-copy").onclick = async () => {
   if (!currentDesign) return;
-  const ok = await copyText(currentDesign.prompt || "");
-  $("ds-copy").textContent = ok ? "✅ Copied!" : "📋 Copy Prompt";
-  if (ok) setStatus("Prompt copied 📋 — paste it anywhere.");
+  const d = currentDesign;
+  const ok = await copyText(d.prompt || "");
+  $("ds-copy").innerHTML = ok ? icon("check") + " Copied!"
+    : icon("copy") + " Copy Prompt";
+  if (ok) {
+    setStatus("Prompt copied — paste it anywhere.");
+    recordDesignEvent(d, "copy-prompt");
+  }
 };
 
 // Phase 110 (owner: the anchor download silently does nothing
@@ -9731,13 +9777,21 @@ $("ds-copy").onclick = async () => {
 // the anchor on desktop browsers.
 $("ds-download").onclick = async () => {
   if (!currentDesign) return;
+  const d = currentDesign;
   const btn = $("ds-download");
-  if (btn.textContent !== "⬇️ Download") return;
+  if (btn.dataset.busy) return;
   const url = location.origin + mediaUrl(currentDesign.image_file_id);
   const done = () => {
-    btn.textContent = "✅ Downloaded!";
-    setStatus("Image downloaded ✓ — check your gallery / Downloads.");
-    setTimeout(() => { btn.textContent = "⬇️ Download"; }, 4000);
+    // Phase 223: the download really started — count it once
+    // per member (the server dedupes). The open-in-browser
+    // fallback below cannot be observed, so it is not counted.
+    delete btn.dataset.busy;
+    btn.innerHTML = icon("check") + " Downloaded!";
+    setStatus("Image downloaded — check your gallery / Downloads.");
+    recordDesignEvent(d, "download");
+    setTimeout(() => {
+      btn.innerHTML = icon("download") + " Download";
+    }, 4000);
   };
   const anchorDownload = () => {
     const a = document.createElement("a");
@@ -9751,11 +9805,13 @@ $("ds-download").onclick = async () => {
   const openInBrowser = () => {
     if (window.Telegram && tg && tg.openLink) {
       tg.openLink(url);
-      btn.textContent = "⬇️ Download";
+      delete btn.dataset.busy;
+      btn.innerHTML = icon("download") + " Download";
       setStatus("Opened in your browser — save the image from there.");
     } else anchorDownload();
   };
-  btn.textContent = "⬇️ Downloading…";
+  btn.dataset.busy = "1";
+  btn.innerHTML = icon("download") + " Downloading…";
   try {
     if (window.Telegram && tg && tg.downloadFile) {
       let ext = "jpg";
@@ -9771,7 +9827,8 @@ $("ds-download").onclick = async () => {
         (downloading) => {
           if (downloading) done();
           else {
-            btn.textContent = "⬇️ Download";
+            delete btn.dataset.busy;
+            btn.innerHTML = icon("download") + " Download";
             setStatus("Download cancelled.");
           }
         });

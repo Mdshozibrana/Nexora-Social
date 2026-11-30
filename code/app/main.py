@@ -8392,7 +8392,8 @@ def admin_comment_remove(comment_id: int,
 # Members browse, open, like and copy prompts like any post.
 # ---------------------------------------------------------------------------
 
-def _design_dict(db, design, user, views=None, liked=None, saved=None):
+def _design_dict(db, design, user, views=None, liked=None, saved=None,
+                  prompt_copies=None, downloads=None):
     if liked is None:
         liked = db.query(models.DesignLike).filter_by(
             design_id=design.id, user_id=user.telegram_id).first() \
@@ -8406,11 +8407,21 @@ def _design_dict(db, design, user, views=None, liked=None, saved=None):
         # Phase 31: unique-view count (design_views).
         views = db.query(models.DesignView).filter_by(
             design_id=design.id).count()
+    if prompt_copies is None:
+        # Phase 223: unique prompt-copy count.
+        prompt_copies = db.query(models.DesignPromptCopy).filter_by(
+            design_id=design.id).count()
+    if downloads is None:
+        # Phase 223: unique download count.
+        downloads = db.query(models.DesignDownload).filter_by(
+            design_id=design.id).count()
     return {"id": design.id, "image_file_id": design.image_file_id,
             "prompt": design.prompt,
             "like_count": design.like_count, "liked": liked,
             "saved": saved,
             "views": views,
+            "prompt_copies": prompt_copies,
+            "downloads": downloads,
             "author_id": OFFICIAL_ID, "author_name": OFFICIAL_NAME,
             "created_at": design.created_at.isoformat()
             if design.created_at else None}
@@ -8420,6 +8431,11 @@ def _remove_design(db, design):
     db.query(models.DesignLike).filter_by(
         design_id=design.id).delete(synchronize_session=False)
     db.query(models.DesignView).filter_by(
+        design_id=design.id).delete(synchronize_session=False)
+    # Phase 223: prompt-copy + download rows go with the design.
+    db.query(models.DesignPromptCopy).filter_by(
+        design_id=design.id).delete(synchronize_session=False)
+    db.query(models.DesignDownload).filter_by(
         design_id=design.id).delete(synchronize_session=False)
     # Phase 66: saves and shares of a removed design go with it.
     db.query(models.DesignSave).filter_by(
@@ -8528,6 +8544,8 @@ def list_designs(cursor: int = 0, limit: int = 20, similar_to: int = 0,
             if cursor + limit < len(ranked) else None
     # Phase 38: batched view counts + liked set for the whole page.
     counts = {}
+    copy_counts = {}
+    dl_counts = {}
     liked_set = set()
     saved_set = set()
     if rows:
@@ -8536,6 +8554,16 @@ def list_designs(cursor: int = 0, limit: int = 20, similar_to: int = 0,
             models.DesignView.design_id, func.count()).filter(
             models.DesignView.design_id.in_(ids)).group_by(
             models.DesignView.design_id).all()}
+        # Phase 223: batched prompt-copy + download counts, same
+        # grouped-query shape as the view counts above.
+        copy_counts = {did: n for did, n in db.query(
+            models.DesignPromptCopy.design_id, func.count()).filter(
+            models.DesignPromptCopy.design_id.in_(ids)).group_by(
+            models.DesignPromptCopy.design_id).all()}
+        dl_counts = {did: n for did, n in db.query(
+            models.DesignDownload.design_id, func.count()).filter(
+            models.DesignDownload.design_id.in_(ids)).group_by(
+            models.DesignDownload.design_id).all()}
         liked_set = {l.design_id for l in db.query(
             models.DesignLike).filter_by(
             user_id=user.telegram_id).filter(
@@ -8546,6 +8574,8 @@ def list_designs(cursor: int = 0, limit: int = 20, similar_to: int = 0,
             models.DesignSave.design_id.in_(ids)).all()}
     return {"designs": [_design_dict(db, d, user,
                                      views=counts.get(d.id, 0),
+                                     prompt_copies=copy_counts.get(d.id, 0),
+                                     downloads=dl_counts.get(d.id, 0),
                                      liked=d.id in liked_set,
                                      saved=d.id in saved_set)
                         for d in rows],
@@ -8673,6 +8703,43 @@ def view_design(design_id: int,
                            user.telegram_id)
     return {"views": db.query(models.DesignView).filter_by(
         design_id=design.id).count(), "counted": counted}
+
+
+@app.post("/designs/{design_id}/copy-prompt")
+def copy_design_prompt(design_id: int,
+                       user: models.User = Depends(current_user),
+                       db: Session = Depends(get_db)):
+    """Phase 223: record a UNIQUE prompt copy — fired when a member
+    taps Copy Prompt in the detail sheet. One row per (design,
+    member); the sheet's count is unique members, never raw taps."""
+    _enforce_rate("design_copy", f"u{user.telegram_id}")
+    design = db.get(models.Design, design_id)
+    if design is None:
+        raise HTTPException(404, "Design not found")
+    counted = _record_view(db, models.DesignPromptCopy, design.id,
+                           user.telegram_id)
+    return {"prompt_copies": db.query(models.DesignPromptCopy)
+            .filter_by(design_id=design.id).count(),
+            "counted": counted}
+
+
+@app.post("/designs/{design_id}/download")
+def download_design(design_id: int,
+                    user: models.User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    """Phase 223: record a UNIQUE download — fired when the sheet's
+    Download actually starts (Telegram downloadFile confirmed, or
+    the anchor fallback). The open-in-browser fallback is NOT
+    counted: it cannot be observed from the client."""
+    _enforce_rate("design_download", f"u{user.telegram_id}")
+    design = db.get(models.Design, design_id)
+    if design is None:
+        raise HTTPException(404, "Design not found")
+    counted = _record_view(db, models.DesignDownload, design.id,
+                           user.telegram_id)
+    return {"downloads": db.query(models.DesignDownload)
+            .filter_by(design_id=design.id).count(),
+            "counted": counted}
 
 
 @app.post("/designs/{design_id}/save")
@@ -9404,6 +9471,9 @@ _BACKUP_TABLES = [
     ("design_views", models.DesignView),
     ("design_saves", models.DesignSave),
     ("design_shares", models.DesignShare),
+    # Phase 223: design stat events — unique prompt copies/downloads.
+    ("design_prompt_copies", models.DesignPromptCopy),
+    ("design_downloads", models.DesignDownload),
     ("messages", models.Message),
     ("stories", models.Story),
     ("story_views", models.StoryView),

@@ -602,6 +602,33 @@ class DesignView(Base):
     __table_args__ = (UniqueConstraint("design_id", "user_id"),)
 
 
+class DesignPromptCopy(Base):
+    """Phase 223: UNIQUE prompt copies of a design — one row per
+    (design, member), recorded when a member taps Copy Prompt in
+    the detail sheet. The card + sheet count is unique members,
+    never raw taps (the owner asked "kotojone", how many people)."""
+    __tablename__ = "design_prompt_copies"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    design_id = Column(Integer, ForeignKey("designs.id"), index=True)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"))
+    created_at = Column(DateTime, default=datetime.utcnow)
+    __table_args__ = (UniqueConstraint("design_id", "user_id"),)
+
+
+class DesignDownload(Base):
+    """Phase 223: UNIQUE downloads of a design — one row per
+    (design, member), recorded when the sheet's Download actually
+    starts (Telegram downloadFile confirmed, or the anchor
+    fallback). The open-in-browser fallback is NOT counted: it
+    cannot be observed from the client."""
+    __tablename__ = "design_downloads"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    design_id = Column(Integer, ForeignKey("designs.id"), index=True)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"))
+    created_at = Column(DateTime, default=datetime.utcnow)
+    __table_args__ = (UniqueConstraint("design_id", "user_id"),)
+
+
 class DesignSave(Base):
     """Phase 66: a member's saved (pinned) designs — the 📌 button
     on the design popup's action rail. Listed under /me/design-saved

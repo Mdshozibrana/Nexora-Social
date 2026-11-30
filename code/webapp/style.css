@@ -4036,3 +4036,17 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
   justify-content: center; }
 #reel-sheet .sheet-row .ic svg.ic { width: 18px; height: 18px; }
 #reel-sheet .sheet-title { font-weight: 600; }
+
+/* ================================================================
+   Phase 223 — Design stats: unique views / prompt copies /
+   downloads on every design card + the detail sheet. Quiet
+   variant-A language: small plain text + the line-icon set,
+   no new emoji labels. The card chip keeps the Phase 202 glass
+   pill (class + hook unchanged); the sheet row reuses the
+   existing .ds-stats row. */
+.design-ov-views .ds-stat { display: inline-flex; align-items: center;
+  gap: 3px; }
+.design-ov-views .ds-stat + .ds-stat { margin-left: 8px; }
+.design-ov-views .ic { width: 13px; height: 13px; }
+.ds-stats .ds-stat { display: inline-flex; align-items: center; gap: 4px; }
+.ds-stats .ic { width: 14px; height: 14px; }
