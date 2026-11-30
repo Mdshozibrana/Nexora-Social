@@ -62,7 +62,7 @@ assert 'recordDesignEvent(d, "download")' in JS
 assert 'icon("eye")' in JS and 'icon("copy")' in JS
 assert "ds-copies" in HTML and "ds-downloads" in HTML
 assert 'id="ic-eye"' in HTML and 'id="ic-copy"' in HTML
-assert HTML.count('<symbol id="ic-') == 37, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 39, HTML.count('<symbol id="ic-')
 # The counted actions wear the line-icon set, not emoji labels.
 # (Scoped to the design sheet: the QR download button and the
 # data-export button legitimately still use "⬇️ Download" — they
@@ -171,21 +171,21 @@ with TestClient(app) as c:
 
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=223") == 5, html.count("?v=223")
+    assert html.count("?v=224") == 5, html.count("?v=224")
     assert ("?v=22" + "2") not in html
-    assert "app.js?v=223" in html and "games.js?v=223" in html
-    assert "style.css?v=223" in html
+    assert "app.js?v=224" in html and "games.js?v=224" in html
+    assert "style.css?v=224" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=223") == 6, js.count("?v=223")
+    assert js.count("?v=224") == 6, js.count("?v=224")
     assert ("?v=22" + "2") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=223"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=224"' in BOT
     assert ("/?v=22" + "2") not in BOT
-    assert html.count('<symbol id="ic-') == 37, html.count('<symbol id="ic-')
+    assert html.count('<symbol id="ic-') == 39, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 198, len(paths)
+    assert len(paths) == 199, len(paths)
     assert len(main_mod._BACKUP_TABLES) == 57, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 223, main_mod._health_version()
+    assert main_mod._health_version() == 224, main_mod._health_version()
     print("version pins + routes + backup + health + sprite OK")
 
     # --- app.js parses + the Node harness proves the stats ---

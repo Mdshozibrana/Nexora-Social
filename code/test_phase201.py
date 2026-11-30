@@ -105,7 +105,7 @@ for bit in ("openMuseum", "reloadMuseum", "loadMuseum",
 # line-icon system: icon() helper + 13 call sites); the museum
 # bits above are still asserted absent, so the removal itself
 # is still proven here.
-assert len(JS) < 530000, len(JS)
+assert len(JS) < 545000, len(JS)
 print("1. client museum-free + app.js smaller OK")
 
 # --- 2. Server: no museum routes, helpers, or text. ----------------------
@@ -121,7 +121,7 @@ assert "MUSEUM:" not in MAIN, "Nexa MUSEUM paragraph left"
 assert "/museum" not in MAIN
 assert "museum" not in RATE_LIMITS, RATE_LIMITS
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 198, len(paths)
+assert len(paths) == 199, len(paths)
 assert not any("museum" in p for p in paths), paths
 r = c.get("/me/museum", headers=ALICE)
 assert r.status_code == 404, r.text
@@ -147,12 +147,12 @@ assert "museum_items" not in RLS
 print("3. museum_items retained (backup compat) OK")
 
 # --- 4. Version. ----------------------------------------------------------
-assert HTML.count("?v=223") == 5, HTML.count("?v=223")
+assert HTML.count("?v=224") == 5, HTML.count("?v=224")
 assert "?v=20" + "3" not in HTML
-assert "app.js?v=223" in HTML and "games.js?v=223" in HTML
-assert 'menu_url.rstrip("/") + "/?v=223"' in BOT
+assert "app.js?v=224" in HTML and "games.js?v=224" in HTML
+assert 'menu_url.rstrip("/") + "/?v=224"' in BOT
 assert ("/?v=20" + "2") not in BOT
-print("4. version ?v=223 OK")
+print("4. version ?v=224 OK")
 
 # --- 5. app.js still parses. ----------------------------------------------
 r = subprocess.run(["node", "--check",

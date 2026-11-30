@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=223">
-<link rel="preload" as="script" href="app.js?v=223">
+<link rel="stylesheet" href="style.css?v=224">
+<link rel="preload" as="script" href="app.js?v=224">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -56,6 +56,8 @@
   <symbol id="ic-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
   <symbol id="ic-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="ic-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+  <symbol id="ic-database" viewBox="0 0 24 24"><path d="M12 8c4.97 0 9-1.34 9-3s-4.03-3-9-3-9 1.34-9 3 4.03 3 9 3z"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/></symbol>
+  <symbol id="ic-coins" viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></symbol>
   <symbol id="ic-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
   <symbol id="ic-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></symbol>
   <symbol id="ic-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></symbol>
@@ -490,6 +492,12 @@
       <div class="ah-cell"><div class="ah-num" id="ah-verifs">–</div><div class="ah-lab">Verifications</div></div>
     </div>
   </div>
+  <div class="card dash-card" id="cp-sec-db">
+    <div class="dash-title">Database — free tier</div>
+    <div id="admin-db-meter"><p class="hint">Loading…</p></div>
+  </div>
+  <div id="admin-attention" class="admin-attention" aria-label="Needs attention"></div>
+
   <p class="hint">Only you, the owner, can see this panel. Manage members,
   reports and posts, and send announcements to everyone.</p>
 
@@ -509,6 +517,15 @@
     <button type="button" data-target="cp-sec-banned">🚫 Banned words</button>
     <button type="button" data-target="cp-sec-security">🛡️ Security Log</button>
     <button type="button" data-target="cp-sec-health">❤️ System Health</button>
+    <button type="button" data-target="cp-sec-dash">Dashboard</button>
+    <button type="button" data-target="cp-sec-growth">Growth</button>
+    <button type="button" data-target="cp-sec-top">Top posts &amp; members</button>
+    <button type="button" data-target="cp-sec-scheduled">Scheduled posts</button>
+    <button type="button" data-target="cp-sec-designs-top">Top designs</button>
+    <button type="button" data-target="cp-sec-official">Official account</button>
+    <button type="button" data-target="cp-sec-managed">Managed users</button>
+    <button type="button" data-target="cp-sec-comments">Recent comments</button>
+    <button type="button" data-target="cp-sec-designs">Designs</button>
   </div>
 
   <h3 class="admin-sec" id="cp-sec-site">⚙️ Site Controls</h3>
@@ -607,7 +624,7 @@
   <h3 class="admin-sec" id="cp-sec-payouts">💸 Payout requests</h3>
   <div id="admin-payouts"></div>
 
-  <h3 class="admin-sec">📊 Dashboard</h3>
+  <h3 class="admin-sec" id="cp-sec-dash">📊 Dashboard</h3>
   <div id="dash-tiles" class="admin-stats"></div>
   <div class="card dash-card">
     <div class="dash-title">🆕 New members — last 14 days</div>
@@ -629,8 +646,37 @@
     <div class="dash-title">⏱️ Most time in app today</div>
     <div id="dash-top-time"></div>
   </div>
+  <div class="card dash-card" id="cp-sec-growth">
+    <div class="dash-title">Growth — new members, active members, posts</div>
+    <div class="admin-pills" id="admin-growth-pills">
+      <button type="button" class="ph-chip active" data-metric="signups">New members</button>
+      <button type="button" class="ph-chip" data-metric="active">Active</button>
+      <button type="button" class="ph-chip" data-metric="posts">Posts</button>
+      <span class="admin-pill-sep"></span>
+      <button type="button" class="ph-chip active" data-days="7">7 days</button>
+      <button type="button" class="ph-chip" data-days="30">30 days</button>
+    </div>
+    <div id="dash-growth" class="admin-growth"></div>
+  </div>
   <p class="hint">Time-in-app and ad counts are recorded from the
   dashboard launch onward.</p>
+
+  <h3 class="admin-sec" id="cp-sec-top">This week — top posts &amp; members</h3>
+  <div class="admin-top-cols">
+    <div class="card dash-card">
+      <div class="dash-title">Top posts</div>
+      <div id="admin-top-posts"><p class="hint">Loading…</p></div>
+    </div>
+    <div class="card dash-card">
+      <div class="dash-title">Top members</div>
+      <div id="admin-top-members"><p class="hint">Loading…</p></div>
+    </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-scheduled">Scheduled posts</h3>
+  <div class="card dash-card">
+    <div class="dash-title">Waiting to go out</div>
+    <div id="admin-scheduled"><p class="hint">Loading…</p></div>
+  </div>
 
   <div id="admin-stats" class="admin-stats"></div>
 
@@ -672,7 +718,7 @@
     <div id="vbu-result"></div>
     <p class="hint" id="vbu-status"></p>
   </div>
-  <h3 class="admin-sec">📣 Official account</h3>
+  <h3 class="admin-sec" id="cp-sec-official">📣 Official account</h3>
   <div class="card bc-card">
     <p class="hint">Post, like, comment and change the photo as
       <b>Nexora Social</b> (@nexora) — the platform's official
@@ -687,7 +733,7 @@
     <button id="off-save" type="button">Save official profile</button>
     <p id="off-result" class="hint"></p>
   </div>
-  <h3 class="admin-sec">🤖 Managed users</h3>
+  <h3 class="admin-sec" id="cp-sec-managed">🤖 Managed users</h3>
   <p class="hint">Accounts you create and operate yourself — they post,
   like, comment and follow like any member. Only you (the admin) can
   create them or act as them; real members can never be impersonated.</p>
@@ -711,9 +757,14 @@
   </div>
   <div id="admin-posts"></div>
 
-  <h3 class="admin-sec">💬 Recent comments</h3>
+  <h3 class="admin-sec" id="cp-sec-comments">💬 Recent comments</h3>
   <div id="admin-comments"></div>
-  <h3 class="admin-sec">🎨 Designs</h3>
+  <h3 class="admin-sec" id="cp-sec-designs-top">Top designs</h3>
+  <div class="card dash-card">
+    <div class="dash-title">Most viewed · most copied · most downloaded</div>
+    <div id="admin-designs-top"><p class="hint">Loading…</p></div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-designs">🎨 Designs</h3>
   <div id="admin-designs"></div>
   <h3 class="admin-sec" id="cp-sec-broadcast">📣 Broadcast</h3>
   <div class="card bc-card">
@@ -968,9 +1019,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=223"></script>
+<script src="vendor/three/three.min.js?v=224"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=223"></script>
-<script src="games.js?v=223"></script>
+<script src="app.js?v=224"></script>
+<script src="games.js?v=224"></script>
 </body>
 </html>

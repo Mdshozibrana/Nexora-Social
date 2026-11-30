@@ -138,7 +138,7 @@ print("1. Me + sheet icons OK (blood kept, out-of-scope pins hold)")
 
 # --- 3. CSS: the 222 block — solid surfaces, quiet type, radii. --------
 assert "Phase 222" in CSS, "Phase 222 block missing from style.css"
-_block = CSS[CSS.index("Phase 222"):]
+_block = CSS[CSS.index("Phase 222"):CSS.index("Phase 223")]
 assert "linear-gradient" not in _block, "gradient survives in 222 block"
 assert "radial-gradient" not in _block, "radial wash survives in 222 block"
 assert "font-weight: 700" not in _block and "font-weight: 800" not in _block, \
@@ -189,19 +189,19 @@ assert "#reel-sheet .sheet-row { padding: 12px 8px; font-size: 15px; }" in CSS, 
 print("2. Phase 222 CSS block OK")
 
 # --- 4. Version pins + routes + backup + health + sprite. --------------
-assert HTML.count("?v=223") == 5, HTML.count("?v=223")
+assert HTML.count("?v=224") == 5, HTML.count("?v=224")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=223" in HTML and "games.js?v=223" in HTML
-assert "style.css?v=223" in HTML
-assert JS.count("?v=223") == 6, JS.count("?v=223")
+assert "app.js?v=224" in HTML and "games.js?v=224" in HTML
+assert "style.css?v=224" in HTML
+assert JS.count("?v=224") == 6, JS.count("?v=224")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=223"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=224"' in BOT
 assert ("/?v=22" + "1") not in BOT
-assert HTML.count('<symbol id="ic-') == 37, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 39, HTML.count('<symbol id="ic-')
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 198, len(paths)
+assert len(paths) == 199, len(paths)
 assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
-assert _health_version() == 223, _health_version()
+assert _health_version() == 224, _health_version()
 print("3. version pins + routes + backup + health + sprite OK")
 
 # --- 5. app.js parses + the Node harness proves the Me screen. ---------

@@ -681,15 +681,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=223"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=223")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=224"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=224")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=223"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=223")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=224"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=224")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -877,8 +877,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=223"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=223")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=224"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=224")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -10046,7 +10046,62 @@ async function loadDashboard() {
       row.append(lab, val);
       tt.appendChild(row);
     });
+    paintAdminGrowth(d);
   } catch (e) { tiles.textContent = "Could not load the dashboard."; }
+}
+
+// Phase 224: the 7/30-day growth chart — one metric at a time
+// (new members / active / posts) over 7 or 30 days, from the
+// 30-day series /admin/dashboard now returns. Columns reuse the
+// quiet bar shape of the dashboard; the pills switch metric and
+// range without a new fetch.
+const adminGrowth = { metric: "signups", days: 7, data: null };
+function paintAdminGrowth(d) {
+  adminGrowth.data = d;
+  const pills = $("admin-growth-pills");
+  if (pills && !pills.dataset.wired) {
+    pills.dataset.wired = "1";
+    pills.addEventListener("click", ev => {
+      const b = ev.target.closest("button[data-metric], button[data-days]");
+      if (!b) return;
+      if (b.dataset.metric) adminGrowth.metric = b.dataset.metric;
+      if (b.dataset.days) adminGrowth.days = parseInt(b.dataset.days, 10);
+      pills.querySelectorAll("button[data-metric]").forEach(x =>
+        x.classList.toggle("active", x.dataset.metric === adminGrowth.metric));
+      pills.querySelectorAll("button[data-days]").forEach(x =>
+        x.classList.toggle("active",
+          parseInt(x.dataset.days, 10) === adminGrowth.days));
+      paintAdminGrowth(adminGrowth.data);
+    });
+  }
+  const box = $("dash-growth");
+  if (!box || !d) return;
+  const key = adminGrowth.metric === "signups" ? "signups_30d"
+    : adminGrowth.metric === "active" ? "active_30d" : "posts_30d";
+  const series = (d[key] || []).slice(-adminGrowth.days);
+  box.innerHTML = "";
+  if (!series.length) {
+    box.innerHTML = '<p class="hint">No data yet.</p>';
+    return;
+  }
+  const max = Math.max(...series.map(r => r.count), 1);
+  series.forEach(r => {
+    const col = document.createElement("div");
+    col.className = "admin-growth-col";
+    const v = document.createElement("div");
+    v.className = "admin-growth-val";
+    v.textContent = r.count || "";
+    const bar = document.createElement("div");
+    bar.className = "admin-growth-bar";
+    bar.style.height = Math.max(3, r.count / max * 100) + "%";
+    bar.title = r.day + ": " + r.count;
+    const lab = document.createElement("div");
+    lab.className = "admin-growth-lab";
+    const dt = new Date(r.day + "T00:00:00");
+    lab.textContent = dt.getDate() + "/" + (dt.getMonth() + 1);
+    col.append(v, bar, lab);
+    box.appendChild(col);
+  });
 }
 
 // ------------------------------------------------- Phase 44: earnings --
@@ -10314,8 +10369,48 @@ async function loadAdminStats() {
     if (cpV) cpV.textContent = s.pending_verifications;
     const cpP = $("cp-count-payouts");
     if (cpP) cpP.textContent = s.pending_payouts;
+    paintAdminAttention(s);
     syncObsDial();
   } catch (e) { box.textContent = "Could not load stats."; }
+}
+
+// Phase 224: the Attention strip — the three things that need
+// the admin, in one row at the top of the panel. Counts come from
+// /admin/stats (already fetched by loadAdminStats); tapping an
+// item jumps to its section. When everything is clear the strip
+// says so quietly.
+function paintAdminAttention(s) {
+  const box = $("admin-attention");
+  if (!box) return;
+  box.innerHTML = "";
+  const items = [
+    { n: s.open_reports || 0, label: "Open reports",
+      iconName: "flag", target: "cp-sec-reports" },
+    { n: s.pending_verifications || 0, label: "Verifications",
+      iconName: "shield", target: "cp-sec-verifs" },
+    { n: s.pending_payouts || 0, label: "Payouts",
+      iconName: "coins", target: "cp-sec-payouts" },
+  ];
+  items.forEach(it => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "admin-att-item" + (it.n ? " admin-att-hot" : "");
+    b.innerHTML = icon(it.iconName) + " ";
+    const lab = document.createElement("span");
+    lab.textContent = it.label + " · " + it.n;
+    b.appendChild(lab);
+    b.onclick = () => {
+      const el = $(it.target);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    box.appendChild(b);
+  });
+  if (!items.some(it => it.n)) {
+    const ok = document.createElement("span");
+    ok.className = "admin-att-clear";
+    ok.textContent = "All clear — nothing needs you right now.";
+    box.appendChild(ok);
+  }
 }
 
 // ------------------------------------------------- Phase 107: backup --
@@ -10885,6 +10980,7 @@ async function loadHealth() {
     // card, so a future wedge is visible before it kills the site.
     grid.appendChild(statCard("🔌 DB pool", poolText(h.pool)));
     box.appendChild(grid);
+    paintAdminDbMeter(h);
     // Phase 183 (audit M18): screening must never be silently
     // off — the Admin Panel says so when the Gemini key is absent.
     if (h.screening_active === false) {
@@ -10937,6 +11033,43 @@ async function loadHealth() {
   } catch (e) { box.textContent = "Could not load system health."; }
 }
 
+// Phase 224: the DB meter on top of the panel — live size from
+// /admin/health against the 1 GB free tier, which expires
+// Dec 27, 2026 (Render free PostgreSQL). The bar is quiet
+// chrome: a theme track with an accent fill.
+const ADMIN_DB_LIMIT_BYTES = 1073741824; // 1 GB free tier
+const ADMIN_DB_EXPIRES = "Dec 27, 2026";
+function paintAdminDbMeter(h) {
+  const box = $("admin-db-meter");
+  if (!box) return;
+  box.innerHTML = "";
+  const used = h.db_size_bytes || 0;
+  const pct = Math.min(100, used / ADMIN_DB_LIMIT_BYTES * 100);
+  const wrap = document.createElement("div");
+  wrap.className = "admin-db-wrap";
+  const line = document.createElement("div");
+  line.className = "admin-db-line";
+  const ic = document.createElement("span");
+  ic.className = "admin-db-ic";
+  ic.innerHTML = icon("database");
+  const txt = document.createElement("span");
+  txt.textContent = fmtBytes(used) + " of 1 GB · " +
+    pct.toFixed(1) + "% used";
+  line.append(ic, txt);
+  const track = document.createElement("div");
+  track.className = "admin-db-track";
+  const fill = document.createElement("div");
+  fill.className = "admin-db-fill";
+  fill.style.width = Math.max(2, pct) + "%";
+  track.appendChild(fill);
+  const note = document.createElement("p");
+  note.className = "hint";
+  note.textContent = "Free tier · expires " + ADMIN_DB_EXPIRES +
+    " — upgrade before then, or the database stops.";
+  wrap.append(line, track, note);
+  box.appendChild(wrap);
+}
+
 async function loadAdminDesigns() {
   const box = $("admin-designs");
   if (!box) return;
@@ -10971,6 +11104,141 @@ async function loadAdminDesigns() {
       box.appendChild(row);
     });
   } catch (e) { box.textContent = "Could not load designs."; }
+}
+
+// Phase 224: the Admin overview — this week's Top posts & Top
+// members, the pending scheduled-posts list, and the Top-designs
+// summary (distinct-member counts from Phase 223), from the one
+// new endpoint GET /admin/overview. Tapping a top post opens it;
+// tapping a top member opens their profile.
+async function loadAdminOverview() {
+  try {
+    const o = await api("/admin/overview");
+    paintAdminTopPosts(o.top_posts || []);
+    paintAdminTopMembers(o.top_members || []);
+    paintAdminScheduled(o.scheduled || []);
+    paintAdminDesignTop(o.designs || {});
+  } catch (e) {
+    ["admin-top-posts", "admin-top-members", "admin-scheduled",
+     "admin-designs-top"].forEach(id => {
+      const b = $(id);
+      if (b) b.innerHTML = '<p class="hint">Could not load.</p>';
+    });
+  }
+}
+
+function adminRankRow(rank, title, sub) {
+  const row = document.createElement("div");
+  row.className = "admin-mini-row";
+  const r = document.createElement("span");
+  r.className = "admin-mini-rank";
+  r.textContent = rank;
+  const info = document.createElement("div");
+  info.className = "admin-info";
+  const t = document.createElement("div");
+  t.className = "admin-title";
+  t.textContent = title;
+  const s = document.createElement("div");
+  s.className = "admin-sub";
+  s.textContent = sub;
+  info.append(t, s);
+  row.append(r, info);
+  return row;
+}
+
+function paintAdminTopPosts(posts) {
+  const box = $("admin-top-posts");
+  if (!box) return;
+  box.innerHTML = "";
+  if (!posts.length) {
+    box.innerHTML = '<p class="hint">No posts this week yet.</p>';
+    return;
+  }
+  posts.forEach((p, i) => {
+    const row = adminRankRow(i + 1,
+      (p.first_name || "Member") +
+        (p.username ? " @" + p.username : "") +
+        (p.caption ? " — " + p.caption : ""),
+      (p.like_count || 0) + " likes · " +
+        (p.comment_count || 0) + " comments · " +
+        relTime(p.created_at));
+    row.style.cursor = "pointer";
+    row.onclick = () => openTopPost(p.id);
+    box.appendChild(row);
+  });
+}
+
+function paintAdminTopMembers(members) {
+  const box = $("admin-top-members");
+  if (!box) return;
+  box.innerHTML = "";
+  if (!members.length) {
+    box.innerHTML = '<p class="hint">No points earned this week yet.</p>';
+    return;
+  }
+  members.forEach((m, i) => {
+    const row = adminRankRow(i + 1,
+      (m.first_name || "Member") +
+        (m.username ? " @" + m.username : "") +
+        (m.is_verified ? " ✓" : ""),
+      "+" + (m.earned || 0) + " points this week");
+    row.style.cursor = "pointer";
+    row.onclick = () => openProfile(m.telegram_id);
+    box.appendChild(row);
+  });
+}
+
+function paintAdminScheduled(rows) {
+  const box = $("admin-scheduled");
+  if (!box) return;
+  box.innerHTML = "";
+  if (!rows.length) {
+    box.innerHTML = '<p class="hint">Nothing scheduled.</p>';
+    return;
+  }
+  rows.forEach(r => {
+    const row = adminRankRow("",
+      (r.first_name || "Member") +
+        (r.username ? " @" + r.username : "") +
+        (r.text ? " — " + r.text : ""),
+      "goes out " + relTime(r.scheduled_at) +
+        (r.media_type ? " · " + r.media_type : ""));
+    box.appendChild(row);
+  });
+}
+
+function paintAdminDesignTop(designs) {
+  const box = $("admin-designs-top");
+  if (!box) return;
+  box.innerHTML = "";
+  const groups = [
+    { key: "top_views", label: "Most viewed", countKey: "views",
+      iconName: "eye" },
+    { key: "top_copies", label: "Most copied prompts",
+      countKey: "prompt_copies", iconName: "copy" },
+    { key: "top_downloads", label: "Most downloaded",
+      countKey: "downloads", iconName: "download" },
+  ];
+  let any = false;
+  groups.forEach(g => {
+    const list = designs[g.key] || [];
+    if (!list.length) return;
+    any = true;
+    const title = document.createElement("div");
+    title.className = "admin-mini-title";
+    title.innerHTML = icon(g.iconName) + " ";
+    const tt = document.createElement("span");
+    tt.textContent = g.label;
+    title.appendChild(tt);
+    box.appendChild(title);
+    list.forEach((d, i) => {
+      const row = adminRankRow(i + 1, "#" + d.id +
+        (d.prompt ? " — " + d.prompt : ""),
+        (d[g.countKey] || 0) + " members");
+      box.appendChild(row);
+    });
+  });
+  if (!any) box.innerHTML = '<p class="hint">No design stats yet.</p>';
 }
 
 async function loadAnnouncementBar() {
@@ -11333,6 +11601,7 @@ async function markPayoutPaid(id) {
   loadEarnings();
   loadDashboard();
   loadAdminStats();
+  loadAdminOverview();
   loadAdminReports();
   refreshAdminMembers();
   loadVerifications();

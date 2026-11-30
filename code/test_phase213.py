@@ -36,6 +36,12 @@ os.environ["BOT_USERNAME"] = "NexoraSocial_bot"
 os.environ["DATABASE_URL"] = (
     "sqlite:///" + os.path.expanduser(
         "~/workspace/nexora_run69/test_phase213.sqlite"))
+# Fresh DB every run: run.sh wipes test_*.db in code/ only, never the
+# *.sqlite files in nexora_run69, so this file accumulated one work
+# sample per regression and hit the 20-sample cap (Phase 224).
+_db = os.path.expanduser("~/workspace/nexora_run69/test_phase213.sqlite")
+if os.path.exists(_db):
+    os.remove(_db)
 os.environ["ADMIN_IDS"] = "999"
 os.environ["MODERATOR_IDS"] = "888"
 os.environ["GEMINI_API_KEY"] = ""
@@ -163,16 +169,16 @@ for m in ("📷 Upload cover from gallery", "📷 Upload from gallery",
 print("4. client markers OK")
 
 # --- 5. Version pins + routes + backup + health. -------------------
-assert HTML.count("?v=223") == 5, HTML.count("?v=223")
-assert "?v=21" + "2" not in HTML, "stale ?v=223 in shell"
-assert "app.js?v=223" in HTML and "games.js?v=223" in HTML
-assert "style.css?v=223" in HTML
-assert 'menu_url.rstrip("/") + "/?v=223"' in BOT
+assert HTML.count("?v=224") == 5, HTML.count("?v=224")
+assert "?v=21" + "2" not in HTML, "stale ?v=224 in shell"
+assert "app.js?v=224" in HTML and "games.js?v=224" in HTML
+assert "style.css?v=224" in HTML
+assert 'menu_url.rstrip("/") + "/?v=224"' in BOT
 assert ("/?v=21" + "2") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 198, len(paths)
+assert len(paths) == 199, len(paths)
 assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
-assert _health_version() == 223, _health_version()
-print("5. version ?v=223, routes 196, backup 55, health 213 OK")
+assert _health_version() == 224, _health_version()
+print("5. version ?v=224, routes 196, backup 55, health 213 OK")
 
 print("PHASE 213 OK")

@@ -83,12 +83,17 @@ CP_TARGETS = ("cp-sec-overview", "cp-sec-site", "cp-sec-backup",
               "cp-sec-members", "cp-sec-verifs", "cp-sec-verify",
               "cp-sec-content", "cp-sec-broadcast", "cp-sec-audit",
               "cp-sec-security",
-              "cp-sec-health")
+              "cp-sec-health",
+              # Phase 224: the jump menu now reaches every section.
+              "cp-sec-dash", "cp-sec-growth", "cp-sec-top",
+              "cp-sec-scheduled", "cp-sec-designs-top",
+              "cp-sec-official", "cp-sec-managed", "cp-sec-comments",
+              "cp-sec-designs")
 
 
 def test_obsidian_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=223") == 5, html.count("?v=223")
+    assert html.count("?v=224") == 5, html.count("?v=224")
     assert "?v=120" not in html
     # Themed header: eyebrow, greeting (name in the theme accent),
     # subtitle.
@@ -111,13 +116,13 @@ def test_obsidian_markers():
     for fid in FROZEN_IDS:
         n = html.count('id="%s"' % fid)
         assert n == 1, (fid, n)
-    # All 12 Control Panel nav buttons + their targets.
-    assert html.count('data-target="cp-sec-') == 15, \
+    # All 24 Control Panel nav buttons + their targets.
+    assert html.count('data-target="cp-sec-') == 24, \
         html.count('data-target="cp-sec-')
     for tgt in CP_TARGETS:
         assert 'data-target="%s"' % tgt in html, tgt
         assert 'id="%s"' % tgt in html, tgt
-    print("obsidian hero + dial + frozen ids + 14 nav targets OK")
+    print("obsidian hero + dial + frozen ids + 24 nav targets OK")
 
     js = open("webapp/app.js").read()
     for marker in ("syncObsDial", "wireObsQuickActions",

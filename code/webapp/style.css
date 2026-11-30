@@ -4050,3 +4050,60 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 .design-ov-views .ic { width: 13px; height: 13px; }
 .ds-stats .ds-stat { display: inline-flex; align-items: center; gap: 4px; }
 .ds-stats .ic { width: 14px; height: 14px; }
+
+/* ================================================================
+   Phase 224 — Admin dashboard additions: DB meter on top, the
+   Attention strip, the 7/30-day growth chart, this week's Top
+   posts & Top members, the scheduled-posts list, and the
+   Top-designs summary — plus the jump menu now reaches every
+   section. Quiet variant-A language: solid theme surfaces,
+   the line-icon set, no new emoji labels. Every colour comes
+   from the theme variables (Phase 218), scoped under
+   #view-admin.
+   ================================================================ */
+#view-admin .admin-attention { display: flex; flex-wrap: wrap; gap: 8px;
+  margin: 12px 0 4px; }
+#view-admin .admin-att-item { display: inline-flex; align-items: center;
+  gap: 6px; background: var(--t-card, #FFFBFC); color: var(--ink);
+  border: 1px solid var(--t-line, rgba(58, 46, 51, .12)); border-radius: 12px;
+  padding: 9px 12px; font-size: 13px; box-shadow: var(--clay-shadow-sm); }
+#view-admin .admin-att-item .ic { width: 15px; height: 15px; }
+#view-admin .admin-att-hot { border-color: var(--t-acc2, #3E8FD0); }
+#view-admin .admin-att-clear { color: var(--ink-dim); font-size: 13px;
+  padding: 9px 2px; }
+#view-admin .admin-db-wrap { display: grid; gap: 8px; }
+#view-admin .admin-db-line { display: flex; align-items: center; gap: 8px;
+  font-size: 14px; font-weight: 700; color: var(--ink); }
+#view-admin .admin-db-line .ic { width: 16px; height: 16px; }
+#view-admin .admin-db-track { height: 10px; border-radius: 999px;
+  background: var(--t-tile, #F6F1E7); overflow: hidden; }
+#view-admin .admin-db-fill { height: 100%; border-radius: 999px;
+  background: var(--t-acc2, #3E8FD0); }
+#view-admin .admin-pills { display: flex; flex-wrap: wrap; gap: 6px;
+  margin: 4px 0 10px; }
+#view-admin .admin-pill-sep { width: 1px; background: var(--t-line, rgba(58, 46, 51, .12));
+  margin: 4px 6px; }
+#view-admin .admin-growth { display: flex; align-items: flex-end;
+  gap: 2px; min-height: 110px; }
+#view-admin .admin-growth-col { flex: 1; min-width: 0; display: flex;
+  flex-direction: column; align-items: center; justify-content: flex-end;
+  height: 110px; }
+#view-admin .admin-growth-val { font-size: 10px; color: var(--ink-dim); }
+#view-admin .admin-growth-bar { width: 70%; max-width: 22px;
+  background: var(--t-acc2, #3E8FD0); border-radius: 4px 4px 0 0; }
+#view-admin .admin-growth-lab { font-size: 10px; color: var(--ink-faint);
+  margin-top: 4px; }
+#view-admin .admin-top-cols { display: grid; gap: 12px; }
+@media (min-width: 640px) {
+  #view-admin .admin-top-cols { grid-template-columns: 1fr 1fr; } }
+#view-admin .admin-mini-row { display: flex; gap: 10px; align-items: flex-start;
+  padding: 8px 0; border-top: 1px solid var(--t-line, rgba(58, 46, 51, .12)); }
+#view-admin .admin-mini-row:first-child { border-top: none; }
+#view-admin .admin-mini-rank { flex: none; width: 22px; height: 22px;
+  border-radius: 50%; background: var(--t-tile, #F6F1E7); color: var(--ink-dim);
+  font-size: 12px; font-weight: 800; display: flex; align-items: center;
+  justify-content: center; margin-top: 2px; }
+#view-admin .admin-mini-title { display: flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 800; color: var(--ink); margin: 10px 0 2px; }
+#view-admin .admin-mini-title:first-child { margin-top: 0; }
+#view-admin .admin-mini-title .ic { width: 15px; height: 15px; }

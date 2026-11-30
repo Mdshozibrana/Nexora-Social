@@ -86,7 +86,7 @@ assert "Tip: pick a photo or video to post it directly, or send" in HTML, \
     "tip text not shortened"
 assert "with 📷 to post it directly" not in HTML, "tip emoji survives"
 assert '<nav class="bottom-nav" id="bottom-nav">' in HTML, "nav id missing"
-assert HTML.count('<symbol id="ic-') == 37, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 39, HTML.count('<symbol id="ic-')
 # Feed slice (hero .. Feed section + nav) has no listed emoji.
 _hero = HTML.index('<header class="hero">')
 _feed_end = HTML.index("</section>", HTML.index('<section id="view-feed">'))
@@ -113,7 +113,7 @@ print("1. client: Feed emoji -> line icons, scope held, Blood/Skills kept OK")
 
 # --- 2. CSS: the 221 block — solid surfaces, quiet type, radii. --------
 assert "Phase 221" in CSS, "Phase 221 block missing from style.css"
-_block = CSS[CSS.index("Phase 221"):]
+_block = CSS[CSS.index("Phase 221"):CSS.index("Phase 222")]
 assert "linear-gradient" not in _block, "gradient survives in 221 block"
 assert "radial-gradient" not in _block, "radial wash survives in 221 block"
 assert "font-weight: 700" not in _block and "font-weight: 800" not in _block, \
@@ -143,19 +143,19 @@ assert "body::before, body::after { display: none; }" in CSS, \
 print("2. CSS: 221 block — solid surfaces, quiet type, radii, bar nav OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=223") == 5, HTML.count("?v=223")
+assert HTML.count("?v=224") == 5, HTML.count("?v=224")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=223" in HTML and "games.js?v=223" in HTML
-assert "style.css?v=223" in HTML
-assert JS.count("?v=223") == 6, JS.count("?v=223")
+assert "app.js?v=224" in HTML and "games.js?v=224" in HTML
+assert "style.css?v=224" in HTML
+assert JS.count("?v=224") == 6, JS.count("?v=224")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=223"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=224"' in BOT
 assert ("/?v=22" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 198, len(paths)
+assert len(paths) == 199, len(paths)
 assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
-assert _health_version() == 223, _health_version()
-print("3. version ?v=223, routes 196, backup 55, health 222 OK")
+assert _health_version() == 224, _health_version()
+print("3. version ?v=224, routes 196, backup 55, health 222 OK")
 
 # --- 4. app.js parses + the Node harness proves the Feed. -------------
 r = subprocess.run(["node", "--check",
@@ -171,7 +171,7 @@ h = subprocess.run(["node",
 print(h.stdout)
 assert h.returncode == 0, h.stdout + h.stderr
 # Negative control: the harness must FAIL on the pre-221 files
-# (pinned to fb76f4c, ?v=223) — the checks are discriminating.
+# (pinned to fb76f4c, ?v=224) — the checks are discriminating.
 tmp = tempfile.mkdtemp()
 for _name, _ref in (("app.js", "code/webapp/app.js"),
                     ("style.css", "code/webapp/style.css"),

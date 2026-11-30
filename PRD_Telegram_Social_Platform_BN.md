@@ -3510,3 +3510,87 @@ Owner phone check: open the Design Gallery — each design shows
 views / Prompt copies / downloads; tap Copy Prompt and Download
 once — each count rises by exactly one for that member, and a
 second tap does not raise it again.
+
+## Phase 224 — Admin dashboard additions (?v=224)
+
+Owner order (Nov 30, 14:52 Dhaka): he asked what I would add as a
+developer; I checked the code first (dashboard/stats/health
+endpoints already returned totals, pending counts and
+db_size_bytes, but the panel showed no chart, no DB meter, no
+combined attention strip, no top posts/members, no scheduled-posts
+list, no jump nav) and proposed 6 items; he said "সবগুলো" — build
+ALL, plus the Design admin summary as a companion to Phase 223.
+
+Built (admin panel only; TOTP gate byte-identical, all 15 sections
+keep contents and order):
+1. DB meter on top — live size from GET /admin/health
+   (db_size_bytes) against the 1 GB free tier, expiring
+   Dec 27, 2026 (Render free PostgreSQL). Quiet bar: theme track,
+   accent fill, "X of 1 GB · Y% used".
+2. 7/30-day growth chart — new members / active members / posts,
+   one metric at a time with 7/30-day pills. /admin/dashboard now
+   also returns signups_30d, active_30d, posts_30d (the 14-day
+   keys are computed from the same rows, unchanged); the 7-day
+   view is the last 7 entries, client-side.
+3. Attention strip — open reports + pending verifications +
+   pending payouts from /admin/stats (no new call); tapping an
+   item scrolls to its section (Reports / Verifications /
+   Payouts). All zero shows a quiet "All clear" line.
+4. This week's Top posts & Top members — from the one new
+   endpoint GET /admin/overview. "This week" = last 7 days:
+   posts ranked by likes + comments; members ranked by points
+   earned (positive PointsLedger rows). Tapping a post opens it;
+   tapping a member opens their profile.
+5. Scheduled-posts list — pending ScheduledPosts, soonest first
+   (limit 10), same endpoint.
+6. Section jump menu — the cp-nav now reaches EVERY section: the
+   five existing sections that had no id/button (Dashboard,
+   Official account, Managed users, Recent comments, Designs)
+   gained ids + buttons, plus the four new 224 sections. 24
+   buttons; every data-target resolves.
+7. Design top-designs admin summary — same endpoint, reusing
+   Phase 223's distinct-member counts: most viewed, most copied
+   prompts, most downloaded (top 5 each), directly above the
+   existing Designs section.
+
+Server: one new route, GET /admin/overview (admin-only, same
+gating as the neighbouring admin GETs; read-only, no rate bucket
+— like /admin/dashboard). Routes 198 → 199. No new tables;
+backup stays 57. No RLS role change (no new tables).
+
+Client: loadAdminOverview() runs with the rest of loadAdmin();
+paintAdminAttention(s) from /admin/stats, paintAdminDbMeter(h)
+from /admin/health, paintAdminGrowth(d) from /admin/dashboard.
+Two new line icons: ic-database, ic-coins (sprite 37 → 39).
+CSS: Phase 224 block at the end of style.css, scoped under
+#view-admin, theme variables only (no fixed hex outside var()
+fallbacks), quiet variant-A language, no new emoji labels — the
+new headings and rows are plain text + the line-icon set.
+
+Tests: test_phase224.py (217/217 with the full run) — overview
+shapes/ordering/counts (seeded: 1 view, 2 copies, 2 downloads;
+top post 1 like + 1 comment; top member +20 points from 2 posts;
+1 pending scheduled post), non-admin 403, 30-day series shape
+(30 entries each; posts sum 3 = the official account's seeded
+"Welcome to Nexora Social" post + the 2 seeded posts; signups
+sum 3), health db_size_bytes int, version/route/backup/health/
+sprite pins, 15 sections in order, 24-button jump menu, TOTP
+gate untouched. Harness phase224_admin_proof.js 19/19; negative
+control on pre-224 files (1004958) fails 14.
+app.js size ceiling re-based 530,000 → 545,000 chars in
+test_phase201 (file is 537,284 chars after this phase).
+
+Honest limits: the growth chart needs the deployed /admin/dashboard
+to serve the 30d keys (older cached shells show "No data yet" until
+?v=224 loads); the Top lists rank by counts stored on the rows, so
+a post whose likes predate the week but were given this week ranks
+by its total, not by this week's likes; the DB meter's 1 GB limit
+is the Render free-tier size as the owner was told — if Render
+changes the tier, the label and the constant must change together.
+
+Owner phone check: open the Admin Panel — DB meter on top (size,
+percent, "expires Dec 27, 2026"); Attention strip taps jump to
+Reports / Verifications / Payouts; Growth chart switches metric
+and 7/30 days; Top posts & Top members (tap a row to open);
+Scheduled-posts list; jump menu reaches every section; Design
+summary above the Designs list.

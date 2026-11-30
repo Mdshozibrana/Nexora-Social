@@ -7305,18 +7305,28 @@ def admin_dashboard(admin: models.User = Depends(admin_user),
 
     signup_rows = db.query(models.User).filter(
         models.User.telegram_id != OFFICIAL_ID,
-        models.User.created_at >= today_start - timedelta(days=14)).all()
+        models.User.created_at >= today_start - timedelta(days=30)).all()
     signups_by_day = {}
     for u in signup_rows:
         if u.created_at:
             k = u.created_at.date().isoformat()
             signups_by_day[k] = signups_by_day.get(k, 0) + 1
     act_rows = db.query(models.UserActivity).filter(
-        models.UserActivity.day >= (today - timedelta(days=14)).isoformat(),
+        models.UserActivity.day >= (today - timedelta(days=30)).isoformat(),
         models.UserActivity.user_id != OFFICIAL_ID).all()
     active_by_day = {}
     for r in act_rows:
         active_by_day[r.day] = active_by_day.get(r.day, 0) + 1
+
+    # Phase 224: posts-per-day series for the 7/30-day growth chart.
+    post_rows = db.query(models.Post).filter(
+        models.Post.is_deleted.is_(False),
+        models.Post.created_at >= today_start - timedelta(days=30)).all()
+    posts_by_day = {}
+    for p in post_rows:
+        if p.created_at:
+            k = p.created_at.date().isoformat()
+            posts_by_day[k] = posts_by_day.get(k, 0) + 1
 
     def grouped(col):
         rows = db.query(col, func.count()).filter(
@@ -7360,6 +7370,11 @@ def admin_dashboard(admin: models.User = Depends(admin_user),
         "languages": grouped(models.User.language_code),
         "signups_14d": day_series(None, signups_by_day),
         "active_14d": day_series(None, active_by_day),
+        # Phase 224: 30-day series for the growth chart (the
+        # 7-day view is the last 7 entries of these, client-side).
+        "signups_30d": day_series(None, signups_by_day, 30),
+        "active_30d": day_series(None, active_by_day, 30),
+        "posts_30d": day_series(None, posts_by_day, 30),
         "top_time_today": top_time,
     }
 
@@ -7477,6 +7492,113 @@ def admin_stats(admin: models.User = Depends(admin_user),
         # Phase 127: pending payout requests, for the nav badge.
         "pending_payouts": db.query(models.PayoutRequest)
             .filter_by(status="pending").count(),
+    }
+
+
+@app.get("/admin/overview")
+def admin_overview(admin: models.User = Depends(admin_user),
+                   db: Session = Depends(get_db)):
+    """Phase 224: one call for the Admin Panel's new summary
+    widgets — this week's Top posts & Top members, the pending
+    scheduled-posts list, and the Top-designs summary (reusing
+    Phase 223's distinct-member counts). Read-only, admin-only,
+    same gating as the neighbouring admin GETs. "This week"
+    means the last 7 days: posts created in that window ranked
+    by likes + comments; members ranked by points earned in
+    that window (positive ledger rows)."""
+    now = datetime.utcnow()
+    week_ago = now - timedelta(days=7)
+
+    def _snip(text, n=80):
+        t = (text or "").strip()
+        return t if len(t) <= n else t[:n - 1] + "…"
+
+    # --- this week's top posts: engagement (likes + comments) ---
+    top_posts = []
+    for p in db.query(models.Post).filter(
+            models.Post.is_deleted.is_(False),
+            models.Post.created_at >= week_ago) \
+            .order_by((models.Post.like_count
+                       + models.Post.comment_count).desc(),
+                      models.Post.id.desc()).limit(5).all():
+        u = db.get(models.User, p.user_id)
+        top_posts.append({
+            "id": p.id,
+            "first_name": u.first_name if u else "Member",
+            "username": u.username if u else None,
+            "caption": _snip(p.caption),
+            "like_count": p.like_count or 0,
+            "comment_count": p.comment_count or 0,
+            "created_at": p.created_at.isoformat()
+                        if p.created_at else None,
+        })
+
+    # --- this week's top members: points earned in the window ---
+    earn_rows = db.query(
+        models.PointsLedger.user_id,
+        func.coalesce(func.sum(models.PointsLedger.amount), 0)) \
+        .filter(models.PointsLedger.amount > 0,
+                models.PointsLedger.created_at >= week_ago) \
+        .group_by(models.PointsLedger.user_id) \
+        .order_by(func.sum(models.PointsLedger.amount).desc()) \
+        .limit(5).all()
+    earn_names = {u.telegram_id: u for u in db.query(models.User).filter(
+        models.User.telegram_id.in_([uid for uid, _ in earn_rows])).all()} \
+        if earn_rows else {}
+    top_members = [{
+        "telegram_id": uid,
+        "first_name": earn_names[uid].first_name if uid in earn_names
+                      else "Member",
+        "username": earn_names[uid].username if uid in earn_names else None,
+        "earned": int(total),
+        "is_verified": bool(earn_names[uid].is_verified)
+                       if uid in earn_names else False,
+    } for uid, total in earn_rows]
+
+    # --- pending scheduled posts, soonest first ---
+    sched_rows = db.query(models.ScheduledPost).filter_by(
+        status="pending").order_by(
+        models.ScheduledPost.scheduled_at.asc()).limit(10).all()
+    sched_names = {u.telegram_id: u for u in db.query(models.User).filter(
+        models.User.telegram_id.in_(
+            [r.user_id for r in sched_rows])).all()} if sched_rows else {}
+    scheduled = [{
+        "id": r.id,
+        "first_name": sched_names[r.user_id].first_name
+                      if r.user_id in sched_names else "Member",
+        "username": sched_names[r.user_id].username
+                    if r.user_id in sched_names else None,
+        "text": _snip(r.text),
+        "media_type": r.media_type,
+        "scheduled_at": r.scheduled_at.isoformat()
+                        if r.scheduled_at else None,
+        "status": r.status,
+    } for r in sched_rows]
+
+    # --- top designs: distinct-member counts (Phase 223 tables) ---
+    def _top_designs(model, key):
+        rows = db.query(model.design_id, func.count()) \
+            .group_by(model.design_id) \
+            .order_by(func.count().desc(), model.design_id.desc()) \
+            .limit(5).all()
+        ds = {d.id: d for d in db.query(models.Design).filter(
+            models.Design.id.in_([did for did, _ in rows])).all()} \
+            if rows else {}
+        return [{"id": did, "prompt": _snip(ds[did].prompt, 50)
+                 if did in ds else "", key: int(n)}
+                for did, n in rows]
+
+    return {
+        "top_posts": top_posts,
+        "top_members": top_members,
+        "scheduled": scheduled,
+        "designs": {
+            "top_views": _top_designs(models.DesignView, "views"),
+            "top_copies": _top_designs(models.DesignPromptCopy,
+                                       "prompt_copies"),
+            "top_downloads": _top_designs(models.DesignDownload,
+                                          "downloads"),
+        },
     }
 
 

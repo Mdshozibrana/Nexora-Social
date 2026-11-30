@@ -292,14 +292,14 @@ JS_MARKS = ["paintMute", "loadMuted", "Muted members", "/mute",
             "muted_by_me", "Member muted", "Nobody muted.", "Unmute"]
 for m in JS_MARKS:
     assert m in JS, f"missing JS marker: {m}"
-assert HTML.count("?v=223") == 5, HTML.count("?v=223")
+assert HTML.count("?v=224") == 5, HTML.count("?v=224")
 assert "?v=17" + "3" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=223" in BOT and "/?v=17" + "3" not in BOT
+assert "/?v=224" in BOT and "/?v=17" + "3" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
-assert len(paths) == 198, len(paths)
+assert len(paths) == 199, len(paths)
 assert "/users/{telegram_id}/mute" in paths
 assert "/me/muted" in paths
 r = c.get("/admin/backup", headers=ADMIN)
