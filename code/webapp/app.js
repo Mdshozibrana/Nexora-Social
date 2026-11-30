@@ -681,15 +681,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=218"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=218")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=219"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=219")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=218"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=218")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=219"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=219")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -877,8 +877,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=218"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=218")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=219"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=219")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -4976,8 +4976,9 @@ async function openProfile(userId) {
 
 // ---------- Phase 199: Portfolio -----------------------------------------
 // A member's showcase page (owner pick: sample #1 Organic Clay):
-// full-bleed cover photo + soft shadow + name/role over it, About,
-// Work grid. Invisible until the owner turns it on in Settings.
+// full-bleed cover photo + name/role below it on the theme card,
+// About, Work grid. Invisible until the owner turns it on in
+// Settings.
 // The portfolio renders inside the profile view — openProfile
 // stays the Profile tab and renderPortfolioTab the Portfolio tab.
 function portfolioDropdownEl(userId, currentTab) {
@@ -5105,8 +5106,10 @@ async function renderPortfolioTab(userId) {
     const pf = await api("/users/" + userId + "/portfolio");
     box.innerHTML = "";
     box.appendChild(portfolioDropdownEl(userId, "portfolio"));
-    // Cover: full-bleed photo with a soft light gradient shadow
-    // across the lower part; name + role sit over the shadow.
+    // Cover: the real photo, full-bleed, nothing over it.
+    // Phase 219 (owner): clean minimal, typography-first — the
+    // name sits BELOW the cover on the theme card, so the shade
+    // over the photo is gone; the photo is the one rich moment.
     const cover = document.createElement("div");
     cover.className = "pf-cover";
     if (pf.cover_file_id) {
@@ -5116,9 +5119,14 @@ async function renderPortfolioTab(userId) {
       cover.appendChild(img);
     } else {
       cover.classList.add("pf-cover-empty");
+      const note = document.createElement("div");
+      note.className = "pf-cover-empty-note";
+      note.textContent = "No cover photo yet";
+      cover.appendChild(note);
     }
-    const shade = document.createElement("div");
-    shade.className = "pf-shade";
+    // Identity below the cover: name as hero type, role under it.
+    const idEl = document.createElement("div");
+    idEl.className = "pf-id";
     const nm = document.createElement("div");
     nm.className = "pf-name vname";
     const nmText = document.createElement("span");
@@ -5129,16 +5137,16 @@ async function renderPortfolioTab(userId) {
     const role = document.createElement("div");
     role.className = "pf-role";
     role.textContent = pf.role || "";
-    shade.append(nm, role);
-    cover.appendChild(shade);
+    idEl.append(nm, role);
     // Phase 207 (owner): Profile + Work are two cards with two
-    // colours/designs, like the Me section's profile — the
-    // gradient hero zone (Profile card) + the plain body zone
-    // (Work card). The Profile card holds the cover, the
-    // actions and About; the Work card holds the grid.
+    // colours/designs, like the Me section's profile. Phase 219
+    // restyled the Profile card clean-minimal and typography-
+    // first: cover photo, name as hero type below it, one main
+    // Follow action, About. The Work card holds the grid.
     const pcard = document.createElement("div");
     pcard.className = "pf-card pf-card-profile";
     pcard.appendChild(cover);
+    pcard.appendChild(idEl);
     // Follow / Message — the same actions as the profile hero.
     const ownPf = me && userId === me.telegram_id;
     if (!ownPf) {

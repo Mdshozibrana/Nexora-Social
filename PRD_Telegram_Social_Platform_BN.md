@@ -3121,3 +3121,78 @@ Owner phone check: open the Admin Panel, scroll through all 15
 sections — tidy, aesthetic, colours matching the app theme (try a
 dark theme too — the panel must follow it); no horizontal overflow,
 no clipped text, no overlap anywhere.
+
+## Phase 219 — Portfolio profile card, clean minimal, typography-first (owner order Nov 30, 08:34 Dhaka, ?v=219)
+
+Owner rejected all 8 step-1 samples ("none of these") and ordered
+one that is TRENDING right now to be built, the choice left to us.
+Researched Nov 30 from live sources (RemoteWorks "Portfolio Design
+Trends for 2026", Spreadly "Modern Business Card Ideas for 2026",
+@uxgoodies "Portfolio Aesthetics that will define 2026" carousel):
+clean and minimal wins over flashy; typography-first (bold type as
+the hero); dark mode as the default for tech portfolios; personality
+over perfection (real photo, not polished pixels); one main action;
+subtle animation only.
+
+Built direction — "Clean minimal, typography-first, real-photo
+profile card" (restyle only, profile card ONLY):
+- Name is the hero: 30px/800 ink type BELOW the cover (was 26px/800
+  white over a dark shade). The shade over the photo is gone, so
+  the real cover photo is the one rich moment, full-bleed, nothing
+  over it.
+- Card background is a solid theme card (was a sky→cream diagonal
+  gradient); empty cover is a solid tile with a quiet "No cover
+  photo yet" note (was a gradient slab). No hue-gradient surface
+  anywhere in the profile card; no hardcoded dark surface — the
+  dark feel comes from the photo itself (the member's
+  dark-background suit portrait), not a hardcoded dark card, so
+  the card follows the member's selected theme (33 shades).
+- Follow is the ONE main action: background --t-acctext, text
+  --t-card. deriveTheme forces that pair to >= 4.5 on all 33
+  shades (worst 4.59 Lavender Beige). The old acc1/onacc pair
+  failed as low as 2.15 (Winter & Cherry) — that was audit point 7,
+  real. Fallbacks #2B6CB0 + #FFFBFC = 5.42 (the old #3E8FD0
+  fallback would be 3.47 — not used). Message is a quiet
+  borderless text link in ink (>= 7 on card).
+- About grouped with its own paragraph (label 24px above / 8px
+  below, was 14/6 inverted); About label is 12.5px/700 dim, so
+  the name is the only 800 heading on the card.
+- Buttons 12px radius (were full 999px pills); all spacing on the
+  4px grid; cover radius 24px top / 0 bottom so it adds up with
+  the 24px card. The verified tick still hugs the name (shared
+  .vname rule, fitVerifiedNames untouched). Emoji character kept.
+
+Contrast gates (harness, real deriveTheme, all 33 shades): Follow
+pair >= 4.5 (worst 4.59); ink on card >= 7 (worst 7.02 Champagne &
+Slate); dim on card >= 4.0 (worst 4.21 Champagne & Slate — role +
+About label only, secondary text, same treatment as the rest of
+the app; documented, not hidden).
+
+Work section and Visiting Card section byte-identical (pinned by
+exact literals in test_phase219 + the harness). No behaviour
+change, no new routes/tables. Games untouched (4 kept games).
+Routes 196, backup 55 tables.
+
+Test-only moves: test_phase207's gradient assertion now pins the
+solid theme card (its structure pins are unchanged) and its shade
+marker is gone; test_phase199's shade marker, CSS assert and app
+harness updated (shade absent, identity block below the cover,
+name/role wording). New suite test_phase219.py (4 sections;
+harness phase219_profile_proof.js, 20 checks, 0 failures;
+negative control pinned to the Phase 218 commit baf324f, which
+fails 14 checks on pre-219 code). Sweep ?v=218→219 x661, health
+pins x47; the six on-demand loadVendor URLs in app.js bumped by
+hand (same trap as Phases 216/217/218).
+
+Regression history: DONE pass=213 total=213. One sandbox restart
+killed the run at 123/213 (waiter SIGTERMed too) — the run resumed
+from its surviving .ok files after a ps check (no run.sh was live);
+no suite failed in this run. Note: pgrep -f run.sh self-matches
+when the checking shell's own command line contains "run.sh" —
+verify with ps (PID + etime + parent) before concluding a run is
+live (recorded in AGENTS.md).
+
+Owner phone check: open a Portfolio profile — clean minimal card,
+name as large bold hero type below the cover, real photo cover
+with nothing over it, one main Follow action with Message as a
+quiet text link; Work grid and Visiting Card exactly as before.

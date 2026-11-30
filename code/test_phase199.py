@@ -394,7 +394,7 @@ JS_MARKS = ["portfolioDropdownEl", "renderPortfolioTab",
             "/me/portfolio/items/upload",
             "settingsPortfolio", "Profile/Portfolio",
             "Show my portfolio", "Edit portfolio",
-            "pf-cover", "pf-shade", "pf-work-grid", "pf-dd-menu",
+            "pf-cover", "pf-work-grid", "pf-dd-menu",
             "profileTab", "profileUser", "openSettingsDetail(\"portfolio\")",
             "settingsHubRow(\"🖼️\", \"Portfolio\""]
 for m in JS_MARKS:
@@ -411,14 +411,14 @@ for m in ("async function portfolioPickPhotos",
           "From the Design gallery", "Project (my own photo)"):
     assert m not in JS, f"removed picker marker still present: {m}"
 assert '(currentTab === "portfolio" ? "Portfolio" : "Profile") + " ▾"' in JS
-assert "pf-cover" in CSS and ".pf-shade" in CSS and ".pf-work-grid" in CSS
+assert "pf-cover" in CSS and ".pf-work-grid" in CSS
 assert ".pf-dd-menu" in CSS and ".pf-edit-row" in CSS
 assert ".pf-work-card" in CSS and ".pf-picker" in CSS
-assert HTML.count("?v=218") == 5, HTML.count("?v=218")
+assert HTML.count("?v=219") == 5, HTML.count("?v=219")
 assert "?v=20" + "0" not in HTML
-assert "app.js?v=218" in HTML and "games.js?v=218" in HTML
+assert "app.js?v=219" in HTML and "games.js?v=219" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=218" in BOT and "/?v=19" + "8" not in BOT
+assert "/?v=219" in BOT and "/?v=19" + "8" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
@@ -613,7 +613,7 @@ try {
   assert(menu && menu.hidden === true, "dropdown menu starts closed");
   btn.onclick();
   assert(menu.hidden === false, "dropdown opens on tap");
-  // 2. Switch to Portfolio: cover + shade + name/role + work grid.
+  // 2. Switch to Portfolio: cover + name/role below it + work grid.
   const pfOpt = findBtn(box, "Portfolio");
   assert(pfOpt, "Portfolio option present");
   await pfOpt.onclick();
@@ -624,13 +624,15 @@ try {
   for (const ch of cover.children) if (ch.tag === "img") coverImg = ch;
   assert(coverImg && coverImg.src.indexOf("pf_cover_1") >= 0,
     "cover photo is the portfolio cover");
-  assert(findByClass(box, "pf-shade").length === 1,
-    "light shadow over the cover");
+  assert(findByClass(box, "pf-shade").length === 0,
+    "Phase 219: no shade over the cover any more");
+  assert(findByClass(box, "pf-id").length === 1,
+    "identity block below the cover");
   const nameEl = findByClass(box, "pf-name")[0];
   assert(nameEl && visibleText(nameEl).indexOf("Bob") >= 0,
-    "name sits over the shadow");
+    "name below the cover, hero type");
   const roleEl = findByClass(box, "pf-role")[0];
-  assert(roleEl && roleEl.textContent === "Designer", "role over the shadow");
+  assert(roleEl && roleEl.textContent === "Designer", "role under the name");
   assert(findByClass(box, "pf-about")[0].textContent === "About Bob",
     "about section renders");
   const grid = findByClass(box, "pf-work-grid")[0];

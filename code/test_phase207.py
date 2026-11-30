@@ -71,7 +71,7 @@ assert OLD_ACTIONS not in JS, "actions row still appended to the box"
 # Phase 199 / 204 behaviour markers are untouched.
 for m in ("renderPortfolioTab", "portfolioDropdownEl",
           "openPortfolioEditor", "Edit portfolio",
-          "pf-cover", "pf-shade", "pf-work-grid",
+          "pf-cover", "pf-work-grid",
           "/me/portfolio/cover/upload", "/me/portfolio/items/upload",
           'apiFormProgress("/me/portfolio/cover/upload"',
           'apiFormProgress("/me/portfolio/items/upload", form,'):
@@ -85,9 +85,12 @@ for m in (".pf-card {", ".pf-card-profile {", ".pf-card-work {",
           ".pf-card-profile .pf-about",
           ".pf-card-work .pf-sec-title"):
     assert m in CSS, f"missing CSS marker: {m}"
-# The two designs differ: gradient vs solid theme card.
+# The two designs differ (Phase 219): the Profile card is a solid
+# theme card now (no gradient wash any more); the Work card is a
+# solid theme card with an accent top edge.
+assert ".pf-card-profile { background: var(--t-card" in CSS
 assert ("linear-gradient(160deg, var(--t-glow1, #8ED4F7), "
-        "var(--t-glow2, #F6F1E7))") in CSS
+        "var(--t-glow2, #F6F1E7))") not in CSS
 assert ".pf-card-work { background: var(--t-card" in CSS
 assert "border-top: 3px solid var(--t-acc1, #8ED4F7)" in CSS
 # Theme-var discipline (Phase 205 pattern): the Phase 207 block
@@ -104,17 +107,17 @@ assert "color: #" not in block, block
 print("2. CSS: two card designs, theme-var based OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=218") == 5, HTML.count("?v=218")
+assert HTML.count("?v=219") == 5, HTML.count("?v=219")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=218" in HTML and "games.js?v=218" in HTML
-assert "style.css?v=218" in HTML
-assert 'menu_url.rstrip("/") + "/?v=218"' in BOT
+assert "app.js?v=219" in HTML and "games.js?v=219" in HTML
+assert "style.css?v=219" in HTML
+assert 'menu_url.rstrip("/") + "/?v=219"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 196, len(paths)
 assert len(_BACKUP_TABLES) == 55, len(_BACKUP_TABLES)
-assert _health_version() == 218, _health_version()
-print("3. version ?v=218, routes 191, backup 55, health 207 OK")
+assert _health_version() == 219, _health_version()
+print("3. version ?v=219, routes 191, backup 55, health 207 OK")
 
 # --- 4. app.js still parses + the Node harness proves the cards. -----
 r = subprocess.run(["node", "--check",
