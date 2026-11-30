@@ -681,15 +681,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=226"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=226")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=227"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=227")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=226"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=226")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=227"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=227")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -877,8 +877,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=226"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=226")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=227"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=227")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -13183,16 +13183,16 @@ function nexaPose(p) {
 // stage rotates through her day. And the chat is ephemeral:
 // asking a new question clears the previous question + answer.
 const NEXA_LIFE = [
-  { img: "life-work", label: "Nexa is working 💻" },
-  { img: "life-cooking", label: "Nexa is cooking 🍳" },
-  { img: "life-study", label: "Nexa is studying 📚" },
-  { img: "life-gym", label: "Nexa is at the gym 🏋️" },
-  { img: "life-cleaning", label: "Nexa is cleaning her room 🧹" },
-  { img: "life-run", label: "Nexa is out running 🏃‍♀️" },
-  { img: "life-garden", label: "Nexa is watering her plants 🌿" },
-  { img: "life-painting", label: "Nexa is painting 🎨" },
-  { img: "life-guitar", label: "Nexa is playing guitar 🎸" },
-  { img: "life-yoga", label: "Nexa is doing yoga 🧘" },
+  { img: "life-work", label: "Nexa is working" },
+  { img: "life-cooking", label: "Nexa is cooking" },
+  { img: "life-study", label: "Nexa is studying" },
+  { img: "life-gym", label: "Nexa is at the gym" },
+  { img: "life-cleaning", label: "Nexa is cleaning her room" },
+  { img: "life-run", label: "Nexa is out running" },
+  { img: "life-garden", label: "Nexa is watering her plants" },
+  { img: "life-painting", label: "Nexa is painting" },
+  { img: "life-guitar", label: "Nexa is playing guitar" },
+  { img: "life-yoga", label: "Nexa is doing yoga" },
 ];
 let nexaLifeIdx = 0;
 let nexaLifeTimer = null;
@@ -13235,9 +13235,8 @@ function openAssistant() {
   nexaPose(nexaGreeted ? "idle" : "wave");
   if (!nexaGreeted) {
     nexaGreeted = true;
-    const hello = "Hi! I'm Nexa, your AI friend inside Nexora "
-      + "Social. Ask me about posts, points, tasks or designs — "
-      + "or just chat with me!";
+    const hello = "Ask me about posts, points, tasks or designs "
+      + "— or just chat.";
     nexaBubble(hello, "bot");
     nexaHist.push({ role: "nexa", text: hello });
   }

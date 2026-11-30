@@ -585,13 +585,13 @@ with TestClient(app) as c:
     assert len(bk["tables"]) == 57, len(bk["tables"])
     assert "task_follow_events" in bk["tables"], list(bk["tables"])
     assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
-    assert HTML.count("?v=226") == 5, HTML.count("?v=226")
+    assert HTML.count("?v=227") == 5, HTML.count("?v=227")
     assert "?v=17" + "9" not in HTML
     for m in ("_find_adoptable_post", "ADS_PROVIDER_LIVE",
               "_stamp_auto_backup_attempt", "_last_manual_backup_at",
               "auto-backup loop failed", "scheduled-posts sweep failed",
               "_DHAKA_TZ", "TaskFollowEvent"):
         assert m in MAIN, m
-    print("backup 52 tables + markers + ?v=226 OK")
+    print("backup 52 tables + markers + ?v=227 OK")
 
 print("PHASE 180 OK")

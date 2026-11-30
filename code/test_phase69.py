@@ -81,12 +81,17 @@ for bit in ("openAssistant()", "sendNexa",
             '"/assistant/chat"',
             '"chat", "assistant", "nearby", "qr", "trending", "settings", "blood", "skills"]'):
     assert bit in JS, bit
-for bit in (".gb-nexa-img", ".nexa-stage", "@keyframes nexaTalk",
+for bit in (".gb-nexa-img", ".nexa-stage",
             ".nexa-msg.me", ".nexa-msg.bot"):
     assert bit in CSS, bit
+# Phase 227 removed the dead talking animation (never applied to
+# any element) and its keyframes, and the looping portrait bob:
+# removal guards, not markers.
+assert "@keyframes nexaTalk" not in CSS
+assert "@keyframes nexaBob" not in CSS
 for pose in ("idle", "talk", "wave", "think"):
     assert os.path.exists(f"webapp/nexa/{pose}.webp"), pose
-assert "style.css?v=226" in HTML and "app.js?v=226" in HTML
+assert "style.css?v=227" in HTML and "app.js?v=227" in HTML
 print("client markers OK")
 
 # --- auth + fallback brain (no key) ------------------------------------

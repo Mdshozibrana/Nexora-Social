@@ -52,16 +52,19 @@ with TestClient(app) as c:
                    "linear-gradient(160deg, #A8D8F8, #7FC8B5 55%, #58B0E6)"):
         assert marker in css, marker
     # Blob widgets (Dali board reference).
-    for marker in (".blob", ".nexa-stage.blob", ".suggest-card.blob"):
+    for marker in (".blob", ".suggest-card.blob"):
         assert marker in css, marker
+    # Phase 227: the Nexa stage lost its blob radius + rule.
+    assert ".nexa-stage.blob" not in css
     print("organic clay tokens + components OK")
 
     html = c.get("/webapp/").text
-    assert "app.js?v=226" in html and "style.css?v=226" in html
+    assert "app.js?v=227" in html and "style.css?v=227" in html
     assert 'id="composer-post" class="btn"' in html
     assert 'id="design-post" type="button" class="btn"' in html
-    assert 'class="nexa-stage blob"' in html
-    print("asset version + button/blob wiring OK")
+    assert 'class="nexa-stage"' in html
+    assert 'class="nexa-stage blob"' not in html  # Phase 227
+    print("asset version + button wiring OK (stage lost its blob in 227)")
 
     js = c.get("/webapp/app.js").text
     for marker in ("profile-hero", "wave-div", "wave-fill", "wave-line",

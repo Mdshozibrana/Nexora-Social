@@ -255,20 +255,20 @@ assert len(body["dead"]) == 1, body
 print("designs health OK (live ok, dead reported with getFile 404)")
 
 # --- 7. Client markers, version, routes, backup --------------------
-assert "app.js?v=226" in HTML
+assert "app.js?v=227" in HTML
 assert ("?v=18" + "9") not in HTML
-assert "style.css?v=226" in HTML
-assert "games.js?v=226" in HTML
+assert "style.css?v=227" in HTML
+assert "games.js?v=227" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 199, len(paths)
 assert "/admin/designs/health" in paths
 assert "/designs" in paths
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 226, h
+assert h["version"] == 227, h
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 57, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
-print("client + version + routes + backup OK (184 routes, 52 tables, ?v=226)")
+print("client + version + routes + backup OK (184 routes, 52 tables, ?v=227)")
 
 print("PHASE 189 OK")

@@ -19,16 +19,16 @@ PRD = open(os.path.join(ROOT, "PRD_Telegram_Social_Platform_BN.md")).read()
 
 # The 10 built activities, in rotation order (app.js NEXA_LIFE).
 BUILT = [
-    ("life-work", "Nexa is working 💻"),
-    ("life-cooking", "Nexa is cooking 🍳"),
-    ("life-study", "Nexa is studying 📚"),
-    ("life-gym", "Nexa is at the gym 🏋️"),
-    ("life-cleaning", "Nexa is cleaning her room 🧹"),
-    ("life-run", "Nexa is out running 🏃‍♀️"),
-    ("life-garden", "Nexa is watering her plants 🌿"),
-    ("life-painting", "Nexa is painting 🎨"),
-    ("life-guitar", "Nexa is playing guitar 🎸"),
-    ("life-yoga", "Nexa is doing yoga 🧘"),
+    ("life-work", "Nexa is working"),
+    ("life-cooking", "Nexa is cooking"),
+    ("life-study", "Nexa is studying"),
+    ("life-gym", "Nexa is at the gym"),
+    ("life-cleaning", "Nexa is cleaning her room"),
+    ("life-run", "Nexa is out running"),
+    ("life-garden", "Nexa is watering her plants"),
+    ("life-painting", "Nexa is painting"),
+    ("life-guitar", "Nexa is playing guitar"),
+    ("life-yoga", "Nexa is doing yoga"),
 ]
 
 # 1. All 10 activities are in the rotation, in order, with labels.

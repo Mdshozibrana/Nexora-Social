@@ -925,8 +925,6 @@ button.wide { background: #FFFBFC; -webkit-backdrop-filter: none;
 .btn:disabled { opacity: .5; cursor: default; }
 /* Blob widgets (Dali board reference): organic radii. */
 .blob { border-radius: 34px 48px 30px 52px / 40px 30px 48px 34px; }
-.nexa-stage.blob { border-radius: 58% 42% 55% 45% / 52% 55% 45% 48%;
-  overflow: hidden; }
 .suggest-card.blob { border-radius: 34px 48px 30px 52px / 40px 30px 48px 34px; }
 /* Me two-tone hero + glowing snake wave divider (owner, Nov 13). */
 .profile-hero {
@@ -2085,63 +2083,71 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
 
 
 
-/* ---------- Phase 69: Nexa, the AI assistant ---------- */
+/* ---------- Phase 227: Nexa unslop, variant A ---------- */
+/* Audit (pre-227): pink stage wash + double shadow; blob radius
+   on the stage; looping portrait bob; blue me-bubble wash; clay
+   bot-bubble shadow; pink chips with emoji labels; pink input
+   border; Send wash; 800-weight name + Send; italic typing;
+   emoji life statuses; greeting headline. Fixed in the 9
+   unslop passes: quiet chrome (solid theme surfaces, one
+   accent pair), the line-icon set, plain-spoken copy, weights
+   <= 600, 4px grid, 12px radii, no looping motion. The stage
+   portrait stays (real product visual); the mascot signature
+   is untouched. Text-only: no voice button (its dead CSS is
+   gone with this block). */
 .gb-nexa-img { width: 40px; height: 40px; border-radius: 50%;
-  object-fit: cover; flex: none; border: 2px solid #fff;
-  box-shadow: 0 2px 8px rgba(62, 143, 208, .35); }
+  object-fit: cover; flex: none;
+  border: 2px solid var(--t-card, #FFFBFC); }
 .gb-nexa .gb-label { display: flex; flex-direction: column;
   align-items: flex-start; line-height: 1.2; }
-.gb-nexa-sub { font-size: 11px; font-weight: 600; color: #C2438B; }
+.gb-nexa-sub { font-size: 11px; font-weight: 600;
+  color: var(--ink-dim, #8A6D7B); }
 
-.nexa-stage { text-align: center; border-radius: 24px;
-  padding: 18px 10px 14px; margin-bottom: 6px;
-  background: radial-gradient(120% 120% at 50% 0%, #FFE3F0 0%,
-    #F6F1E7 70%); box-shadow: 6px 6px 14px rgba(190, 170, 140, .45),
-    -4px -4px 10px rgba(255, 255, 255, .8); }
+#view-assistant .view-title { font-weight: 600; }
+.nexa-stage { text-align: center; border-radius: 16px;
+  padding: 16px 12px 12px; margin-bottom: 8px;
+  background: var(--t-card, #FFFBFC);
+  border: 1px solid var(--t-line, rgba(58, 46, 51, .12)); }
 #nexa-img { height: 232px; max-width: 78%; object-fit: cover;
-  border-radius: 22px; animation: nexaBob 3.4s ease-in-out infinite; }
-#nexa-img.talking { animation: nexaTalk .45s ease-in-out infinite; }
-@keyframes nexaBob { 0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); } }
-@keyframes nexaTalk { 0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.035) translateY(-3px); } }
-.nexa-name { font-weight: 800; font-size: 21px; color: #3A2E33;
-  margin-top: 10px; }
-.nexa-status { font-size: 12.5px; color: #8A6D7B; margin-top: 2px; }
+  border-radius: 12px; }
+.nexa-name { font-weight: 600; font-size: 20px;
+  color: var(--ink, #3A2E33); margin-top: 8px; }
+.nexa-status { font-size: 12px; color: var(--ink-dim, #8A6D7B);
+  margin-top: 4px; }
 
 #nexa-log { display: flex; flex-direction: column; gap: 8px;
   margin: 12px 0; }
-.nexa-msg { max-width: 82%; padding: 9px 13px; border-radius: 18px;
-  font-size: 14.5px; line-height: 1.45; color: #3A2E33;
+.nexa-msg { max-width: 82%; padding: 8px 12px; border-radius: 16px;
+  font-size: 14px; line-height: 1.45; color: var(--ink, #3A2E33);
   overflow-wrap: break-word; }
-.nexa-msg.me { align-self: flex-end; color: #fff; font-weight: 600;
-  background: linear-gradient(135deg, #8ED4F7, #3E8FD0);
+.nexa-msg.me { align-self: flex-end; color: var(--t-card, #FFFBFC);
+  font-weight: 600; background: var(--t-acctext, #2F7FBF);
   border-bottom-right-radius: 6px; }
-.nexa-msg.bot { align-self: flex-start; background: #FFFBFC;
-  border-bottom-left-radius: 6px;
-  box-shadow: 3px 3px 8px rgba(190, 170, 140, .4); }
-.nexa-msg.typing { opacity: .65; font-style: italic; }
-.nexa-msg.bot { cursor: pointer; }
-.nexa-hear { opacity: .55; font-size: 13px; }
+.nexa-msg.bot { align-self: flex-start; background: var(--t-card, #FFFBFC);
+  border: 1px solid var(--t-line, rgba(58, 46, 51, .12));
+  border-bottom-left-radius: 6px; }
+.nexa-msg.typing { opacity: .65; }
 
 .nexa-chips { display: flex; gap: 8px; flex-wrap: wrap;
-  margin-bottom: 10px; }
-.nexa-chip { padding: 7px 13px; border-radius: 999px; border: none;
-  background: #FFE4F0; color: #B03072; font-weight: 700;
-  font-size: 13px; cursor: pointer; }
+  margin-bottom: 8px; }
+.nexa-chip { display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 12px; border-radius: 12px;
+  border: 1px solid var(--t-line, rgba(58, 46, 51, .12));
+  background: var(--t-card, #FFFBFC); color: var(--ink, #3A2E33);
+  font-weight: 600; font-size: 13px; cursor: pointer; }
+.nexa-chip svg.ic { width: 14px; height: 14px; }
 
 .nexa-bar { display: flex; gap: 8px; align-items: center;
   padding-bottom: 8px; }
 #nexa-input { flex: 1; min-width: 0; padding: 12px 16px;
-  border-radius: 999px; border: 2px solid #F6C9DC;
-  background: #FFFBFC; font-size: 15px; color: #3A2E33; }
-.nexa-voicebtn { width: 44px; height: 44px; flex: none;
-  border-radius: 50%; border: none; font-size: 19px;
-  background: #FFFBFC; box-shadow: 3px 3px 8px rgba(190, 170, 140,.4);
-  cursor: pointer; }
-.nexa-sendbtn { padding: 12px 18px; border-radius: 999px;
-  border: none; font-weight: 800; color: #fff; cursor: pointer;
-  background: linear-gradient(135deg, #8ED4F7, #3E8FD0); }
+  border-radius: 12px;
+  border: 1px solid var(--t-line, rgba(58, 46, 51, .12));
+  background: var(--t-card, #FFFBFC); font-size: 15px;
+  color: var(--ink, #3A2E33); }
+.nexa-sendbtn { padding: 12px 16px; border-radius: 12px;
+  border: none; font-weight: 600; cursor: pointer;
+  color: var(--t-card, #FFFBFC);
+  background: var(--t-acctext, #2F7FBF); }
 
 /* ---------- Phase 70: no long-press menus anywhere ---------- */
 /* A hold on anything must never raise the WebView's native
