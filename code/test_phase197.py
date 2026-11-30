@@ -465,9 +465,10 @@ def _test_immersive_css():
     body = m.group(1)
     assert "position: fixed" in body and "inset: 0" in body, body
     assert "z-index: 66" in body, "immersive must sit above the nav (65) " + body
-    # Phase 208: the immersive shell opens on the dark-green Games
-    # palette now (was var(--t-bg)); still a solid opaque background.
-    assert "background: var(--gx-bg, #0B2E1F)" in body, "immersive must be opaque, " + body
+    # Phase 226: the immersive shell opens on the theme card now
+    # (was the Phase 208 dark-green palette); still a solid opaque
+    # background, and the score pair stays accText-on-card.
+    assert "background: var(--t-card, #FFFBFC)" in body, "immersive must be opaque, " + body
     assert "display: flex" in body and "flex-direction: column" in body, body
     assert "#view-game.immersive #game-help { display: none; }" in css
     assert "body.game-open #mascot-wrap { display: none; }" in css
@@ -629,10 +630,10 @@ with TestClient(app) as c:
 
     # 6. Served assets: version + markers + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=225") == 5, html.count("?v=225")
+    assert html.count("?v=226") == 5, html.count("?v=226")
     assert "?v=19" + "6" not in html
-    assert "app.js?v=225" in html and "style.css?v=225" in html
-    assert "games.js?v=225" in html and "three.min.js?v=225" in html
+    assert "app.js?v=226" in html and "style.css?v=226" in html
+    assert "games.js?v=226" in html and "three.min.js?v=226" in html
     served_games = c.get("/webapp/games.js").text
     for marker in ("forest-drive", "runner-rush", "_imm197",
                    "wrap.clientHeight", "fd-map", "fd-speed", "fd-touch",
@@ -652,12 +653,12 @@ with TestClient(app) as c:
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 199, len(paths)
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 225, h
+    assert h["version"] == 226, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 57, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=225"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=225)")
+    assert 'menu_url.rstrip("/") + "/?v=226"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=226)")
 
 print("PHASE 197 OK")

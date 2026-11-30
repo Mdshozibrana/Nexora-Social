@@ -141,9 +141,9 @@ def test_source_guards():
 
 
 def test_client_markers():
-    assert HTML.count("?v=225") == 5, HTML.count("?v=225")
+    assert HTML.count("?v=226") == 5, HTML.count("?v=226")
     assert "?v=129" not in HTML
-    assert "app.js?v=225" in HTML and "style.css?v=225" in HTML
+    assert "app.js?v=226" in HTML and "style.css?v=226" in HTML
     for marker in ("loadHealth", "fmtUptime", "fmtBytes",
                    "/admin/health", "loadHealth()"):
         assert marker in JS, marker
@@ -158,7 +158,7 @@ def test_client_markers():
                    "decidePayout", "markPayoutPaid", "loadSecurityLog",
                    "loadAdminBrowse", "adminBrowse"):
         assert marker in JS, marker
-    print("client markers OK (?v=225, health UI, 123-129 intact)")
+    print("client markers OK (?v=226, health UI, 123-129 intact)")
 
 
 def test_health_values(c):
@@ -166,7 +166,7 @@ def test_health_values(c):
     # Version: the first ?v=NN in the deployed index.html on disk.
     import re as _re
     m = _re.search(r"\?v=(\d+)", HTML)
-    assert m and h["version"] == int(m.group(1)) == 225, h["version"]
+    assert m and h["version"] == int(m.group(1)) == 226, h["version"]
     # Commit: no RENDER_GIT_COMMIT in the test env -> null; if one
     # ever appears it must be a 7-char hex short SHA.
     commit = h["commit"]

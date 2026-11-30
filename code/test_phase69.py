@@ -86,7 +86,7 @@ for bit in (".gb-nexa-img", ".nexa-stage", "@keyframes nexaTalk",
     assert bit in CSS, bit
 for pose in ("idle", "talk", "wave", "think"):
     assert os.path.exists(f"webapp/nexa/{pose}.webp"), pose
-assert "style.css?v=225" in HTML and "app.js?v=225" in HTML
+assert "style.css?v=226" in HTML and "app.js?v=226" in HTML
 print("client markers OK")
 
 # --- auth + fallback brain (no key) ------------------------------------

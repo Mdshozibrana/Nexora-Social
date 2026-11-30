@@ -117,12 +117,12 @@ for bit in (".mem-grid", ".mem-card", ".mine-grid", ".mine-cell",
 # .dpad/.grow CSS is deliberately kept (generic control styles pinned
 # by test_phase197); no game code references them any more.
 assert ".dpad" in CSS, "dpad CSS keep documented in the patch"
-for m in ("--gx-bg: #0B2E1F;", "--gx-bg2: #0F3D29;",
-          "#view-games, #view-game {",
-          "#view-games .game-card { background: var(--gx-bg2);",
+for m in ("Phase 226",
+          "#view-games .game-card { background: var(--t-card, #FFFBFC);",
+          "#view-game { background: var(--t-card, #FFFBFC);",
           ".fd-wrap .fd-gas", ".rr-wrap .rr-steer"):
     assert m in CSS, f"kept-games CSS marker lost: {m}"
-print("4. CSS OK (boards gone, dark-green section + buttons kept)")
+print("4. CSS OK (boards gone, themed section + buttons kept)")
 
 # --- 5. Node harness: grid builds 4 cards, each opens. ---------------
 HARNESS_PRELUDE = r'''
@@ -206,21 +206,21 @@ assert "HARNESS OK" in r.stdout, r.stdout
 print("5. node harness OK (4 cards render SVG icons, each opens)")
 
 # --- 6. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=225") == 5, HTML.count("?v=225")
-assert "?v=21" + "1" not in HTML, "stale ?v=225 in shell"
-assert "app.js?v=225" in HTML and "games.js?v=225" in HTML
-assert "style.css?v=225" in HTML
-assert 'menu_url.rstrip("/") + "/?v=225"' in BOT
+assert HTML.count("?v=226") == 5, HTML.count("?v=226")
+assert "?v=21" + "1" not in HTML, "stale ?v=226 in shell"
+assert "app.js?v=226" in HTML and "games.js?v=226" in HTML
+assert "style.css?v=226" in HTML
+assert 'menu_url.rstrip("/") + "/?v=226"' in BOT
 assert ("/?v=21" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 199, len(paths)
 assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
-assert _health_version() == 225, _health_version()
-print("6. version ?v=225, routes 196, backup 55, health 212 OK")
+assert _health_version() == 226, _health_version()
+print("6. version ?v=226, routes 196, backup 55, health 212 OK")
 
 # --- 7. Served assets carry the removal. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=225") == 5, html.count("?v=225")
+assert html.count("?v=226") == 5, html.count("?v=226")
 assert ("?v=21" + "1") not in html
 served_games = c.get("/webapp/games.js").text
 for gid in REMOVED:

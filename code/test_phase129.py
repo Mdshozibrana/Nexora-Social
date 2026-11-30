@@ -147,7 +147,7 @@ def test_source_guards():
 
 
 def test_client_markers():
-    assert HTML.count("?v=225") == 5, HTML.count("?v=225")
+    assert HTML.count("?v=226") == 5, HTML.count("?v=226")
     assert "?v=128" not in HTML
     for marker in ("admin-browse", "admin-browse-sort",
                    "admin-browse-chips", "admin-browse-more",
@@ -167,7 +167,7 @@ def test_client_markers():
                    "decidePayout", "markPayoutPaid",
                    "loadVerifications", "repost-banner"):
         assert marker in JS, marker
-    print("client markers OK (?v=225, browse controls, 123-128 intact)")
+    print("client markers OK (?v=226, browse controls, 123-128 intact)")
 
 
 def test_browse_points(c):

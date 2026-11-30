@@ -1,22 +1,18 @@
-"""Phase-208 tests: the whole Games section is dark green — the
-games list AND the in-game views — while the games stay readable
-and the buttons usable.
-
-Owner order (Nov 27, 23:01): "গেমস সেকশনের পুরো কালার ডার্ক
-গ্রীন করে দাও" — the whole Games section dark green, list +
-in-game views. The palette lives in --gx-* vars scoped to
-#view-games / #view-game, so nothing outside the Games section is
-touched. Phase 212 removed the five flat 2D canvas games (Tetris,
-Breakout, Pong, Space Invaders, Pac-Man) and their shared board
-colour GX_CANVAS_BG, plus Snake's Nokia-LCD green and Flappy's
-sky. Archery keeps its theme gradient sky — that colour IS the
-game's look. Phase 197's vivid buttons (GAS green / BRAKE red
-/ steer blue-teal) and Phase 198's SVG mini-scene icons are
-untouched, as are the full-screen game view and the HUD layout.
-
-Restyle only: no behaviour change, no new routes, no schema
-change. Plain script (run.sh runs it directly).
+"""Phase-208 tests (rewritten by Phase 226): the Games
+section USED to be dark green (owner order Nov 27,
+23:01) — Phase 226 reversed that (owner order Nov 30,
+22:13) and the section now follows the bot's theme.
+This suite pins the NEW state: no green palette vars
+or literals in the Games chrome, theme variables
+throughout, the immersive shell on the theme card, the
+HUD glass kept dark on purpose, and everything else
+the phase proved — the removed 2D canvas games stay
+gone, the 4 kept games stay registered, the Phase 197
+vivid buttons and Phase 198 SVG icons stay untouched.
+Restyle only: no behaviour change, no new routes, no
+schema change. Plain script (run.sh runs it directly).
 """
+
 import os
 import subprocess
 
@@ -66,55 +62,70 @@ for m in ("fd-gas", "fd-brake", "fd-left", "fd-right", "rr-steer",
     assert m in GAMES, f"Phase 197/198 marker lost: {m}"
 print("1. games.js: 2D canvases + GX board gone, 4 games kept OK")
 
-# --- 2. CSS: dark-green room, theme-var based, buttons/icons kept. ---
-assert "Phase 208 — Games section dark green" in CSS, "block missing"
-assert "#view-games, #view-game {" in CSS, "gx var scope missing"
-for m in ("--gx-bg: #0B2E1F;", "--gx-bg2: #0F3D29;",
-          "--gx-ink: #EAF7EE;", "--gx-amber: #FDE68A;",
-          "#view-games { background: var(--gx-bg);",
-          "#view-games .game-card { background: var(--gx-bg2);",
-          "#view-game { background: var(--gx-bg);",
-          "#view-game #game-score { color: var(--gx-amber); }",
+# --- 2. CSS: themed room (Phase 226 replaced the Phase 208 dark green). ---
+import re
+assert "Phase 208 — Games section dark green" not in CSS, "208 block still present"
+assert "--gx-" not in CSS, "green vars still present"
+assert "Phase 226" in CSS, "226 block missing"
+for m in ("#view-games { background: var(--t-bg, #F6F1E7);",
+          "#view-games .game-card { background: var(--t-card, #FFFBFC);",
+          "#view-game { background: var(--t-card, #FFFBFC);",
+          "#view-game #game-score { color: var(--t-acctext, #2F7FBF); }",
+          "#view-game #game-back { background: var(--t-chip, #E7F3FB);",
           ".fd-panel { background: rgba(6, 26, 17, .78); }",
           ".fd-speed { background: rgba(6, 26, 17, .72); }"):
     assert m in CSS, f"missing CSS marker: {m}"
-# The full-screen immersive shell now opens on dark green.
-assert "background: var(--gx-bg, #0B2E1F);" in CSS, \
-    "immersive bg not dark green"
-# Theme-var discipline (Phase 205/207 pattern): the Phase 208 block
-# sets its colours through vars only — no literal-colour background,
-# colour or border anywhere in it (hex values appear only as the
-# --gx-* definitions themselves, as in the existing theme rules).
-start = CSS.index("Phase 208 — Games section dark green")
-end = CSS.index("}", CSS.index(
-    ".fd-speed { background: rgba(6, 26, 17, .72)")) + 1
+# The full-screen immersive shell now opens on the theme card.
+assert "background: var(--t-card, #FFFBFC);" in CSS, \
+    "immersive bg not themed"
+# No dark-green literal survives in the Games chrome. The per-game
+# HUD glass keeps its dark text colours on purpose (it floats over
+# bright 3D scenes) — so scope the check to rules: a green literal
+# may appear ONLY inside a HUD rule (.fd- / .pl- / .rr- selector).
+_no_comments = re.sub(r"/\*[\s\S]*?\*/", "", CSS)
+for _m in re.finditer(r"([^{}]+)\{([^{}]*)\}", _no_comments):
+    _sel, _body = _m.group(1), _m.group(2)
+    for lit in ("#0B2E1F", "#0F3D29", "#EAF7EE", "#FDE68A"):
+        if lit in _body:
+            assert any(h in _sel for h in (".fd-", ".pl-", ".rr-")), (
+                f"dark-green literal {lit} in non-HUD rule: {_sel.strip()}")
+    assert "rgba(234, 247, 238" not in _body and "rgba(234,247,238" not in _body, (
+        f"green line/dim rgba in rule: {_sel.strip()}")
+# Theme-var discipline for the 226 block: every hex literal sits
+# inside a var() fallback — strip the header comment (it names the
+# retired literals; the slice starts mid-comment, so drop everything
+# to the first close) and var(...) spans, then no hex colour remains.
+# (ID selectors like #view-games contain a # too — match hex digits
+# only, not bare #. The two HUD rules are the only exception.)
+start = CSS.index("Phase 226")
+end = CSS.index("Phase 209 — Island Plane Landing", start)
 block = CSS[start:end]
-assert "background: #" not in block, block
-assert "background: linear-gradient(#" not in block, block
-assert "color: #" not in block, block
-assert "border: 1px solid #" not in block, block
-assert "border-top: #" not in block, block
-assert "box-shadow: #" not in block, block
+_hud = block.replace(".fd-panel { background: rgba(6, 26, 17, .78); }", "")
+_hud = _hud.replace(".fd-speed { background: rgba(6, 26, 17, .72); }", "")
+_hud = re.sub(r"^[\s\S]*?\*/", "", _hud, count=1)
+_hud = re.sub(r"/\*[\s\S]*?\*/", "", _hud)
+_stripped = re.sub(r"var\([^)]*\)", "var()", _hud)
+assert not re.search(r"#[0-9A-Fa-f]{3,8}\b", _stripped), _stripped
 # Phase 197's vivid buttons were NOT dulled, and the Phase 198
 # icon size is untouched.
 for m in ("#22C55E", "#EF4444", "#3B82F6", "#14B8A6"):
     assert m in CSS, f"Phase 197 button colour lost: {m}"
 assert ".game-card .g-icon svg { width: 44px; height: 44px;" in CSS, \
     "Phase 198 icon size changed"
-print("2. CSS: dark-green room, var discipline, buttons/icons kept OK")
+print("2. CSS: themed room, var discipline, buttons/icons kept OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=225") == 5, HTML.count("?v=225")
+assert HTML.count("?v=226") == 5, HTML.count("?v=226")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=225" in HTML and "games.js?v=225" in HTML
-assert "style.css?v=225" in HTML
-assert 'menu_url.rstrip("/") + "/?v=225"' in BOT
+assert "app.js?v=226" in HTML and "games.js?v=226" in HTML
+assert "style.css?v=226" in HTML
+assert 'menu_url.rstrip("/") + "/?v=226"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 199, len(paths)
 assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
-assert _health_version() == 225, _health_version()
-print("3. version ?v=225, routes 191, backup 55, health 208 OK")
+assert _health_version() == 226, _health_version()
+print("3. version ?v=226, routes 191, backup 55, health 208 OK")
 
 # --- 4. JS still parses + the Node harness proves the dark green. ----
 for name in ("app.js", "games.js"):
