@@ -69,6 +69,7 @@ RATE_LIMITS = {
     "follow": (200, 3600),
     "report": (30, 86400),
     "upload": (30, 3600),
+    "upload_diag": (30, 3600),
     "share": (120, 3600),
     # Phase 118: reposting a post to your own feed.
     "repost": (120, 3600),

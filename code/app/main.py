@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import Optional
 
 import httpx
-from fastapi import (Depends, FastAPI, File, Form, Header, HTTPException,
-                     Query, Request, UploadFile)
+from fastapi import (Body, Depends, FastAPI, File, Form, Header,
+                     HTTPException, Query, Request, UploadFile)
 from fastapi.responses import HTMLResponse, JSONResponse, \
     RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -492,7 +492,8 @@ def _audit(db, admin, action, target_id=None, detail=""):
 
 
 _SECURITY_KINDS = ("screen_reject", "rate_limit", "auth_reject",
-                   "admin_denied", "server_error", "account_delete")
+                   "admin_denied", "server_error", "account_delete",
+                   "upload_fail")
 _SECURITY_EVENT_MAX = 1000
 
 
@@ -6553,6 +6554,64 @@ def my_monetization(user: models.User = Depends(current_user),
     unlocked, checks = _monetization_checks(db, user)
     return {"unlocked": unlocked, "checks": checks}
 
+
+# ---------------------------------------------------------------------------
+# Phase 236: upload-failure diagnostics. The server never sees a
+# network-level death (the request dies in the phone / WebView), so
+# the client reports it: POST /me/upload-failure with path, kind,
+# status, file name/size/type and initData age. Each entry becomes
+# an "upload_fail" security event, visible in the Admin Security
+# Log and Admin Health — the next "uploads broken" report arrives
+# with evidence instead of a guess. A batch {"entries": [...]}
+# (max 10) carries the queue flushed on the next boot.
+# ---------------------------------------------------------------------------
+_UPLOAD_FAIL_KINDS = ("network", "session", "server", "stalled")
+
+
+def _upload_fail_detail(e):
+    path = str(e.get("path") or "")[:128]
+    kind = str(e.get("kind") or "server")
+    if kind not in _UPLOAD_FAIL_KINDS:
+        kind = "server"
+    try:
+        status = int(e.get("status") or 0)
+    except (TypeError, ValueError):
+        status = 0
+    status = max(0, min(status, 599))
+    name = str(e.get("file_name") or "")[:128]
+    try:
+        size = int(e.get("file_size") or 0)
+    except (TypeError, ValueError):
+        size = 0
+    size = max(0, size)
+    ftype = str(e.get("file_type") or "")[:64]
+    try:
+        age = e.get("init_data_age")
+        age = None if age is None else max(0, int(age))
+    except (TypeError, ValueError):
+        age = None
+    age_txt = f"{age}s" if age is not None else "?"
+    return (f"path={path} kind={kind} status={status} "
+            f"file={name} {size}B {ftype} initdata_age={age_txt}")
+
+
+@app.post("/me/upload-failure")
+def report_upload_failure(payload: dict = Body(...),
+                          user: models.User = Depends(current_user),
+                          db: Session = Depends(get_db)):
+    entries = payload.get("entries")
+    if isinstance(entries, list):
+        batch = entries[:10]
+    else:
+        batch = [payload]
+    if not batch or not all(isinstance(e, dict) for e in batch):
+        raise HTTPException(400, "Invalid upload-failure report")
+    _enforce_rate("upload_diag", f"u{user.telegram_id}")
+    for e in batch:
+        log_security_event(db, "upload_fail", actor_id=user.telegram_id,
+                           detail=_upload_fail_detail(e))
+    return {"ok": True, "logged": len(batch)}
+
 # ---------------------------------------------------------------------------
 # Phase 127: crypto payouts (owner, Nov 14). Monetization-unlocked
 # members save a wallet (TON / Gram / USDT), request a payout in
@@ -9444,7 +9503,7 @@ def admin_banned_word_remove(word_id: int,
 def admin_security_log(kind: str = "", limit: int = 100,
                        admin: models.User = Depends(admin_user),
                        db: Session = Depends(get_db)):
-    """Newest first; ?kind= filters to one of the six kinds."""
+    """Newest first; ?kind= filters to one of the seven kinds."""
     if kind and kind not in _SECURITY_KINDS:
         raise HTTPException(400, "Unknown security kind")
     q = db.query(models.SecurityEvent) \
@@ -9528,6 +9587,15 @@ def admin_health(admin: models.User = Depends(admin_user),
     recent = db.query(models.SecurityEvent) \
         .filter(models.SecurityEvent.kind == "server_error") \
         .order_by(models.SecurityEvent.id.desc()).limit(5).all()
+    # Phase 236: upload failures the client reported (network
+    # deaths the server never sees) — same 24 h window.
+    up_failures = db.query(models.SecurityEvent) \
+        .filter(models.SecurityEvent.kind == "upload_fail",
+                models.SecurityEvent.created_at >= since) \
+        .count()
+    recent_up = db.query(models.SecurityEvent) \
+        .filter(models.SecurityEvent.kind == "upload_fail") \
+        .order_by(models.SecurityEvent.id.desc()).limit(5).all()
     return {
         "version": _health_version(),
         "commit": commit,
@@ -9551,6 +9619,11 @@ def admin_health(admin: models.User = Depends(admin_user),
             "id": e.id, "detail": e.detail,
             "created_at": e.created_at.isoformat() if e.created_at else None,
         } for e in recent],
+        "upload_failures_24h": up_failures,
+        "recent_upload_failures": [{
+            "id": e.id, "detail": e.detail,
+            "created_at": e.created_at.isoformat() if e.created_at else None,
+        } for e in recent_up],
     }
 
 

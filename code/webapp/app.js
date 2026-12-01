@@ -155,7 +155,12 @@ async function apiForm(path, form) {
     let msg = "API " + res.status;
     try { const j = await res.json(); if (j.detail) msg = j.detail; }
     catch (e) { /* keep the generic message */ }
-    throw new Error(msg);
+    // Phase 236: a 401 means the 1-hour initData is stale — show
+    // the sign-in-again overlay instead of the bare error.
+    const err = new Error(msg);
+    err.status = res.status;
+    if (res.status === 401) sessionExpired();
+    throw err;
   }
   return res.json();
 }
@@ -164,6 +169,58 @@ async function apiForm(path, form) {
 // data, and a frozen "Uploading…" made members give up. XHR reports
 // real progress; onProgress(percent|null) — null once the file is with
 // the server and it is converting/processing.
+// Phase 236: upload failures are classified, never blamed on
+// the member's internet. kind "session" = 401 (stale 1-hour
+// initData, overlay shown); kind "network" = the request died
+// before the server answered (WebView drop / stall) — the caller
+// offers a retry; kind "server" = the server answered with an
+// error and its detail text is the truth.
+function uploadErr(msg, kind, status) {
+  const e = new Error(msg);
+  e.kind = kind;
+  if (status) e.status = status;
+  return e;
+}
+function initDataAgeSec() {
+  try {
+    const a = new URLSearchParams(initData).get("auth_date");
+    return a ? Math.max(0, Math.floor(Date.now() / 1000) - parseInt(a, 10)) : null;
+  } catch (e) { return null; }
+}
+function uploadDiagEntry(path, err, file) {
+  return { path, kind: (err && err.kind) || "server",
+    status: (err && err.status) || 0,
+    file_name: (file && file.name) || "",
+    file_size: (file && file.size) || 0,
+    file_type: (file && file.type) || "",
+    init_data_age: initDataAgeSec() };
+}
+// Phase 236: upload-failure diagnostics — the server never sees a
+// network-level death, so the client reports it. Fire-and-forget;
+// if the network is down the entry waits in a small local queue
+// (max 5) and goes out on the next boot / successful upload.
+function queueUploadFailure(entry) {
+  try {
+    const q = JSON.parse(localStorage.getItem("nx_upload_failures") || "[]");
+    q.push(entry);
+    localStorage.setItem("nx_upload_failures", JSON.stringify(q.slice(-5)));
+  } catch (e) { /* diagnostics must never break the app */ }
+}
+async function flushUploadFailures() {
+  let q = [];
+  try { q = JSON.parse(localStorage.getItem("nx_upload_failures") || "[]"); }
+  catch (e) { return; }
+  if (!q.length) return;
+  try {
+    await api("/me/upload-failure", { method: "POST",
+      body: JSON.stringify({ entries: q }) });
+    try { localStorage.removeItem("nx_upload_failures"); } catch (e) {}
+  } catch (e) { /* stays queued for the next flush */ }
+}
+function logUploadFailure(entry) {
+  api("/me/upload-failure", { method: "POST",
+    body: JSON.stringify(entry) }).catch(() => queueUploadFailure(entry));
+}
 function apiFormProgress(path, form, onProgress, uploadId) {
   return new Promise((resolve, reject) => {
     // Phase 27: when the XHR dies at network level (the Telegram
@@ -172,24 +229,39 @@ function apiFormProgress(path, form, onProgress, uploadId) {
     // The server dedupes by that id, so a retry can never create a
     // duplicate post even if the first attempt secretly landed.
     let retried = false;
+    let file = null;
+    try { file = form.get("file"); } catch (e) {}
+    const fail = (err) => {
+      logUploadFailure(uploadDiagEntry(path, err, file));
+      reject(err);
+    };
     const fetchRetry = async () => {
       if (retried) return;
       retried = true;
       onProgress(null);
+      // Phase 236: the fetch retry is bounded at 180 s (like the
+      // XHR) — a stalled connection must end in a "try again"
+      // state, never a hung "Uploading…" UI.
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 180000);
       try {
         const res = await fetch(path, { method: "POST",
           headers: { "X-Init-Data": initData,
                      ...(actAsId() ? { "X-Act-As": actAsId() } : {}),
                      ...(uploadId ? { "X-Upload-Id": uploadId } : {}) },
-          body: form });
+          body: form, signal: ctrl.signal });
         let j = null;
         try { j = await res.json(); } catch (e) {}
-        if (res.status >= 200 && res.status < 300) resolve(j || {});
-        else reject(new Error((j && j.detail) || ("API " + res.status)));
+        if (res.status >= 200 && res.status < 300) { flushUploadFailures(); resolve(j || {}); }
+        else if (res.status === 401) {
+          sessionExpired();
+          fail(uploadErr("Your session expired — sign in again to post.", "session", 401));
+        } else fail(uploadErr((j && j.detail) || ("API " + res.status), "server", res.status));
       } catch (e) {
-        reject(new Error("Upload failed — check your connection " +
-                         "and try again"));
-      }
+        if (e && e.name === "AbortError")
+          fail(uploadErr("Upload stalled — try again", "network", 0));
+        else fail(uploadErr("Couldn't reach the server — tap to retry", "network", 0));
+      } finally { clearTimeout(timer); }
     };
     const xhr = new XMLHttpRequest();
     xhr.open("POST", path);
@@ -203,14 +275,42 @@ function apiFormProgress(path, form, onProgress, uploadId) {
     xhr.onload = () => {
       let j = null;
       try { j = JSON.parse(xhr.responseText); } catch (e) {}
-      if (xhr.status >= 200 && xhr.status < 300) resolve(j || {});
-      else reject(new Error((j && j.detail) || ("API " + xhr.status)));
+      if (xhr.status >= 200 && xhr.status < 300) { flushUploadFailures(); resolve(j || {}); }
+      else if (xhr.status === 401) {
+        sessionExpired();
+        fail(uploadErr("Your session expired — sign in again to post.", "session", 401));
+      } else fail(uploadErr((j && j.detail) || ("API " + xhr.status), "server", xhr.status));
     };
     xhr.onerror = () => fetchRetry();
     xhr.timeout = 180000;
     xhr.ontimeout = () => fetchRetry();
     xhr.send(form);
   });
+}
+// Phase 236: one shared failure surface for every upload site.
+// Network failures render a working Retry button (fresh XHR, same
+// upload id so the server dedupes); session failures show the
+// sign-in overlay; server errors show the server's own detail.
+function showUploadError(el, err, retry, fallbackMsg) {
+  if (!el) return;
+  if (err && err.status === 401) {
+    sessionExpired();
+    el.textContent = "Your session expired — sign in again to post.";
+    return;
+  }
+  if (err && err.kind === "network" && retry) {
+    el.innerHTML = "";
+    const t = document.createElement("span");
+    t.textContent = err.message + " ";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "upload-retry-btn";
+    b.textContent = "↻ Retry";
+    b.onclick = () => { el.textContent = ""; retry(); };
+    el.append(t, b);
+    return;
+  }
+  el.textContent = (err && err.message) || fallbackMsg;
 }
 
 function newUploadId() {
@@ -692,15 +792,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=235"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=235")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=236"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=236")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=235"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=235")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=236"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=236")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -888,8 +988,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=235"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=235")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=236"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=236")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -5748,25 +5848,27 @@ async function openPortfolioEditor() {
     coverBtn.disabled = true;
     coverBtn.textContent = "Uploading cover…";
     setBtnState(coverBtn, "loading");
-    try {
-      const form = new FormData();
-      form.append("file", await shrinkForUpload(f));
+    const form = new FormData();
+    form.append("file", await shrinkForUpload(f));
+    const upId = newUploadId();
+    const attempt = async () => {
       const up = await apiFormProgress("/me/portfolio/cover/upload",
         form, pct => {
           coverBtn.textContent = pct === null ? "Uploading cover…"
             : "Uploading cover… " + pct + "%";
-        }, newUploadId());
+        }, upId);
       coverFileId = up.cover_file_id || coverFileId;
       pf = up;
       paintCover();
       coverHint.textContent = "Cover photo updated.";
       setBtnState(coverBtn, "success");
       setStatus("Cover photo updated.");
-    } catch (e) {
-      coverHint.textContent =
-        e.message || "Could not upload the cover photo.";
+    };
+    try { await attempt(); }
+    catch (e) {
+      showUploadError(coverHint, e, attempt, "Could not upload the cover photo.");
       setBtnState(coverBtn, "error");
-      setStatus(e.message || "Could not upload the cover photo.");
+      setStatus((e && e.message) || "Could not upload the cover photo.");
     }
     coverBtn.disabled = false;
     coverBtn.innerHTML = icon("camera") + " Upload cover from gallery";
@@ -5908,6 +6010,10 @@ async function openPortfolioEditor() {
   // the title is typed. The server still 400s a title-less
   // sample, so the rule itself is unchanged.
   let stagedWorkFile = null;
+  // Phase 236: the work upload id lives here, not inside
+  // uploadWorkFile — a retry must reuse it, or a first attempt
+  // that secretly landed would stage a duplicate work sample.
+  let workUploadId = null;
   upBtn.onclick = async () => {
     if (stagedWorkFile) {
       if (!titleIn.value.trim()) {
@@ -5931,6 +6037,7 @@ async function openPortfolioEditor() {
     upBtn.disabled = true;
     upBtn.textContent = "Uploading…";
     setBtnState(upBtn, "loading");
+    if (!workUploadId) workUploadId = newUploadId();
     try {
       const form = new FormData();
       form.append("file", await shrinkForUpload(f));
@@ -5939,7 +6046,8 @@ async function openPortfolioEditor() {
         pct => {
           upBtn.textContent = pct === null ? "Uploading…"
             : "Uploading… " + pct + "%";
-        }, newUploadId());
+        }, workUploadId);
+      workUploadId = null;
       pf = await api("/me/portfolio");
       titleIn.value = "";
       loadWork();
@@ -5947,9 +6055,9 @@ async function openPortfolioEditor() {
       setBtnState(upBtn, "success");
       setStatus("Work sample added.");
     } catch (e) {
-      workHint.textContent = e.message || "Could not add the sample.";
+      showUploadError(workHint, e, () => uploadWorkFile(f), "Could not add the sample.");
       setBtnState(upBtn, "error");
-      setStatus(e.message || "Could not add the sample.");
+      setStatus((e && e.message) || "Could not add the sample.");
     }
     upBtn.disabled = false;
     upBtn.innerHTML = icon("camera") + " Upload from gallery";
@@ -8779,9 +8887,21 @@ $("composer-post").onclick = async () => {
     setBtnState(btn, "success");
   } catch (e) {
     $("composer-progress").hidden = true;
-    composerStatus(e.message || "Could not post.");
+    // Phase 236: a network death is never the member's internet —
+    // say so and point at the retry (Post, attachment kept);
+    // a 401 shows the sign-in overlay instead of the bare error.
+    if (e && e.status === 401) {
+      sessionExpired();
+      composerStatus("Your session expired — sign in again to post.");
+      setStatus("Your session expired — sign in again to post.");
+    } else if (e && e.kind === "network") {
+      composerStatus("Couldn't reach the server — tap Post to try again.");
+      setStatus("Couldn't reach the server — tap Post to try again.");
+    } else {
+      composerStatus(e.message || "Could not post.");
+      setStatus(e.message || "Could not post.");
+    }
     setBtnState(btn, "error");
-    setStatus(e.message || "Could not post.");
   }
   btn.disabled = false;
   btn.textContent = "Post";
@@ -8796,15 +8916,18 @@ $("profile-file").onchange = async () => {
   if (!f) return;
   const form = new FormData();
   form.append("file", await shrinkForUpload(f));
-  setStatus("Uploading photo…");
-  try {
+  const upId = newUploadId();
+  const attempt = async () => {
+    setStatus("Uploading photo…");
     const r = await apiFormProgress("/me/photo/upload", form,
       pct => { if (pct !== null) setStatus("Uploading photo… " + pct + "%"); },
-      newUploadId());
+      upId);
     if (me) me.photo_file_id = r.photo_file_id;
     setStatus("Profile photo updated.");
     if (me) openProfile(me.telegram_id);
-  } catch (e) { setStatus(e.message || "Could not update the photo."); }
+  };
+  try { await attempt(); }
+  catch (e) { showUploadError($("status"), e, attempt, "Could not update the photo."); }
 };
 // Phase 204: cover photo goes through the shared hardened
 // upload path (progress + once-only fetch retry + upload-id
@@ -8815,14 +8938,17 @@ $("cover-file").onchange = async () => {
   if (!f) return;
   const form = new FormData();
   form.append("file", await shrinkForUpload(f));
-  setStatus("Uploading cover…");
-  try {
+  const upId = newUploadId();
+  const attempt = async () => {
+    setStatus("Uploading cover…");
     await apiFormProgress("/me/cover/upload", form,
       pct => { if (pct !== null) setStatus("Uploading cover… " + pct + "%"); },
-      newUploadId());
+      upId);
     setStatus("Cover photo updated.");
     if (me) openProfile(me.telegram_id);
-  } catch (e) { setStatus(e.message || "Could not update the cover."); }
+  };
+  try { await attempt(); }
+  catch (e) { showUploadError($("status"), e, attempt, "Could not update the cover."); }
 };
 $("tab-explore").onclick = () => setTab("explore");
 $("tab-following").onclick = () => setTab("following");
@@ -8893,6 +9019,7 @@ function bootOk() {
   setStatus("");
   loadAnnouncementBar();
   loadFeed(true);
+  flushUploadFailures();
   // Phase 146: a deep link (start param) wins; otherwise a
   // reload re-opens the profile the member was viewing.
   if (!routeStartParam()) restoreProfile();
@@ -10275,21 +10402,22 @@ $("ds-edit-save").onclick = async () => {
     st.textContent = "Uploading…";
     form.append("file", await shrinkForUpload(dsEditFile));
   }
-  try {
+  const upId = newUploadId();
+  const attempt = async () => {
     // Phase 204: design edit goes through the shared hardened
     // upload path (progress + once-only fetch retry + upload-id
     // dedupe), like the design post — not plain apiForm.
     const updated = await apiFormProgress(
       "/designs/" + currentDesign.id + "/edit", form,
       pct => { st.textContent = pct === null ? "Uploading…"
-        : "Uploading… " + pct + "%"; }, newUploadId());
+        : "Uploading… " + pct + "%"; }, upId);
     dsEditFile = null;
     setStatus("Design updated.");
     openDesignSheet(updated);
     loadDesigns(true);
-  } catch (e) {
-    st.textContent = e.message || "Could not save the changes.";
-  }
+  };
+  try { await attempt(); }
+  catch (e) { showUploadError(st, e, attempt, "Could not save the changes."); }
 };
 
 $("design-pick").onclick = () => $("design-file").click();
@@ -10329,7 +10457,7 @@ $("design-post").onclick = async () => {
   const fd = new FormData();
   fd.append("file", await shrinkForUpload(designFile));
   fd.append("prompt", $("design-prompt").value.trim());
-  try {
+  const attempt = async () => {
     await apiFormProgress("/designs/upload", fd,
       pct => { $("design-status").textContent = pct === null
         ? "Sending… keep the app open"
@@ -10343,9 +10471,14 @@ $("design-post").onclick = async () => {
     $("design-status").textContent = "Design posted ✨";
     setBtnState(btn, "success"); // Phase 215: design posted
     loadDesigns(true);
-  } catch (e) {
-    $("design-status").textContent =
-      "Upload failed — designs are images only, up to 20 MB.";
+  };
+  try { await attempt(); }
+  catch (e) {
+    // Phase 236: the old catch hid every cause behind one fixed
+    // line ("designs are images only") — a network death looked
+    // like a wrong file type. Show the real cause + a retry.
+    showUploadError($("design-status"), e, attempt,
+      "Upload failed — designs are images only, up to 20 MB.");
     setBtnState(btn, "error");
   }
   btn.disabled = false;
@@ -11421,6 +11554,25 @@ async function loadHealth() {
       none.textContent = "No server errors recorded.";
       box.appendChild(none);
     }
+    // Phase 236: upload failures the client reported (network
+    // deaths the server never sees) — same shape as the server
+    // errors, so the next "uploads broken" report has evidence.
+    const uf = document.createElement("div");
+    uf.className = "admin-title";
+    uf.textContent = "Upload failures (24h): " + (h.upload_failures_24h || 0);
+    box.appendChild(uf);
+    (h.recent_upload_failures || []).forEach(e => {
+      const row = document.createElement("div");
+      row.className = "audit-row";
+      const t = document.createElement("div");
+      t.className = "admin-title";
+      t.textContent = "upload_fail #" + e.id;
+      const s = document.createElement("div");
+      s.className = "admin-sub";
+      s.textContent = (e.detail || "") + " · " + relTime(e.created_at);
+      row.append(t, s);
+      box.appendChild(row);
+    });
     const chk = $("health-checked");
     if (chk) chk.textContent = "Last checked: " + new Date().toLocaleString();
   } catch (e) { box.textContent = "Could not load system health."; }
@@ -13101,21 +13253,21 @@ $("chat-file").addEventListener("change", async () => {
   $("chat-file").value = "";
   if (!f || !chatWith) return;
   const caption = $("chat-input").value.trim();
-  setStatus("Sending photo…");
-  try {
-    const form = new FormData();
-    form.append("file", await shrinkForUpload(f));
-    if (caption) form.append("text", caption);
+  const form = new FormData();
+  form.append("file", await shrinkForUpload(f));
+  if (caption) form.append("text", caption);
+  const upId = newUploadId();
+  const attempt = async () => {
+    setStatus("Sending photo…");
     await apiFormProgress("/messages/" + chatWith + "/upload", form,
       pct => { setStatus(pct === null ? "Sending photo… finishing"
-        : "Sending photo… " + pct + "%"); }, newUploadId());
+        : "Sending photo… " + pct + "%"); }, upId);
     $("chat-input").value = "";
     setStatus("");
     loadThread(true);
-  } catch (e) {
-    setStatus(e && e.message ? e.message
-      : "Photo could not be sent — check your connection and try again.");
-  }
+  };
+  try { await attempt(); }
+  catch (e) { showUploadError($("status"), e, attempt, "Photo could not be sent."); }
 });
 // Phase 173: DM voice notes — MediaRecorder, tap to start/stop.
 // The 8 s poll skips a rebuild while a voice note is playing, so
@@ -13250,24 +13402,23 @@ function stopVoiceRec() {
 }
 async function sendVoiceNote(chunks, mime, secs) {
   if (!chatWith) return;
-  setStatus("Sending voice message…");
   const ext = mime.includes("ogg") ? "ogg"
     : mime.includes("mp4") ? "m4a" : "webm";
   const file = new Blob(chunks, { type: mime || "audio/webm" });
-  try {
-    const form = new FormData();
-    form.append("file", file, "voice." + ext);
-    form.append("duration", String(secs));
+  const form = new FormData();
+  form.append("file", file, "voice." + ext);
+  form.append("duration", String(secs));
+  const upId = newUploadId();
+  const attempt = async () => {
+    setStatus("Sending voice message…");
     await apiFormProgress("/messages/" + chatWith + "/upload-voice", form,
       pct => { setStatus(pct === null ? "Sending voice message… finishing"
-        : "Sending voice message… " + pct + "%"); }, newUploadId());
+        : "Sending voice message… " + pct + "%"); }, upId);
     setStatus("");
     loadThread(true);
-  } catch (e) {
-    setStatus(e && e.message ? e.message
-      : "Voice message could not be sent — check your connection " +
-        "and try again.");
-  }
+  };
+  try { await attempt(); }
+  catch (e) { showUploadError($("status"), e, attempt, "Voice message could not be sent."); }
 }
 $("chat-mic").onclick = toggleVoiceRec;
 
@@ -13339,22 +13490,23 @@ $("story-file").addEventListener("change", async () => {
   const f = $("story-file").files[0];
   $("story-file").value = "";
   if (!f) return;
-  setStatus("Posting your story…");
-  try {
-    const form = new FormData();
-    form.append("file", await shrinkForUpload(f));
-    // Phase 204: a story upload carries its own upload id now
-    // (was null) — a network-level retry replays the first
-    // attempt instead of posting the story twice.
+  const form = new FormData();
+  form.append("file", await shrinkForUpload(f));
+  // Phase 204: a story upload carries its own upload id now
+  // (was null) — a network-level retry replays the first
+  // attempt instead of posting the story twice.
+  const upId = newUploadId();
+  const attempt = async () => {
+    setStatus("Posting your story…");
     await apiFormProgress("/stories/upload", form, pct => {
       setStatus(pct === null ? "Posting your story… finishing"
                              : "Posting your story… " + pct + "%");
-    }, newUploadId());
+    }, upId);
     setStatus("📸 Story posted — it stays up for 24 hours.");
     loadStories();
-  } catch (e) {
-    setStatus("Story upload failed — check your connection and try again.");
-  }
+  };
+  try { await attempt(); }
+  catch (e) { showUploadError($("status"), e, attempt, "Story upload failed."); }
 });
 
 function stopStoryTimer() {

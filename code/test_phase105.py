@@ -59,7 +59,7 @@ with TestClient(app) as c:
     print("organic clay tokens + components OK")
 
     html = c.get("/webapp/").text
-    assert "app.js?v=235" in html and "style.css?v=235" in html
+    assert "app.js?v=236" in html and "style.css?v=236" in html
     assert 'id="composer-post" class="btn"' in html
     assert 'id="design-post" type="button" class="btn"' in html
     assert 'class="nexa-stage"' in html

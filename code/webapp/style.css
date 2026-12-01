@@ -4454,3 +4454,15 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 .game-card:active { transform: scale(.98); }
 .game-card .g-play svg.ic { width: 14px; height: 14px; }
 .lamp-hint svg.ic { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* ---------- Phase 236: upload failure retry button ---------- */
+.upload-retry-btn {
+  margin-left: 8px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--t-ink, #1F2937);
+  color: var(--t-card, #FFFBFC);
+  font-weight: 600;
+  font-size: 14px;
+}

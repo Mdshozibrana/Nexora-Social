@@ -187,21 +187,21 @@ DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 with TestClient(app) as c:
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=235") == 5, html.count("?v=235")
-    assert ("?v=23" + "4") not in html
-    assert "app.js?v=235" in html and "games.js?v=235" in html
-    assert "style.css?v=235" in html
+    assert html.count("?v=236") == 5, html.count("?v=236")
+    assert ("?v=23" + "5") not in html
+    assert "app.js?v=236" in html and "games.js?v=236" in html
+    assert "style.css?v=236" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=235") == 6, js.count("?v=235")
-    assert ("?v=23" + "4") not in js
+    assert js.count("?v=236") == 6, js.count("?v=236")
+    assert ("?v=23" + "5") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=235"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=236"' in BOT
     assert ("/?v=22" + "9") not in BOT
     assert html.count('<symbol id="ic-') == 57, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 207, len(paths)
+    assert len(paths) == 208, len(paths)
     assert len(main_mod._BACKUP_TABLES) == 60, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 235, main_mod._health_version()
+    assert main_mod._health_version() == 236, main_mod._health_version()
     # Text-only, server side: the voice routes are gone (Phase 183).
     assert "/assistant/reply" not in paths
     assert "/assistant/speak" not in paths
@@ -222,7 +222,7 @@ with TestClient(app) as c:
     print(h.stdout)
     assert h.returncode == 0, h.stdout + h.stderr
     # Negative control: the harness must FAIL on the pre-227 files
-    # (pinned to 2f6d205, "?v=23" + "4") — the checks are discriminating.
+    # (pinned to 2f6d205, "?v=23" + "5") — the checks are discriminating.
     tmp = tempfile.mkdtemp()
     for _rel in ("code/webapp/app.js", "code/webapp/style.css",
                  "code/webapp/index.html"):
