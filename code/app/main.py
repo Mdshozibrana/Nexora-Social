@@ -5239,9 +5239,9 @@ SKILL_MAX_PER_USER = 20
 # streaks (7/30-day milestones), calendar view, private by default.
 HABIT_MAX_LEN = 80
 HABIT_MAX_PER_USER = 20
-HABIT_SUGGESTIONS = ("নামাজ", "কুরআন তিলাওয়াত", "বই পড়া",
-                     "ব্যায়াম/হাঁটা", "পানি খাওয়া", "ঘুমের সময়",
-                     "পড়াশোনা")
+HABIT_SUGGESTIONS = ("Prayer", "Quran Recitation", "Reading",
+                     "Exercise/Walking", "Drinking Water",
+                     "Sleep Schedule", "Studying")
 
 
 def _norm_skill(name):
@@ -11727,8 +11727,7 @@ _NEXA_SYSTEM = (
     "decoration, only on that screen, and only you see it. "
     "Log out is in the sidebar. "
     "YOU: you live in the sidebar; members chat with you by text. "
-    "RULES: reply in the same language the member writes in "
-    "(English or Bengali). Keep answers short and friendly: "
+    "RULES: always reply in English. Keep answers short and friendly: "
     "1-3 sentences of plain text, no markdown and no lists; "
     "for how-to questions, give the key steps inside those "
     "sentences. Never promise earnings, money, prizes or "
@@ -11737,142 +11736,83 @@ _NEXA_SYSTEM = (
 )
 
 
-def _nexa_is_bn(text):
-    return any("\u0980" <= c <= "\u09ff" for c in text)
-
-
 def _nexa_fallback(text):
-    """Built-in guide brain (no API key): friendly, bilingual,
+    """Built-in guide brain (no API key): friendly, English-only,
     and honest that full AI chat needs the owner's Gemini key."""
     t = text.lower()
-    bn = _nexa_is_bn(text)
 
     def has(*words):
         return any(w in t for w in words)
 
     if has("hi", "hello", "hey", "salam", "হাই", "হ্যালো", "সালাম",
            "আসসালামু"):
-        return ("হাই! আমি Nexa, Nexora Social-এর AI বন্ধু। পোস্ট, "
-                "পয়েন্ট, টাস্ক বা ডিজাইন — যেকোনো বিষয়ে জিজ্ঞেস "
-                "করো!" if bn else
-                "Hi! I'm Nexa, your AI friend inside Nexora Social. "
+        return ("Hi! I'm Nexa, your AI friend inside Nexora Social. "
                 "Ask me about posts, points, tasks or designs!")
     if has("নাম", "name", "কে তুমি", "who are you"):
-        return ("আমি Nexa! Nexora Social-এর ভেতরেই থাকি — সাইডবার "
-                "খুললেই আমাকে পাবে।" if bn else
-                "I'm Nexa! I live inside Nexora Social — you will "
+        return ("I'm Nexa! I live inside Nexora Social — you will "
                 "find me whenever you open the sidebar.")
     if has("point", "পয়েন্ট", "স্টার", "star"):
-        return ("প্রতিদিনের টাস্কে পয়েন্ট মেলে: চেক-ইনে ২০, ফলো "
-                "টাস্কে ১০, কমেন্ট টাস্কে ৫। Tasks পেজে গিয়ে Claim "
-                "করো!" if bn else
-                "You earn points from daily tasks: 20 for check-in, "
+        return ("You earn points from daily tasks: 20 for check-in, "
                 "10 for the follow task and 5 for the comment task. "
                 "Open the Tasks page and claim yours!")
     if has("verif", "ব্যাজ", "badge", "ভেরিফাই", "নীল টিক"):
-        return ("নীল ব্যাজ পেতে কমপক্ষে ১০০০ ফলোয়ার লাগে — "
-                "Settings থেকে আবেদন করো, অ্যাডমিন অনুমোদন "
-                "দেবে।" if bn else
-                "The blue badge needs at least 1000 followers — "
-                "apply from Settings and the admin approves "
-                "it.")
+        return ("The blue badge needs at least 1000 followers — "
+                "apply from Settings and the admin approves it.")
     if has("story", "স্টোরি"):
-        return ("স্টোরি হলো ২৪ ঘণ্টার ছবি — Messages পেজ থেকে "
-                "দাও, ফলোয়াররা দেখতে পাবে।" if bn else
-                "Stories are photos that live 24 hours — post "
-                "one from the Messages page and your followers "
-                "will see it.")
+        return ("Stories are photos that live 24 hours — post one "
+                "from the Messages page and your followers will see it.")
     if has("profile", "প্রোফাইল", "cover", "কভার", "bio",
            "বায়ো", "নাম বদল", "change name", "ছবি বদল"):
-        return ("প্রোফাইলে ক্যামেরা ব্যাজ চাপলেই ছবি আর কভার "
-                "বদলাতে পারবে; বায়ো ৫০০ অক্ষর পর্যন্ত, আর নাম "
-                "৬০ দিনে একবার বদলানো যায়।" if bn else
-                "Tap the camera badges on your profile to change "
-                "your photo and cover; a bio can be 500 "
-                "characters, and your name can change once every "
-                "60 days.")
+        return ("Tap the camera badges on your profile to change "
+                "your photo and cover; a bio can be 500 characters, "
+                "and your name can change once every 60 days.")
     if has("block", "ব্লক", "mute", "মিউট"):
-        return ("কারো প্রোফাইল খুলে Block করো — তারপর থেকে "
-                "তোমরা কেউ কাউকে দেখতে পাবে না।" if bn else
-                "Open their profile and tap Block — from then on "
+        return ("Open their profile and tap Block — from then on "
                 "you will not see each other at all.")
     if has("post", "পোস্ট", "upload", "আপলোড", "ভিডিও", "video",
            "ছবি", "photo"):
-        return ("পোস্ট করা সহজ: Feed-এ গিয়ে লেখো, অথবা ছবি/ভিডিও "
-                "সরাসরি @NexoraSocial_bot-এর চ্যাটে পাঠিয়ে দাও — "
-                "সেটাই ফিডে পোস্ট হয়ে যাবে!" if bn else
-                "Posting is easy: write from the Feed, or send a "
-                "photo or video straight to @NexoraSocial_bot in "
-                "chat and it becomes your feed post!")
+        return ("Posting is easy: write from the Feed, or send a "
+                "photo or video straight to @NexoraSocial_bot in chat "
+                "and it becomes your feed post!")
     if has("design", "ডিজাইন"):
-        return ("Design ট্যাবে সুন্দর সব ডিজাইন আর তাদের প্রম্পট "
-                "আছে — যেকোনো ডিজাইনে হোল্ড করলেই Save, Share আর "
-                "Similar অপশন আসবে!" if bn else
-                "The Design tab is full of pretty designs with "
-                "their prompts — hold any design to save, share "
-                "or find similar ones!")
+        return ("The Design tab is full of pretty designs with their "
+                "prompts — hold any design to save, share or find "
+                "similar ones!")
     if has("money", "টাকা", "withdraw", "monet", "মনিটাইজ",
            "আয়", "income", "earn"):
-        return ("মনিটাইজেশন খুলতে ৬টা লক্ষ্য লাগে: ৫০০ ফলোয়ার, "
-                "১২ জন যোগ্য রেফারেল, ২৫ পোস্ট, ১৪ দিন বয়স, "
-                "৫০০০ পয়েন্ট আর টানা ৩০ দিনের চেক-ইন স্ট্রিক। "
-                "নিজের অগ্রগতি Settings-এ দেখতে পারো!" if bn else
-                "Monetization unlocks at 6 targets: 500 followers, "
+        return ("Monetization unlocks at 6 targets: 500 followers, "
                 "12 qualified referrals, 25 posts, 14 days old, "
                 "5000 points and a 30-day check-in streak. Track "
                 "your progress in Settings!")
     if has("pin", "পিন", "lock", "লক"):
-        return ("Settings → App PIN-এ গিয়ে 4 ডিজিটের PIN বসাও — "
-                "তারপর থেকে অ্যাপ খুললেই PIN চাইবে। PIN ভুলে গেলে "
-                "লক স্ক্রিনের Forgot PIN চাপো — তোমার Telegram "
-                "পরিচয় যাচাই করে PIN মুছে যাবে।" if bn else
-                "Set a 4-digit PIN in Settings → App PIN — every "
+        return ("Set a 4-digit PIN in Settings → App PIN — every "
                 "later app open then asks for it first. Forgot it? "
                 "Tap Forgot PIN on the lock screen and your Telegram "
                 "identity clears it.")
     if has("game", "গেম", "খেল"):
-        return ("Games পেজে ৪টা গেম আছে — Archery, Forest Drive, "
-                "Runner Rush, Island Plane Landing! ল্যাম্পটা টেনে আলো জ্বালাও "
-                "প্রথমে।" if bn else
-                "The Games page has 4 games — Archery, Forest Drive, "
-                "Runner Rush and Island Plane Landing! Pull the lamp cord to light "
-                "the room first.")
+        return ("The Games page has 4 games — Archery, Forest Drive, "
+                "Runner Rush and Island Plane Landing! Pull the lamp "
+                "cord to light the room first.")
     if has("suggest", "who to follow", "কাকে ফলো", "সাজেস্ট",
            "follow করব", "new people"):
-        return ("Feed-টা একটু নিচে স্ক্রল করলেই 'Suggested for "
-                "you' কার্ডে ফলো করার মতো মানুষ পাবে — Follow "
-                "চাপলেই হয়ে যাবে!" if bn else
-                "Scroll a little way down the Feed and the "
-                "Suggested for you card shows people to follow "
-                "— just tap Follow on anyone there!")
+        return ("Scroll a little way down the Feed and the Suggested "
+                "for you card shows people to follow — just tap "
+                "Follow on anyone there!")
     if has("refer", "রেফার", "invite", "বন্ধু"):
-        return ("তোমার রেফারেল লিংক Settings থেকে শেয়ার করো — "
-                "বন্ধু যোগ দিয়ে প্রথম পোস্ট করলেই তুমি ২০ "
-                "পয়েন্ট পাবে!" if bn else
-                "Share your referral link from Settings — when "
-                "a friend joins and makes their first post, you "
-                "earn 20 points!")
+        return ("Share your referral link from Settings — when a "
+                "friend joins and makes their first post, you earn "
+                "20 points!")
     if has("thank", "ধন্যবাদ", "শুকরিয়া"):
-        return ("তোমাকেও ধন্যবাদ! আর কিছু জানতে চাইলে আমি "
-                "এখানেই আছি।" if bn else
-                "You're welcome! I'm right here if you need "
+        return ("You're welcome! I'm right here if you need "
                 "anything else.")
     if has("bye", "বিদায়", "যাই"):
-        return ("বিদায়! আবার এসো — সাইডবার খুললেই আমাকে পাবে।"
-                if bn else
-                "Bye! Come back soon — open the sidebar and I'll "
+        return ("Bye! Come back soon — open the sidebar and I'll "
                 "be here.")
     if has("সাহায্য", "help", "হেল্প"):
-        return ("আমি পোস্ট, পয়েন্ট, টাস্ক, রেফারেল, ডিজাইন, "
-                "গেম আর মনিটাইজেশন নিয়ে সাহায্য করতে পারি — "
-                "একটা বিষয় লিখে পাঠাও!" if bn else
-                "I can help with posts, points, tasks, referrals, "
+        return ("I can help with posts, points, tasks, referrals, "
                 "designs, games and monetization — just type a "
                 "topic!")
-    return ("ভালো প্রশ্ন! আমি এখনো শিখছি — পোস্ট, পয়েন্ট, "
-            "টাস্ক, ডিজাইন বা মনিটাইজেশন নিয়ে জিজ্ঞেস করলে "
-            "ঠিকঠাক বলতে পারব।" if bn else
-            "Good question! I'm still learning — ask me about "
+    return ("Good question! I'm still learning — ask me about "
             "posts, points, tasks, designs or monetization and "
             "I'll do my best.")
 

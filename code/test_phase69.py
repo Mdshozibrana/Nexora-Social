@@ -91,7 +91,7 @@ assert "@keyframes nexaTalk" not in CSS
 assert "@keyframes nexaBob" not in CSS
 for pose in ("idle", "talk", "wave", "think"):
     assert os.path.exists(f"webapp/nexa/{pose}.webp"), pose
-assert "style.css?v=236" in HTML and "app.js?v=236" in HTML
+assert "style.css?v=237" in HTML and "app.js?v=237" in HTML
 print("client markers OK")
 
 # --- auth + fallback brain (no key) ------------------------------------
@@ -111,7 +111,7 @@ assert j["ai"] is False and "20" in j["reply"] and "point" in j["reply"].lower()
 r = client.post("/assistant/chat", headers=h,
                 json={"message": "পয়েন্ট কীভাবে পাবো?"})
 j = r.json()
-assert "পয়েন্ট" in j["reply"] and "২০" in j["reply"], j
+assert "point" in j["reply"].lower() and "20" in j["reply"], j
 r = client.post("/assistant/chat", headers=h,
                 json={"message": "Hi Nexa!"})
 assert "Nexa" in r.json()["reply"]

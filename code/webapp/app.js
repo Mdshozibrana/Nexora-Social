@@ -792,15 +792,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=236"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=236")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=237"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=237")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=236"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=236")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=237"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=237")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -988,8 +988,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=236"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=236")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=237"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=237")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2392,7 +2392,7 @@ async function loadBloodRequests() {
       } else {
         const go = document.createElement("button");
         go.className = "btn blood-act";
-        go.textContent = "আমি দেবো";
+        go.textContent = "I'll donate";
         go.onclick = async () => {
           try {
             const res = await api("/blood/requests/" + r.id + "/respond", { method: "POST" });
@@ -3302,8 +3302,8 @@ async function openTipSheet(target) {
       sheet.appendChild(done);
       const dNote = document.createElement("p");
       dNote.className = "tip-note";
-      dNote.textContent = "বট চ্যাটে পেমেন্ট করুন — টেলিগ্রাম "
-        + "থেকে ইনভয়েস এসেছে। " + r.amount_stars + " Stars for "
+      dNote.textContent = "Pay in the bot chat — the invoice came "
+        + "from Telegram. " + r.amount_stars + " Stars for "
         + r.to_name + ".";
       sheet.appendChild(dNote);
       const open = document.createElement("a");
@@ -7459,7 +7459,7 @@ async function loadSettings() {
     bloodChk.type = "checkbox";
     bloodChk.checked = !!(u && u.blood_donor);
     const bloodTx = document.createElement("span");
-    bloodTx.textContent = "আমি রক্ত দিতে চাই — show me as a donor of this group.";
+    bloodTx.textContent = "I want to donate blood — show me as a donor of this group.";
     bloodRow.append(bloodChk, bloodTx);
     const bloodSave = document.createElement("button");
     bloodSave.className = "btn";
@@ -10637,7 +10637,7 @@ function paintAdminGrowth(d) {
 // Impressions and points are real platform data; money figures
 // are impressions × the owner-set rate — an estimate, since the
 // actual ad revenue lives in the AdsGram partner panel.
-const fmtTk = n => "৳" + Number(n || 0).toLocaleString(undefined,
+const fmtTk = n => "BDT " + Number(n || 0).toLocaleString(undefined,
   { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function earnRows(boxId, rows, valText) {
@@ -10674,7 +10674,7 @@ async function loadEarnings() {
     $("earn-ads-total").textContent = e.ads_total + " all time";
     $("earn-est-month").textContent = fmtTk(e.est_month);
     $("earn-per-ad").textContent =
-      "৳" + parseFloat(e.rate_per_ad.toFixed(4));
+      "BDT " + parseFloat(e.rate_per_ad.toFixed(4));
     $("earn-per-1000").textContent = fmtTk(e.rate_per_1000);
     if (document.activeElement !== $("earn-rate-in"))
       $("earn-rate-in").value = e.rate_per_1000 || "";
@@ -13979,7 +13979,7 @@ const MASCOT_TIPS_BY_VIEW = {
   ],
   blood: [
     "Become a donor in Settings → Profile — pick your group and switch the donor toggle on.",
-    "Tap “আমি দেবো” on a request — the requester gets notified and a DM opens.",
+    "Tap “I'll donate” on a request — the requester gets notified and a DM opens.",
     "Requests ask for 1 to 10 units — filter donors by any of the 8 blood groups.",
   ],
   skills: [

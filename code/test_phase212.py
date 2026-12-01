@@ -101,9 +101,11 @@ for name in REMOVED.values():
     assert name not in JS, f"removed game {name} still in app.js"
 assert "4 games" in MAIN and "Island Plane Landing" in MAIN, \
     "Nexa must know 4 games"
-assert MAIN.count("Island Plane Landing") == 5, \
+# 237: was 5 — the 5th was the Bengali duplicate of the games
+# sentence in the fallback, removed when it went English-only.
+assert MAIN.count("Island Plane Landing") == 4, \
     MAIN.count("Island Plane Landing")
-assert "৪টা গেম" in MAIN, "Nexa BN must say 4 games"
+assert "The Games page has 4 games" in MAIN, "Nexa must say 4 games"
 assert "14 games" not in MAIN, "stale 14-games in Nexa knowledge"
 assert "১৪টা গেম" not in MAIN, "stale ১৪টা in Nexa knowledge"
 for name in ("Snake", "Tetris", "Pac-Man"):
@@ -206,21 +208,21 @@ assert "HARNESS OK" in r.stdout, r.stdout
 print("5. node harness OK (4 cards render SVG icons, each opens)")
 
 # --- 6. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=236") == 5, HTML.count("?v=236")
+assert HTML.count("?v=237") == 5, HTML.count("?v=237")
 assert "?v=21" + "1" not in HTML, "stale ?v=211 in shell"
-assert "app.js?v=236" in HTML and "games.js?v=236" in HTML
-assert "style.css?v=236" in HTML
-assert 'menu_url.rstrip("/") + "/?v=236"' in BOT
+assert "app.js?v=237" in HTML and "games.js?v=237" in HTML
+assert "style.css?v=237" in HTML
+assert 'menu_url.rstrip("/") + "/?v=237"' in BOT
 assert ("/?v=21" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 236, _health_version()
-print("6. version ?v=236, routes 196, backup 55, health 212 OK")
+assert _health_version() == 237, _health_version()
+print("6. version ?v=237, routes 196, backup 55, health 212 OK")
 
 # --- 7. Served assets carry the removal. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=236") == 5, html.count("?v=236")
+assert html.count("?v=237") == 5, html.count("?v=237")
 assert ("?v=21" + "1") not in html
 served_games = c.get("/webapp/games.js").text
 for gid in REMOVED:

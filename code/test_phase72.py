@@ -83,13 +83,13 @@ r = client.post("/assistant/chat", headers=h,
 assert r.status_code == 200 and "1000" in r.json()["reply"], r.text
 r = client.post("/assistant/chat", headers=h,
                 json={"message": "কীভাবে স্টোরি দেবো?"})
-assert r.status_code == 200 and "২৪" in r.json()["reply"]
+assert r.status_code == 200 and "24" in r.json()["reply"]
 r = client.post("/assistant/chat", headers=h,
                 json={"message": "How do I block someone?"})
 assert r.status_code == 200 and "Block" in r.json()["reply"]
 r = client.post("/assistant/chat", headers=h,
                 json={"message": "প্রোফাইল ছবি বদলাবো কীভাবে?"})
-assert r.status_code == 200 and "ক্যামেরা" in r.json()["reply"]
+assert r.status_code == 200 and "camera" in r.json()["reply"]
 print("fallback topics OK")
 
 # --- pull-to-refresh everywhere ---------------------------------------
@@ -109,5 +109,5 @@ assert "ptr-global" in JS and "Pull to refresh" in JS
 assert 'id="design-ptr"' in HTML
 print("ptr OK")
 
-assert "app.js?v=236" in HTML and "style.css?v=236" in HTML
+assert "app.js?v=237" in HTML and "style.css?v=237" in HTML
 print("PHASE 72 OK")

@@ -20,7 +20,7 @@ text is accepted while a genuinely banned word still rejects
 (the GEMINI media screening is image-only and never touches
 this text flow); /auth + /users/{id} expose blood_group only
 when opted in; backup 43 tables; routes 158 (6 new blood paths);
-?v=236 x9, no old-version literals.
+?v=237 x9, no old-version literals.
 """
 import hashlib, hmac, json, os, re, time, urllib.parse
 
@@ -84,9 +84,9 @@ def count_type(c, h, ntype):
 
 
 # 1. Client markers: Blood page + sidebar + Settings + badge + toggle.
-assert HTML.count("?v=236") == 5, HTML.count("?v=236")
+assert HTML.count("?v=237") == 5, HTML.count("?v=237")
 assert "?v=15" + "0" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=236"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=237"' in BOT
 assert 'data-go="blood"' in HTML
 assert 'id="view-blood"' in HTML
 for cid in ("blood-tab-donors", "blood-tab-requests",
@@ -106,12 +106,13 @@ assert "settings-blood-save" in JS
 assert "blood-badge" in JS
 assert '["blood", "🩸 Blood requests"' in JS
 assert 'blood_request: "🩸"' in JS and 'blood_respond: "🩸"' in JS
-assert "আমি দেবো" in JS
+assert "I'll donate" in JS
+assert "আমি দেবো" not in JS
 assert "Phase 151: Blood donors" in CSS
 for rule in (".blood-tabs", ".blood-group-badge", ".blood-badge",
              ".blood-form", ".blood-card"):
     assert rule in CSS, rule
-print("client markers OK (?v=236 x9, Blood page, Settings, badge, toggle)")
+print("client markers OK (?v=237 x9, Blood page, Settings, badge, toggle)")
 
 # 2. Server markers: model, migration, backup, notify map.
 assert "class BloodRequest(Base):" in MODELS
