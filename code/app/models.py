@@ -899,6 +899,37 @@ class SkillEntry(Base):
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
 
 
+class Habit(Base):
+    """Phase 230: personal habit tracker — a member's own habits.
+    Tick one daily; the streak is the reward (NO points — habits
+    never touch the points ledger, the gate or levels). A habit is
+    private by default; show_on_profile opts it into the profile
+    (the viewer sees name + streak only, never the tick history).
+    Ticks live in HabitTick, one row per (habit, Dhaka day)."""
+    __tablename__ = "habits"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"),
+                     index=True, nullable=False)
+    name = Column(String(80), nullable=False)
+    show_on_profile = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class HabitTick(Base):
+    """Phase 230: one tick of one habit on one Dhaka calendar day.
+    Unique per (habit, day) — ticking twice is a no-op, never a
+    second row."""
+    __tablename__ = "habit_ticks"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    habit_id = Column(Integer, ForeignKey("habits.id"),
+                      index=True, nullable=False)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"),
+                     index=True, nullable=False)
+    day = Column(String(10), nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    __table_args__ = (UniqueConstraint("habit_id", "day"),)
+
+
 class StoryHighlight(Base):
     """Phase 172: a named collection of a member's own stories
     (active AND expired) shown as circles under the profile bio.

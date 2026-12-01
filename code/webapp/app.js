@@ -366,7 +366,7 @@ function showView(name, viaBack) {
                    games: "nav-games",
                    game: "nav-games", tasks: "nav-tasks",
                    leaderboard: "nav-ranks", profile: "nav-me" };
-  ["feed", "videos", "designs", "search", "tasks", "leaderboard", "profile", "saved", "shared", "games", "game", "admin", "notifications", "messages", "chat", "assistant", "nearby", "qr", "trending", "settings", "blood", "skills"].forEach(v => {
+  ["feed", "videos", "designs", "search", "tasks", "leaderboard", "profile", "saved", "shared", "games", "game", "admin", "notifications", "messages", "chat", "assistant", "nearby", "qr", "trending", "settings", "blood", "skills", "habits"].forEach(v => {
     $("view-" + v).hidden = v !== name;
   });
   // Phase 21: only tab views move the highlight. Views without a tab
@@ -393,6 +393,7 @@ function showView(name, viaBack) {
   if (name === "trending") loadTrending();
   if (name === "blood") loadBlood();
   if (name === "skills") loadSkills();
+  if (name === "habits") loadHabits();
   if (name === "assistant") openAssistant();
   if (name !== "assistant") nexaStop();
   if (name === "nearby") openNearby();
@@ -691,15 +692,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=229"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=229")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=230"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=230")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=229"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=229")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=230"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=230")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -887,8 +888,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=229"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=229")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=230"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=230")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2484,6 +2485,187 @@ async function loadMySkills() {
     if (!(d.skills || []).length)
       box.textContent = "No skills listed yet.";
   } catch (e) { box.innerHTML = ""; box.textContent = "Could not load your skills."; }
+}
+
+// ---------- Phase 230: personal habit tracker ----------
+// Streaks are computed server-side (Dhaka days); the client only
+// renders them. Ticking never touches points — there is no points
+// call anywhere on this page, by design.
+let habitCalHabit = null;
+let habitCalYear = 0;
+let habitCalMonth = 0;
+
+function habitStreakText(h) {
+  const s = h.streak || 0;
+  const best = h.best_streak || 0;
+  let t = s === 1 ? "1 day streak" : s + " day streak";
+  if (best > s) t += " · best " + best;
+  if (s >= 30) t += " · 30-day";
+  else if (s >= 7) t += " · 7-day";
+  return t;
+}
+
+async function loadHabits() {
+  const list = $("habit-list");
+  const empty = $("habit-empty");
+  if (!list) return;
+  $("habit-add-btn").onclick = async () => {
+    const inp = $("habit-new-name");
+    const name = (inp.value || "").trim();
+    if (!name) { setStatus("Type a habit name first."); return; }
+    try {
+      await api("/me/habits", { method: "POST",
+        body: JSON.stringify({ name }) });
+      inp.value = "";
+      setStatus("Habit added.");
+      loadHabits();
+    } catch (e) { setStatus("Could not add that habit — check the name and try again."); }
+  };
+  let d;
+  try {
+    d = await api("/me/habits");
+  } catch (e) {
+    list.innerHTML = "";
+    empty.hidden = false;
+    empty.textContent = "Could not load your habits.";
+    return;
+  }
+  const sugg = $("habit-suggest");
+  sugg.innerHTML = "";
+  (d.suggestions || []).forEach(s => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.type = "button";
+    b.textContent = s;
+    b.onclick = async () => {
+      try {
+        await api("/me/habits", { method: "POST",
+          body: JSON.stringify({ name: s }) });
+        setStatus("Habit added.");
+        loadHabits();
+      } catch (e) { setStatus("That habit is already on your list."); }
+    };
+    sugg.appendChild(b);
+  });
+  list.innerHTML = "";
+  $("habit-cal").hidden = true;
+  const habits = d.habits || [];
+  empty.hidden = habits.length > 0;
+  if (!habits.length)
+    empty.textContent = "No habits yet — add one above, or tap a suggestion.";
+  habits.forEach(h => {
+    const card = document.createElement("div");
+    card.className = "card habit-card";
+    const top = document.createElement("div");
+    top.className = "habit-top";
+    const nm = document.createElement("b");
+    nm.className = "habit-name";
+    nm.textContent = h.name;
+    const st = document.createElement("span");
+    st.className = "habit-streak";
+    st.textContent = habitStreakText(h);
+    top.appendChild(nm);
+    top.appendChild(st);
+    card.appendChild(top);
+    const row = document.createElement("div");
+    row.className = "habit-row";
+    const tick = document.createElement("button");
+    tick.className = "btn habit-tick" + (h.ticked_today ? " on" : "");
+    tick.type = "button";
+    tick.innerHTML = icon("check") + (h.ticked_today ? " Done today" : " Tick today");
+    tick.onclick = async () => {
+      try {
+        const r = await api("/me/habits/" + h.id +
+          (h.ticked_today ? "/untick" : "/tick"), { method: "POST" });
+        h.ticked_today = r.ticked;
+        h.streak = r.habit.streak;
+        h.best_streak = r.habit.best_streak;
+        loadHabits();
+      } catch (e) { setStatus("Could not save that tick — try again."); }
+    };
+    row.appendChild(tick);
+    const cal = document.createElement("button");
+    cal.className = "btn habit-cal-btn";
+    cal.type = "button";
+    cal.textContent = "Calendar";
+    cal.onclick = () => openHabitCalendar(h);
+    row.appendChild(cal);
+    const show = document.createElement("button");
+    show.className = "btn habit-show-btn" + (h.show_on_profile ? " on" : "");
+    show.type = "button";
+    show.textContent = h.show_on_profile ? "Shown on profile" : "Show on profile";
+    show.onclick = async () => {
+      try {
+        const r = await api("/me/habits/" + h.id + "/show",
+          { method: "POST",
+            body: JSON.stringify({ show: !h.show_on_profile }) });
+        h.show_on_profile = r.show_on_profile;
+        loadHabits();
+      } catch (e) { setStatus("Could not change that setting — try again."); }
+    };
+    row.appendChild(show);
+    const del = document.createElement("button");
+    del.className = "btn habit-del-btn";
+    del.type = "button";
+    del.innerHTML = icon("trash");
+    del.title = "Delete habit";
+    del.onclick = async () => {
+      try {
+        await api("/me/habits/" + h.id, { method: "DELETE" });
+        setStatus("Habit deleted.");
+        loadHabits();
+      } catch (e) { setStatus("Could not delete that habit."); }
+    };
+    row.appendChild(del);
+    card.appendChild(row);
+    list.appendChild(card);
+  });
+}
+
+async function openHabitCalendar(h) {
+  habitCalHabit = h;
+  const now = new Date();
+  habitCalYear = now.getFullYear();
+  habitCalMonth = now.getMonth() + 1;
+  $("habit-cal-prev").onclick = () => {
+    habitCalMonth--;
+    if (habitCalMonth < 1) { habitCalMonth = 12; habitCalYear--; }
+    renderHabitCalendar();
+  };
+  $("habit-cal-next").onclick = () => {
+    habitCalMonth++;
+    if (habitCalMonth > 12) { habitCalMonth = 1; habitCalYear++; }
+    renderHabitCalendar();
+  };
+  $("habit-cal-close").onclick = () => { $("habit-cal").hidden = true; };
+  renderHabitCalendar();
+}
+
+async function renderHabitCalendar() {
+  const h = habitCalHabit;
+  if (!h) return;
+  const box = $("habit-cal");
+  box.hidden = false;
+  $("habit-cal-title").textContent = h.name + " — " + habitCalYear + "-" +
+    String(habitCalMonth).padStart(2, "0");
+  const grid = $("habit-cal-grid");
+  grid.innerHTML = "";
+  let days = [];
+  try {
+    const d = await api("/me/habits/calendar?habit_id=" + h.id +
+      "&year=" + habitCalYear + "&month=" + habitCalMonth);
+    days = d.days || [];
+  } catch (e) { /* empty month on error */ }
+  const ticked = new Set(days);
+  const dim = new Date(habitCalYear, habitCalMonth, 0).getDate();
+  for (let i = 1; i <= dim; i++) {
+    const cell = document.createElement("span");
+    cell.className = "habit-day" + (ticked.has(habitCalYear + "-" +
+      String(habitCalMonth).padStart(2, "0") + "-" +
+      String(i).padStart(2, "0")) ? " on" : "");
+    cell.textContent = i;
+    grid.appendChild(cell);
+  }
 }
 
 async function loadSuggestedInto(slot) {
@@ -4790,6 +4972,24 @@ async function openProfile(userId) {
         sk.appendChild(l);
       }
       hero.appendChild(sk);
+    }
+    // Phase 230: habits the member chose to show — name + streak
+    // only, never the tick history (the API sends shown habits
+    // only when the viewer may see this profile).
+    if (u.habits && u.habits.length) {
+      const hb = document.createElement("div");
+      hb.className = "habit-block";
+      u.habits.forEach(hh => {
+        const l = document.createElement("div");
+        l.className = "habit-line";
+        l.innerHTML = icon("check") + " ";
+        l.appendChild(document.createTextNode(
+          hh.name + " · " + (hh.streak === 1 ? "1 day streak"
+            : hh.streak + " day streak")
+          + (hh.ticked_today ? " · done today" : "")));
+        hb.appendChild(l);
+      });
+      hero.appendChild(hb);
     }
     // Phase 145 (owner): Stars-received line removed from the
     // profile hero — it already lives in Settings ("My tips").
@@ -8784,12 +8984,14 @@ function toggleSidebar() {
 }
 function syncSidebarActive() {
   // Phase 184 (audit L22): admin / chat / assistant / settings /
-  // blood / skills all have sidebar entries (data-go) but were
+  // blood / skills / habits all have sidebar entries (data-go)
+  // but were
   // missing here, so the sidebar wrongly highlighted Feed.
   const current = ["feed", "videos", "designs", "search", "tasks",
     "leaderboard", "profile", "saved", "shared", "games", "game",
     "nearby", "messages", "notifications", "qr", "trending",
-    "admin", "chat", "assistant", "settings", "blood", "skills"]
+    "admin", "chat", "assistant", "settings", "blood", "skills",
+    "habits"]
     .find(v => !$("view-" + v).hidden) || "feed";
   // Phase 184 (audit L22): "chat" has no sidebar entry of its
   // own — it opens from Messages — so Messages stays highlighted
@@ -13495,6 +13697,11 @@ const MASCOT_TIPS_BY_VIEW = {
     "List what you can teach and what you want to learn — no money, just time.",
     "Tap 🤝 Connect on a card — the member is notified and a DM opens to arrange the swap.",
     "Use the search box to find someone who teaches the skill you want.",
+  ],
+  habits: [
+    "Tick a habit the day you do it — the streak counts consecutive days, and one missed day resets it.",
+    "Habits are private by default — flip 'Show on profile' on a habit to share its streak.",
+    "Tap a habit's Calendar to see the whole month of ticks.",
   ],
 };
 let mascotTipIdx = 0;

@@ -33,14 +33,15 @@ GRANT USAGE ON SCHEMA public TO nexora_app;
 --    saved_collection_posts, saved_collections,
 --    story_highlights and task_follow_events. The list MUST
 --    match the models tables exactly; a missed table breaks
---    that feature when DATABASE_URL is repointed.)
+--    that feature when DATABASE_URL is repointed. Phase 230
+--    added habits + habit_ticks (60 tables).)
 GRANT SELECT, INSERT, UPDATE, DELETE ON
   ad_events, admin_audit_logs, app_settings, banned_words,
   blood_requests, broadcasts, comment_likes, comments,
   daily_claims, design_downloads, design_likes, design_prompt_copies,
   design_saves, design_shares, design_views, designs, drafts,
   follow_requests,
-  follows, game_plane_scores, hashtag_follows,
+  follows, game_plane_scores, habit_ticks, habits, hashtag_follows,
   highlight_stories, likes,
   mentions, message_reactions, messages, museum_items, mutes,
   notifications, notifications_log, payout_requests, points_ledger,

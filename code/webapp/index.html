@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=229">
-<link rel="preload" as="script" href="app.js?v=229">
+<link rel="stylesheet" href="style.css?v=230">
+<link rel="preload" as="script" href="app.js?v=230">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -280,6 +280,28 @@
     <main id="skill-match-list"></main>
   </div>
   <p id="skill-empty" class="empty" hidden></p>
+</section>
+
+<!-- Phase 230: personal habit tracker — own habits, daily ticks, streaks, calendar. Private by default. -->
+<section id="view-habits" hidden>
+  <h2 class="view-title">Habits</h2>
+  <p class="hint">Build a streak, one day at a time — tick a habit when you do it. Streaks are yours alone unless you choose to show one on your profile. No points, ever — the streak is the reward.</p>
+  <div id="habit-suggest" class="habit-suggest"></div>
+  <div class="habit-add-row">
+    <input id="habit-new-name" type="text" maxlength="80" placeholder="Add a habit — e.g. Morning walk">
+    <button id="habit-add-btn" class="btn" type="button">Add</button>
+  </div>
+  <main id="habit-list"></main>
+  <div id="habit-cal" class="card habit-cal" hidden>
+    <div class="habit-cal-head">
+      <button id="habit-cal-prev" class="btn" type="button">‹</button>
+      <b id="habit-cal-title"></b>
+      <button id="habit-cal-next" class="btn" type="button">›</button>
+    </div>
+    <div id="habit-cal-grid" class="habit-cal-grid"></div>
+    <button id="habit-cal-close" class="btn wide" type="button">Close</button>
+  </div>
+  <p id="habit-empty" class="empty" hidden></p>
 </section>
 
 <section id="view-saved" hidden>
@@ -923,6 +945,7 @@
   <button class="gb-item" data-go="nearby"><span class="gb-ic">📍</span><span class="gb-label">Nearby</span></button>
   <button class="gb-item" data-go="blood"><span class="gb-ic">🩸</span><span class="gb-label">Blood</span></button>
   <button class="gb-item" data-go="skills"><span class="gb-ic">🤝</span><span class="gb-label">Skills</span></button>
+  <button class="gb-item" data-go="habits"><span class="gb-ic">✅</span><span class="gb-label">Habits</span></button>
   <div class="gb-sec">LIBRARY</div>
   <button class="gb-item" data-go="messages"><span class="gb-ic">💬</span><span class="gb-label">Messages</span><span id="gb-msg-badge" class="gb-badge" hidden></span></button>
   <button class="gb-item" data-go="notifications"><span class="gb-ic">🔔</span><span class="gb-label">Notifications</span><span id="gb-bell-badge" class="gb-badge" hidden></span></button>
@@ -1019,9 +1042,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=229"></script>
+<script src="vendor/three/three.min.js?v=230"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=229"></script>
-<script src="games.js?v=229"></script>
+<script src="app.js?v=230"></script>
+<script src="games.js?v=230"></script>
 </body>
 </html>

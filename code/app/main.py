@@ -4426,6 +4426,11 @@ def public_profile(telegram_id: int, user: models.User = Depends(current_user),
         "skills": _skills_for_user(db, target.telegram_id)
         if _can_see_posts(db, user.telegram_id, telegram_id)
         else {"teach": [], "learn": []},
+        # Phase 230: habits the member chose to show — name +
+        # streak only, never the tick history; strangers of a
+        # private account get an empty list (same rule as skills).
+        "habits": _habits_for_profile(db, user.telegram_id,
+                                      telegram_id),
         "has_pending_request": db.query(models.FollowRequest).filter_by(
             requester_id=user.telegram_id, target_id=telegram_id,
             status="pending").first() is not None,
@@ -5229,6 +5234,14 @@ SKILL_MAX_LEN = 80
 SKILL_NOTE_MAX_LEN = 200
 SKILL_MAX_PER_USER = 20
 
+# Phase 230: personal habit tracker — own habits, daily ticks,
+# streaks (7/30-day milestones), calendar view, private by default.
+HABIT_MAX_LEN = 80
+HABIT_MAX_PER_USER = 20
+HABIT_SUGGESTIONS = ("নামাজ", "কুরআন তিলাওয়াত", "বই পড়া",
+                     "ব্যায়াম/হাঁটা", "পানি খাওয়া", "ঘুমের সময়",
+                     "পড়াশোনা")
+
 
 def _norm_skill(name):
     return " ".join((name or "").split())
@@ -5470,6 +5483,210 @@ async def connect_skill_member(user_id: int,
                   actor_id=user.telegram_id,
                   text="wants to swap skills with you" + detail)
     return {"ok": True, "user_id": user_id, "match": match}
+
+
+# ---------------------------------------------------------------------------
+# Phase 230: personal habit tracker (owner picked model 1, Dec 1,
+# 05:32 Dhaka) — add your own habits, tick daily, streaks (7/30
+# days), calendar view. Private by default (show_on_profile opts
+# one habit into the profile). NO POINTS — the streak is the
+# reward, so nothing here touches the points ledger, the gate or
+# levels. Day boundary is Asia/Dhaka (Phase 180 rule).
+# ---------------------------------------------------------------------------
+
+def _habit_streak_days(db, habit_id):
+    """Set of Dhaka ISO dates this habit was ticked."""
+    return {r[0] for r in db.query(models.HabitTick.day).filter_by(
+        habit_id=habit_id).all()}
+
+
+def _habit_streak(days, today=None):
+    """Current consecutive-day streak ending today (or yesterday
+    if today is not ticked yet — the streak is still alive until
+    the day ends). One missed day breaks it. Same walk as the
+    check-in streak (_checkin_streak)."""
+    cur = today or _dhaka_now().date()
+    if cur.isoformat() not in days:
+        cur -= timedelta(days=1)
+    streak = 0
+    while cur.isoformat() in days:
+        streak += 1
+        cur -= timedelta(days=1)
+    return streak
+
+
+def _habit_best_streak(days):
+    """Longest consecutive run anywhere in the tick history."""
+    best = run = 0
+    prev = None
+    for d in sorted(days):
+        cur = datetime.fromisoformat(d).date()
+        if prev is not None and (cur - prev).days == 1:
+            run += 1
+        else:
+            run = 1
+        best = max(best, run)
+        prev = cur
+    return best
+
+
+def _habit_out(db, h):
+    days = _habit_streak_days(db, h.id)
+    today = _dhaka_now().date().isoformat()
+    streak = _habit_streak(days)
+    return {"id": h.id,
+            "name": h.name,
+            "show_on_profile": bool(h.show_on_profile),
+            "streak": streak,
+            "best_streak": _habit_best_streak(days),
+            "ticked_today": today in days,
+            "created_at": h.created_at.isoformat() if h.created_at else None}
+
+
+def _habits_for_profile(db, viewer_id, target_id):
+    """Habits the target chose to show on their profile — name +
+    streak only, never the tick history. The viewer sees them only
+    when they may see this profile (the Phase 136 rule, same as
+    skills)."""
+    if not _can_see_posts(db, viewer_id, target_id):
+        return []
+    rows = db.query(models.Habit).filter_by(
+        user_id=target_id, show_on_profile=True).order_by(
+        models.Habit.id).all()
+    out = []
+    for h in rows:
+        days = _habit_streak_days(db, h.id)
+        out.append({"name": h.name,
+                    "streak": _habit_streak(days),
+                    "ticked_today":
+                        _dhaka_now().date().isoformat() in days})
+    return out
+
+
+def _get_own_habit(db, user_id, habit_id):
+    h = db.get(models.Habit, habit_id)
+    if h is None:
+        raise HTTPException(404, "Habit not found")
+    if h.user_id != user_id:
+        raise HTTPException(403, "Only the owner can change this habit")
+    return h
+
+
+class HabitIn(BaseModel):
+    name: str = ""
+
+
+class HabitShowIn(BaseModel):
+    show: bool = False
+
+
+@app.post("/me/habits")
+def add_my_habit(body: HabitIn,
+                 user: models.User = Depends(current_user),
+                 db: Session = Depends(get_db)):
+    """Add one of your own habits. Private by default — it shows
+    on your profile only if you flip show_on_profile."""
+    _enforce_rate("habits", f"u{user.telegram_id}")
+    name = (body.name or "").strip()
+    if not name or len(name) > HABIT_MAX_LEN:
+        raise HTTPException(400, "Habit name must be 1-80 characters")
+    bad = banned_word_in(db, name)
+    if bad:
+        raise HTTPException(400, BANNED_WORD_MESSAGE)
+    mine = db.query(models.Habit).filter_by(
+        user_id=user.telegram_id).all()
+    if len(mine) >= HABIT_MAX_PER_USER:
+        raise HTTPException(400, "You can track up to 20 habits")
+    for h in mine:
+        if h.name.lower() == name.lower():
+            raise HTTPException(400, "You already track this habit")
+    h = models.Habit(user_id=user.telegram_id, name=name)
+    db.add(h)
+    db.commit()
+    db.refresh(h)
+    return _habit_out(db, h)
+
+
+@app.get("/me/habits")
+def my_habits(user: models.User = Depends(current_user),
+              db: Session = Depends(get_db)):
+    rows = db.query(models.Habit).filter_by(
+        user_id=user.telegram_id).order_by(models.Habit.id).all()
+    return {"habits": [_habit_out(db, h) for h in rows],
+            "suggestions": list(HABIT_SUGGESTIONS)}
+
+
+@app.delete("/me/habits/{habit_id}")
+def remove_my_habit(habit_id: int,
+                    user: models.User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    _enforce_rate("habits", f"u{user.telegram_id}")
+    h = _get_own_habit(db, user.telegram_id, habit_id)
+    db.query(models.HabitTick).filter_by(habit_id=h.id).delete()
+    db.delete(h)
+    db.commit()
+    return {"ok": True}
+
+
+@app.post("/me/habits/{habit_id}/tick")
+def tick_my_habit(habit_id: int,
+                  user: models.User = Depends(current_user),
+                  db: Session = Depends(get_db)):
+    """Tick today's Dhaka day. Idempotent — ticking twice keeps
+    one row and one streak."""
+    _enforce_rate("habits", f"u{user.telegram_id}")
+    h = _get_own_habit(db, user.telegram_id, habit_id)
+    today = _dhaka_now().date().isoformat()
+    row = db.query(models.HabitTick).filter_by(
+        habit_id=h.id, day=today).first()
+    if row is None:
+        db.add(models.HabitTick(habit_id=h.id,
+                                user_id=user.telegram_id, day=today))
+        db.commit()
+    return {"ticked": True, "habit": _habit_out(db, h)}
+
+
+@app.post("/me/habits/{habit_id}/untick")
+def untick_my_habit(habit_id: int,
+                    user: models.User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    """Remove today's tick (tapped by mistake)."""
+    _enforce_rate("habits", f"u{user.telegram_id}")
+    h = _get_own_habit(db, user.telegram_id, habit_id)
+    today = _dhaka_now().date().isoformat()
+    db.query(models.HabitTick).filter_by(
+        habit_id=h.id, day=today).delete()
+    db.commit()
+    return {"ticked": False, "habit": _habit_out(db, h)}
+
+
+@app.get("/me/habits/calendar")
+def habit_calendar(habit_id: int, year: int, month: int,
+                   user: models.User = Depends(current_user),
+                   db: Session = Depends(get_db)):
+    """Ticked days of one month, for the calendar view."""
+    h = _get_own_habit(db, user.telegram_id, habit_id)
+    if not (2000 <= year <= 2100 and 1 <= month <= 12):
+        raise HTTPException(400, "Bad year or month")
+    prefix = f"{year:04d}-{month:02d}-"
+    days = sorted({r[0] for r in db.query(models.HabitTick.day).filter(
+        models.HabitTick.habit_id == h.id,
+        models.HabitTick.day.like(prefix + "%")).all()})
+    return {"habit_id": h.id, "year": year, "month": month, "days": days}
+
+
+@app.post("/me/habits/{habit_id}/show")
+def show_my_habit(habit_id: int, body: HabitShowIn,
+                  user: models.User = Depends(current_user),
+                  db: Session = Depends(get_db)):
+    """Show this habit on your profile, or hide it again.
+    Default is hidden — nothing is public unless you flip this."""
+    _enforce_rate("habits", f"u{user.telegram_id}")
+    h = _get_own_habit(db, user.telegram_id, habit_id)
+    h.show_on_profile = bool(body.show)
+    db.commit()
+    db.refresh(h)
+    return _habit_out(db, h)
 
 
 # Blocking (second-pass audit R5, security §5/§6): a member's
@@ -9729,6 +9946,9 @@ _BACKUP_TABLES = [
     # unrestorable (Phase 169 precedent: via_inbox).
     ("museum_items", models.MuseumItem),
     ("game_plane_scores", models.GamePlaneScore),
+    # Phase 230: personal habit tracker — habits + daily ticks.
+    ("habits", models.Habit),
+    ("habit_ticks", models.HabitTick),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
 _BACKUP_MAX_BYTES = 50 * 1024 * 1024

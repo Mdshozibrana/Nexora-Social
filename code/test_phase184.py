@@ -510,10 +510,10 @@ r = c.delete(f"/admin/designs/{d3}", headers=ADMIN)
 assert r.status_code == 200, r.text
 print("L19 design delete admin-own; /admin/designs path intact OK")
 
-# --- L22: sidebar highlights the six views --------------------------------
+# --- L22: sidebar highlights the seven views ------------------------------
 sync = JS[JS.index("function syncSidebarActive()"):]
 sync = sync[:sync.index("function paintGlassFoot()")]
-for view in ("admin", "assistant", "settings", "blood", "skills"):
+for view in ("admin", "assistant", "settings", "blood", "skills", "habits"):
     assert f'"{view}"' in sync, view
     assert f'data-go="{view}"' in HTML, view
 # "chat" is the exception the audit missed: index.html has NO
@@ -522,7 +522,7 @@ for view in ("admin", "assistant", "settings", "blood", "skills"):
 assert '"chat"' in sync
 assert 'data-go="chat"' not in HTML
 assert 'current === "chat" ? "messages"' in sync
-print("L22 sidebar highlights admin/assistant/settings/blood/skills OK")
+print("L22 sidebar highlights admin/assistant/settings/blood/skills/habits OK")
 
 # --- L23: test_phase74.py exists and passes -------------------------------
 assert os.path.isfile("test_phase74.py")
@@ -632,22 +632,22 @@ finally:
     shutil.rmtree(scratch, ignore_errors=True)
 
 # --- version, routes, backup ----------------------------------------------
-assert HTML.count("?v=229") == 5, HTML.count("?v=229")
+assert HTML.count("?v=230") == 5, HTML.count("?v=230")
 assert "?v=18" + "3" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=229" in BOT and "/?v=18" + "3" not in BOT
+assert "/?v=230" in BOT and "/?v=18" + "3" not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 201, len(paths)
+assert len(paths) == 207, len(paths)
 assert "/users/{telegram_id}/followers" in paths
 assert "/users/{telegram_id}/following" in paths
 assert "/me/following" in paths
 assert sum(1 for rt in app.routes if rt.path == "/me/following") == 1
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
-assert len(r.json()["tables"]) == 58, len(r.json()["tables"])
-assert len(_BACKUP_TABLES) == 58, len(_BACKUP_TABLES)
+assert len(r.json()["tables"]) == 60, len(r.json()["tables"])
+assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 r = c.get("/admin/health", headers=ADMIN)
-assert r.json()["version"] == 229, r.json()
+assert r.json()["version"] == 230, r.json()
 print("version + routes 183 + backup 52 OK")
 
 print("PHASE 184 OK")

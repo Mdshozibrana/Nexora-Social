@@ -203,7 +203,7 @@ assert "museum" not in JS.lower()
 assert "museum" not in CSS.lower()
 assert 'data-go="museum"' not in HTML
 assert '<section id="view-museum"' not in HTML
-assert '"nearby", "qr", "trending", "settings", "blood", "skills"]' in JS
+assert '"nearby", "qr", "trending", "settings", "blood", "skills", "habits"]' in JS
 assert "openMuseum" not in JS and "loadMuseum" not in JS
 assert "MUSEUM_THEMES" not in JS and "museumZoom" not in JS
 # Neighbours intact: Blood page, Settings opt-in, Design, Nearby, DMs.
@@ -215,7 +215,7 @@ assert "distance_km" in MAIN and "me_shares" in MAIN
 print("Museum removal + neighbours OK")
 
 # 6. Version.
-assert HTML.count("?v=229") == 5, HTML.count("?v=229")
+assert HTML.count("?v=230") == 5, HTML.count("?v=230")
 assert "?v=15" + "1" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=229"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=230"' in BOT
 print("PHASE 152 OK")

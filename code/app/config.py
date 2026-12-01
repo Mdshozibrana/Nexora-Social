@@ -142,6 +142,8 @@ RATE_LIMITS = {
     "blood": (120, 3600),
     # Phase 158: skill swap — add/remove/connect.
     "skills": (120, 3600),
+    # Phase 230: habit tracker — create/tick/untick/calendar/show.
+    "habits": (120, 3600),
     "payout_admin": (120, 3600),
     # Phase 181 (audit H10/M10): TOTP verify attempts — 5 per
     # 15 min per admin; the sliding window IS the lockout (it

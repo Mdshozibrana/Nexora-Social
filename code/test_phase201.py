@@ -83,8 +83,8 @@ assert "museum" not in CSS.lower(), "museum in style.css"
 assert "museum" not in BOT.lower(), "museum in bot.py"
 assert '<section id="view-museum"' not in HTML
 assert 'data-go="museum"' not in HTML
-assert '"nearby", "qr", "trending", "settings", "blood", "skills"]' in JS
-assert '"settings", "blood", "skills"].forEach(v => {' in JS
+assert '"nearby", "qr", "trending", "settings", "blood", "skills", "habits"]' in JS
+assert '"settings", "blood", "skills", "habits"].forEach(v => {' in JS
 for bit in ("openMuseum", "reloadMuseum", "loadMuseum",
             "buildMuseumScene", "stopMuseum", "closeMuseumSheet",
             "openMuseumSheet", "museumSaveItem", "museumRemoveItem",
@@ -101,11 +101,11 @@ for bit in ("openMuseum", "reloadMuseum", "loadMuseum",
     assert bit not in CSS, bit
     assert bit not in HTML, bit
 # The app got smaller: the 3D museum block is gone. Ceiling
-# re-based by Phase 221 (app.js 525,101 chars with the Feed
-# line-icon system: icon() helper + 13 call sites); the museum
-# bits above are still asserted absent, so the removal itself
-# is still proven here.
-assert len(JS) < 545000, len(JS)
+# re-based by Phase 230 (app.js 547,758 chars with the Habits
+# page: loadHabits + calendar + mascot tips); the museum bits
+# above are still asserted absent, so the removal itself is
+# still proven here.
+assert len(JS) < 565000, len(JS)
 print("1. client museum-free + app.js smaller OK")
 
 # --- 2. Server: no museum routes, helpers, or text. ----------------------
@@ -121,7 +121,7 @@ assert "MUSEUM:" not in MAIN, "Nexa MUSEUM paragraph left"
 assert "/museum" not in MAIN
 assert "museum" not in RATE_LIMITS, RATE_LIMITS
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 201, len(paths)
+assert len(paths) == 207, len(paths)
 assert not any("museum" in p for p in paths), paths
 r = c.get("/me/museum", headers=ALICE)
 assert r.status_code == 404, r.text
@@ -136,7 +136,7 @@ print("2. server museum-free + routes 189 OK")
 # --- 3. Retention: table + model + backup + grants stay. ------------------
 # Phase 169 precedent: museum_items stays so backups taken since
 # ?v=201 still restore (_restore_backup rejects unknown tables).
-assert len(_BACKUP_TABLES) == 58, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert ("museum_items", models.MuseumItem) in _BACKUP_TABLES
 ROLE = open(os.path.join(
     ROOT, "code/migrations/phase164_rls_role.sql")).read()
@@ -147,12 +147,12 @@ assert "museum_items" not in RLS
 print("3. museum_items retained (backup compat) OK")
 
 # --- 4. Version. ----------------------------------------------------------
-assert HTML.count("?v=229") == 5, HTML.count("?v=229")
+assert HTML.count("?v=230") == 5, HTML.count("?v=230")
 assert "?v=20" + "3" not in HTML
-assert "app.js?v=229" in HTML and "games.js?v=229" in HTML
-assert 'menu_url.rstrip("/") + "/?v=229"' in BOT
+assert "app.js?v=230" in HTML and "games.js?v=230" in HTML
+assert 'menu_url.rstrip("/") + "/?v=230"' in BOT
 assert ("/?v=20" + "2") not in BOT
-print("4. version ?v=229 OK")
+print("4. version ?v=230 OK")
 
 # --- 5. app.js still parses. ----------------------------------------------
 r = subprocess.run(["node", "--check",

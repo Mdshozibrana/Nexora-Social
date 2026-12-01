@@ -314,22 +314,22 @@ with TestClient(app) as c:
 
     # --- 4. version pins + routes + backup + health. ---
     html = c.get("/webapp/").text
-    assert html.count("?v=229") == 5, html.count("?v=229")
-    assert ("?v=22" + "8") not in html
-    assert "app.js?v=229" in html and "games.js?v=229" in html
-    assert "style.css?v=229" in html
+    assert html.count("?v=230") == 5, html.count("?v=230")
+    assert ("?v=22" + "9") not in html
+    assert "app.js?v=230" in html and "games.js?v=230" in html
+    assert "style.css?v=230" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=229") == 6, js.count("?v=229")
-    assert ("?v=22" + "8") not in js
+    assert js.count("?v=230") == 6, js.count("?v=230")
+    assert ("?v=22" + "9") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=229"' in BOT
-    assert ("/?v=22" + "8") not in BOT
+    assert 'menu_url.rstrip("/") + "/?v=230"' in BOT
+    assert ("/?v=22" + "9") not in BOT
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 201, len(paths)
+    assert len(paths) == 207, len(paths)
     assert "/games/plane-landing/score" in paths
     assert "/games/plane-landing/leaderboard" in paths
-    assert len(main_mod._BACKUP_TABLES) == 58, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 229, main_mod._health_version()
+    assert len(main_mod._BACKUP_TABLES) == 60, len(main_mod._BACKUP_TABLES)
+    assert main_mod._health_version() == 230, main_mod._health_version()
     print("4. version pins + routes + backup + health OK")
 
     # --- 5. Node harness: drive the plane game. ---
@@ -350,8 +350,8 @@ with TestClient(app) as c:
 
     # --- 6. served assets. ---
     html = c.get("/webapp/").text
-    assert html.count("?v=229") == 5
-    assert ("?v=22" + "8") not in html
+    assert html.count("?v=230") == 5
+    assert ("?v=22" + "9") not in html
     served_games = c.get("/webapp/games.js").text
     for _m in ("plane-landing", "Island Plane Landing", "pl-mute",
                "pl-topbtn", "pl-board", "plLandingRating", "PL_RINGS",

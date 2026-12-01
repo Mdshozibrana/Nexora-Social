@@ -4176,3 +4176,30 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 .design-ov-views .ds-stat + .ds-stat { margin-left: 6px; }
 .design-ov-views .ic { width: 12px; height: 12px; }
 
+/* ---------- Phase 230: personal habit tracker ----------
+   Quiet chrome (variant A): solid theme surfaces, the tick button
+   uses the Post pair (acctext on card) when done, 12px radii,
+   4px grid. No emoji labels on this page — tick / delete use the
+   line-icon set (ic-check / ic-trash), everything else is plain
+   text. The calendar marks ticked days with the same pair. */
+.habit-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.habit-suggest .chip { cursor: pointer; }
+.habit-add-row { display: flex; gap: 8px; margin: 10px 0; }
+.habit-add-row input { flex: 1; min-width: 0; }
+.habit-card { padding: 12px; margin-bottom: 10px; }
+.habit-top { display: flex; align-items: baseline; gap: 8px; }
+.habit-name { font-weight: 700; font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.habit-streak { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; }
+.habit-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.habit-tick.on { background: var(--t-card); color: var(--t-acctext); }
+.habit-tick .ic, .habit-del-btn .ic { width: 14px; height: 14px; vertical-align: -2px; }
+.habit-show-btn.on { background: var(--t-card); color: var(--t-acctext); }
+.habit-cal { margin-top: 10px; padding: 12px; }
+.habit-cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.habit-cal-head b { flex: 1; text-align: center; font-size: 14px; }
+.habit-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
+.habit-day { display: flex; align-items: center; justify-content: center; height: 32px; border-radius: 8px; font-size: 13px; background: var(--t-chip); color: var(--ink-dim); }
+.habit-day.on { background: var(--t-card); color: var(--t-acctext); font-weight: 700; }
+.habit-block { margin-top: 8px; }
+.habit-line { font-size: 14px; color: var(--ink); margin-top: 4px; }
+.habit-line .ic { width: 14px; height: 14px; vertical-align: -2px; }
