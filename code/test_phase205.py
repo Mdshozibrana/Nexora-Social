@@ -119,26 +119,26 @@ NEW_JS = ["SETTINGS_DETAIL_TITLES", "settings-detail-head",
 for m in NEW_JS:
     assert m in JS, f"missing new JS marker: {m}"
 # The title map covers all 12 detail keys, with the hub's labels.
-for key, title in (("profile", "👤 Profile"),
-                   ("portfolio", "🖼️ Portfolio"),
-                   ("privacy", "🔒 Privacy"),
-                   ("app_pin", "🔐 App PIN"),
-                   ("wallet", "💰 Payout wallet"),
-                   ("qr", "🔳 My QR"),
-                   ("extras", "📦 From your profile"),
-                   ("theme", "🎨 Theme"),
-                   ("notif", "🔔 Notifications"),
-                   ("data", "🗂️ Data Control"),
-                   ("help", "❓ Help & Support"),
-                   ("about", "ℹ️ About")):
+for key, title in (("profile", "Profile"),
+                   ("portfolio", "Portfolio"),
+                   ("privacy", "Privacy"),
+                   ("app_pin", "App PIN"),
+                   ("wallet", "Payout wallet"),
+                   ("qr", "My QR"),
+                   ("extras", "From your profile"),
+                   ("theme", "Theme"),
+                   ("notif", "Notifications"),
+                   ("data", "Data Control"),
+                   ("help", "Help & Support"),
+                   ("about", "About")):
     assert f'{key}: "{title}"' in JS, f"title map missing {key}"
 print("new JS markers OK (header + titles + notif/faq/about/wallet)")
 
 # --- 3. Preserved behaviour pins (nothing removed) -------------------
-BUILDERS = ['sec("👤 Profile")', 'sec("🖼️ Portfolio")',
-            'sec("🔒 Privacy")', 'sec("🔔 Notifications")',
-            'sec("💰 Payout wallet")', 'sec("📦 From your profile")',
-            'sec("🔳 My QR")', 'themeCard()', 'dataCard()', 'rainCard()',
+BUILDERS = ['sec("Profile")', 'sec("Portfolio")',
+            'sec("Privacy")', 'sec("Notifications")',
+            'sec("Payout wallet")', 'sec("From your profile")',
+            'sec("My QR")', 'themeCard()', 'dataCard()', 'rainCard()',
             'await myExtras()', 'loadMyQrInto("settings-qr-box")',
             'loadMySkills()']
 for b in BUILDERS:
@@ -149,7 +149,7 @@ assert "dataWrap.append(dataCard(), rainCard())" in JS
 assert "Monetization card below" in JS
 assert "settings-wallet-save" in JS
 assert "notif-row-" in JS and "loadBlocked" in JS
-assert JS.count("🔒 Private account — only approved followers will see your posts.") == 1
+assert JS.count("Private account — only approved followers will see your posts.") == 1
 assert "Dark Mode" not in JS and "Log Out" not in JS
 # The old single-line notif text is gone; the label/desc split
 # replaced it (the em-dash join no longer exists in the builder).
@@ -240,11 +240,11 @@ assert r.status_code == 200, r.text
 print("API smoke OK (notif prefs + wallet + blocked/muted)")
 
 # --- 8. Version pins + routes + backup + health ---------------------
-assert HTML.count("?v=232") == 5, HTML.count("?v=232")
-assert "app.js?v=232" in HTML and "games.js?v=232" in HTML
+assert HTML.count("?v=233") == 5, HTML.count("?v=233")
+assert "app.js?v=233" in HTML and "games.js?v=233" in HTML
 assert ("?v=20" + "6") not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=232"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=233"' in BOT
 assert ("/?v=20" + "6") not in BOT
 paths = set()
 for route in app.routes:
@@ -255,9 +255,9 @@ try:
     r = c.get("/admin/health")
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 232, h["version"]
+    assert h["version"] == 233, h["version"]
 finally:
     app.dependency_overrides.clear()
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("version ?v=232 + routes 191 + backup 55 OK")
+print("version ?v=233 + routes 191 + backup 55 OK")
 print("PHASE 205 ALL OK")

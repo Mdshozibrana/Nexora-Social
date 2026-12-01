@@ -45,7 +45,7 @@ for bit in ("nx_theme", "applyUserTheme", '"bg"', '"card"',
 # Phase 187: the card is registered under a hub key, then appended.
 # Phase 200: sections build in the hidden buildBox first, so the
 # append target is buildBox, not the visible box.
-for bit in ("themeCard()", "🎨 Theme Colours", "theme-drop",
+for bit in ("themeCard()", "Theme Colours", "theme-drop",
             "theme-where", 'reg("theme", themeCard())',
             "buildBox.appendChild(themeNode)"):
     assert bit in APP, bit
@@ -57,5 +57,5 @@ for bit in ("html[data-theme] body", "html[data-theme] #nav-pill",
     assert bit in CSS, bit
 # Nexa can explain the feature
 assert "THEME COLOURS" in MAIN and "never blend" in MAIN
-assert "app.js?v=232" in HTML and "games.js?v=232" in HTML
+assert "app.js?v=233" in HTML and "games.js?v=233" in HTML
 print("PHASE 90 OK")

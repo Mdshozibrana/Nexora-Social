@@ -23,7 +23,7 @@ CSS = open("webapp/style.css").read()
 for bit in ("theme-drop-swatch", "theme-drop-text",
             "theme-drop-chev", '"Shade: " + cur.name',
             '"Choose your shade"', "Apply the shade to:",
-            "theme-drop-head", '"🎨 Choose a shade"',
+            "theme-drop-head", '"Choose a shade"',
             "onThisZone"):
     assert bit in APP, bit
 # the old ambiguous strip-button pieces are gone
@@ -34,5 +34,5 @@ for bit in (".theme-drop-btn", ".theme-drop-swatch",
             ".theme-drop-item.on", ".theme-label",
             "box-shadow: var(--clay-inset)"):
     assert bit in CSS, bit
-assert "app.js?v=232" in HTML and "games.js?v=232" in HTML
+assert "app.js?v=233" in HTML and "games.js?v=233" in HTML
 print("PHASE 92 OK")

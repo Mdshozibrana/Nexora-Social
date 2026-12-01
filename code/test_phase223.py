@@ -62,7 +62,7 @@ assert 'recordDesignEvent(d, "download")' in JS
 assert 'icon("eye")' in JS and 'icon("copy")' in JS
 assert "ds-copies" in HTML and "ds-downloads" in HTML
 assert 'id="ic-eye"' in HTML and 'id="ic-copy"' in HTML
-assert HTML.count('<symbol id="ic-') == 45, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 52, HTML.count('<symbol id="ic-')
 # The counted actions wear the line-icon set, not emoji labels.
 # (Scoped to the design sheet: the QR download button and the
 # data-export button legitimately still use "⬇️ Download" — they
@@ -171,21 +171,21 @@ with TestClient(app) as c:
 
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=232") == 5, html.count("?v=232")
+    assert html.count("?v=233") == 5, html.count("?v=233")
     assert ("?v=22" + "2") not in html
-    assert "app.js?v=232" in html and "games.js?v=232" in html
-    assert "style.css?v=232" in html
+    assert "app.js?v=233" in html and "games.js?v=233" in html
+    assert "style.css?v=233" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=232") == 6, js.count("?v=232")
+    assert js.count("?v=233") == 6, js.count("?v=233")
     assert ("?v=22" + "2") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=232"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=233"' in BOT
     assert ("/?v=22" + "2") not in BOT
-    assert html.count('<symbol id="ic-') == 45, html.count('<symbol id="ic-')
+    assert html.count('<symbol id="ic-') == 52, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 207, len(paths)
     assert len(main_mod._BACKUP_TABLES) == 60, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 232, main_mod._health_version()
+    assert main_mod._health_version() == 233, main_mod._health_version()
     print("version pins + routes + backup + health + sprite OK")
 
     # --- app.js parses + the Node harness proves the stats ---

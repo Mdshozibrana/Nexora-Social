@@ -114,11 +114,11 @@ assert len(paths) == 207, len(paths)
 for want in ("/me/portfolio/cover/upload", "/me/portfolio/items/upload"):
     assert want in paths, want
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert HTML.count("?v=232") == 5, HTML.count("?v=232")
+assert HTML.count("?v=233") == 5, HTML.count("?v=233")
 assert "?v=20" + "5" not in HTML
-assert "app.js?v=232" in HTML and "games.js?v=232" in HTML
+assert "app.js?v=233" in HTML and "games.js?v=233" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=232" in BOT and "/?v=20" + "3" not in BOT
+assert "/?v=233" in BOT and "/?v=20" + "3" not in BOT
 print("1. routes + version OK")
 
 # --- 2. Portfolio cover upload: fresh from the gallery. ---------
@@ -282,7 +282,7 @@ print("4. dedupe on photo/cover/staging/design-edit OK")
 
 # --- 5. Client: pickers gone, gallery upload everywhere. ---------
 for m in ("/me/portfolio/cover/upload", "/me/portfolio/items/upload",
-          "📷 Upload cover from gallery", "📷 Upload from gallery",
+          "Upload cover from gallery", "Upload from gallery",
           "Work sample title",
           "Add samples fresh from your phone gallery."):
     assert m in JS, f"missing JS marker: {m}"
@@ -416,7 +416,7 @@ function findByClass(el, cls, out) {
   return out;
 }
 function findBtn(el, label) {
-  if (el.tag === "button" && el.textContent === label) return el;
+  if (el.tag === "button" && (el.textContent === label || (el.innerHTML || "").includes(label))) return el;
   for (const ch of el.children) { const f = findBtn(ch, label); if (f) return f; }
   return null;
 }
@@ -489,7 +489,7 @@ try {
   // 1. Cover upload: button opens the gallery input; picking a
   // file posts it to /me/portfolio/cover/upload with an upload
   // id, and the preview shows the uploaded cover.
-  const coverBtn = findBtn(box, "📷 Upload cover from gallery");
+  const coverBtn = findBtn(box, "Upload cover from gallery");
   assert(coverBtn, "cover upload button");
   const fileInputs = [];
   const walkFiles = (el) => {
@@ -533,7 +533,7 @@ try {
   walkTitle(box);
   assert(titleIn, "work title input");
   titleIn.value = "My Project";
-  const upBtn = findBtn(box, "📷 Upload from gallery");
+  const upBtn = findBtn(box, "Upload from gallery");
   assert(upBtn, "work upload button");
   fileInputs[1].files = [new File([Buffer.from("work-bytes")], "work.png", { type: "image/png" })];
   upBtn.onclick();

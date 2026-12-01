@@ -396,7 +396,7 @@ JS_MARKS = ["portfolioDropdownEl", "renderPortfolioTab",
             "Show my portfolio", "Edit portfolio",
             "pf-cover", "pf-work-grid", "pf-dd-menu",
             "profileTab", "profileUser", "openSettingsDetail(\"portfolio\")",
-            "settingsHubRow(\"🖼️\", \"Portfolio\""]
+            "settingsHubRow(\"image\", \"Portfolio\""]
 for m in JS_MARKS:
     assert m in JS, f"missing JS marker: {m}"
 # Phase 204: the pickers are gone — cover + work come fresh
@@ -414,11 +414,11 @@ assert '(currentTab === "portfolio" ? "Portfolio" : "Profile") + " ▾"' in JS
 assert "pf-cover" in CSS and ".pf-work-grid" in CSS
 assert ".pf-dd-menu" in CSS and ".pf-edit-row" in CSS
 assert ".pf-work-card" in CSS and ".pf-picker" in CSS
-assert HTML.count("?v=232") == 5, HTML.count("?v=232")
+assert HTML.count("?v=233") == 5, HTML.count("?v=233")
 assert "?v=20" + "0" not in HTML
-assert "app.js?v=232" in HTML and "games.js?v=232" in HTML
+assert "app.js?v=233" in HTML and "games.js?v=233" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=232" in BOT and "/?v=19" + "8" not in BOT
+assert "/?v=233" in BOT and "/?v=19" + "8" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
@@ -536,7 +536,7 @@ function findByClass(el, cls, out) {
   return out;
 }
 function findBtn(el, label) {
-  if (el.tag === "button" && el.textContent === label) return el;
+  if (el.tag === "button" && (el.textContent === label || (el.innerHTML || "").includes(label))) return el;
   for (const ch of el.children) { const f = findBtn(ch, label); if (f) return f; }
   return null;
 }
@@ -686,7 +686,7 @@ try {
   // created itself).
   const rows = findByClass(box, "pf-edit-row");
   assert(rows.length === 2, "2 work rows, got " + rows.length);
-  const coverBtn = findBtn(box, "📷 Upload cover from gallery");
+  const coverBtn = findBtn(box, "Upload cover from gallery");
   assert(coverBtn, "cover upload button");
   // Phase 204: the cover button opens the phone gallery — the
   // hidden file input's click, not a picker. The stub input's
@@ -713,7 +713,7 @@ try {
     "cover input has an upload handler");
   // Work add: title + one gallery upload button, no kind select,
   // no pick buttons.
-  const upBtn = findBtn(box, "📷 Upload from gallery");
+  const upBtn = findBtn(box, "Upload from gallery");
   assert(upBtn, "work upload button");
   let titleIn = null;
   const walkTitle = (el) => {

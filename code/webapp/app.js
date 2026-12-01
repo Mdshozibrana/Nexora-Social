@@ -692,15 +692,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=232"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=232")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=233"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=233")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=232"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=232")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=233"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=233")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -888,8 +888,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=232"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=232")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=233"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=233")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -4403,7 +4403,7 @@ function dataCard() {
   const card = document.createElement("div");
   card.className = "card data-card";
   const title = document.createElement("b");
-  title.textContent = "🗂️ Data Control";
+  title.textContent = "Data Control";
   card.appendChild(title);
   const hint = document.createElement("p");
   hint.className = "hint";
@@ -4415,7 +4415,7 @@ function dataCard() {
   row.className = "data-actions";
   const dl = document.createElement("button");
   dl.className = "data-btn";
-  dl.textContent = "⬇️ Download my data";
+  dl.innerHTML = icon("download") + " Download my data";
   dl.onclick = async () => {
     dl.disabled = true;
     setStatus("Preparing your export…");
@@ -4437,7 +4437,7 @@ function dataCard() {
   };
   const send = document.createElement("button");
   send.className = "data-btn";
-  send.textContent = "📩 Send to my Telegram";
+  send.innerHTML = icon("send") + " Send to my Telegram";
   send.onclick = async () => {
     send.disabled = true;
     setStatus("Sending your export to the bot chat…");
@@ -4459,7 +4459,7 @@ function dataCard() {
   // member types DELETE and taps the final button.
   const delBtn = document.createElement("button");
   delBtn.className = "data-btn danger";
-  delBtn.textContent = "🗑️ Delete my account";
+  delBtn.innerHTML = icon("trash") + " Delete my account";
   const delBox = document.createElement("div");
   delBox.className = "data-del-box";
   delBox.hidden = true;
@@ -4615,7 +4615,7 @@ function rainCard() {
   const card = document.createElement("div");
   card.className = "card data-card rain-card";
   const title = document.createElement("b");
-  title.textContent = "🌧️ After Rain Effect";
+  title.textContent = "After Rain Effect";
   card.appendChild(title);
   const hint = document.createElement("p");
   hint.className = "hint";
@@ -4627,8 +4627,8 @@ function rainCard() {
   btn.className = "data-btn rain-toggle";
   const paint = () => {
     btn.textContent = rainEnabled()
-      ? "🌧️ Rain is ON — tap to turn off"
-      : "🌦️ Turn on the rain";
+      ? "Rain is on — tap to turn off"
+      : "Turn on the rain";
   };
   paint();
   btn.onclick = () => {
@@ -4637,7 +4637,7 @@ function rainCard() {
     } catch (e) { /* storage unavailable; the card still paints */ }
     paint();
     syncRainFx();
-    setStatus(rainEnabled() ? "After Rain Effect on 🌧️"
+    setStatus(rainEnabled() ? "After Rain Effect on"
                             : "After Rain Effect off");
   };
   card.appendChild(btn);
@@ -4650,7 +4650,7 @@ function themeCard() {
   const head = document.createElement("div");
   head.className = "theme-head";
   const title = document.createElement("b");
-  title.textContent = "🎨 Theme Colours";
+  title.textContent = "Theme Colours";
   const reset = document.createElement("button");
   reset.className = "theme-reset";
   reset.textContent = "Reset";
@@ -4675,7 +4675,7 @@ function themeCard() {
   card.appendChild(zLabel);
   const zones = document.createElement("div");
   zones.className = "theme-zones";
-  [["all", "🌈 All"], ["bg", "Background"], ["card", "Cards"],
+  [["all", "All"], ["bg", "Background"], ["card", "Cards"],
    ["accent", "Accent"]].forEach(([z, label]) => {
     const b = document.createElement("button");
     b.className = "theme-zone" + (themeState.zone === z ? " on" : "");
@@ -4724,7 +4724,7 @@ function themeCard() {
     list.className = "theme-drop-list";
     const lhead = document.createElement("div");
     lhead.className = "theme-drop-head";
-    lhead.textContent = "🎨 Choose a shade";
+    lhead.textContent = "Choose a shade";
     list.appendChild(lhead);
     THEME_PALETTES.forEach(p => {
       const row = document.createElement("button");
@@ -5512,7 +5512,7 @@ async function openPortfolioEditor() {
   box.appendChild(back);
   const head = document.createElement("b");
   head.className = "settings-head";
-  head.textContent = "🖼️ Edit portfolio";
+  head.innerHTML = icon("image") + " Edit portfolio";
   box.appendChild(head);
   // Enable toggle — saves immediately, like the Privacy toggle.
   const enRow = document.createElement("label");
@@ -5613,7 +5613,7 @@ async function openPortfolioEditor() {
   coverInput.hidden = true;
   const coverBtn = document.createElement("button");
   coverBtn.className = "wide";
-  coverBtn.textContent = "📷 Upload cover from gallery";
+  coverBtn.innerHTML = icon("camera") + " Upload cover from gallery";
   // Phase 213 (owner: a Portfolio upload looked dead — its only
   // feedback was the page-top status line, scrolled out of view
   // down here): upload feedback lives right under the button it
@@ -5650,7 +5650,7 @@ async function openPortfolioEditor() {
       setStatus(e.message || "Could not upload the cover photo.");
     }
     coverBtn.disabled = false;
-    coverBtn.textContent = "📷 Upload cover from gallery";
+    coverBtn.innerHTML = icon("camera") + " Upload cover from gallery";
   };
   box.append(coverPrev, coverBtn, coverHint, coverInput);
   // Save.
@@ -5780,7 +5780,7 @@ async function openPortfolioEditor() {
   workInput.hidden = true;
   const upBtn = document.createElement("button");
   upBtn.className = "wide";
-  upBtn.textContent = "📷 Upload from gallery";
+  upBtn.innerHTML = icon("camera") + " Upload from gallery";
   // Phase 213: the picker opens on tap, like every other upload
   // point — the title is asked for AFTER the photo is picked,
   // not before it. A photo picked without a title is staged
@@ -5833,7 +5833,7 @@ async function openPortfolioEditor() {
       setStatus(e.message || "Could not add the sample.");
     }
     upBtn.disabled = false;
-    upBtn.textContent = "📷 Upload from gallery";
+    upBtn.innerHTML = icon("camera") + " Upload from gallery";
   }
   workInput.onchange = async () => {
     const f = workInput.files[0];
@@ -5891,7 +5891,7 @@ async function myExtras() {
   // sections, not here.
   const creatorHead = document.createElement("b");
   creatorHead.className = "settings-head";
-  creatorHead.textContent = "⭐ Points & creator";
+  creatorHead.textContent = "Points & creator";
   wrap.appendChild(creatorHead);
   try {
     const pts = await api("/me/points");
@@ -5901,16 +5901,16 @@ async function myExtras() {
     // balance header (+ today's earnings chip) and friendly
     // labelled history rows with icons and amount pills.
     const REASON_META = {
-      "task:checkin": ["📅", "Daily check-in"],
-      "task:follow2": ["👥", "Follow task"],
-      "task:follow3": ["👥", "Follow task"],
-      "task:comment5": ["💬", "Comment task"],
-      "task:react6": ["❤️", "React task"],
-      "task:adwatch": ["📺", "Ad task"],
-      "referral": ["🔗", "Referral bonus"],
-      "post": ["📝", "New post"],
-      "admin_adjust": ["🛡️", "Admin adjustment"],
-      "payout": ["💸", "Payout"],
+      "task:checkin": ["calendar", "Daily check-in"],
+      "task:follow2": ["users", "Follow task"],
+      "task:follow3": ["users", "Follow task"],
+      "task:comment5": ["message-circle", "Comment task"],
+      "task:react6": ["heart", "React task"],
+      "task:adwatch": ["film", "Ad task"],
+      "referral": ["link", "Referral bonus"],
+      "post": ["file-text", "New post"],
+      "admin_adjust": ["shield", "Admin adjustment"],
+      "payout": ["coins", "Payout"],
     };
     const card = document.createElement("div");
     card.className = "points-card";
@@ -5918,7 +5918,7 @@ async function myExtras() {
     pHead.className = "points-head";
     const star = document.createElement("div");
     star.className = "points-star";
-    star.textContent = "⭐";
+    star.innerHTML = icon("star");
     const pCol = document.createElement("div");
     const pLabel = document.createElement("div");
     pLabel.className = "points-label";
@@ -5981,7 +5981,7 @@ async function myExtras() {
         chips.appendChild(ch);
       };
       mkChip("all", "All");
-      seen.forEach(r => mkChip(r, (REASON_META[r] || ["⭐", r])[1]));
+      seen.forEach(r => mkChip(r, (REASON_META[r] || ["star", r])[1]));
       phWrap.appendChild(chips);
       let lastDay = "";
       list.slice(0, phState.shown).forEach(e => {
@@ -5994,12 +5994,12 @@ async function myExtras() {
           hd.textContent = dt ? phDayLabel(dt) : "Unknown date";
           phWrap.appendChild(hd);
         }
-        const meta = REASON_META[e.reason] || ["⭐", e.reason];
+        const meta = REASON_META[e.reason] || ["star", e.reason];
         const rowEl = document.createElement("div");
         rowEl.className = "ph-row";
         const ic = document.createElement("span");
         ic.className = "ph-ic";
-        ic.textContent = meta[0];
+        ic.innerHTML = icon(meta[0]);
         const main = document.createElement("div");
         main.className = "ph-main";
         const lb = document.createElement("div");
@@ -6054,7 +6054,7 @@ async function myExtras() {
     // Phase 133: My tips — Stars sent and received.
     const tipsBtn = document.createElement("button");
     tipsBtn.className = "wide";
-    tipsBtn.textContent = "⭐ My tips";
+    tipsBtn.innerHTML = icon("star") + " My tips";
     const tipsBox = document.createElement("div");
     tipsBox.className = "card tips-card";
     tipsBox.hidden = true;
@@ -6081,7 +6081,7 @@ async function myExtras() {
             const row = document.createElement("div");
             row.className = "tips-row";
             row.textContent = (other === "to" ? r.to_name
-              : r.from_name) + " · " + r.amount_stars + " ⭐";
+              : r.from_name) + " · " + r.amount_stars + " Stars";
             tipsBox.appendChild(row);
           });
         };
@@ -6094,7 +6094,7 @@ async function myExtras() {
     // your top 5 posts by views; tap a post to open it.
     const insBtn = document.createElement("button");
     insBtn.className = "wide";
-    insBtn.textContent = "📊 My insights";
+    insBtn.innerHTML = icon("chart-bar") + " My insights";
     const insBox = document.createElement("div");
     insBox.className = "card ins-card";
     insBox.hidden = true;
@@ -6108,15 +6108,15 @@ async function myExtras() {
         const t = ins.totals;
         const head = document.createElement("div");
         head.className = "ins-totals";
-        [["👁", t.views, "Views"], ["🤍", t.likes, "Likes"],
-         ["💬", t.comments, "Comments"],
-         ["📝", t.posts, "Posts"],
-         ["⭐", t.tips_stars, "Tips"]].forEach(([ic, n, label]) => {
+        [["eye", t.views, "Views"], ["heart", t.likes, "Likes"],
+         ["message-circle", t.comments, "Comments"],
+         ["file-text", t.posts, "Posts"],
+         ["star", t.tips_stars, "Tips"]].forEach(([ic, n, label]) => {
           const cell = document.createElement("div");
           cell.className = "ins-total";
           const v = document.createElement("div");
           v.className = "ins-num";
-          v.textContent = ic + " " + n;
+          v.innerHTML = icon(ic) + " " + n;
           const l = document.createElement("div");
           l.className = "ins-label";
           l.textContent = label;
@@ -6137,8 +6137,13 @@ async function myExtras() {
         ins.top_posts.forEach(tp => {
           const r = document.createElement("button");
           r.className = "sheet-row ins-top-row";
-          r.textContent = "👁 " + tp.views + " · 🤍 " + tp.likes +
-            " — " + (tp.caption_excerpt || "(no caption)");
+          const eyeIc = document.createElement("span");
+          eyeIc.innerHTML = icon("eye");
+          const heartIc = document.createElement("span");
+          heartIc.innerHTML = icon("heart");
+          r.append(eyeIc, document.createTextNode(" " + tp.views + " · "),
+                   heartIc, document.createTextNode(" " + tp.likes + " — " +
+                     (tp.caption_excerpt || "(no caption)")));
           r.onclick = () => openTopPost(tp.id);
           insBox.appendChild(r);
         });
@@ -6151,7 +6156,7 @@ async function myExtras() {
     // already count.
     const lvlBtn = document.createElement("button");
     lvlBtn.className = "wide";
-    lvlBtn.textContent = "🏆 My level";
+    lvlBtn.innerHTML = icon("trophy") + " My level";
     const lvlBox = document.createElement("div");
     lvlBox.className = "card level-card";
     lvlBox.hidden = true;
@@ -6170,7 +6175,7 @@ async function myExtras() {
     if (me.bot_username) {
       const link = "https://t.me/" + me.bot_username + "?start=ref_" + me.telegram_id;
       const rh = document.createElement("h3");
-      rh.textContent = "🔗 Referrals: " + refs.total +
+      rh.textContent = "Referrals: " + refs.total +
         " (" + refs.referrals.filter(r => r.qualified).length + " qualified)";
       const a = document.createElement("a");
       a.href = link;
@@ -6186,16 +6191,16 @@ async function myExtras() {
   } catch (e) { setStatus("Could not load points/referrals."); }
   const libHead = document.createElement("b");
   libHead.className = "settings-head";
-  libHead.textContent = "🔖 Library";
+  libHead.textContent = "Library";
   wrap.appendChild(libHead);
   const savedBtn = document.createElement("button");
   savedBtn.className = "wide";
-  savedBtn.textContent = "🔖 Saved posts & videos";
+  savedBtn.innerHTML = icon("bookmark") + " Saved posts & videos";
   savedBtn.onclick = () => showView("saved");
   wrap.appendChild(savedBtn);
   const sharedBtn = document.createElement("button");
   sharedBtn.className = "wide";
-  sharedBtn.textContent = "📥 Shared with me";
+  sharedBtn.innerHTML = icon("folder") + " Shared with me";
   sharedBtn.onclick = () => showView("shared");
   wrap.appendChild(sharedBtn);
   // Phase 123: My drafts — unfinished posts saved from the
@@ -6203,11 +6208,11 @@ async function myExtras() {
   // Publish posts it (and earns its points), Delete drops it.
   const postsHead = document.createElement("b");
   postsHead.className = "settings-head";
-  postsHead.textContent = "📝 Posts";
+  postsHead.textContent = "Posts";
   wrap.appendChild(postsHead);
   const draftsBtn = document.createElement("button");
   draftsBtn.className = "wide";
-  draftsBtn.textContent = "📝 My drafts";
+  draftsBtn.innerHTML = icon("file-text") + " My drafts";
   const draftsBox = document.createElement("div");
   draftsBox.className = "drafts-box";
   draftsBox.hidden = true;
@@ -6225,7 +6230,7 @@ async function myExtras() {
         rowEl.className = "draft-row";
         const tx = document.createElement("span");
         tx.className = "draft-text";
-        tx.textContent = (d.text || (d.media_type ? "📷 " + d.media_type : "…")).slice(0, 120);
+        tx.textContent = (d.text || (d.media_type ? d.media_type : "…")).slice(0, 120);
         rowEl.appendChild(tx);
         const resume = document.createElement("button");
         resume.textContent = "Resume";
@@ -6241,7 +6246,7 @@ async function myExtras() {
         pub.onclick = async () => {
           try {
             await api("/drafts/" + d.id + "/publish", { method: "POST" });
-            setStatus("Draft published 📝");
+            setStatus("Draft published");
             loadDrafts();
             loadMe().catch(() => {});
           } catch (e) { setStatus("Could not publish the draft."); }
@@ -6269,7 +6274,7 @@ async function myExtras() {
   // what failed (with the reason), and Cancel for pending rows.
   const schedBtn = document.createElement("button");
   schedBtn.className = "wide";
-  schedBtn.textContent = "📅 Scheduled";
+  schedBtn.innerHTML = icon("calendar") + " Scheduled";
   const schedBox = document.createElement("div");
   schedBox.className = "drafts-box";
   schedBox.hidden = true;
@@ -6279,7 +6284,7 @@ async function myExtras() {
       const data = await api("/scheduled-posts");
       schedBox.innerHTML = "";
       if (!data.scheduled_posts.length) {
-        schedBox.textContent = "Nothing scheduled — write something in the composer and tap 🕐 Schedule.";
+        schedBox.textContent = "Nothing scheduled — write something in the composer and tap Schedule.";
         return;
       }
       data.scheduled_posts.forEach(s => {
@@ -6288,11 +6293,11 @@ async function myExtras() {
         const tx = document.createElement("span");
         tx.className = "draft-text";
         const when = new Date(s.scheduled_at).toLocaleString();
-        const st = s.status === "pending" ? "⏳ Pending" :
-                   s.status === "posted" ? "✅ Posted" :
-                   s.status === "failed" ? "❌ Failed" : "🚫 Cancelled";
+        const st = s.status === "pending" ? "Pending" :
+                   s.status === "posted" ? "Posted" :
+                   s.status === "failed" ? "Failed" : "Cancelled";
         tx.textContent = st + " · " + when + " — " +
-          (s.text || (s.media_type ? "📷 " + s.media_type : "…")).slice(0, 100);
+          (s.text || (s.media_type ? s.media_type : "…")).slice(0, 100);
         if (s.status === "failed" && s.error) {
           tx.textContent += " (" + s.error + ")";
         }
@@ -6322,11 +6327,11 @@ async function myExtras() {
   // private account. Accept lets them in, Reject turns them away.
   const socHead = document.createElement("b");
   socHead.className = "settings-head";
-  socHead.textContent = "👥 Social";
+  socHead.textContent = "Social";
   wrap.appendChild(socHead);
   const frBtn = document.createElement("button");
   frBtn.className = "wide";
-  frBtn.textContent = "👥 Follow requests";
+  frBtn.innerHTML = icon("users") + " Follow requests";
   const frBox = document.createElement("div");
   frBox.className = "drafts-box";
   frBox.hidden = true;
@@ -6336,7 +6341,7 @@ async function myExtras() {
       const data = await api("/me/follow-requests");
       frBox.innerHTML = "";
       if (!data.follow_requests.length) {
-        frBox.textContent = "No follow requests — turn on 🔒 Private account and requests will show up here.";
+        frBox.textContent = "No follow requests — turn on Private account and requests will show up here.";
         return;
       }
       data.follow_requests.forEach(fr => {
@@ -6352,7 +6357,7 @@ async function myExtras() {
         ok.onclick = async () => {
           try {
             await api("/follow-requests/" + fr.id + "/accept", { method: "POST" });
-            setStatus("Follow request accepted 👥");
+            setStatus("Follow request accepted");
             loadFollowRequests();
           } catch (e) { setStatus("Could not accept the request."); }
         };
@@ -6367,7 +6372,7 @@ async function myExtras() {
         rowEl.append(ok, no);
         frBox.appendChild(rowEl);
       });
-      frBtn.textContent = "👥 Follow requests (" + data.follow_requests.length + ")";
+      frBtn.innerHTML = icon("users") + " Follow requests (" + data.follow_requests.length + ")";
     } catch (e) { frBox.textContent = "Could not load follow requests."; }
   };
   frBtn.onclick = () => {
@@ -6379,14 +6384,14 @@ async function myExtras() {
   // Show the pending count on the button without opening it.
   api("/me/follow-requests").then(d => {
     if (d.follow_requests && d.follow_requests.length) {
-      frBtn.textContent = "👥 Follow requests (" + d.follow_requests.length + ")";
+      frBtn.innerHTML = icon("users") + " Follow requests (" + d.follow_requests.length + ")";
     }
   }).catch(() => {});
   // Phase 140: Hashtags I follow — each followed tag with its
   // live post count, and an Unfollow button per row.
   const htagBtn = document.createElement("button");
   htagBtn.className = "wide";
-  htagBtn.textContent = "🏷️ Hashtags I follow";
+  htagBtn.innerHTML = icon("tag") + " Hashtags I follow";
   const htagBox = document.createElement("div");
   htagBox.className = "card hashtag-card";
   htagBox.hidden = true;
@@ -6430,7 +6435,7 @@ async function myExtras() {
   wrap.append(htagBtn, htagBox);
   const acctHead = document.createElement("b");
   acctHead.className = "settings-head";
-  acctHead.textContent = "💰 Account";
+  acctHead.textContent = "Account";
   wrap.appendChild(acctHead);
   try {
     const mon = await api("/me/monetization");
@@ -6443,7 +6448,7 @@ async function myExtras() {
     hero.className = "mon-hero";
     const blob = document.createElement("div");
     blob.className = "mon-blob";
-    blob.textContent = "💰";
+    blob.innerHTML = icon("coins");
     const hCol = document.createElement("div");
     const hSub = document.createElement("div");
     hSub.className = "mon-sub";
@@ -6454,7 +6459,7 @@ async function myExtras() {
     hCol.append(hSub, hTitle);
     const badge = document.createElement("span");
     badge.className = "mon-badge" + (mon.unlocked ? " open" : "");
-    badge.textContent = mon.unlocked ? "Unlocked ✓" : "🔒 Locked";
+    badge.textContent = mon.unlocked ? "Unlocked" : "Locked";
     hero.append(blob, hCol, badge);
     card.appendChild(hero);
     const doneCount = mon.checks.filter(c => c.done).length;
@@ -6475,9 +6480,9 @@ async function myExtras() {
     ovBar.appendChild(ovFill);
     card.append(ov, ovBar);
     const MON_ICONS = [
-      ["Referral", "🔗"],
-      ["Follower", "👥"], ["Posts", "📝"], ["age", "📅"],
-      ["points", "⭐"], ["streak", "🔥"],
+      ["Referral", "link"],
+      ["Follower", "users"], ["Posts", "file-text"], ["age", "calendar"],
+      ["points", "star"], ["streak", "trending-up"],
     ];
     mon.checks.forEach(c => {
       const row = document.createElement("div");
@@ -6485,12 +6490,18 @@ async function myExtras() {
       const ic = document.createElement("span");
       ic.className = "ph-ic";
       const found = MON_ICONS.find(([k]) => c.label.includes(k));
-      ic.textContent = found ? found[1] : "🎯";
+      ic.innerHTML = icon(found ? found[1] : "flag");
       const main = document.createElement("div");
       main.className = "mc-main";
       const lb = document.createElement("div");
       lb.className = "mc-label";
-      lb.textContent = c.label + (c.done ? " ✅" : "");
+      lb.textContent = c.label;
+      if (c.done) {
+        const ck = document.createElement("span");
+        ck.className = "mc-done-ic";
+        ck.innerHTML = icon("check");
+        lb.appendChild(ck);
+      }
       const bar = document.createElement("div");
       bar.className = "mon-bar";
       const fill = document.createElement("i");
@@ -6524,14 +6535,14 @@ async function myExtras() {
     const vh = document.createElement("div");
     vh.className = "mon-head";
     const vt = document.createElement("b");
-    vt.textContent = "🛡️ Verification";
+    vt.textContent = "Verification";
     const vb = document.createElement("span");
     if (ver.is_verified) {
       vb.className = "mon-badge open";
-      vb.textContent = "Verified ✓";
+      vb.textContent = "Verified";
     } else if (ver.pending) {
       vb.className = "mon-badge";
-      vb.textContent = "Under review ⏳";
+      vb.textContent = "Under review";
     } else {
       vb.className = "mon-badge";
       vb.textContent = ver.can_apply ? "You can apply" : "Locked";
@@ -6542,7 +6553,9 @@ async function myExtras() {
       const row = document.createElement("div");
       row.className = "mon-row";
       const left = document.createElement("span");
-      left.textContent = (done ? "✅ " : "⬜ ") + label;
+      const mkIc = document.createElement("span");
+      mkIc.innerHTML = icon(done ? "check" : "clock");
+      left.append(mkIc, document.createTextNode(" " + label));
       const right = document.createElement("span");
       right.className = done ? "done" : "";
       right.textContent = have + " / " + need;
@@ -6550,10 +6563,10 @@ async function myExtras() {
       card.appendChild(row);
     };
     mkRow(ver.followers >= ver.required,
-          "👥 Followers for the blue tick",
+          "Followers for the blue tick",
           ver.followers, ver.required);
     mkRow(ver.referrals >= ver.referrals_required,
-          "🔗 Referrals for the blue tick",
+          "Referrals for the blue tick",
           ver.referrals, ver.referrals_required);
     const note = document.createElement("p");
     note.className = "hint";
@@ -6578,12 +6591,12 @@ async function myExtras() {
       card.appendChild(note);
       const btn = document.createElement("button");
       btn.className = "wide";
-      btn.textContent = "Apply for the Blue Tick ✓";
+      btn.textContent = "Apply for the Blue Tick";
       btn.onclick = async () => {
         btn.disabled = true;
         try {
           await api("/me/verification/apply", { method: "POST" });
-          btn.textContent = "⏳ Application sent — under review";
+          btn.textContent = "Application sent — under review";
           setStatus("Verification application sent.");
         } catch (e) {
           btn.disabled = false;
@@ -6613,16 +6626,16 @@ async function myExtras() {
 // touches another member's settings (all calls are /me/...).
 // ---------------------------------------------------------------------------
 const NOTIF_PREF_META = [
-  ["likes", "❤️ Likes", "Someone likes your post"],
-  ["comments", "💬 Comments & replies", "Someone comments or replies on your post"],
-  ["follows", "👥 New followers", "Someone follows you"],
-  ["follow_requests", "👥 Follow requests", "Someone asks to follow your private account"],
-  ["tips", "⭐ Tips", "Someone tips you Stars"],
-  ["messages", "💬 Direct messages", "Someone sends you a DM"],
-  ["system", "🛡️ System", "Payouts, verification decisions, your posts going live, admin announcements"],
+  ["likes", "Likes", "Someone likes your post"],
+  ["comments", "Comments & replies", "Someone comments or replies on your post"],
+  ["follows", "New followers", "Someone follows you"],
+  ["follow_requests", "Follow requests", "Someone asks to follow your private account"],
+  ["tips", "Tips", "Someone tips you Stars"],
+  ["messages", "Direct messages", "Someone sends you a DM"],
+  ["system", "System", "Payouts, verification decisions, your posts going live, admin announcements"],
   ["blood", "🩸 Blood requests", "A matching blood request needs your group, or a donor answers your request"],
   ["skills", "🤝 Skill swap", "Someone wants to swap skills with you"],
-  ["mention", "📣 Mentions", "Someone mentions you in a post or comment"],
+  ["mention", "Mentions", "Someone mentions you in a post or comment"],
 ];
 
 // ---------------------------------------------------------------------------
@@ -6703,7 +6716,7 @@ function settingsVersion() {
   return m ? m[1] : null;
 }
 
-function settingsHubRow(icon, label, sub, valueText, onOpen, valueClass, opts) {
+function settingsHubRow(iconName, label, sub, valueText, onOpen, valueClass, opts) {
   const b = document.createElement("button");
   b.className = "settings-row-btn";
   b.type = "button";
@@ -6712,7 +6725,7 @@ function settingsHubRow(icon, label, sub, valueText, onOpen, valueClass, opts) {
   b.dataset.search = (label + " " + (sub || "")).toLowerCase();
   const ic = document.createElement("span");
   ic.className = "settings-row-ic";
-  ic.textContent = icon;
+  ic.innerHTML = icon(iconName);
   const tx = document.createElement("div");
   tx.className = "settings-row-tx";
   const lb = document.createElement("div");
@@ -6925,7 +6938,7 @@ function renderSettingsHub() {
   const edit = document.createElement("button");
   edit.className = "settings-edit";
   edit.type = "button";
-  edit.textContent = "✎ Edit";
+  edit.innerHTML = icon("edit") + " Edit";
   edit.onclick = () => openSettingsDetail("profile");
   card.appendChild(edit);
   box.appendChild(card);
@@ -6945,43 +6958,43 @@ function renderSettingsHub() {
   const ver = settingsVersion();
   const themeName = settingsThemeName();
   box.appendChild(settingsGroupEl("ACCOUNT", [
-    settingsHubRow("👤", "Profile", null, null,
+    settingsHubRow("user", "Profile", null, null,
                    () => openSettingsDetail("profile")),
-    settingsHubRow("🖼️", "Portfolio", null,
+    settingsHubRow("image", "Portfolio", null,
                    settingsPortfolio
                      ? (settingsPortfolio.enabled ? "On" : "Off") : null,
                    () => openSettingsDetail("portfolio"), null,
                    { toggle: { checked: !!(settingsPortfolio && settingsPortfolio.enabled),
                                onFlip: settingsFlipPortfolio } }),
-    settingsHubRow("🔒", "Privacy", null,
+    settingsHubRow("lock", "Privacy", null,
                    u ? (u.is_private ? "Private" : "Public") : null,
                    () => openSettingsDetail("privacy"), null,
                    { toggle: { checked: !!(u && u.is_private),
                                onFlip: settingsFlipPrivate } }),
-    settingsHubRow("🔐", "App PIN", null,
+    settingsHubRow("key", "App PIN", null,
                    settingsPinSet === null ? null
                      : (settingsPinSet ? "On" : "Off"),
                    () => openSettingsDetail("app_pin")),
-    settingsHubRow("💰", "Payout wallet", null, settingsWalletSummary,
+    settingsHubRow("coins", "Payout wallet", null, settingsWalletSummary,
                    () => openSettingsDetail("wallet")),
-    settingsHubRow("🔳", "My QR", null, null,
+    settingsHubRow("grid", "My QR", null, null,
                    () => openSettingsDetail("qr")),
-    settingsHubRow("📦", "From your profile", null, null,
+    settingsHubRow("package", "From your profile", null, null,
                    () => openSettingsDetail("extras")),
   ]));
   box.appendChild(settingsGroupEl("PREFERENCES", [
-    settingsHubRow("🎨", "Theme", null, themeName,
+    settingsHubRow("palette", "Theme", null, themeName,
                    () => openSettingsDetail("theme")),
-    settingsHubRow("🔔", "Notifications", "In-app & Telegram bot",
+    settingsHubRow("bell", "Notifications", "In-app & Telegram bot",
                    settingsNotifSummary,
                    () => openSettingsDetail("notif")),
-    settingsHubRow("🗂️", "Data Control", null, null,
+    settingsHubRow("database", "Data Control", null, null,
                    () => openSettingsDetail("data")),
   ]));
   box.appendChild(settingsGroupEl("SUPPORT", [
-    settingsHubRow("❓", "Help & Support", null, null,
+    settingsHubRow("help-circle", "Help & Support", null, null,
                    () => openSettingsDetail("help")),
-    settingsHubRow("ℹ️", "About", null, ver ? "v" + ver : null,
+    settingsHubRow("info", "About", null, ver ? "v" + ver : null,
                    () => openSettingsDetail("about"),
                    "settings-ver-pill"),
   ]));
@@ -7029,12 +7042,12 @@ function applySettingsSearch() {
 // harness); the title comes from a static map, so no DOM lookup
 // is needed and the section heads stay in the cards.
 const SETTINGS_DETAIL_TITLES = {
-  profile: "👤 Profile", portfolio: "🖼️ Portfolio",
-  privacy: "🔒 Privacy", wallet: "💰 Payout wallet",
-  qr: "🔳 My QR", extras: "📦 From your profile",
-  theme: "🎨 Theme", notif: "🔔 Notifications",
-  data: "🗂️ Data Control", help: "❓ Help & Support",
-  about: "ℹ️ About", app_pin: "🔐 App PIN" };
+  profile: "Profile", portfolio: "Portfolio",
+  privacy: "Privacy", wallet: "Payout wallet",
+  qr: "My QR", extras: "From your profile",
+  theme: "Theme", notif: "Notifications",
+  data: "Data Control", help: "Help & Support",
+  about: "About", app_pin: "App PIN" };
 function openSettingsDetail(key) {
   const box = $("settings-box");
   const node = settingsDetails[key];
@@ -7144,7 +7157,7 @@ async function loadSettings() {
     // form, plus the same photo/cover pickers (the pickers live
     // in the profile view; after a photo change the app shows
     // your profile, as it does from Me today).
-    const prof = reg("profile", sec("👤 Profile"));
+    const prof = reg("profile", sec("Profile"));
     const nameIn = document.createElement("input");
     nameIn.type = "text";
     nameIn.maxLength = 128;
@@ -7180,7 +7193,7 @@ async function loadSettings() {
     if (u && u.name_locked_days > 0) {
       const note = document.createElement("div");
       note.className = "hint";
-      note.textContent = "🔒 Name can be changed once every 60 days — available again in " + u.name_locked_days + " day" + (u.name_locked_days === 1 ? "" : "s") + ". Your bio can still be edited anytime.";
+      note.textContent = "Name can be changed once every 60 days — available again in " + u.name_locked_days + " day" + (u.name_locked_days === 1 ? "" : "s") + ". Your bio can still be edited anytime.";
       prof.appendChild(note);
     }
     // Phase 55 (owner): no wide Change-photo/cover buttons anywhere
@@ -7188,11 +7201,11 @@ async function loadSettings() {
     // Settings links to the profile instead of duplicating them.
     const photoHint = document.createElement("p");
     photoHint.className = "hint";
-    photoHint.textContent = "To change your photo or cover, tap the 📷 badge on your photo or cover on your profile.";
+    photoHint.textContent = "To change your photo or cover, tap the camera badge on your photo or cover on your profile.";
     const photoBtn = document.createElement("button");
     photoBtn.className = "btn";
     photoBtn.id = "settings-open-profile";
-    photoBtn.textContent = "👤 Open my profile";
+    photoBtn.innerHTML = icon("user") + " Open my profile";
     photoBtn.onclick = () => openProfile(me.telegram_id);
     prof.append(photoHint, photoBtn);
     // Phase 151: blood donor opt-in — group picker + toggle.
@@ -7254,7 +7267,7 @@ async function loadSettings() {
     ["teach", "learn"].forEach(k => {
       const o = document.createElement("option");
       o.value = k;
-      o.textContent = k === "teach" ? "🎓 I can teach this" : "📚 I want to learn this";
+      o.textContent = k === "teach" ? "I can teach this" : "I want to learn this";
       skillKind.appendChild(o);
     });
     const skillNote = document.createElement("input");
@@ -7274,7 +7287,7 @@ async function loadSettings() {
                                  note: skillNote.value }) });
         skillName.value = "";
         skillNote.value = "";
-        setStatus("Skill added — you now appear in the Skills directory. 🤝");
+        setStatus("Skill added — you now appear in the Skills directory.");
         loadMySkills();
       } catch (e) { setStatus("Could not add the skill."); }
     };
@@ -7288,7 +7301,7 @@ async function loadSettings() {
     // Phase 199: Portfolio — the toggle lives here (Settings is
     // where the owner asked for it); the editor itself opens
     // from the profile page.
-    const pfSec = reg("portfolio", sec("🖼️ Portfolio"));
+    const pfSec = reg("portfolio", sec("Portfolio"));
     const pfRow = document.createElement("label");
     pfRow.className = "privacy-row";
     const pfChk = document.createElement("input");
@@ -7320,7 +7333,7 @@ async function loadSettings() {
     pfSec.appendChild(pfHint);
     const pfEdit = document.createElement("button");
     pfEdit.className = "wide";
-    pfEdit.textContent = "✏️ Edit portfolio";
+    pfEdit.innerHTML = icon("edit") + " Edit portfolio";
     pfEdit.onclick = async () => {
       await openProfile(me.telegram_id);
       await renderPortfolioTab(me.telegram_id);
@@ -7333,14 +7346,14 @@ async function loadSettings() {
     // 3. Privacy — the same toggle as the profile edit form,
     // plus the blocked list with Unblock (GET /me/blocked,
     // POST /users/{id}/block toggles the block off).
-    const priv = reg("privacy", sec("🔒 Privacy"));
+    const priv = reg("privacy", sec("Privacy"));
     const privRow = document.createElement("label");
     privRow.className = "privacy-row";
     const privChk = document.createElement("input");
     privChk.type = "checkbox";
     privChk.checked = !!(u && u.is_private);
     const privTx = document.createElement("span");
-    privTx.textContent = "🔒 Private account — only approved followers will see your posts.";
+    privTx.textContent = "Private account — only approved followers will see your posts.";
     privRow.append(privChk, privTx);
     privChk.onchange = async () => {
       try {
@@ -7348,7 +7361,7 @@ async function loadSettings() {
           body: JSON.stringify({ is_private: privChk.checked }) });
         if (u) u.is_private = r.is_private;
         settingsCacheWrite();
-        setStatus(r.is_private ? "Your account is now private 🔒" : "Your account is now public.");
+        setStatus(r.is_private ? "Your account is now private" : "Your account is now public.");
       } catch (e) {
         privChk.checked = !!(u && u.is_private);
         setStatus("Could not change privacy.");
@@ -7357,7 +7370,7 @@ async function loadSettings() {
     priv.appendChild(privRow);
     const blkHead = document.createElement("div");
     blkHead.className = "settings-sub";
-    blkHead.textContent = "🚫 Blocked members";
+    blkHead.textContent = "Blocked members";
     priv.appendChild(blkHead);
     const blkBox = document.createElement("div");
     blkBox.className = "settings-blocked";
@@ -7395,7 +7408,7 @@ async function loadSettings() {
     // Unmute toggles the mute off (POST /users/{id}/mute).
     const mutHead = document.createElement("div");
     mutHead.className = "settings-sub";
-    mutHead.textContent = "🔇 Muted members";
+    mutHead.textContent = "Muted members";
     priv.appendChild(mutHead);
     const mutBox = document.createElement("div");
     mutBox.className = "settings-blocked";
@@ -7434,7 +7447,7 @@ async function loadSettings() {
     // 4. Notifications — per-type toggles, all ON by default.
     // Every change posts the full prefs object, so toggling one
     // type never resets the others.
-    const notif = reg("notif", sec("🔔 Notifications"));
+    const notif = reg("notif", sec("Notifications"));
     const notifHint = document.createElement("p");
     notifHint.className = "hint";
     notifHint.textContent = "Turn off a type to stop getting those notifications — in the app and from the bot. Everything is on until you change it.";
@@ -7496,11 +7509,11 @@ async function loadSettings() {
     // Monetization card. A small standalone form: loadPayoutBox
     // uses fixed ids (payout-network, payout-address), so calling
     // it twice would duplicate ids in the DOM. Payout requests
-    // themselves stay in the Monetization card below (💰 Account).
+    // themselves stay in the Monetization card below (Account).
     // Phase 210: App PIN — the door-lock card (same overlay
     // as the boot lock) handles Set / Change / Remove; this
     // detail only shows the state and opens the right flow.
-    const pinSec = reg("app_pin", sec("🔐 App PIN"));
+    const pinSec = reg("app_pin", sec("App PIN"));
     const pinState = document.createElement("p");
     pinState.className = "hint";
     pinState.id = "settings-pin-state";
@@ -7522,10 +7535,10 @@ async function loadSettings() {
     pinHint.className = "hint";
     pinHint.textContent = "Your PIN is stored as a hash on the server, never as plain digits. If you forget it, tap Forgot PIN on the lock screen — your Telegram identity verifies you, so you are never locked out.";
     pinSec.append(pinState, pinSetBtn, pinRemoveBtn, pinHint);
-    const wal = reg("wallet", sec("💰 Payout wallet"));
+    const wal = reg("wallet", sec("Payout wallet"));
     const walHint = document.createElement("p");
     walHint.className = "hint";
-    walHint.textContent = "The wallet your crypto payouts go to. Payout requests live in the Monetization card below (💰 Account).";
+    walHint.textContent = "The wallet your crypto payouts go to. Payout requests live in the Monetization card below (Account).";
     wal.appendChild(walHint);
     try {
       const w = await api("/me/wallet");
@@ -7569,7 +7582,7 @@ async function loadSettings() {
     //    insights, level, referrals, saved, shared, drafts,
     //    scheduled, follow requests, hashtags, monetization
     //    and verification — same cards, same buttons, now here.
-    const more = reg("extras", sec("📦 From your profile"));
+    const more = reg("extras", sec("From your profile"));
     const moreHint = document.createElement("p");
     moreHint.className = "hint";
     moreHint.textContent = "Everything that used to live on your profile — same cards, same buttons, now gathered here.";
@@ -7584,7 +7597,7 @@ async function loadSettings() {
     }
     buildBox.appendChild(more);
     // 8. My QR — rendered inline (same loader as the QR view).
-    const qrSec = reg("qr", sec("🔳 My QR"));
+    const qrSec = reg("qr", sec("My QR"));
     const qrBox = document.createElement("div");
     qrBox.id = "settings-qr-box";
     qrSec.appendChild(qrBox);
@@ -7607,7 +7620,7 @@ async function loadSettings() {
     aboutSec.className = "card settings-sec";
     const aboutHead = document.createElement("b");
     aboutHead.className = "settings-head";
-    aboutHead.textContent = "ℹ️ About";
+    aboutHead.textContent = "About";
     const aboutName = document.createElement("div");
     aboutName.className = "settings-about-name";
     aboutName.textContent = "Nexora Social";
@@ -7635,7 +7648,7 @@ async function loadSettings() {
     helpSec.className = "card settings-sec";
     const helpHead = document.createElement("b");
     helpHead.className = "settings-head";
-    helpHead.textContent = "❓ Help & Support";
+    helpHead.textContent = "Help & Support";
     helpSec.appendChild(helpHead);
     const helpFaq = [
       ["How do I post a photo or video?",
@@ -7647,7 +7660,7 @@ async function loadSettings() {
       ["What is a qualified referral?",
        "A friend who joins from your invite link AND makes their first post. Your link is in Settings, under From your profile. A qualified referral also earns you 20 points."],
       ["How do Stars tips work?",
-       "Tap ⭐ on a post to tip 10, 50, 100 or 250 Stars, or a custom amount. Stars go to the bot's balance; payouts to creators are in crypto (TON, Gram or USDT) — see Payout wallet in Settings."],
+       "Tap the star on a post to tip 10, 50, 100 or 250 Stars, or a custom amount. Stars go to the bot's balance; payouts to creators are in crypto (TON, Gram or USDT) — see Payout wallet in Settings."],
       ["How do Blood donors work?",
        "Opt in from Settings → Profile and pick your blood group. Donors are listed by group. No phone numbers are shown anywhere — you contact a donor by DM."],
       ["What is Skill Swap?",
@@ -7671,12 +7684,12 @@ async function loadSettings() {
     const helpAsk = document.createElement("button");
     helpAsk.className = "wide";
     helpAsk.type = "button";
-    helpAsk.textContent = "💬 Ask Nexa";
+    helpAsk.innerHTML = icon("message-circle") + " Ask Nexa";
     helpAsk.onclick = () => showView("assistant");
     const helpReport = document.createElement("button");
     helpReport.className = "wide";
     helpReport.type = "button";
-    helpReport.textContent = "⚑ Report a problem";
+    helpReport.innerHTML = icon("flag") + " Report a problem";
     helpReport.onclick = () => openChat(1);
     const helpHint = document.createElement("p");
     helpHint.className = "hint";
@@ -11664,7 +11677,7 @@ async function loadPayoutBox(card, mon) {
   box.className = "payout-box";
   box.id = "payout-box";
   const title = document.createElement("b");
-  title.textContent = "💸 Payout (crypto)";
+  title.textContent = "Payout (crypto)";
   box.appendChild(title);
   const hint = document.createElement("p");
   hint.className = "hint";

@@ -32,7 +32,7 @@ print("themes removed OK")
 
 # --- the Phase 101 effect survives intact ---------------------------------
 assert "function rainCard()" in JS
-assert "🌧️ After Rain Effect" in JS
+assert "After Rain Effect" in JS
 assert 'localStorage.getItem(rainKey()) === "1"' in JS
 assert 'localStorage.setItem(rainKey(), rainEnabled() ? "0" : "1")' in JS
 assert "function syncRainFx()" in JS
@@ -40,7 +40,7 @@ assert "#rain-fx" in CSS
 print("phase 101 rain intact OK")
 
 # --- asset version ----------------------------------------------------------
-assert "app.js?v=232" in HTML and "style.css?v=232" in HTML
+assert "app.js?v=233" in HTML and "style.css?v=233" in HTML
 print("asset version OK")
 
 print("PHASE 103 OK")

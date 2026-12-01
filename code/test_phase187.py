@@ -96,10 +96,10 @@ assert rows == ["Profile", "Portfolio", "Privacy", "App PIN",
 print("hub groups + rows OK (3 groups, 12 rows, in order)")
 
 # --- 3. All 9 sections still built inside loadSettings -----
-for bit in ('sec("👤 Profile")', 'sec("🖼️ Portfolio")',
-            'sec("🔒 Privacy")',
-            'sec("🔔 Notifications")', 'sec("💰 Payout wallet")',
-            'sec("📦 From your profile")', 'sec("🔳 My QR")',
+for bit in ('sec("Profile")', 'sec("Portfolio")',
+            'sec("Privacy")',
+            'sec("Notifications")', 'sec("Payout wallet")',
+            'sec("From your profile")', 'sec("My QR")',
             "themeCard()", "dataCard()", "rainCard()",
             "await myExtras()", 'loadMyQrInto("settings-qr-box")',
             "loadMySkills()"):
@@ -125,7 +125,7 @@ print("exclusions OK (no Language / Dark Mode / Log Out)")
 
 # --- 5. Profile card + About version ----------------------------------
 for bit in ("settings-profile-card", "settings-profile-name",
-            "settings-profile-sub", "✎ Edit", "avatarEl(",
+            "settings-profile-sub", 'edit.innerHTML = icon("edit") + " Edit";', "avatarEl(",
             "u.photo_file_id", "u.username"):
     assert bit in JS, ("profile card bit gone:", bit)
 assert "function settingsVersion()" in JS
@@ -177,10 +177,10 @@ for path in ("/me/blocked", "/me/muted"):
 print("hub data sources OK (profile, notif prefs, wallet, lists)")
 
 # --- 7. Version + routes + backup pins -------------------------------
-assert HTML.count("?v=232") == 5, HTML.count("?v=232")
+assert HTML.count("?v=233") == 5, HTML.count("?v=233")
 assert "?v=18" + "9" not in HTML
-assert "app.js?v=232" in HTML and "games.js?v=232" in HTML
-assert 'menu_url.rstrip("/") + "/?v=232"' in BOT
+assert "app.js?v=233" in HTML and "games.js?v=233" in HTML
+assert 'menu_url.rstrip("/") + "/?v=233"' in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 207, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
@@ -188,6 +188,6 @@ with TestClient(app) as cx:
     r = cx.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 232, h["version"]
-print("version ?v=232 + routes 183 + backup 52 OK")
+    assert h["version"] == 233, h["version"]
+print("version ?v=233 + routes 183 + backup 52 OK")
 print("PHASE 187 OK")

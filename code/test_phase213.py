@@ -160,7 +160,7 @@ for m in ("pf-hint", "pf-title-needed",
 assert ".pf-title-needed { outline: 2px solid #E5484D;" in CSS
 # The Phase 204 flow is intact: same labels, same hardened calls,
 # same title rule announced on the status line.
-for m in ("📷 Upload cover from gallery", "📷 Upload from gallery",
+for m in ("Upload cover from gallery", "Upload from gallery",
           "Work sample title",
           'apiFormProgress("/me/portfolio/cover/upload"',
           'apiFormProgress("/me/portfolio/items/upload", form,',
@@ -169,16 +169,16 @@ for m in ("📷 Upload cover from gallery", "📷 Upload from gallery",
 print("4. client markers OK")
 
 # --- 5. Version pins + routes + backup + health. -------------------
-assert HTML.count("?v=232") == 5, HTML.count("?v=232")
-assert "?v=21" + "2" not in HTML, "stale ?v=232 in shell"
-assert "app.js?v=232" in HTML and "games.js?v=232" in HTML
-assert "style.css?v=232" in HTML
-assert 'menu_url.rstrip("/") + "/?v=232"' in BOT
+assert HTML.count("?v=233") == 5, HTML.count("?v=233")
+assert "?v=21" + "2" not in HTML, "stale ?v=233 in shell"
+assert "app.js?v=233" in HTML and "games.js?v=233" in HTML
+assert "style.css?v=233" in HTML
+assert 'menu_url.rstrip("/") + "/?v=233"' in BOT
 assert ("/?v=21" + "2") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 207, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 232, _health_version()
-print("5. version ?v=232, routes 196, backup 55, health 213 OK")
+assert _health_version() == 233, _health_version()
+print("5. version ?v=233, routes 196, backup 55, health 213 OK")
 
 print("PHASE 213 OK")

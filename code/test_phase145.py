@@ -135,7 +135,7 @@ with TestClient(app) as c:
     assert "function renderLevelBlock(level, badges)" in JS
     assert "renderLevelBlock(prof.level, prof.badges)" in JS, \
         "Settings My level lost its renderer"
-    for m in ("🏆 My level", "⭐ My tips", "/me/tips",
+    for m in ("My level", "My tips", "/me/tips",
               "loadSettings", "myExtras()", "From your profile"):
         assert m in JS, m
     CSS = open("webapp/style.css").read()
@@ -146,13 +146,13 @@ with TestClient(app) as c:
 
     # 6. Client markers + asset version.
     HTML = open("webapp/index.html").read()
-    assert HTML.count("?v=232") == 5, HTML.count("?v=232")
+    assert HTML.count("?v=233") == 5, HTML.count("?v=233")
     assert "?v=14" + "4" not in HTML
     for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
               "loadProfilePosts", "openProfile", "loadMe",
               "loadDrafts", "loadScheduled", "loadFollowRequests",
               "themeCard", "dataCard", "loadBlocked"):
         assert m in JS, m
-    print("client markers + ?v=232 OK")
+    print("client markers + ?v=233 OK")
 
 print("PHASE-145 TESTS PASSED")

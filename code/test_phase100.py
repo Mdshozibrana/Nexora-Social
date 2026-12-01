@@ -59,7 +59,7 @@ CONF = open("app/config.py", encoding="utf-8").read()
 # --- static contract ---------------------------------------------------
 assert "function dataCard()" in JS
 assert "dataWrap.append(dataCard(), rainCard());" in JS  # Phase 187: Data Control + Rain share one hub detail
-assert "🗂️ Data Control" in JS
+assert "Data Control" in JS
 assert 'api("/me/export")' in JS
 assert 'api("/me/export/send", { method: "POST" })' in JS
 assert 'a.download = "nexora-export.json"' in JS
@@ -72,7 +72,7 @@ assert "async def send_document(" in open(
 assert "def _export_payload(" in MAIN
 assert '@app.post("/me/export/send")' in MAIN
 assert "Data Control card" in MAIN  # Nexa manual tells the truth now
-assert "app.js?v=232" in HTML and "style.css?v=232" in HTML
+assert "app.js?v=233" in HTML and "style.css?v=233" in HTML
 print("static contract OK")
 
 def make_init_data(user):

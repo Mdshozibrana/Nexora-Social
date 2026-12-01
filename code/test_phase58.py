@@ -12,7 +12,7 @@ JS = open("webapp/app.js").read()
 assert '"referrals": 12' in CFG
 assert '"key": "referrals", "label": "Referrals"' in MAIN
 assert "referrer_id=user.telegram_id, qualified=True" in MAIN
-assert '["Referral", "🔗"]' in JS
+assert '["Referral", "link"]' in JS  # 233: emoji -> line-icon name
 print("referral gate wiring OK")
 
 print("PHASE-58 TESTS PASSED")
