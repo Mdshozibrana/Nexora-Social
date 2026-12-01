@@ -206,21 +206,21 @@ assert "HARNESS OK" in r.stdout, r.stdout
 print("5. node harness OK (4 cards render SVG icons, each opens)")
 
 # --- 6. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=233") == 5, HTML.count("?v=233")
-assert "?v=21" + "1" not in HTML, "stale ?v=233 in shell"
-assert "app.js?v=233" in HTML and "games.js?v=233" in HTML
-assert "style.css?v=233" in HTML
-assert 'menu_url.rstrip("/") + "/?v=233"' in BOT
+assert HTML.count("?v=234") == 5, HTML.count("?v=234")
+assert "?v=21" + "1" not in HTML, "stale ?v=234 in shell"
+assert "app.js?v=234" in HTML and "games.js?v=234" in HTML
+assert "style.css?v=234" in HTML
+assert 'menu_url.rstrip("/") + "/?v=234"' in BOT
 assert ("/?v=21" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 207, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 233, _health_version()
-print("6. version ?v=233, routes 196, backup 55, health 212 OK")
+assert _health_version() == 234, _health_version()
+print("6. version ?v=234, routes 196, backup 55, health 212 OK")
 
 # --- 7. Served assets carry the removal. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=233") == 5, html.count("?v=233")
+assert html.count("?v=234") == 5, html.count("?v=234")
 assert ("?v=21" + "1") not in html
 served_games = c.get("/webapp/games.js").text
 for gid in REMOVED:

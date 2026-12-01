@@ -76,7 +76,7 @@ assert "#view-game #game-score { color: var(--t-acctext, #2F7FBF); }" in _b226
 assert "#view-game #game-back { background: var(--t-chip, #E7F3FB);" in _b226
 assert "#view-game #game-help { color: var(--ink-dim, #8A6D7B); opacity: 1; }" in _b226
 # The canvas frame is themed at its base rule (it sits on the view card).
-assert ("#game-stage canvas { border-radius: 20px; border: 4px solid "
+assert ("#game-stage canvas { border-radius: 12px; border: 4px solid "
         "var(--t-card, #FFFBFC);\n  box-shadow: var(--clay-shadow); }") in CSS
 # HUD glass kept dark on purpose (game HUD, not section chrome).
 assert ".fd-panel { background: rgba(6, 26, 17, .78); }" in _b226
@@ -163,21 +163,21 @@ DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 with TestClient(app) as c:
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=233") == 5, html.count("?v=233")
+    assert html.count("?v=234") == 5, html.count("?v=234")
     assert ("?v=22" + "5") not in html
-    assert "app.js?v=233" in html and "games.js?v=233" in html
-    assert "style.css?v=233" in html
+    assert "app.js?v=234" in html and "games.js?v=234" in html
+    assert "style.css?v=234" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=233") == 6, js.count("?v=233")
+    assert js.count("?v=234") == 6, js.count("?v=234")
     assert ("?v=22" + "5") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=233"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=234"' in BOT
     assert ("/?v=22" + "5") not in BOT
-    assert html.count('<symbol id="ic-') == 52, html.count('<symbol id="ic-')
+    assert html.count('<symbol id="ic-') == 54, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 207, len(paths)
     assert len(main_mod._BACKUP_TABLES) == 60, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 233, main_mod._health_version()
+    assert main_mod._health_version() == 234, main_mod._health_version()
     print("version pins + routes + backup + health + sprite OK")
 
     # --- app.js parses + the Node harness proves the theme ---

@@ -22,7 +22,7 @@ from app.main import app
 with TestClient(app) as c:
     css = c.get("/webapp/style.css").text
     for marker in ("#F6F1E7", "#FFFBFC", "#3A2E33", "--clay-shadow",
-                   "--clay-inset", ".game-card:nth-child", "#nav-pill",
+                   "--clay-inset", ".game-card", "#nav-pill",  # Phase 234: dead nth-child tints removed; solid card kept
                    "@keyframes navBtnPop", "prefers-reduced-motion",
                    "cubic-bezier(.34, 1.45"):
         assert marker in css, marker

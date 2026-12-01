@@ -97,17 +97,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=233, routes 207, backup 60, health 232. --------
-assert HTML.count("?v=233") == 5, HTML.count("?v=233")
-assert ("?v=23" + "2") not in HTML
-assert JS.count("?v=233") == 6, JS.count("?v=233")
-assert ("?v=23" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=233"' in BOT
-assert _health_version() == 233, _health_version()
+# --- 1. Version pins: ?v=234, routes 207, backup 60, health 232. --------
+assert HTML.count("?v=234") == 5, HTML.count("?v=234")
+assert ("?v=23" + "3") not in HTML
+assert JS.count("?v=234") == 6, JS.count("?v=234")
+assert ("?v=23" + "3") not in JS
+assert 'menu_url.rstrip("/") + "/?v=234"' in BOT
+assert _health_version() == 234, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 207, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=233, routes 207, backup 60, health 232 OK")
+print("1. version ?v=234, routes 207, backup 60, health 232 OK")
 
 # --- 2. Shell: hero plain, nav 24 icon buttons in order, headers plain,
 # sprite 45 incl. the 5 new admin symbols. --------------------------------
@@ -145,7 +145,7 @@ for old in ("⚙️ Site Controls", "💾 Site Backup", "💰 Earning Panel",
             "🎨 Designs", "📣 Broadcast", "📜 Audit Log", "🚫 Banned words",
             "🛡️ Security Log", "❤️ System Health"):
     assert old not in ADMIN_SEC, old
-assert HTML.count('<symbol id="ic-') == 52, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 54, HTML.count('<symbol id="ic-')
 for name, shape in (("settings", "<path"), ("file-text", "<path"),
                     ("trending-up", "<polyline"), ("calendar", "<rect"),
                     ("refresh", "<polyline")):
@@ -297,7 +297,7 @@ for h in (ALICE, BOB, ADMIN):
     r = c.post("/auth", json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 233, r.text
+assert r.status_code == 200 and r.json()["version"] == 234, r.text
 r = c.get("/admin/stats", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert r.json()["users"] == 4, r.json()  # Alice + Bob + Admin + seeded official (id 1)
@@ -336,8 +336,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=233") == 5, html.count("?v=233")
-assert ("?v=23" + "2") not in html
+assert html.count("?v=234") == 5, html.count("?v=234")
+assert ("?v=23" + "3") not in html
 assert '<div class="obs-greet">Admin panel</div>' in html
 served_js = c.get("/webapp/app.js").text
 for marker in ('["Country", u.country || "Unknown"],',

@@ -692,15 +692,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=233"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=233")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=234"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=234")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=233"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=233")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=234"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=234")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -888,8 +888,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=233"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=233")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=234"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=234")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "

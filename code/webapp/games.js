@@ -2952,7 +2952,7 @@ registerGame({
     ds.textContent = g.desc;
     const pl = document.createElement("span");
     pl.className = "g-play";
-    pl.textContent = "▶ Play";
+    pl.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#ic-play"/></svg> Play';
     card.append(ic, nm, ds, pl);
     card.onclick = () => openGame(g.id);
     grid.appendChild(card);

@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=233">
-<link rel="preload" as="script" href="app.js?v=233">
+<link rel="stylesheet" href="style.css?v=234">
+<link rel="preload" as="script" href="app.js?v=234">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -82,6 +82,8 @@
   <symbol id="ic-help-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
   <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
   <symbol id="ic-tag" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></symbol>
+  <symbol id="ic-play" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></symbol>
+  <symbol id="ic-bulb" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></symbol>
 </svg>
 <div id="entry-screen">
   <div class="entry-disc">
@@ -461,10 +463,10 @@
         <div class="pull-line"></div>
         <div class="pull-knob" id="pull-knob"></div>
       </div>
-      <p class="lamp-hint">Pull the rope to turn on the light 💡</p>
+      <p class="lamp-hint"><svg class="ic" aria-hidden="true"><use href="#ic-bulb"/></svg> Pull the rope to turn on the light</p>
     </div>
   </div>
-  <h2 class="view-title">🎮 Games</h2>
+  <h2 class="view-title">Games</h2>
   <p class="hint">Classic button-phone games — the Nokia-era favourites
   from the first mobile phones.</p>
   <div id="game-grid" class="game-grid"></div>
@@ -1053,9 +1055,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=233"></script>
+<script src="vendor/three/three.min.js?v=234"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=233"></script>
-<script src="games.js?v=233"></script>
+<script src="app.js?v=234"></script>
+<script src="games.js?v=234"></script>
 </body>
 </html>
