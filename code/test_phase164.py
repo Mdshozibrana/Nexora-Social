@@ -395,7 +395,7 @@ with TestClient(app) as c:
     out_path = "/tmp/phase164_test_backup.json"
     open(enc_path, "wb").write(data)
     helper = os.path.expanduser("~/workspace/nexora_designs/decrypt_backup.py")
-    res = subprocess.run([sys.executable, helper, enc_path, "--key", key,
+    res = subprocess.run([sys.executable, helper, enc_path, f"--key={key}",
                           "-o", out_path], capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
     assert json.load(open(out_path)) == payload
@@ -472,9 +472,9 @@ with TestClient(app) as c:
 
     # --- neighbours + version + routes ---
     html = c.get("/webapp/").text
-    assert html.count("?v=234") == 5, html.count("?v=234")
+    assert html.count("?v=235") == 5, html.count("?v=235")
     assert "?v=16" + "3" not in html
-    assert "app.js?v=234" in html and "style.css?v=234" in html
+    assert "app.js?v=235" in html and "style.css?v=235" in html
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
                    "refreshMediaToken", "bloodDistance", "photo_file_id",
@@ -493,7 +493,7 @@ with TestClient(app) as c:
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 234, h
-    print("neighbours + version + routes OK (166 routes, ?v=234)")
+    assert h["version"] == 235, h
+    print("neighbours + version + routes OK (166 routes, ?v=235)")
 
 print("PHASE 164 OK")

@@ -692,15 +692,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=234"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=234")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=235"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=235")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=234"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=234")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=235"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=235")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -888,8 +888,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=234"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=234")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=235"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=235")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2494,16 +2494,26 @@ async function loadMySkills() {
 let habitCalHabit = null;
 let habitCalYear = 0;
 let habitCalMonth = 0;
+const HABIT_MONTHS = ["January", "February", "March", "April", "May",
+  "June", "July", "August", "September", "October", "November", "December"];
+const HABIT_DOW = ["S", "M", "T", "W", "T", "F", "S"];
 
 function habitStreakText(h) {
   const s = h.streak || 0;
   const best = h.best_streak || 0;
   let t = s === 1 ? "1 day streak" : s + " day streak";
   if (best > s) t += " · best " + best;
-  if (s >= 30) t += " · 30-day";
-  else if (s >= 7) t += " · 7-day";
   return t;
 }
+
+function habitMilestone(h) {
+  const s = h.streak || 0;
+  if (s >= 30) return { text: "30-day done", cls: "warm" };
+  if (s >= 7) return { text: "7-day done", cls: "" };
+  return { text: (7 - s) + " more days to 7-day", cls: "plain" };
+}
+
+let habitData = null;
 
 async function loadHabits() {
   const list = $("habit-list");
@@ -2530,6 +2540,16 @@ async function loadHabits() {
     empty.textContent = "Could not load your habits.";
     return;
   }
+  habitData = d;
+  renderHabits(d);
+}
+
+function renderHabits(d, popId) {
+  const list = $("habit-list");
+  const empty = $("habit-empty");
+  const hero = $("habit-hero");
+  const today = $("habit-today");
+  if (!list) return;
   const sugg = $("habit-suggest");
   sugg.innerHTML = "";
   (d.suggestions || []).forEach(s => {
@@ -2551,28 +2571,89 @@ async function loadHabits() {
   $("habit-cal").hidden = true;
   const habits = d.habits || [];
   empty.hidden = habits.length > 0;
-  if (!habits.length)
-    empty.textContent = "No habits yet — add one above, or tap a suggestion.";
+  if (!habits.length) {
+    empty.textContent = "No habits yet — add one below, or tap a suggestion.";
+    if (hero) hero.innerHTML = "";
+    if (today) today.innerHTML = "";
+    return;
+  }
+  let best = habits[0];
+  habits.forEach(h => { if ((h.streak || 0) > (best.streak || 0)) best = h; });
+  const s = best.streak || 0;
+  const bb = best.best_streak || 0;
+  let sub;
+  if (s >= 30) sub = "Best " + bb + " · 30-day done";
+  else if (s >= 7) sub = "Best " + bb + " · 7-day done · " + (30 - s) + " days to 30-day";
+  else sub = "Best " + bb + " · " + (7 - s) + " days to 7-day";
+  const pct = Math.min(s, 30) / 30 * 100;
+  if (hero) {
+    const heroCard = document.createElement("div");
+    heroCard.className = "card habit-hero";
+    const num = document.createElement("div");
+    num.className = "habit-hero-num";
+    num.textContent = s;
+    const label = document.createElement("div");
+    label.className = "habit-hero-label";
+    label.textContent = (s === 1 ? "1 day streak" : s + " day streak") + " · " + best.name;
+    const subEl = document.createElement("div");
+    subEl.className = "habit-hero-sub";
+    subEl.textContent = sub;
+    const bar = document.createElement("div");
+    bar.className = "habit-hero-bar";
+    const fill = document.createElement("i");
+    fill.style.width = pct + "%";
+    bar.appendChild(fill);
+    const cap = document.createElement("div");
+    cap.className = "habit-hero-cap";
+    cap.textContent = s >= 30 ? "30-day milestone reached" : s + " of 30 days to the next milestone";
+    heroCard.append(num, label, subEl, bar, cap);
+    hero.innerHTML = "";
+    hero.appendChild(heroCard);
+  }
+  if (today) {
+    const done = habits.filter(h => h.ticked_today).length;
+    const todayRow = document.createElement("div");
+    todayRow.className = "habit-today";
+    const todayLabel = document.createElement("span");
+    todayLabel.textContent = "Today · " + done + " of " + habits.length + " done";
+    const todayBar = document.createElement("span");
+    todayBar.className = "habit-today-bar";
+    const todayFill = document.createElement("i");
+    todayFill.style.width = (habits.length ? Math.round(done / habits.length * 100) : 0) + "%";
+    todayBar.appendChild(todayFill);
+    todayRow.append(todayLabel, todayBar);
+    today.innerHTML = "";
+    today.appendChild(todayRow);
+  }
   habits.forEach(h => {
     const card = document.createElement("div");
     card.className = "card habit-card";
-    const top = document.createElement("div");
-    top.className = "habit-top";
-    const nm = document.createElement("b");
-    nm.className = "habit-name";
-    nm.textContent = h.name;
-    const st = document.createElement("span");
-    st.className = "habit-streak";
-    st.textContent = habitStreakText(h);
-    top.appendChild(nm);
-    top.appendChild(st);
-    card.appendChild(top);
     const row = document.createElement("div");
     row.className = "habit-row";
+    const mid = document.createElement("div");
+    mid.className = "habit-mid";
+    const nm = document.createElement("div");
+    nm.className = "habit-name";
+    nm.textContent = h.name;
+    const st = document.createElement("div");
+    st.className = "habit-streak";
+    const numB = document.createElement("b");
+    numB.textContent = h.streak || 0;
+    st.appendChild(numB);
+    st.appendChild(document.createTextNode(" " + habitStreakText(h).replace(/^\d+ /, "")));
+    const chipRow = document.createElement("div");
+    chipRow.className = "habit-chip-row";
+    const ms = habitMilestone(h);
+    const chip = document.createElement("span");
+    chip.className = "habit-chip" + (ms.cls ? " " + ms.cls : "");
+    chip.textContent = ms.text;
+    chipRow.appendChild(chip);
+    mid.append(nm, st, chipRow);
     const tick = document.createElement("button");
-    tick.className = "btn habit-tick" + (h.ticked_today ? " on" : "");
+    tick.className = "habit-tick" + (h.ticked_today ? " on" : "") + (popId === h.id ? " pop" : "");
     tick.type = "button";
-    tick.innerHTML = icon("check") + (h.ticked_today ? " Done today" : " Tick today");
+    tick.setAttribute("aria-label", h.ticked_today ? "Ticked today" : "Tick today");
+    tick.innerHTML = icon("check");
     tick.onclick = async () => {
       try {
         const r = await api("/me/habits/" + h.id +
@@ -2580,20 +2661,25 @@ async function loadHabits() {
         h.ticked_today = r.ticked;
         h.streak = r.habit.streak;
         h.best_streak = r.habit.best_streak;
-        loadHabits();
+        const calOpen = !$("habit-cal").hidden && habitCalHabit && habitCalHabit.id === h.id;
+        renderHabits(habitData, h.id);
+        if (calOpen) renderHabitCalendar();
       } catch (e) { setStatus("Could not save that tick — try again."); }
     };
-    row.appendChild(tick);
+    row.append(mid, tick);
+    card.appendChild(row);
+    const sec = document.createElement("div");
+    sec.className = "habit-sec";
     const cal = document.createElement("button");
-    cal.className = "btn habit-cal-btn";
+    cal.className = "habit-secbtn";
     cal.type = "button";
-    cal.textContent = "Calendar";
+    cal.innerHTML = icon("calendar") + "Calendar";
     cal.onclick = () => openHabitCalendar(h);
-    row.appendChild(cal);
     const show = document.createElement("button");
-    show.className = "btn habit-show-btn" + (h.show_on_profile ? " on" : "");
+    show.className = "habit-secbtn" + (h.show_on_profile ? " on" : "");
     show.type = "button";
-    show.textContent = h.show_on_profile ? "Shown on profile" : "Show on profile";
+    show.innerHTML = icon(h.show_on_profile ? "eye" : "eyeoff") +
+      (h.show_on_profile ? "Shown on profile" : "Show on profile");
     show.onclick = async () => {
       try {
         const r = await api("/me/habits/" + h.id + "/show",
@@ -2603,12 +2689,12 @@ async function loadHabits() {
         loadHabits();
       } catch (e) { setStatus("Could not change that setting — try again."); }
     };
-    row.appendChild(show);
     const del = document.createElement("button");
-    del.className = "btn habit-del-btn";
+    del.className = "habit-secbtn habit-del";
     del.type = "button";
     del.innerHTML = icon("trash");
     del.title = "Delete habit";
+    del.setAttribute("aria-label", "Delete habit");
     del.onclick = async () => {
       try {
         await api("/me/habits/" + h.id, { method: "DELETE" });
@@ -2616,8 +2702,8 @@ async function loadHabits() {
         loadHabits();
       } catch (e) { setStatus("Could not delete that habit."); }
     };
-    row.appendChild(del);
-    card.appendChild(row);
+    sec.append(cal, show, del);
+    card.appendChild(sec);
     list.appendChild(card);
   });
 }
@@ -2646,10 +2732,16 @@ async function renderHabitCalendar() {
   if (!h) return;
   const box = $("habit-cal");
   box.hidden = false;
-  $("habit-cal-title").textContent = h.name + " — " + habitCalYear + "-" +
-    String(habitCalMonth).padStart(2, "0");
+  $("habit-cal-title").textContent = h.name + " — " +
+    HABIT_MONTHS[habitCalMonth - 1] + " " + habitCalYear;
   const grid = $("habit-cal-grid");
   grid.innerHTML = "";
+  HABIT_DOW.forEach(d => {
+    const w = document.createElement("span");
+    w.className = "habit-dow";
+    w.textContent = d;
+    grid.appendChild(w);
+  });
   let days = [];
   try {
     const d = await api("/me/habits/calendar?habit_id=" + h.id +
@@ -2657,14 +2749,41 @@ async function renderHabitCalendar() {
     days = d.days || [];
   } catch (e) { /* empty month on error */ }
   const ticked = new Set(days);
+  const firstDow = new Date(habitCalYear, habitCalMonth - 1, 1).getDay();
+  for (let i = 0; i < firstDow; i++) {
+    const blank = document.createElement("span");
+    blank.className = "habit-day blank";
+    grid.appendChild(blank);
+  }
   const dim = new Date(habitCalYear, habitCalMonth, 0).getDate();
+  const now = new Date();
+  const isCurrent = now.getFullYear() === habitCalYear &&
+    now.getMonth() + 1 === habitCalMonth;
   for (let i = 1; i <= dim; i++) {
-    const cell = document.createElement("span");
-    cell.className = "habit-day" + (ticked.has(habitCalYear + "-" +
+    const key = habitCalYear + "-" +
       String(habitCalMonth).padStart(2, "0") + "-" +
-      String(i).padStart(2, "0")) ? " on" : "");
-    cell.textContent = i;
+      String(i).padStart(2, "0");
+    const done = ticked.has(key);
+    const isToday = isCurrent && i === now.getDate();
+    const cell = document.createElement("span");
+    cell.className = "habit-day" + (done ? " on" : "") +
+      (isToday ? " today" : "");
+    if (done && isToday) cell.innerHTML = icon("check");
+    else cell.textContent = i;
     grid.appendChild(cell);
+  }
+  const cap = $("habit-cal-cap");
+  if (cap) {
+    const st = h.streak || 0;
+    let started = "";
+    if (h.ticked_today && st > 0) {
+      const sd = new Date(now.getFullYear(), now.getMonth(),
+        now.getDate() - (st - 1));
+      started = " · started " + sd.getDate() + " " +
+        HABIT_MONTHS[sd.getMonth()].slice(0, 3);
+    }
+    cap.textContent = (st === 1 ? "1-day streak" : st + "-day streak") +
+      started + " · " + (h.ticked_today ? "ticked today" : "not ticked yet today");
   }
 }
 

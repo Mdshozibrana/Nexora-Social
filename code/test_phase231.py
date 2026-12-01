@@ -87,17 +87,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 
-# --- 1. Version pins: ?v=234, routes 207, backup 60, health 231. --------
-assert HTML.count("?v=234") == 5, HTML.count("?v=234")
-assert ("?v=23" + "3") not in HTML
-assert JS.count("?v=234") == 6, JS.count("?v=234")
-assert ("?v=23" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=234"' in BOT
-assert _health_version() == 234, _health_version()
+# --- 1. Version pins: ?v=235, routes 207, backup 60, health 231. --------
+assert HTML.count("?v=235") == 5, HTML.count("?v=235")
+assert ("?v=23" + "4") not in HTML
+assert JS.count("?v=235") == 6, JS.count("?v=235")
+assert ("?v=23" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=235"' in BOT
+assert _health_version() == 235, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 207, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=234, routes 207, backup 60, health 231 OK")
+print("1. version ?v=235, routes 207, backup 60, health 231 OK")
 
 # --- 2. Shell copy + sprite (ic-reply added, 39 -> 40). ------------------
 assert '<h2 class="view-title">Notifications</h2>' in HTML
@@ -106,7 +106,7 @@ assert "Likes, comments, follows, shares and announcements" in HTML
 assert "Likes, comments, follows, shares and announcements." not in HTML
 assert "No notifications yet" in HTML
 assert "No notifications yet." not in HTML
-assert HTML.count('<symbol id="ic-') == 54, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 57, HTML.count('<symbol id="ic-')
 m = re.search(r'<symbol id="ic-reply" viewBox="0 0 24 24">(.*?)</symbol>',
               HTML)
 assert m and "<polyline" in m.group(1) and "<path" in m.group(1), m
@@ -222,8 +222,8 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=234") == 5, html.count("?v=234")
-assert ("?v=23" + "3") not in html
+assert html.count("?v=235") == 5, html.count("?v=235")
+assert ("?v=23" + "4") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("const NOTIF_EMOJI =", 'ic.innerHTML = icon(NOTIF_ICONS[n.type] || "bell")',
                "t.textContent = n.text;", "Phase 231: notification type"):

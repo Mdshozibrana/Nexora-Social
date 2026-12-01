@@ -4169,28 +4169,74 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
    uses the Post pair (acctext on card) when done, 12px radii,
    4px grid. No emoji labels on this page — tick / delete use the
    line-icon set (ic-check / ic-trash), everything else is plain
-   text. The calendar marks ticked days with the same pair. */
-.habit-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+   text. The calendar marks ticked days with the same pair.
+   Phase 235 restyled this page to direction A (Clean minimal):
+   streak hero, 44px circle tick, milestone chips, calendar with
+   weekday headers and a today mark. */
+.habit-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
 .habit-suggest .chip { cursor: pointer; }
-.habit-add-row { display: flex; gap: 8px; margin: 10px 0; }
-.habit-add-row input { flex: 1; min-width: 0; }
-.habit-card { padding: 12px; margin-bottom: 10px; }
-.habit-top { display: flex; align-items: baseline; gap: 8px; }
-.habit-name { font-weight: 700; font-size: 15px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.habit-streak { font-size: 12.5px; color: var(--ink-dim); white-space: nowrap; }
-.habit-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.habit-tick.on { background: var(--t-card); color: var(--t-acctext); }
-.habit-tick .ic, .habit-del-btn .ic { width: 14px; height: 14px; vertical-align: -2px; }
-.habit-show-btn.on { background: var(--t-card); color: var(--t-acctext); }
+.habit-add-row { display: flex; gap: 8px; margin: 0; }
+.habit-add-row input { flex: 1; min-width: 0; border: 1px solid var(--t-line, rgba(58,46,51,.16)); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.habit-card { padding: 12px; margin-bottom: 12px; }
+.habit-name { font-weight: 600; font-size: 16px; line-height: 1.3; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.habit-streak { font-size: 13px; color: var(--ink-dim); margin-top: 2px; line-height: 1.4; }
+.habit-streak b { color: var(--ink); font-weight: 600; }
+.habit-row { display: flex; align-items: center; gap: 12px; }
 .habit-cal { margin-top: 10px; padding: 12px; }
 .habit-cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .habit-cal-head b { flex: 1; text-align: center; font-size: 14px; }
 .habit-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
 .habit-day { display: flex; align-items: center; justify-content: center; height: 32px; border-radius: 8px; font-size: 13px; background: var(--t-chip); color: var(--ink-dim); }
-.habit-day.on { background: var(--t-card); color: var(--t-acctext); font-weight: 700; }
+.habit-day.on { background: var(--t-acctext, #2F7FBF); color: var(--t-card, #FFFBFC); font-weight: 600; }
 .habit-block { margin-top: 8px; }
 .habit-line { font-size: 14px; color: var(--ink); margin-top: 4px; }
 .habit-line .ic { width: 14px; height: 14px; vertical-align: -2px; }
+
+/* ---------- Phase 235: Habits redesign, direction A (Clean minimal) ----------
+   Hero: the best streak is a 48px number with a quiet bar to the
+   30-day milestone. One 44px circle tick per habit (outline open,
+   solid sky when done) with a one-shot pop on tick. Milestone chips
+   under the streak line. Calendar: weekday headers, today ringed,
+   ticked day solid sky. Weights ≤600, 4px grid, 12px radii. */
+#view-habits .habit-head { display: flex; align-items: center; gap: 8px; }
+#view-habits .habit-head .view-title { flex: 1; }
+#view-habits .habit-priv { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-dim); background: var(--t-card, #FFFBFC); border: 1px solid var(--t-line, rgba(58,46,51,.12)); border-radius: 999px; padding: 5px 10px; }
+#view-habits .habit-priv .ic { width: 15px; height: 15px; }
+#view-habits .habit-hero { text-align: center; padding: 20px 12px 16px; margin-top: 12px; }
+#view-habits .habit-hero-num { font-size: 48px; font-weight: 600; line-height: 1; color: var(--t-acctext, #2F7FBF); }
+#view-habits .habit-hero-label { font-size: 14px; font-weight: 600; margin-top: 6px; }
+#view-habits .habit-hero-sub { font-size: 13px; color: var(--ink-dim); margin-top: 4px; }
+#view-habits .habit-hero-bar { height: 6px; border-radius: 3px; background: var(--t-chip); margin-top: 12px; overflow: hidden; }
+#view-habits .habit-hero-bar i { display: block; height: 100%; background: var(--t-acctext, #2F7FBF); border-radius: 3px; }
+#view-habits .habit-hero-cap { font-size: 12px; color: var(--ink-dim); margin-top: 6px; }
+#view-habits .habit-today { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-top: 12px; }
+#view-habits .habit-today-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--t-chip); overflow: hidden; }
+#view-habits .habit-today-bar i { display: block; height: 100%; background: var(--t-acctext, #2F7FBF); border-radius: 3px; }
+#view-habits .habit-mid { flex: 1; min-width: 0; }
+#view-habits .habit-chip-row { margin-top: 6px; }
+#view-habits .habit-chip { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 4px 10px; background: rgba(62,143,208,.10); color: #2E6FA8; }
+#view-habits .habit-chip.warm { background: #FDF0DC; color: #8A5A12; }
+#view-habits .habit-chip.plain { background: var(--t-chip); color: var(--ink-dim); }
+#view-habits .habit-tick { width: 44px; height: 44px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--t-acctext, #2F7FBF); background: transparent; color: var(--t-acctext, #2F7FBF); cursor: pointer; padding: 0; }
+#view-habits .habit-tick .ic { width: 20px; height: 20px; }
+#view-habits .habit-tick.on { background: var(--t-acctext, #2F7FBF); color: var(--t-card, #FFFBFC); }
+#view-habits .habit-tick.pop { animation: habitTickPop .3s ease; }
+@keyframes habitTickPop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+#view-habits .habit-sec { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+#view-habits .habit-secbtn { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink-dim); background: transparent; border: 0; cursor: pointer; padding: 4px 2px; }
+#view-habits .habit-secbtn .ic { width: 15px; height: 15px; }
+#view-habits .habit-secbtn.on { color: var(--t-acctext, #2F7FBF); }
+#view-habits .habit-del { margin-left: auto; color: var(--ink-dim); opacity: .7; }
+#view-habits .habit-cal-nav { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+#view-habits .habit-dow { text-align: center; font-size: 11px; font-weight: 600; color: var(--ink-dim); height: 20px; line-height: 20px; }
+#view-habits .habit-day.today { outline: 2px solid var(--t-acctext, #2F7FBF); outline-offset: -2px; font-weight: 600; color: var(--ink); }
+#view-habits .habit-day.on.today { outline-color: #2E6FA8; }
+#view-habits .habit-day.blank { background: transparent; }
+#view-habits .habit-day .ic { width: 15px; height: 15px; }
+#view-habits .habit-cal-cap { font-size: 12.5px; color: var(--ink-dim); margin: 8px 0 0; }
+#view-habits .habit-add-card { padding: 12px; margin-top: 12px; }
+#view-habits #habit-add-btn { border: 0; border-radius: 12px; background: var(--t-acctext, #2F7FBF); color: #fff; font-size: 14px; font-weight: 600; padding: 10px 18px; }
+#view-habits .habit-foot { font-size: 12.5px; color: var(--ink-dim); text-align: center; margin: 16px 0 0; line-height: 1.5; }
 
 /* ===== Phase 231 — Notifications unslop (variant A) ===== */
 /* Spacing: rows on the 4px grid (12px padding + gap). Color: the
