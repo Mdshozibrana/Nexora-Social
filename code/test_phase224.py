@@ -82,7 +82,7 @@ for _id in ("admin-db-meter", "admin-attention", "dash-growth",
             "cp-sec-managed", "cp-sec-comments", "cp-sec-designs"):
     assert 'id="' + _id + '"' in HTML, _id
 assert 'id="ic-database"' in HTML and 'id="ic-coins"' in HTML
-assert HTML.count('<symbol id="ic-') == 39, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 40, HTML.count('<symbol id="ic-')
 # The jump menu reaches every section: 15 original + 9 new.
 _nav = HTML[HTML.index('class="cp-nav"'):]
 _nav = _nav[:_nav.index("</div>")]
@@ -236,22 +236,22 @@ with TestClient(app) as c:
 
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=230") == 5, html.count("?v=230")
+    assert html.count("?v=231") == 5, html.count("?v=231")
     assert ("?v=22" + "3") not in html
-    assert "app.js?v=230" in html and "games.js?v=230" in html
-    assert "style.css?v=230" in html
+    assert "app.js?v=231" in html and "games.js?v=231" in html
+    assert "style.css?v=231" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=230") == 6, js.count("?v=230")
+    assert js.count("?v=231") == 6, js.count("?v=231")
     assert ("?v=22" + "3") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=230"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=231"' in BOT
     assert ("/?v=22" + "3") not in BOT
-    assert html.count('<symbol id="ic-') == 39, html.count('<symbol id="ic-')
+    assert html.count('<symbol id="ic-') == 40, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 207, len(paths)
     assert "/admin/overview" in paths, paths
     assert len(main_mod._BACKUP_TABLES) == 60, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 230, main_mod._health_version()
+    assert main_mod._health_version() == 231, main_mod._health_version()
     print("version pins + routes + backup + health + sprite OK")
 
     # --- app.js parses + the Node harness proves the panel ---

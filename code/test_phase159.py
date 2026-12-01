@@ -13,7 +13,7 @@ and works exactly as before Phase 159 (same aim state, same
 clamp, same release); the mascot is NOT hidden while Archery is
 open; the help text is back to its pre-159 wording; Solo + 2
 Players intact; neighbours (incl. Phase 160 .vname); backup 44
-tables; routes 163; ?v=230 x10, no old version literals.
+tables; routes 163; ?v=231 x10, no old version literals.
 """
 import hashlib, hmac, json, os, re, subprocess, time, urllib.parse
 
@@ -163,10 +163,10 @@ assert len(paths) == 207, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 10. Version.
-assert HTML.count("?v=230") == 5, HTML.count("?v=230")
+assert HTML.count("?v=231") == 5, HTML.count("?v=231")
 assert "?v=16" + "0" not in HTML
-assert "app.js?v=230" in HTML and "games.js?v=230" in HTML
-assert 'menu_url.rstrip("/") + "/?v=230"' in BOT
+assert "app.js?v=231" in HTML and "games.js?v=231" in HTML
+assert 'menu_url.rstrip("/") + "/?v=231"' in BOT
 assert "Phase 161" in HTML
-print("version OK (?v=230 x10, no old-version literals)")
+print("version OK (?v=231 x10, no old-version literals)")
 print("PHASE 159 REMOVAL OK")

@@ -484,9 +484,13 @@ async def successful_payment_handler(update: Update,
         name = payer.first_name or "Someone"
         text = (f"⭐ {name} tipped you {parsed['amount']} Stars!")
         await notify.notify_user(db, parsed["to"], "tip", text)
+        # Phase 231: the in-app row renders "<actor> <text>", so the
+        # record text is plain - the ⭐ + name + "!" live only in the
+        # bot push above.
         notify.record(db, parsed["to"], "tip",
                       actor_id=parsed["from"],
-                      post_id=parsed["post"], text=text)
+                      post_id=parsed["post"],
+                      text=f"tipped you {parsed['amount']} Stars")
     finally:
         db.close()
         clear_rls_context()
@@ -523,7 +527,7 @@ async def start_bot(app: Application):
             # shell version.
             menu_url = settings.WEBAPP_URL
             if "?" not in menu_url:
-                menu_url = menu_url.rstrip("/") + "/?v=230"
+                menu_url = menu_url.rstrip("/") + "/?v=231"
             await app.bot.set_chat_menu_button(
                 menu_button=MenuButtonWebApp(
                     text="Open App",

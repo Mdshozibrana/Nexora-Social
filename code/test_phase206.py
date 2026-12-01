@@ -209,7 +209,7 @@ assert r.json()["following"] is True, r.json()
 # post_live has no API seed path (bot upload); record it directly.
 with SessionLocal() as db:
     notify_mod.record(db, 2061, "post_live", post_id=pid,
-                      text="Your video is now live on Nexora Social!")
+                      text="Your video is now live on Nexora Social")
 
 rows = notifs(ALICE)
 check_post_rows(rows, "like", pid, 2062)
@@ -248,17 +248,17 @@ for _src in (MAIN, SERVICES):
 print("3. API returns post_id; record() post_id inventory clean OK")
 
 # --- 4. Version pins + routes + backup + health. -----------------------
-assert HTML.count("?v=230") == 5, HTML.count("?v=230")
+assert HTML.count("?v=231") == 5, HTML.count("?v=231")
 assert "?v=20" + "7" not in HTML
-assert "app.js?v=230" in HTML and "games.js?v=230" in HTML
-assert "style.css?v=230" in HTML
-assert 'menu_url.rstrip("/") + "/?v=230"' in BOT
+assert "app.js?v=231" in HTML and "games.js?v=231" in HTML
+assert "style.css?v=231" in HTML
+assert 'menu_url.rstrip("/") + "/?v=231"' in BOT
 assert ("/?v=20" + "7") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 207, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 230, _health_version()
-print("4. version ?v=230, routes 191, backup 55, health 206 OK")
+assert _health_version() == 231, _health_version()
+print("4. version ?v=231, routes 191, backup 55, health 206 OK")
 
 # --- 5. app.js still parses + the Node harness proves the tap routing. -
 r = subprocess.run(["node", "--check",

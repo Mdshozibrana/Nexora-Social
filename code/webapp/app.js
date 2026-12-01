@@ -692,15 +692,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=230"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=230")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=231"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=231")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=230"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=230")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=231"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=231")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -888,8 +888,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=230"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=230")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=231"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=231")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9177,14 +9177,18 @@ async function refreshBell() {
 }
 
 let notifCursor = null;
-const NOTIF_ICONS = { like: "❤️", comment: "💬", follow: "👥",
-                      follow_request: "👥",
-                      share: "📤", post_live: "🎬", announcement: "📣",
-                      verification: "🛡️", repost: "🔁", reply: "↩️",
-                      tip: "⭐", blood_request: "🩸",
-                      blood_respond: "🩸",
-                      skill_connect: "🤝",
-                      mention: "📣" };
+// Phase 231: notification type -> line-icon name. Blood + Skills keep
+// their emoji by the owner's Phase 220 carve-out; everything else uses
+// the icon() set (the 🩸/🤝 tiles keep textContent, the rest get an
+// inline SVG - see the tile branch in loadNotifications).
+const NOTIF_ICONS = {
+  like: "heart", comment: "message-circle", follow: "users",
+  follow_request: "users", share: "send", post_live: "film",
+  announcement: "megaphone", verification: "shield", repost: "repeat",
+  reply: "reply", tip: "star", mention: "user", message: "message-circle",
+  payout: "coins",
+};
+const NOTIF_EMOJI = { blood_request: "🩸", blood_respond: "🩸", skill_connect: "🤝" };
 async function loadNotifications(reset) {
   const box = $("notif-list");
   if (reset) { box.innerHTML = ""; notifCursor = null; }
@@ -9204,7 +9208,10 @@ async function loadNotifications(reset) {
       } else {
         const ic = document.createElement("div");
         ic.className = "avatar notif-ic";
-        ic.textContent = NOTIF_ICONS[n.type] || "🔔";
+        // Phase 231: actor-less rows get a line icon; Blood / Skills keep
+        // their emoji by the owner's Phase 220 carve-out.
+        if (NOTIF_EMOJI[n.type]) ic.textContent = NOTIF_EMOJI[n.type];
+        else ic.innerHTML = icon(NOTIF_ICONS[n.type] || "bell");
         row.appendChild(ic);
       }
       const info = document.createElement("div");
@@ -9221,7 +9228,7 @@ async function loadNotifications(reset) {
         if (n.actor_verified) nm.appendChild(verifiedBadge());
         t.append(nm, document.createTextNode(" " + n.text));
       } else {
-        t.textContent = (NOTIF_ICONS[n.type] || "🔔") + " " + n.text;
+        t.textContent = n.text;
       }
       const s = document.createElement("div");
       s.className = "admin-sub";

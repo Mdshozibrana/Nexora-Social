@@ -2233,7 +2233,7 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
                 notify.record(db, author_id, "post_live",
                               post_id=post.id,
                               text="Your video is now live on "
-                                   "Nexora Social!")
+                                   "Nexora Social")
         await notify.send_message(
             send_chat_id, "✅ Your video is now live on Nexora Social!")
     except tgupload.TelegramUploadError as e:
@@ -7314,7 +7314,7 @@ _NOTIF_PHRASES = {
     "share": "shared a post with you",
     "repost": "reposted your post",
     "reply": "replied to your comment",
-    "tip": "tipped you ⭐",
+    "tip": "tipped you",
     "post_live": "Your video is now live",
     "announcement": "Announcement",
     "verification": "Verification update",

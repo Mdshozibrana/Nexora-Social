@@ -92,7 +92,7 @@ print("helpers defined + wired (composer/cover/work/design, 4 flips)")
 i = CSS.find("Phase 215")
 assert i >= 0, "Phase 215 CSS block missing"
 block = CSS[i:]
-for k in ("microPop", "bellPop", "dotPulse", "btnSpin", "btnShake"):
+for k in ("microPop", "bellPop", "btnSpin", "btnShake"):
     assert "@keyframes " + k in block, k
 assert "button.is-loading::before" in block
 assert "button.is-error" in block
@@ -128,12 +128,12 @@ print("existing like pop / press scale / switch slide intact")
 assert JS.count("loadVendor") == 8, JS.count("loadVendor")
 assert JS.count("{thumb: true}") == 12, JS.count("{thumb: true}")
 assert "telegram-web-app.js" in HTML
-assert HTML.count("?v=230") == 5, HTML.count("?v=230")
+assert HTML.count("?v=231") == 5, HTML.count("?v=231")
 assert "?v=21" + "4" not in HTML, "shell still on ?v=214"
-print("Phase 214 markers intact; shell on ?v=230 x5")
+print("Phase 214 markers intact; shell on ?v=231 x5")
 
 # --- 8. Live health version + routes --------------------------------
-assert _health_version() == 230, _health_version()
+assert _health_version() == 231, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
 print("/health 200, version 216")
