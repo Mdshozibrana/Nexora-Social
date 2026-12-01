@@ -709,24 +709,29 @@ def _pin_check(pin: str, stored: str) -> bool:
         return False
 
 
-def _pin_token(user_id: int) -> str:
+def _pin_token(user_id: int, pin_hash: str) -> str:
     """Phase 210: session token proving the PIN was entered —
     same shape as _qr_token (HMAC over user id + expiry, 7 days).
-    It rides in sessionStorage, so a fresh app open (a new
-    WebView) starts without it and the PIN card shows again."""
+    Phase 229 (audit #12a): the HMAC also covers the CURRENT
+    pin_hash, so changing the PIN revokes every outstanding
+    token at once. It rides in sessionStorage, so a fresh app
+    open (a new WebView) starts without it and the PIN card
+    shows again."""
     import base64
     import hashlib as _hl
     import hmac as _hm
     exp = int(time.time()) + 7 * 86400
     sig = _hm.new(settings.BOT_TOKEN.encode(),
-                  f"nexora-pin:{user_id}:{exp}".encode(),
+                  f"nexora-pin:{user_id}:{exp}:{pin_hash}".encode(),
                   _hl.sha256).hexdigest()
     raw = f"{user_id}.{exp}.{sig}".encode()
     return base64.urlsafe_b64encode(raw).decode()
 
 
-def _pin_token_ok(token: str):
-    """Phase 210: verify a PIN token; returns the user id, or None."""
+def _pin_token_ok(token: str, pin_hash: str):
+    """Phase 210: verify a PIN token; returns the user id, or None.
+    Phase 229 (audit #12a): verified against the CURRENT
+    pin_hash — a token minted under an old PIN fails."""
     import base64
     import hashlib as _hl
     import hmac as _hm
@@ -742,7 +747,7 @@ def _pin_token_ok(token: str):
     if exp < int(time.time()):
         return None
     expected = _hm.new(settings.BOT_TOKEN.encode(),
-                       f"nexora-pin:{user_id}:{exp}".encode(),
+                       f"nexora-pin:{user_id}:{exp}:{pin_hash}".encode(),
                        _hl.sha256).hexdigest()
     if not _hm.compare_digest(expected, sig):
         return None
@@ -1071,6 +1076,7 @@ def health():
 
 @app.post("/auth")
 async def auth(body: AuthIn, request: Request,
+               response: Response,
                x_act_as: str = Header(default=""),
                db: Session = Depends(get_db)):
     _enforce_rate("auth_ip", f"ip:{_client_ip(request)}")
@@ -1098,7 +1104,7 @@ async def auth(body: AuthIn, request: Request,
     # sessionStorage, so a fresh app open always asks again. The
     # check runs on the real Telegram account, before act-as.
     if getattr(user, "pin_hash", None):
-        if not body.pinToken or _pin_token_ok(body.pinToken) != user.telegram_id:
+        if not body.pinToken or _pin_token_ok(body.pinToken, user.pin_hash) != user.telegram_id:
             return {"pin_required": True}
     # Phase 20: an admin acting as a managed user sees the app as that
     # member (the response below is then the managed member's).
@@ -1123,6 +1129,17 @@ async def auth(body: AuthIn, request: Request,
     following = db.query(models.Follow).filter_by(follower_id=user.telegram_id).count()
     posts = db.query(models.Post).filter_by(user_id=user.telegram_id, is_deleted=False).filter(models.Post.type != "repost").count()
     level_badges = _level_and_badges(db, user)
+    # Phase 229 (audit #19): the media token no longer rides in
+    # the URL — /auth sets it as the nx_mt cookie (Path=/media,
+    # Secure, HttpOnly, SameSite=Lax, Max-Age=3600 to match the
+    # token). A cross-site page's <img> cannot send a Lax cookie,
+    # so the no-cookie CSRF posture stands; <img>/<video> tags
+    # cannot send headers, so the cookie is their carrier.
+    # Fetch callers send X-Media-Token instead. Minted once so
+    # the cookie and the JSON field carry the same token.
+    mtok = _media_token(user.telegram_id)
+    response.set_cookie("nx_mt", mtok, max_age=3600, path="/media",
+                        secure=True, httponly=True, samesite="lax")
     return {
         "telegram_id": user.telegram_id,
         "first_name": user.first_name,
@@ -1139,7 +1156,7 @@ async def auth(body: AuthIn, request: Request,
         "is_admin": user.telegram_id in settings.ADMIN_IDS,
         "is_moderator": user.telegram_id in settings.MODERATOR_IDS,
         "theme": _theme_picks(user),
-        "media_token": _media_token(user.telegram_id),
+        "media_token": mtok,
         # Phase 210: Settings shows the PIN state on its hub row.
         "pin_set": bool(getattr(user, "pin_hash", None)),
         "adsgram_block_id": settings.ADSGRAM_BLOCK_ID,
@@ -4654,7 +4671,7 @@ def pin_unlock(body: PinIn, user: models.User = Depends(current_user),
     user.pin_failed_count = 0
     user.pin_locked_until = None
     db.commit()
-    return {"pin_token": _pin_token(user.telegram_id)}
+    return {"pin_token": _pin_token(user.telegram_id, user.pin_hash)}
 
 
 @app.post("/me/pin/forgot")
@@ -10225,7 +10242,16 @@ async def media_proxy(file_id: str, request: Request):
         raise HTTPException(503, "Media unavailable until the bot is live")
     # Phase 164 (P1): the token is bound to one member and one hour,
     # and it honours revocation — a leaked token dies with the session.
-    checked = _media_token_ok(request.query_params.get("mt", ""))
+    # Phase 229 (audit #19): the token no longer rides in the URL
+    # (?mt= put valid 1-hour tokens in Render access logs). It
+    # arrives as an X-Media-Token header (fetch callers) or the
+    # nx_mt cookie /auth sets (img/video/audio tags cannot send
+    # headers). ?mt= stays accepted for exactly one deploy as a
+    # fallback for old cached clients, then it goes.
+    _mt = (request.headers.get("x-media-token")
+           or request.cookies.get("nx_mt")
+           or request.query_params.get("mt", "") or "")
+    checked = _media_token_ok(_mt)
     if checked is None:
         raise HTTPException(401, "Media token missing or expired")
     viewer_id, issued_at = checked
@@ -10386,7 +10412,7 @@ async def media_proxy(file_id: str, request: Request):
     # Phase 111 (owner: Design page loads slowly): /media never sent
     # a Cache-Control, so every Design visit re-downloaded every
     # image from Telegram through this proxy. A file_id's bytes never
-    # change, and the signed ?mt= token bounds access to 1 hour
+    # change, and the signed token bounds access to 1 hour
     # (Phase 164), so a private 1-hour cache is safe: repeat visits
     # serve from the browser cache instead of re-fetching.
     headers["cache-control"] = "private, max-age=3600, immutable"

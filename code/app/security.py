@@ -5,7 +5,7 @@ the user id inside it (Telegram WebApp validation algorithm).
 Phase 28 (security §1): the signature alone is not enough — a captured
 initData string would otherwise work forever. Validation now also
 enforces freshness: auth_date must be no older than
-INITDATA_MAX_AGE_SECONDS (default 24h; Telegram issues fresh initData
+INITDATA_MAX_AGE_SECONDS (default 1h; Telegram issues fresh initData
 at every app open) and not from the future beyond a small clock skew.
 That bounds the replay window of any leaked string."""
 import hashlib

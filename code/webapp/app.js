@@ -31,19 +31,29 @@ try { pinToken = sessionStorage.getItem("nx_pin_token") || ""; } catch (e) { pin
 let me = null;
 // Phase 28: /media requires the short-lived signed token issued by
 // /auth — <img>/<video> tags cannot send the login header, so the
-// capability rides in the URL and expires (see mediaUrl).
+// capability rides in the nx_mt cookie /auth sets (Path=/media,
+// Secure, HttpOnly, SameSite=Lax) and expires (see mediaUrl).
 // Phase 164: the token is user-bound and lives 1 hour — the app
 // refreshes it while open (refreshMediaToken) so long sessions
 // keep their images.
+// Phase 229 (audit #19): the token used to ride in the URL
+// (?mt=) and landed in Render access logs — it never appears
+// in a URL now. Fetch callers send it as X-Media-Token; tag
+// loads ride the cookie. ?mt= stays accepted server-side for
+// one deploy as a fallback for old cached clients.
 let mediaToken = "";
+// Phase 229: unique cache-buster per media rebuild — the URL no
+// longer changes when the token refreshes, and re-assigning an
+// identical src may be a no-op in the browser.
+let mediaBust = 0;
 function mediaUrl(id, opts) {
-  let u = "/media/" + encodeURIComponent(id || "") +
-    (mediaToken ? "?mt=" + encodeURIComponent(mediaToken) : "");
+  let u = "/media/" + encodeURIComponent(id || "");
   // Phase 202: the gallery grid fetches a 480px thumbnail instead
   // of the full-resolution Telegram file — ~20 full-size photos at
   // once is why the Design page loaded slowly. The sheet and
   // downloads keep the full-size URL.
-  if (opts && opts.thumb) u += (u.includes("?") ? "&" : "?") + "w=480";
+  if (opts && opts.thumb) u += "?w=480";
+  if (opts && opts.bust) u += (u.includes("?") ? "&" : "?") + "b=" + (++mediaBust);
   return u;
 }
 
@@ -681,15 +691,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=228"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=228")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=229"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=229")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=228"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=228")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=229"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=229")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -877,8 +887,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=228"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=228")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=229"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=229")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -7748,9 +7758,33 @@ async function refreshMediaToken() {
       const r = await api("/auth", { method: "POST",
         body: JSON.stringify({ initData, pinToken }), timeoutMs: 25000 });
       if (r && r.media_token) mediaToken = r.media_token;
-    } catch (e) { /* next refresh retries; images retry meanwhile */ }
+    } catch (e) {
+      // Phase 229: a 401 here means the initData itself is stale
+      // (1-hour window) — no retry can fix it; the member must
+      // reopen the app for fresh initData. Anything else is a
+      // network/server hiccup — next refresh retries, images
+      // retry meanwhile.
+      if (e && e.status === 401) sessionExpired();
+    }
   })();
   try { await mediaTokenRefresh; } finally { mediaTokenRefresh = null; }
+}
+
+// Phase 229 (audit #12b): initData now lives 1 hour — a member
+// who keeps the app open (or backgrounded) past the hour gets a
+// 401 from /auth, and no retry can fix it: Telegram only issues
+// fresh initData when the app opens. Say so plainly, once, with
+// a reload button (a reload re-injects fresh initData).
+let __nxSessionExpiredShown = false;
+function sessionExpired() {
+  if (__nxSessionExpiredShown) return;
+  __nxSessionExpiredShown = true;
+  const d = document.createElement("div");
+  d.id = "nx-session-expired";
+  d.style.cssText = "position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:20px;";
+  d.innerHTML = "<div style=\"background:var(--t-card,#FFFBFC);color:var(--t-ink,#1F2937);border-radius:16px;padding:22px;max-width:340px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.25);\"><div style=\"font-weight:700;font-size:17px;margin-bottom:8px;\">Your session expired</div><div style=\"font-size:14px;line-height:1.5;opacity:.85;\">Telegram signs you in for 1 hour at a time. Tap below to sign in again — your posts and chats are safe.</div><button id=\"nx-session-retry\" style=\"margin-top:16px;padding:10px 22px;border:0;border-radius:12px;background:var(--t-ink,#1F2937);color:var(--t-card,#FFFBFC);font-weight:600;font-size:15px;\">Sign in again</button></div>";
+  document.body.appendChild(d);
+  d.querySelector("#nx-session-retry").onclick = () => location.reload();
 }
 
 // ------------------------------------------------------- Phase 210: app PIN
@@ -8574,6 +8608,20 @@ function bootFailed(err) {
     go.onclick = () => location.reload();
     return;
   }
+  // Phase 229 (audit #12b): a 401 at boot means the initData is
+  // stale (1-hour window) — the member IS inside Telegram, so
+  // the "open from inside Telegram" line below would be wrong.
+  // A reload re-injects fresh initData, so RETRY stays enabled.
+  if (err && err.status === 401) {
+    $("status").textContent = "Your session expired — please sign in again.";
+    $("entry-note").textContent =
+      "Telegram signs you in for 1 hour at a time. Tap RETRY to reload — the app will sign you in again.";
+    const go = $("entry-go");
+    go.disabled = false;
+    go.textContent = "\u21bb RETRY";
+    go.onclick = () => location.reload();
+    return;
+  }
   $("status").textContent = "Please open this app from inside Telegram.";
   $("entry-go").disabled = true;
   $("entry-note").textContent =
@@ -8619,28 +8667,32 @@ async function retryDesignImg(img) {
   delete img.dataset.mtok; delete img.dataset.mr;
   await refreshMediaToken();
   const m = (img.getAttribute("src") || "").match(/\/media\/([^?]+)/);
+  // Phase 229: the rebuild carries a cache-buster — the URL no
+  // longer changes on refresh, so a bare rebuild may be a no-op.
   if (m) img.src = mediaUrl(decodeURIComponent(m[1]),
-      {thumb: (img.getAttribute("src") || "").includes("&w=480")});
+      {thumb: (img.getAttribute("src") || "").includes("w=480"), bust: true});
 }
 document.addEventListener("error", async (e) => {
   const t = e.target;
   if (!t || (t.tagName !== "IMG" && t.tagName !== "VIDEO")) return;
   const src = t.getAttribute("src") || "";
   if (!src.includes("/media/")) return;
-  // Phase 170 rider: the URL's token may be the STALE one the app
-  // itself still holds (background >1h suspends the refresh timer)
-  // — re-issue first, then rebuild only if the fresh token differs
-  // from the one in the URL; otherwise fall through to the
-  // cache-buster retries below. The mtok guard keeps it once-only.
+  // Phase 229 (audit #19): the token no longer rides in the URL
+  // — it arrives via the nx_mt cookie /auth sets, so a stale
+  // cookie (background >1h suspends the refresh timer) is fixed
+  // by re-issuing first, then rebuilding once with the fresh
+  // cookie. The rebuild carries a cache-buster and counts as
+  // the first retry (mr=1), so the total retry budget is
+  // unchanged; otherwise fall through to the cache-buster
+  // retries below. The mtok guard keeps it once-only.
   const m = src.match(/\/media\/([^?]+)/);
   if (m && !t.dataset.mtok) {
     t.dataset.mtok = "1";
     await refreshMediaToken();
-    if (mediaToken && !src.includes(encodeURIComponent(mediaToken))) {
-      t.src = mediaUrl(decodeURIComponent(m[1]),
-                       {thumb: src.includes("&w=480")});
-      return;
-    }
+    t.dataset.mr = 1;
+    t.src = mediaUrl(decodeURIComponent(m[1]),
+                     {thumb: src.includes("w=480"), bust: true});
+    return;
   }
   const tries = Number(t.dataset.mr || 0);
   if (tries >= 3) { markDesignImgFailed(t); return; }

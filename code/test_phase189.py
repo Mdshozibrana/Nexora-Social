@@ -7,7 +7,8 @@ Diagnosis (proven in the phase, not assumed):
   harness (nexora_designs/phase189_design_img_proof.js) passes 11/11
   on the old code: the capture-phase error handler covers dynamically
   created design <img>s, a stale token is refreshed + rebuilt, a
-  dead file retries 3x then stops. mediaUrl attaches a fresh token.
+  dead file retries 3x then stops. mediaUrl carries no token
+  (cookie auth, Phase 229).
 - The server code reads correct too: _media_visible returns True
   for any design file_id, and the proxy streams when getFile
   resolves. Shell caching (no-cache + versioned app.js) and the
@@ -172,7 +173,7 @@ assert "DONE failures=0" in r.stdout, r.stdout
 assert "design img loads eager, not lazy" in r.stdout, r.stdout
 assert "exhausted retries mark the media failed" in r.stdout, r.stdout
 assert "failed card carries a retry button" in r.stdout, r.stdout
-assert "retry rebuilds img with a fresh token" in r.stdout, r.stdout
+assert "retry rebuilds img with a fresh cookie (b=3)" in r.stdout, r.stdout
 print("design-image harness OK (18/18: eager + failed state + retry)")
 
 # --- 3. Client markers --------------------------------------------
@@ -255,20 +256,20 @@ assert len(body["dead"]) == 1, body
 print("designs health OK (live ok, dead reported with getFile 404)")
 
 # --- 7. Client markers, version, routes, backup --------------------
-assert "app.js?v=228" in HTML
+assert "app.js?v=229" in HTML
 assert ("?v=18" + "9") not in HTML
-assert "style.css?v=228" in HTML
-assert "games.js?v=228" in HTML
+assert "style.css?v=229" in HTML
+assert "games.js?v=229" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 201, len(paths)
 assert "/admin/designs/health" in paths
 assert "/designs" in paths
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 228, h
+assert h["version"] == 229, h
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 58, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 58, len(_BACKUP_TABLES)
-print("client + version + routes + backup OK (184 routes, 52 tables, ?v=228)")
+print("client + version + routes + backup OK (184 routes, 52 tables, ?v=229)")
 
 print("PHASE 189 OK")

@@ -40,10 +40,11 @@ class Settings:
     # (except /health) without stopping the service (security §14).
     MAINTENANCE_MODE: str = os.environ.get("MAINTENANCE_MODE", "")
     # How long a Telegram initData stays acceptable, in seconds.
-    # Telegram issues fresh initData at every app open; 24h caps the
+    # Telegram issues fresh initData at every app open; 1h caps the
     # replay window of a captured string (security §1).
+    # Phase 229 (audit #12b): 24h -> 1h; the client re-auths on 401.
     INITDATA_MAX_AGE_SECONDS: int = int(
-        os.environ.get("INITDATA_MAX_AGE_SECONDS", "86400"))
+        os.environ.get("INITDATA_MAX_AGE_SECONDS", "3600"))
     # Phase 164 (M2): owner-held Fernet key for backup encryption.
     # Empty = backups stay plaintext (logged loudly). Losing the key
     # makes encrypted backups unrestorable — keep it in Render env

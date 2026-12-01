@@ -210,7 +210,9 @@ assert "media_token" not in r.json(), "gated /auth leaked a token"
 # A token minted for someone else does not open this account.
 tok_alice = c.post("/me/pin/unlock", headers=ALICE,
                    json={"pin": "1234"}).json()["pin_token"]
-assert _pin_token_ok(tok_alice) == 111, "token must verify to 111"
+# Phase 229: the verifier takes the CURRENT pin_hash.
+_db = _SessionLocal(); _h1234 = _db.get(_models.User, 111).pin_hash; _db.close()
+assert _pin_token_ok(tok_alice, _h1234) == 111, "token must verify to 111"
 r = c.post("/auth", json={"initData": make_init_data(
     {"id": 222, "first_name": "Bob"}), "pinToken": tok_alice})
 assert r.status_code == 200, r.text
@@ -277,13 +279,19 @@ assert r.status_code == 200 and "pin_required" not in r.json(), r.json()
 print("2g. forgot-PIN (fresh identity only) OK")
 
 # 2h. Tokens: tampered and expired tokens verify to None.
-assert _pin_token_ok("bogus") is None, "bogus token must fail"
+# Phase 229: the verifier takes the CURRENT pin_hash — set a fresh
+# PIN first (2g cleared it), then mint an expired token under that
+# hash so the test proves expiry, not a shape mismatch.
+r = c.post("/me/pin/set", headers=ALICE, json={"pin": "2468"})
+assert r.status_code == 200, r.text
+_db = _SessionLocal(); _h2468 = _db.get(_models.User, 111).pin_hash; _db.close()
+assert _pin_token_ok("bogus", _h2468) is None, "bogus token must fail"
 exp = int(time.time()) - 10
 sig = hmac.new(b"123456789:AAE" + b"x" * 32,
-               f"nexora-pin:111:{exp}".encode(),
+               f"nexora-pin:111:{exp}:{_h2468}".encode(),
                hashlib.sha256).hexdigest()
 tok = base64.urlsafe_b64encode(f"111.{exp}.{sig}".encode()).decode()
-assert _pin_token_ok(tok) is None, "expired token must fail"
+assert _pin_token_ok(tok, _h2468) is None, "expired token must fail"
 # Another member's PIN state is theirs alone; the public profile
 # never carries PIN fields.
 r = c.get("/me/pin/status", headers=BOB)
@@ -297,17 +305,17 @@ for k in ("pin_hash", "pin_set", "pin_locked", "pin_failed"):
 print("2h. token checks + no cross-user / profile leak OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=228") == 5, HTML.count("?v=228")
+assert HTML.count("?v=229") == 5, HTML.count("?v=229")
 assert "?v=20" + "9" not in HTML
-assert "app.js?v=228" in HTML and "games.js?v=228" in HTML
-assert "style.css?v=228" in HTML
-assert 'menu_url.rstrip("/") + "/?v=228"' in BOT
+assert "app.js?v=229" in HTML and "games.js?v=229" in HTML
+assert "style.css?v=229" in HTML
+assert 'menu_url.rstrip("/") + "/?v=229"' in BOT
 assert ("/?v=20" + "9") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 201, len(paths)
 assert len(_BACKUP_TABLES) == 58, len(_BACKUP_TABLES)
-assert _health_version() == 228, _health_version()
-print("3. version ?v=228, routes 196, backup 55, health 210 OK")
+assert _health_version() == 229, _health_version()
+print("3. version ?v=229, routes 196, backup 55, health 210 OK")
 
 # --- 4. Node harness: the real app.js PIN card. ----------------------
 r = subprocess.run(["node",
@@ -320,7 +328,7 @@ print("4. node PIN harness OK")
 
 # --- 5. Served assets: version + markers. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=228") == 5, html.count("?v=228")
+assert html.count("?v=229") == 5, html.count("?v=229")
 assert "?v=20" + "9" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("showPinLock", "updatePinDots", "pinToken",
@@ -330,6 +338,6 @@ css = c.get("/webapp/style.css").text
 for marker in ("Phase 210: app PIN lock", ".pin-lockbody",
                ".pin-dot.success", ".pin-rose.pressed", ".pin-doorbrand"):
     assert marker in css, marker
-print("5. served assets ?v=228 + markers OK")
+print("5. served assets ?v=229 + markers OK")
 
 print("PHASE 210 OK (app PIN lock)")

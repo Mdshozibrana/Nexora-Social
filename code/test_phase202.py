@@ -165,12 +165,15 @@ assert "DONE failures=0" in r.stdout, r.stdout
 assert "design img loads eager, not lazy" in r.stdout, r.stdout
 assert "exhausted retries mark the media failed" in r.stdout, r.stdout
 assert "failed card carries a retry button" in r.stdout, r.stdout
-assert "retry rebuilds img with a fresh token" in r.stdout, r.stdout
+assert "retry rebuilds img with a fresh cookie (b=3)" in r.stdout, r.stdout
 print("design-image harness OK (18/18 with thumb URLs)")
 
 # --- 3. Client markers: thumbnails + image-only cards ------------
 assert "function mediaUrl(id, opts) {" in JS
-assert 'u += (u.includes("?") ? "&" : "?") + "w=480";' in JS
+# Phase 229: the token is gone from mediaUrl, so w=480 is always the
+# first param now — no ?/& switch any more; busts use the switch.
+assert 'u += "?w=480";' in JS
+assert 'u += (u.includes("?") ? "&" : "?") + "b=" + (++mediaBust);' in JS
 at = JS.index("function designCard(d)")
 block = JS[at:JS.index("async function loadDesigns", at)]
 assert 'img.src = mediaUrl(d.image_file_id, {thumb: true});' in block
@@ -200,10 +203,12 @@ assert 'media.append(img, shield, retry)' in block
 assert "dsImg.src = mediaUrl(d.image_file_id);" in JS
 assert ("const url = location.origin + "
         "mediaUrl(currentDesign.image_file_id);") in JS
-# Stale-token rebuild + tap-to-retry preserve the thumb flag.
-assert '{thumb: src.includes("&w=480")}' in JS
+# Stale-cookie rebuild + tap-to-retry preserve the thumb flag.
+# Phase 229: `w=480` with no `&` prefix — the token-free URL
+# carries w as the FIRST param (?w=480), which `&w=480` misses.
+assert '{thumb: src.includes("w=480"), bust: true}' in JS
 assert ('{thumb: (img.getAttribute("src") || "")'
-        '.includes("&w=480")}') in JS
+        '.includes("w=480"), bust: true}') in JS
 # Eager/lazy counts unchanged from Phase 189.
 assert JS.count('img.loading = "eager"') == 2, \
     JS.count('img.loading = "eager"')
@@ -304,16 +309,16 @@ assert r.status_code == 404, r.status_code
 print("thumb auth OK (401 without token, 404 for dead file)")
 
 # --- 6. Version, routes, backup ------------------------------------
-assert "app.js?v=228" in HTML
+assert "app.js?v=229" in HTML
 assert ("?v=20" + "4") not in HTML
-assert "style.css?v=228" in HTML
-assert "games.js?v=228" in HTML
+assert "style.css?v=229" in HTML
+assert "games.js?v=229" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 201, len(paths)
 assert "/media/{file_id}" in paths
 assert "/designs" in paths
-assert _health_version() == 228, _health_version()
+assert _health_version() == 229, _health_version()
 assert len(_BACKUP_TABLES) == 58, len(_BACKUP_TABLES)
-print("version + routes + backup OK (191 routes, 55 tables, ?v=228)")
+print("version + routes + backup OK (191 routes, 55 tables, ?v=229)")
 
 print("PHASE 202 OK")
