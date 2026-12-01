@@ -335,21 +335,21 @@ for m in JS_MARKS:
     assert m in JS, f"missing JS marker: {m}"
 assert ".bubble-voice" in CSS and ".voice-track" in CSS
 assert 'id="chat-mic"' in HTML
-assert HTML.count("?v=227") == 5, HTML.count("?v=227")
+assert HTML.count("?v=228") == 5, HTML.count("?v=228")
 # Split so the sweep never rewrites the negative: ?v=182 is gone.
 assert "?v=18" + "2" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=227" in BOT and "/?v=18" + "2" not in BOT
+assert "/?v=228" in BOT and "/?v=18" + "2" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
-assert len(paths) == 199, len(paths)
+assert len(paths) == 201, len(paths)
 assert "/messages/{uid}/upload-voice" in paths
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 b = r.json()
-assert len(b["tables"]) == 57, len(b["tables"])
-assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
+assert len(b["tables"]) == 58, len(b["tables"])
+assert len(_BACKUP_TABLES) == 58, len(_BACKUP_TABLES)
 print("6. client + version + routes + backup OK")
 
 print("PHASE 173 OK")

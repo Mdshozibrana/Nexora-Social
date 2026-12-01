@@ -121,7 +121,7 @@ assert "MUSEUM:" not in MAIN, "Nexa MUSEUM paragraph left"
 assert "/museum" not in MAIN
 assert "museum" not in RATE_LIMITS, RATE_LIMITS
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 199, len(paths)
+assert len(paths) == 201, len(paths)
 assert not any("museum" in p for p in paths), paths
 r = c.get("/me/museum", headers=ALICE)
 assert r.status_code == 404, r.text
@@ -136,7 +136,7 @@ print("2. server museum-free + routes 189 OK")
 # --- 3. Retention: table + model + backup + grants stay. ------------------
 # Phase 169 precedent: museum_items stays so backups taken since
 # ?v=201 still restore (_restore_backup rejects unknown tables).
-assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 58, len(_BACKUP_TABLES)
 assert ("museum_items", models.MuseumItem) in _BACKUP_TABLES
 ROLE = open(os.path.join(
     ROOT, "code/migrations/phase164_rls_role.sql")).read()
@@ -147,12 +147,12 @@ assert "museum_items" not in RLS
 print("3. museum_items retained (backup compat) OK")
 
 # --- 4. Version. ----------------------------------------------------------
-assert HTML.count("?v=227") == 5, HTML.count("?v=227")
+assert HTML.count("?v=228") == 5, HTML.count("?v=228")
 assert "?v=20" + "3" not in HTML
-assert "app.js?v=227" in HTML and "games.js?v=227" in HTML
-assert 'menu_url.rstrip("/") + "/?v=227"' in BOT
+assert "app.js?v=228" in HTML and "games.js?v=228" in HTML
+assert 'menu_url.rstrip("/") + "/?v=228"' in BOT
 assert ("/?v=20" + "2") not in BOT
-print("4. version ?v=227 OK")
+print("4. version ?v=228 OK")
 
 # --- 5. app.js still parses. ----------------------------------------------
 r = subprocess.run(["node", "--check",

@@ -75,6 +75,8 @@ RATE_LIMITS = {
     # Phase 223: design stat events — one member, one count each.
     "design_copy": (300, 3600),
     "design_download": (300, 3600),
+    # Phase 228: plane-game best-score submit (one per game end).
+    "game_score": (60, 3600),
     "message": (300, 3600),
     "search": (240, 3600),
     "auth_ip": (120, 60),

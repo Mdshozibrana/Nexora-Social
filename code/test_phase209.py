@@ -121,23 +121,23 @@ assert "Island Plane Landing" in JS, "mascot must name the plane game"
 assert "14 games are built in" not in JS, "stale 14-games tip"
 assert "4 games" in MAIN and "Island Plane Landing" in MAIN, \
     "Nexa must know 4 games incl. Island Plane Landing"
-assert MAIN.count("Island Plane Landing") == 3, MAIN.count("Island Plane Landing")
+assert MAIN.count("Island Plane Landing") == 5, MAIN.count("Island Plane Landing")
 assert "৪টা গেম আছে" in MAIN, "Nexa BN must say 4 games"
 assert "14 games" not in MAIN, "stale 14-games in Nexa knowledge"
 print("3. mascot + Nexa know 4 games OK")
 
 # --- 4. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=227") == 5, HTML.count("?v=227")
+assert HTML.count("?v=228") == 5, HTML.count("?v=228")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=227" in HTML and "games.js?v=227" in HTML
-assert "style.css?v=227" in HTML
-assert 'menu_url.rstrip("/") + "/?v=227"' in BOT
+assert "app.js?v=228" in HTML and "games.js?v=228" in HTML
+assert "style.css?v=228" in HTML
+assert 'menu_url.rstrip("/") + "/?v=228"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 199, len(paths)
-assert len(_BACKUP_TABLES) == 57, len(_BACKUP_TABLES)
-assert _health_version() == 227, _health_version()
-print("4. version ?v=227, routes 191, backup 55, health 209 OK")
+assert len(paths) == 201, len(paths)
+assert len(_BACKUP_TABLES) == 58, len(_BACKUP_TABLES)
+assert _health_version() == 228, _health_version()
+print("4. version ?v=228, routes 191, backup 55, health 209 OK")
 
 HARNESS_PRELUDE = r'''
 "use strict";
@@ -317,7 +317,7 @@ HARNESS_MAIN = r'''
   assert(created.geometries.length >= 12, "geometries built, got " + created.geometries.length);
   assert(created.textures.length === 1, "ground canvas texture created");
   assert(cleanup._pl.palms().length === 42, "42 palms placed");
-  assert(cleanup._pl.rings().length === 3, "3 rings placed");
+  assert(cleanup._pl.rings().length === 5, "5 rings placed");
   assert(scoreText === "✈️ Score: 0 · Best: 0", "initial score, got " + scoreText);
   const speedB = findByClass(stage, "pl-speed")[0].children[0];
   assert(speedB.textContent === "0", "speed starts at 0");
@@ -437,10 +437,10 @@ _run_node_harness()
 
 # --- 6. Served assets: version + markers + neighbours. ----------------
 html = c.get("/webapp/").text
-assert html.count("?v=227") == 5, html.count("?v=227")
+assert html.count("?v=228") == 5, html.count("?v=228")
 assert "?v=20" + "8" not in html
-assert "app.js?v=227" in html and "games.js?v=227" in html
-assert "style.css?v=227" in html and "three.min.js?v=227" in html
+assert "app.js?v=228" in html and "games.js?v=228" in html
+assert "style.css?v=228" in html and "three.min.js?v=228" in html
 served_games = c.get("/webapp/games.js").text
 for marker in ("plane-landing", "Island Plane Landing", "pl-yoke",
                "pl-throttle", "pl-map", "pl-speed", "pl-phase",
@@ -454,6 +454,6 @@ for marker in ("Phase 209 — Island Plane Landing", ".pl-wrap",
                ".pl-yoke", ".pl-thr-handle", ".pl-over",
                "#view-game.immersive .pl-wrap"):
     assert marker in css, marker
-print("6. served assets ?v=227 + markers OK")
+print("6. served assets ?v=228 + markers OK")
 
 print("PHASE 209 OK (Island Plane Landing)")

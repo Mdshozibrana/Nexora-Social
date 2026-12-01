@@ -629,6 +629,22 @@ class DesignDownload(Base):
     __table_args__ = (UniqueConstraint("design_id", "user_id"),)
 
 
+class GamePlaneScore(Base):
+    """Phase 228: best Island Plane Landing score per member — one
+    row per member, updated only when a game beats the stored best.
+    The client keeps its own per-account best too (nxGet); the
+    server copy powers the in-game leaderboard (top 10 + own rank).
+    RLS: grant only so far, like the portfolio and design-stat
+    tables — no per-table policy yet (see phase164_rls.sql)."""
+    __tablename__ = "game_plane_scores"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"),
+                     unique=True, index=True, nullable=False)
+    score = Column(Integer, default=0, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow,
+                        onupdate=datetime.utcnow)
+
+
 class DesignSave(Base):
     """Phase 66: a member's saved (pinned) designs — the 📌 button
     on the design popup's action rail. Listed under /me/design-saved

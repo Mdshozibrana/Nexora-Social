@@ -1983,7 +1983,7 @@ registerGame({
 // Owner (Nov 27, 23:14 Dhaka): "এই গেমটি এড করবা" — the "Crazy Plane
 // Landing" video's jet game, rebuilt in our stack (vanilla JS +
 // vendored Three.js r149, no React, no CDN): a teal-and-gold jet on
-// a tropical island runway — taxi, take off, thread three golden
+// a tropical island runway — taxi, take off, thread five golden
 // rings over the lagoon and the palms, then land gently back on the
 // runway. Yoke bottom-left (drag to steer, ← → keys), throttle
 // slider bottom-right (drag, ↑ ↓ keys). The video's look (white jet
@@ -1996,11 +1996,39 @@ registerGame({
 // (nxGet/nxSet), like Forest Drive's best — games award no points.
 // The loop pauses on visibilitychange; cleanup cancels rAF, removes
 // listeners and disposes the renderer.
+// Phase 228 (owner Dec 1, 03:52 + 03:53 Dhaka): make Island Plane
+// Landing more attractive — all six improvements + moving clouds:
+// (1) synthesized Web Audio (engine, wind, ring chime, touchdown /
+// crash thud) with a mute toggle that persists per device;
+// (2) landing rating Perfect / Good / Rough with confetti on
+// Perfect; (3) five rings — two bob, one smaller; (4) wind gusts,
+// telegraphed by the HUD + faster clouds, bounded so landings
+// stay fair; (5) a livelier island — lighthouse + runway lights
+// (palms and the beach ring already existed); (6) a server
+// leaderboard of every member's best score; (7) clouds that drift
+// with plane speed, so the motion reads. The pure helpers below
+// are unit-tested by the Node harness in test_phase228.
+const PL_RINGS = [
+  { x: 0, y: 20, z: -112, r: 6, bob: 0, bobSpeed: 0 },
+  { x: -30, y: 28, z: -78, r: 6, bob: 3, bobSpeed: 0.9 },
+  { x: -55, y: 26, z: -45, r: 6, bob: 0, bobSpeed: 0 },
+  { x: 48, y: 22, z: 35, r: 4.5, bob: 0, bobSpeed: 0 },
+  { x: 0, y: 20, z: 72, r: 6, bob: 2.5, bobSpeed: 1.2 },
+];
+const PL_GUST = { minWait: 6, maxWait: 11, minDur: 1.5, maxDur: 2.2,
+  minStr: 1.0, maxStr: 1.6, minAlt: 6 };
+function plLandingRating(offX, vy) {
+  const ax = Math.abs(offX), av = Math.abs(vy);
+  const base = Math.max(100, Math.round(500 - ax * 45 - av * 55));
+  if (ax <= 1.5 && av <= 2.5) return { rating: "Perfect", bonus: 500 };
+  if (ax <= 3 && av <= 4) return { rating: "Good", bonus: base };
+  return { rating: "Rough", bonus: base };
+}
 registerGame({
   id: "plane-landing", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#BFE3F2"/><circle cx="50" cy="14" r="6" fill="#FFD93D"/><path d="M2 44 Q32 38 62 44 L62 62 L2 62z" fill="#1E7A46"/><rect x="28" y="40" width="8" height="22" fill="#0C2115"/><line x1="32" y1="44" x2="32" y2="60" stroke="#F9FAFB" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M32 8 l3 6 -3 22 -3-22z" fill="#0D9488"/><path d="M29 20 h6 l1 4 h-8z" fill="#F59E0B"/><path d="M20 26 l12-4 12 4 -12 3z" fill="#0D9488"/><circle cx="32" cy="14" r="2.4" fill="#F8FAFC"/></svg>', name: "Island Plane Landing",
   title: "Island Plane Landing",
-  desc: "Taxi the teal jet down the island runway, lift off, thread the golden rings, then land her home — smooth and on the centreline.",
-  help: "Throttle: drag the slider or hold ↑ / ↓. Steer: drag the yoke or use ← →. Take off, fly the 3 rings, then land gently on the runway.",
+  desc: "Taxi the teal jet down the island runway, lift off, thread the five golden rings, then land her home — smooth and on the centreline.",
+  help: "Throttle: drag the slider or hold ↑ / ↓. Steer: drag the yoke or use ← →. Take off, fly the 5 rings, then land gently on the runway.",
   start(stage, setScore) {
     if (typeof THREE === "undefined" || !window.WebGLRenderingContext) {
       const p = document.createElement("p");
@@ -2019,11 +2047,7 @@ registerGame({
     };
     const WORLD = 260, ISLAND_R = 122;
     const RW = { z0: -85, z1: 85, half: 4.5 };
-    const RINGS = [
-      { x: 0, y: 20, z: -112 },
-      { x: -55, y: 26, z: -45 },
-      { x: 48, y: 22, z: 35 },
-    ];
+    const RINGS = PL_RINGS.map((r) => ({ ...r, y0: r.y, done: false }));
     const MOUNTAIN = { x: -75, z: -75, r: 14, h: 20 };
     const LAGOON = { x: 55, z: -55, r: 16 };
     // --- ground: emerald grass + sand ring + the runway ---
@@ -2116,7 +2140,7 @@ registerGame({
     speedUnit.textContent = "kt";
     const altEl = document.createElement("div");
     altEl.className = "pl-alt";
-    altEl.textContent = "ALT 0 m · RINGS 0/3";
+    altEl.textContent = "ALT 0 m · RINGS 0/" + RINGS.length;
     speedEl.append(speedNum, speedUnit, altEl);
     wrap.appendChild(speedEl);
     const mapCv = document.createElement("canvas");
@@ -2153,14 +2177,112 @@ registerGame({
     const retryBtn = document.createElement("button");
     retryBtn.className = "pl-retry";
     retryBtn.textContent = "Retry";
-    over.append(overTitle, overDetail, overScore, retryBtn);
+    const boardEl = document.createElement("div");
+    boardEl.className = "pl-board";
+    boardEl.hidden = true;
+    over.append(overTitle, overDetail, overScore, boardEl, retryBtn);
     wrap.appendChild(over);
+    // Sound state (Phase 228) lives here, before setMuted and the
+    // buttons that read it — declaring it later would hit the TDZ.
+    let muted = false;
+    try { muted = localStorage.getItem("pl_muted") === "1"; } catch (e) {}
+    let audio = null;
+    let muteBtn = null;
+    const setMuted = (m) => {
+      muted = !!m;
+      try { localStorage.setItem("pl_muted", muted ? "1" : "0"); } catch (e) {}
+      if (muteBtn) {
+        if (muted) muteBtn.classList.add("muted");
+        else muteBtn.classList.remove("muted");
+        muteBtn.setAttribute("aria-label", muted ? "Sound off — tap to turn on" : "Sound on — tap to mute");
+      }
+      if (audio) audio.master.gain.value = muted ? 0 : 0.5;
+    };
+    muteBtn = document.createElement("button");
+    muteBtn.className = "pl-mute";
+    muteBtn.type = "button";
+    muteBtn.setAttribute("aria-label", muted ? "Sound off — tap to turn on" : "Sound on — tap to mute");
+    muteBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path class="pl-spk-waves" d="M16.5 8.5c1.5 1.5 1.5 5.5 0 7M18.5 6c2.5 2.5 2.5 9.5 0 12" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"/><line class="pl-spk-slash" x1="4" y1="4" x2="20" y2="20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    if (muted) muteBtn.classList.add("muted");
+    muteBtn.onclick = () => { if (!muted) plSoundInit(); setMuted(!muted); };
+    wrap.appendChild(muteBtn);
+    const topBtn = document.createElement("button");
+    topBtn.className = "pl-topbtn";
+    topBtn.type = "button";
+    topBtn.setAttribute("aria-label", "Top pilots leaderboard");
+    topBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z" fill="currentColor"/><path d="M7 5H4a3 3 0 0 0 3 3M17 5h3a3 3 0 0 1-3 3" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"/><path d="M12 14v3M8.5 20h7M10 17h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
+    topBtn.onclick = () => { showBoardOnly(); };
+    wrap.appendChild(topBtn);
+    let boardOnly = false;
+    const renderBoard = (data) => {
+      while (boardEl.children.length) boardEl.children[0].remove();
+      const h = document.createElement("b");
+      h.className = "pl-board-title";
+      h.textContent = "Top pilots";
+      boardEl.appendChild(h);
+      const rows = (data && data.leaders) || [];
+      if (!rows.length) {
+        const p = document.createElement("div");
+        p.className = "pl-board-empty";
+        p.textContent = "No scores yet — be the first to land!";
+        boardEl.appendChild(p);
+      }
+      const meId = nxUid();
+      rows.forEach((r) => {
+        const row = document.createElement("div");
+        row.className = "pl-board-row" + (String(r.telegram_id) === meId ? " pl-board-me" : "");
+        const rk = document.createElement("span");
+        rk.className = "pl-board-rank";
+        rk.textContent = String(r.rank);
+        const nm = document.createElement("span");
+        nm.className = "pl-board-name";
+        nm.textContent = r.first_name || "Pilot";
+        const sc = document.createElement("span");
+        sc.className = "pl-board-score";
+        sc.textContent = String(r.score);
+        row.append(rk, nm, sc);
+        boardEl.appendChild(row);
+      });
+      if (data && data.me && data.me.score > 0 &&
+          !rows.some((r) => String(r.telegram_id) === meId)) {
+        const row = document.createElement("div");
+        row.className = "pl-board-row pl-board-me";
+        const rk = document.createElement("span");
+        rk.className = "pl-board-rank";
+        rk.textContent = String(data.me.rank);
+        const nm = document.createElement("span");
+        nm.className = "pl-board-name";
+        nm.textContent = "You";
+        const sc = document.createElement("span");
+        sc.className = "pl-board-score";
+        sc.textContent = String(data.me.score);
+        row.append(rk, nm, sc);
+        boardEl.appendChild(row);
+      }
+      boardEl.hidden = false;
+    };
+    const loadBoard = () => {
+      if (typeof api !== "function") { boardEl.hidden = true; return; }
+      api("/games/plane-landing/leaderboard").then((d) => {
+        renderBoard(d);
+      }).catch(() => { boardEl.hidden = true; });
+    };
+    const showBoardOnly = () => {
+      boardOnly = true;
+      over.hidden = false;
+      overTitle.textContent = "Top pilots";
+      overDetail.textContent = "Best Island Plane Landing scores";
+      overScore.textContent = "Your best: " + best;
+      retryBtn.textContent = "Close";
+      loadBoard();
+    };
     // --- input: yoke drag (steer), throttle drag, keyboard ---
     const input = { left: false, right: false, thrUp: false, thrDown: false, yoke: 0 };
     let throttle = 0;
     let yokeStartX = null, yokeStart = 0;
     yoke.addEventListener("pointerdown", (e) => {
       if (e) e.preventDefault();
+      plSoundInit();
       yokeStartX = e.clientX; yokeStart = input.yoke;
       try { yoke.setPointerCapture(e.pointerId); } catch (err) {}
     });
@@ -2179,6 +2301,7 @@ registerGame({
     };
     thrTrack.addEventListener("pointerdown", (e) => {
       if (e) e.preventDefault();
+      plSoundInit();
       thrDrag = true; thrSet(e);
       try { thrTrack.setPointerCapture(e.pointerId); } catch (err) {}
     });
@@ -2186,6 +2309,99 @@ registerGame({
     const thrEnd = () => { thrDrag = false; };
     thrTrack.addEventListener("pointerup", thrEnd);
     thrTrack.addEventListener("pointercancel", thrEnd);
+    // --- sound (Phase 228): synthesized Web Audio, no asset files.
+    // Created only after a user gesture (pointerdown / keydown /
+    // the mute button) — never autoplay on view open. In the Node
+    // harness there is no AudioContext, so every helper no-ops.
+    const plSoundInit = () => {
+      if (audio) {
+        if (audio.ctx.state === "suspended") {
+          try { audio.ctx.resume(); } catch (e) {}
+        }
+        return;
+      }
+      const AC = (typeof window !== "undefined" &&
+        (window.AudioContext || window.webkitAudioContext)) ||
+        (typeof AudioContext !== "undefined" ? AudioContext : null);
+      if (!AC) return;
+      try {
+        const ctx = new AC();
+        const master = ctx.createGain();
+        master.gain.value = muted ? 0 : 0.5;
+        master.connect(ctx.destination);
+        const engFilter = ctx.createBiquadFilter();
+        engFilter.type = "lowpass"; engFilter.frequency.value = 400;
+        const engGain = ctx.createGain(); engGain.gain.value = 0;
+        const engOsc = ctx.createOscillator();
+        engOsc.type = "sawtooth"; engOsc.frequency.value = 50;
+        const engOsc2 = ctx.createOscillator();
+        engOsc2.type = "sawtooth"; engOsc2.frequency.value = 75;
+        engOsc.connect(engFilter); engOsc2.connect(engFilter);
+        engFilter.connect(engGain); engGain.connect(master);
+        engOsc.start(); engOsc2.start();
+        const nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const nd = nb.getChannelData(0);
+        for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+        const windSrc = ctx.createBufferSource();
+        windSrc.buffer = nb; windSrc.loop = true;
+        const windFilter = ctx.createBiquadFilter();
+        windFilter.type = "bandpass"; windFilter.frequency.value = 500;
+        windFilter.Q.value = 0.6;
+        const windGain = ctx.createGain(); windGain.gain.value = 0;
+        windSrc.connect(windFilter); windFilter.connect(windGain);
+        windGain.connect(master);
+        windSrc.start();
+        audio = { ctx, master, engOsc, engOsc2, engGain, windFilter, windGain };
+      } catch (e) { audio = null; }
+    };
+    const plTone = (freq, dur, type, vol, delay) => {
+      if (!audio || muted) return;
+      try {
+        const t0 = audio.ctx.currentTime + (delay || 0);
+        const o = audio.ctx.createOscillator();
+        const g = audio.ctx.createGain();
+        o.type = type || "sine";
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol || 0.2, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(audio.master);
+        o.start(t0); o.stop(t0 + dur + 0.05);
+      } catch (e) {}
+    };
+    const plChime = () => {
+      plTone(880, 0.18, "sine", 0.25, 0);
+      plTone(1318, 0.28, "sine", 0.22, 0.09);
+    };
+    const plThud = (hard) => {
+      if (!audio || muted) return;
+      try {
+        const t0 = audio.ctx.currentTime;
+        const o = audio.ctx.createOscillator();
+        const g = audio.ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(hard ? 70 : 95, t0);
+        o.frequency.exponentialRampToValueAtTime(38, t0 + (hard ? 0.35 : 0.25));
+        g.gain.setValueAtTime(hard ? 0.5 : 0.35, t0);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + (hard ? 0.4 : 0.3));
+        o.connect(g); g.connect(audio.master);
+        o.start(t0); o.stop(t0 + 0.45);
+      } catch (e) {}
+    };
+    const plConfetti = () => {
+      const cols = ["#F59E0B", "#EF4444", "#22C55E", "#3B82F6", "#A855F7", "#FACC15"];
+      for (let i = 0; i < 30; i++) {
+        const d = document.createElement("div");
+        d.className = "pl-confetti";
+        d.style.left = (rng() * 100).toFixed(1) + "%";
+        d.style.background = cols[i % cols.length];
+        d.style.animationDelay = (rng() * 0.35).toFixed(2) + "s";
+        wrap.appendChild(d);
+        setTimeout(() => { if (d.remove) d.remove(); }, 1800);
+      }
+    };
+    const onWrapDown = () => { plSoundInit(); };
+    wrap.addEventListener("pointerdown", onWrapDown);
     // --- Three.js scene ---
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x8ED6F2);
@@ -2241,13 +2457,51 @@ registerGame({
       }
     }
     const cloudMat = new THREE.MeshLambertMaterial({ color: 0xFFFFFF, emissive: 0x888888 });
-    for (let i = 0; i < 8; i++) {
-      const cx = (rng() * 2 - 1) * 120, cz = (rng() * 2 - 1) * 120, cy = 42 + rng() * 16;
+    const clouds = [];
+    const mkCloud = (cx, cy, cz) => {
       const c1 = new THREE.Mesh(new THREE.SphereGeometry(4 + rng() * 3, 8, 6), cloudMat);
       c1.position.set(cx, cy, cz); c1.scale.y = 0.45;
       const c2 = new THREE.Mesh(new THREE.SphereGeometry(3 + rng() * 2, 8, 6), cloudMat);
       c2.position.set(cx + 5, cy + 0.5, cz + 1); c2.scale.y = 0.45;
       scene.add(c1, c2);
+      clouds.push({ m1: c1, m2: c2, f: 0.7 + rng() * 0.6 });
+    };
+    for (let i = 0; i < 8; i++) {
+      mkCloud((rng() * 2 - 1) * 120, 42 + rng() * 16, (rng() * 2 - 1) * 120);
+    }
+    // Phase 228: six lower clouds — they drift past at flight
+    // level, which is what makes the motion read.
+    for (let i = 0; i < 6; i++) {
+      mkCloud((rng() * 2 - 1) * 120, 20 + rng() * 12, (rng() * 2 - 1) * 120);
+    }
+    // --- Phase 228: lighthouse on the south-east coast + amber
+    // runway edge lights (clear of the wheels at |x| = 6.5). ---
+    const LH = { x: 105, z: 55 };
+    const lhWhite = new THREE.MeshLambertMaterial({ color: 0xF8FAFC });
+    const lhRed = new THREE.MeshLambertMaterial({ color: 0xDC2626 });
+    const lhDark = new THREE.MeshLambertMaterial({ color: 0x1F2937 });
+    const lhLampMat = new THREE.MeshLambertMaterial({ color: 0xFDE68A, emissive: 0xB45309 });
+    const lhBase = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 1.2, 10), lhDark);
+    lhBase.position.set(LH.x, 0.6, LH.z);
+    const lhT1 = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.9, 4, 10), lhWhite);
+    lhT1.position.set(LH.x, 3.2, LH.z);
+    const lhT2 = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.5, 4, 10), lhRed);
+    lhT2.position.set(LH.x, 7.2, LH.z);
+    const lhT3 = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.2, 3, 10), lhWhite);
+    lhT3.position.set(LH.x, 10.7, LH.z);
+    const lhGal = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.6, 10), lhDark);
+    lhGal.position.set(LH.x, 12.5, LH.z);
+    const lhLamp = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), lhLampMat);
+    lhLamp.position.set(LH.x, 13.6, LH.z);
+    scene.add(lhBase, lhT1, lhT2, lhT3, lhGal, lhLamp);
+    const rlGeo = new THREE.SphereGeometry(0.35, 8, 6);
+    const rlMat = new THREE.MeshLambertMaterial({ color: 0xFDE68A, emissive: 0xB45309 });
+    for (let z = -80; z <= 80; z += 20) {
+      for (const sx of [-6.5, 6.5]) {
+        const l = new THREE.Mesh(rlGeo, rlMat);
+        l.position.set(sx, 0.4, z);
+        scene.add(l);
+      }
     }
     // --- the teal-and-gold jet (primitives, nose faces +Z) ---
     const jet = new THREE.Group();
@@ -2284,10 +2538,10 @@ registerGame({
       wh.rotation.z = Math.PI / 2;
     });
     scene.add(jet);
-    // --- the three golden rings ---
+    // --- the five golden rings (Phase 228: two bob, one smaller) ---
     const ringMeshes = RINGS.map((r) => {
       const mat = new THREE.MeshLambertMaterial({ color: 0xF59E0B, emissive: 0x7A4A00 });
-      const mesh = new THREE.Mesh(new THREE.TorusGeometry(6, 0.5, 8, 24), mat);
+      const mesh = new THREE.Mesh(new THREE.TorusGeometry(r.r, 0.5, 8, 24), mat);
       mesh.position.set(r.x, r.y, r.z);
       scene.add(mesh);
       return mesh;
@@ -2299,6 +2553,9 @@ registerGame({
     const pos = { x: 0, z: 70 };
     let y = 0, heading = Math.PI, speed = 0, vy = 0;
     let airborne = false, phase = "TAXI", score = 0, ringsGot = 0, steerVis = 0;
+    let flightT = 0, lastRating = null, lastLand = null, bestStart = best;
+    let gust = { active: false, dir: 1, strength: 0, t: 0, next: 6 };
+    let gustCount = 0;
     const camTarget = new THREE.Vector3(0, 4.5, 81);
     camera.position.set(0, 4.5, 81);
     camera.lookAt(0, 1, 62);
@@ -2307,34 +2564,61 @@ registerGame({
       if (score > best) { best = score; nxSet("nx_planelanding_best", best); }
       setScore("✈️ Score: " + score + " · Best: " + best);
     };
+    const submitBest = () => {
+      if (typeof api !== "function") return;
+      if (best <= bestStart || best <= 0) return;
+      api("/games/plane-landing/score", {
+        method: "POST", body: JSON.stringify({ score: best }),
+      }).then(() => { loadBoard(); }).catch(() => {});
+    };
     const showOver = (title, detail) => {
+      boardOnly = false;
+      retryBtn.textContent = "Retry";
       over.hidden = false;
       overTitle.textContent = title;
       overDetail.textContent = detail;
       overScore.textContent = "Score: " + score + " · Best: " + best;
+      loadBoard();
     };
     const crash = (reason) => {
       if (phase === "CRASH" || phase === "DONE") return;
       phase = "CRASH";
+      plThud(true);
+      if (audio) { audio.engGain.gain.value = 0; audio.windGain.gain.value = 0; }
+      submitBest();
       showOver("Crashed!", reason);
     };
     const finish = () => {
       if (phase === "DONE") return;
       phase = "DONE";
-      showOver("Landed!", "Smooth touchdown — welcome to the island!");
+      if (audio) { audio.engGain.gain.value = 0; audio.windGain.gain.value = 0; }
+      submitBest();
+      const r = lastRating || "Good";
+      const ld = lastLand || { off: 0, sink: 0, bonus: 0 };
+      showOver("Landed! · " + r,
+        "Centreline " + ld.off.toFixed(1) + " m · sink " + ld.sink.toFixed(1) +
+        " m/s · +" + ld.bonus + " bonus — welcome to the island!");
     };
     const reset = () => {
       pos.x = 0; pos.z = 70; y = 0; heading = Math.PI; speed = 0; vy = 0;
       throttle = 0; input.yoke = 0;
       score = 0; ringsGot = 0; airborne = false; phase = "TAXI";
+      lastRating = null; lastLand = null; bestStart = best;
+      gust.active = false; gust.next = 6;
       for (let i = 0; i < RINGS.length; i++) {
         RINGS[i].done = false;
+        RINGS[i].y = RINGS[i].y0;
+        ringMeshes[i].position.y = RINGS[i].y0;
         ringMeshes[i].material.color.set(0xF59E0B);
       }
       over.hidden = true;
+      boardEl.hidden = true;
       setScore("✈️ Score: 0 · Best: " + best);
     };
-    retryBtn.onclick = () => reset();
+    retryBtn.onclick = () => {
+      if (boardOnly) { boardOnly = false; over.hidden = true; retryBtn.textContent = "Retry"; return; }
+      reset();
+    };
     const PHASE_TEXT = {
       TAXI: ["Taxi", "Throttle up — roll down the runway"],
       TAKEOFF: ["Takeoff!", "Keep her straight"],
@@ -2355,7 +2639,7 @@ registerGame({
     const syncHud = () => {
       const kt = Math.round(speed * 1.94);
       if (kt !== lastKt) { lastKt = kt; speedNum.textContent = String(kt); }
-      const altTxt = "ALT " + Math.round(y) + " m · RINGS " + ringsGot + "/3";
+      const altTxt = "ALT " + Math.round(y) + " m · RINGS " + ringsGot + "/" + RINGS.length + (gust.active ? " · WIND " + (gust.dir > 0 ? "→" : "←") + " " + gust.strength.toFixed(1) : "");
       if (altTxt !== lastAlt) { lastAlt = altTxt; altEl.textContent = altTxt; }
       const ph = PHASE_TEXT[phase] || PHASE_TEXT.TAXI;
       const tgt = nextTarget();
@@ -2364,10 +2648,12 @@ registerGame({
       while (rel > Math.PI) rel -= 2 * Math.PI;
       while (rel < -Math.PI) rel += 2 * Math.PI;
       const ai = ((Math.round(rel / (Math.PI / 4)) % 8) + 8) % 8;
-      const sub = (phase === "FLY" || phase === "LAND")
-        ? ARROWS[ai] + " " + tgt.label + " · " + Math.round(Math.hypot(tgt.x - pos.x, tgt.z - pos.z)) + " m"
-        : ph[1];
-      const main = ph[0] + (phase === "FLY" ? " " + ringsGot + "/3" : "");
+      const sub = gust.active
+        ? "Gust " + (gust.dir > 0 ? "→" : "←") + " — hold her steady"
+        : (phase === "FLY" || phase === "LAND")
+          ? ARROWS[ai] + " " + tgt.label + " · " + Math.round(Math.hypot(tgt.x - pos.x, tgt.z - pos.z)) + " m"
+          : ph[1];
+      const main = ph[0] + (phase === "FLY" ? " " + ringsGot + "/" + RINGS.length : "");
       if (main !== lastPhaseMain) { lastPhaseMain = main; phaseMain.textContent = main; }
       if (sub !== lastPhaseSub) { lastPhaseSub = sub; phaseSub.textContent = sub; }
       yoke.style.transform = "rotate(" + Math.round(steerVis * 65) + "deg)";
@@ -2391,6 +2677,10 @@ registerGame({
       mapCtx.fillRect((0 + 130) * S - 2, (RW.z0 + 130) * S, 4, (RW.z1 - RW.z0) * S);
       mapCtx.fillStyle = "#2F8F4E";
       for (const t of palms) mapCtx.fillRect((t.x + 130) * S - 1, (t.z + 130) * S - 1, 2, 2);
+      mapCtx.fillStyle = "#F8FAFC";
+      mapCtx.beginPath();
+      mapCtx.arc((LH.x + 130) * S, (LH.z + 130) * S, 2.5, 0, 6.2832);
+      mapCtx.fill();
       for (let i = 0; i < RINGS.length; i++) {
         const r = RINGS[i];
         mapCtx.fillStyle = r.done ? "#22C55E" : "#F59E0B";
@@ -2414,6 +2704,51 @@ registerGame({
       if (phase === "CRASH" || phase === "DONE") {
         renderer.render(scene, camera);
         return;
+      }
+      flightT += dt;
+      // --- Phase 228: bobbing rings ride their sine; clouds drift
+      // past so the motion reads — faster in a gust. ---
+      for (let i = 0; i < RINGS.length; i++) {
+        const r = RINGS[i];
+        if (r.bob > 0) {
+          r.y = r.y0 + Math.sin(flightT * r.bobSpeed + i * 1.7) * r.bob;
+          ringMeshes[i].position.y = r.y;
+        }
+      }
+      const drift = (1.5 + speed * 0.06) * (gust.active ? 2.5 : 1);
+      for (const c of clouds) {
+        const dx = drift * c.f * dt;
+        c.m1.position.x += dx; c.m2.position.x += dx;
+        if (c.m1.position.x > 135) { c.m1.position.x -= 270; c.m2.position.x -= 270; }
+      }
+      // --- Phase 228: wind gusts — telegraphed, bounded, fair.
+      // Only in FLY/LAND above 6 m, so the final metres of a
+      // descent are never gusted; 1.0-1.6 m/s for 1.5-2.2 s moves
+      // the plane at most ~3.5 m, and steering corrects it.
+      if (airborne && (phase === "FLY" || phase === "LAND")) {
+        if (y > PL_GUST.minAlt) {
+          gust.next -= dt;
+          if (!gust.active && gust.next <= 0) {
+            gust.active = true;
+            gust.t = PL_GUST.minDur + rng() * (PL_GUST.maxDur - PL_GUST.minDur);
+            gust.dir = rng() < 0.5 ? -1 : 1;
+            gust.strength = PL_GUST.minStr + rng() * (PL_GUST.maxStr - PL_GUST.minStr);
+            gustCount++;
+          }
+          if (gust.active) {
+            const px = Math.cos(heading), pz = -Math.sin(heading);
+            pos.x += px * gust.dir * gust.strength * dt;
+            pos.z += pz * gust.dir * gust.strength * dt;
+            gust.t -= dt;
+            if (gust.t <= 0) {
+              gust.active = false;
+              gust.next = PL_GUST.minWait + rng() * (PL_GUST.maxWait - PL_GUST.minWait);
+            }
+          }
+        } else if (gust.active) {
+          gust.active = false;
+          gust.next = PL_GUST.minWait + rng() * (PL_GUST.maxWait - PL_GUST.minWait);
+        }
       }
       const steerKey = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       const steer = Math.max(-1, Math.min(1, steerKey + input.yoke));
@@ -2454,10 +2789,11 @@ registerGame({
           const r = RINGS[i];
           if (!r.done) {
             const d = Math.hypot(pos.x - r.x, y - r.y, pos.z - r.z);
-            if (d < 7) {
+            if (d < r.r + 1) {
               r.done = true;
               ringMeshes[i].material.color.set(0x22C55E);
               addScore(100);
+              plChime();
               ringsGot++;
               if (ringsGot === RINGS.length) phase = "LAND";
             }
@@ -2483,8 +2819,12 @@ registerGame({
           else if (!onRunway) crash("Off the runway!");
           else if (vy < -5) crash("Too hard — the landing gear gave way!");
           else {
-            const bonus = Math.max(100, Math.round(500 - Math.abs(pos.x) * 45 - Math.abs(vy) * 55));
-            addScore(bonus);
+            const lr = plLandingRating(pos.x, vy);
+            addScore(lr.bonus);
+            lastRating = lr.rating;
+            lastLand = { off: Math.abs(pos.x), sink: Math.abs(vy), bonus: lr.bonus };
+            if (lr.rating === "Perfect") plConfetti();
+            plThud(false);
             airborne = false; vy = 0; phase = "ROLLOUT";
           }
         }
@@ -2496,6 +2836,15 @@ registerGame({
       camTarget.set(pos.x - fx * 11, 4.5 + y * 0.55, pos.z - fz * 11);
       camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
       camera.lookAt(pos.x + fx * 8, 1 + y * 0.8, pos.z + fz * 8);
+      if (audio && !muted) {
+        const eg = airborne ? 0.04 + throttle * 0.10 : throttle * 0.05;
+        audio.engGain.gain.value = eg;
+        const ef = 45 + throttle * 55 + speed * 0.8;
+        audio.engOsc.frequency.value = ef;
+        audio.engOsc2.frequency.value = ef * 1.5;
+        audio.windGain.gain.value = airborne ? Math.min(0.14, speed * 0.003) : 0;
+        audio.windFilter.frequency.value = 400 + speed * 15;
+      }
       syncHud();
       drawMinimap();
       renderer.render(scene, camera);
@@ -2505,6 +2854,7 @@ registerGame({
     const onKeyDown = (e) => {
       const k = KEYS[e.code];
       if (!k) return;
+      plSoundInit();
       e.preventDefault();
       input[k] = true;
     };
@@ -2550,6 +2900,8 @@ registerGame({
     const cleanup = () => {
       dead = true;
       cancelAnimationFrame(raf);
+      if (audio) { try { audio.ctx.close(); } catch (e) {} audio = null; }
+      wrap.removeEventListener("pointerdown", onWrapDown);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
@@ -2565,12 +2917,19 @@ registerGame({
     };
     // Test hook (handy while tuning too): read-only state + teleport.
     cleanup._pl = {
-      state: () => ({ x: pos.x, y, z: pos.z, speed, vy, throttle, heading, airborne, phase, rings: ringsGot, score, best }),
+      state: () => ({ x: pos.x, y, z: pos.z, speed, vy, throttle, heading, airborne, phase, rings: ringsGot, score, best, gust: gust.active, gusts: gustCount, rating: lastRating }),
       setInput: (k, v) => { input[k] = v; },
       setThrottle: (v) => { throttle = v; },
       teleport: (x, yy, z, h) => { pos.x = x; y = yy; pos.z = z; if (typeof h === "number") heading = h; speed = 0; vy = 0; if (yy > 0) airborne = true; },
       palms: () => palms.map((t) => ({ x: t.x, z: t.z, s: t.s })),
       rings: () => RINGS.map((r) => ({ x: r.x, y: r.y, z: r.z, done: r.done })),
+      clouds: () => clouds.length,
+      cloudX: () => (clouds.length ? clouds[0].m1.position.x : 0),
+      lighthouse: () => ({ x: LH.x, z: LH.z }),
+      gust: () => ({ active: gust.active, dir: gust.dir, strength: gust.strength }),
+      rating: () => lastRating,
+      muted: () => muted,
+      toggleMute: () => setMuted(!muted),
     };
     return cleanup;
   }

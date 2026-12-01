@@ -3555,6 +3555,34 @@ body.game-open #mascot-wrap { display: none; }
 #view-game.immersive .pl-map { width: 64px; height: 64px; bottom: 80px; }
 @media (max-width: 380px) { .pl-map { width: 84px; height: 84px; } .pl-yoke { width: 96px; height: 96px; } .pl-thr-track { height: 132px; } .pl-speed b { font-size: 26px; } }
 
+/* ---------- Phase 228: Island Plane Landing — sound + mute, landing rating, 5 rings, wind gusts, livelier island, leaderboard, moving clouds ----------
+   Owner Dec 1, 03:52 + 03:53 Dhaka: all six plane-game
+   improvements + drifting clouds so the motion reads. The mute
+   and Top-pilots buttons float top-right below the phase pill;
+   the wind reads in the speed block's ALT line + the phase sub;
+   the leaderboard lives in the end overlay; Perfect confetti
+   falls over the wrap. HUD rules keep the Phase 209 dark-green
+   glass (the in-canvas world, untouched by the Phase 226 theme). */
+.pl-mute, .pl-topbtn { position: absolute; top: 116px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .22); background: rgba(6, 26, 17, .78); color: #F1F5F9; cursor: pointer; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 3; }
+.pl-mute { right: 12px; }
+.pl-topbtn { right: 60px; }
+.pl-mute svg, .pl-topbtn svg { width: 22px; height: 22px; display: block; }
+.pl-mute .pl-spk-slash { display: none; }
+.pl-mute.muted { opacity: .7; }
+.pl-mute.muted .pl-spk-waves { display: none; }
+.pl-mute.muted .pl-spk-slash { display: block; }
+.pl-board { margin-top: 10px; border-top: 1px solid rgba(255, 255, 255, .16); padding-top: 8px; text-align: left; max-height: 180px; overflow-y: auto; }
+.pl-board[hidden] { display: none; }
+.pl-board-title { display: block; font-size: 13px; color: #FDE68A; margin-bottom: 4px; }
+.pl-board-empty { font-size: 12.5px; opacity: .85; }
+.pl-board-row { display: flex; gap: 8px; font-size: 12.5px; padding: 3px 0; }
+.pl-board-rank { flex: none; width: 20px; text-align: right; opacity: .85; }
+.pl-board-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-board-score { flex: none; font-weight: 700; }
+.pl-board-me { font-weight: 800; color: #FDE68A; }
+.pl-confetti { position: absolute; top: -10px; width: 9px; height: 13px; border-radius: 2px; z-index: 5; pointer-events: none; animation: pl-confetti-fall 1.6s cubic-bezier(.2, .7, .4, 1) forwards; }
+@keyframes pl-confetti-fall { to { transform: translateY(420px) rotate(540deg); opacity: 0; } }
+
 /* Phase 210: app PIN lock — the owner's door-lock video, as a
    full-screen card: pale mint door, white lock body, grey display
    with 4 dots (grey idle / blue filled / red error / green

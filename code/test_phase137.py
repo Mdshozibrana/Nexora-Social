@@ -10,7 +10,7 @@ Streak, created_at after 2026-12-01 -> Pioneer NOT earned;
 locked badges still listed with earned=false + hint; profile
 response and /auth response both carry level + badges; level
 via HTTP tracks seeded ledger amounts (4999 -> L5, +1 -> L6);
-backup still 39 tables; ?v=227 x5, no ?v=136; level/badge
+backup still 39 tables; ?v=228 x5, no ?v=136; level/badge
 client markers + Phase 123-136 markers intact.
 """
 import hashlib, hmac, json, os, time, urllib.parse
@@ -129,6 +129,13 @@ with TestClient(app) as c:
               IVAN, OFF):
         assert c.post("/auth",
                       json={"initData": h["X-Init-Data"]}).status_code == 200
+    # Pin Grace + Alice to a November join: /auth stamps
+    # created_at = now, and now crossed 00:00 UTC Dec 1, 2026
+    # (06:00 Dhaka), after which a fresh member is genuinely NOT
+    # a Pioneer. The badge rule is correct; only the fixture
+    # dates must stay November.
+    set_created(777, datetime(2026, 11, 15))
+    set_created(111, datetime(2026, 11, 15))
 
     # 1. level_for boundaries, pure.
     cases = [(0, 1, "Newcomer"), (99, 1, "Newcomer"),
@@ -156,8 +163,9 @@ with TestClient(app) as c:
     assert nxt == {"level": 2, "name": "Rising", "points_needed": 100}, nxt
     print("level_for boundaries + progress OK")
 
-    # 2. Fresh member: only Pioneer earned (joined Nov 2026, i.e.
-    # before Dec 2026); every other badge listed but locked.
+    # 2. Fresh member: only Pioneer earned (Grace pinned to a Nov
+    # 2026 join above, i.e. before Dec 2026); every other badge
+    # listed but locked.
     p = profile(c, 777, GRACE)
     assert p["level"] == {"level": 1, "name": "Newcomer", "points": 0,
                           "next_level": {"level": 2, "name": "Rising",
@@ -266,12 +274,12 @@ with TestClient(app) as c:
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.status_code
     bk = r.json()
-    assert len(bk["tables"]) == 57, len(bk["tables"])
+    assert len(bk["tables"]) == 58, len(bk["tables"])
     print("backup: 39 tables OK")
 
     # 12. Client markers + asset version.
     html = open("webapp/index.html").read()
-    assert html.count("?v=227") == 5, html.count("?v=227")
+    assert html.count("?v=228") == 5, html.count("?v=228")
     assert "?v=136" not in html
     js = open("webapp/app.js").read()
     for m in ("renderLevelBlock", "level-block", "level-bar",
@@ -295,6 +303,6 @@ with TestClient(app) as c:
     css = open("webapp/style.css").read()
     assert ".level-block" in css and ".level-bar" in css \
         and ".badge-chip" in css and ".badge-locked" in css
-    print("client markers + ?v=227 OK")
+    print("client markers + ?v=228 OK")
 
 print("PHASE-137 TESTS PASSED")

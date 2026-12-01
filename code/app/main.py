@@ -5939,6 +5939,75 @@ def leaderboard(user: models.User = Depends(current_user),
     return {"leaders": out, "me": mine}
 
 
+class PlaneScoreIn(BaseModel):
+    score: int
+
+
+@app.post("/games/plane-landing/score")
+def submit_plane_score(payload: PlaneScoreIn,
+                       user: models.User = Depends(current_user),
+                       db: Session = Depends(get_db)):
+    """Phase 228: record a member's Island Plane Landing best —
+    only when the submitted score beats the stored best."""
+    _enforce_rate("game_score", f"u{user.telegram_id}")
+    if payload.score < 0 or payload.score > 5000:
+        raise HTTPException(400, "score out of range")
+    row = db.query(models.GamePlaneScore).filter(
+        models.GamePlaneScore.user_id == user.telegram_id).first()
+    if row is None:
+        row = models.GamePlaneScore(user_id=user.telegram_id,
+                                    score=payload.score)
+        db.add(row)
+        db.commit()
+        return {"best": row.score, "is_new_best": True}
+    if payload.score > row.score:
+        row.score = payload.score
+        db.commit()
+        return {"best": row.score, "is_new_best": True}
+    return {"best": row.score, "is_new_best": False}
+
+
+@app.get("/games/plane-landing/leaderboard")
+def plane_leaderboard(user: models.User = Depends(current_user),
+                      db: Session = Depends(get_db)):
+    """Phase 228: top-10 Island Plane Landing best scores + the
+    viewer's own rank. Banned members never appear; muted members
+    are hidden from the viewer (Phase 182 precedent)."""
+    muted = _muted_ids(db, user.telegram_id)
+    q = db.query(models.GamePlaneScore, models.User).join(
+        models.User,
+        models.User.telegram_id == models.GamePlaneScore.user_id).filter(
+        models.User.is_banned == False)
+    if muted:
+        q = q.filter(~models.GamePlaneScore.user_id.in_(muted))
+    rows = q.order_by(models.GamePlaneScore.score.desc(),
+                      models.GamePlaneScore.user_id).limit(10).all()
+    out = []
+    for r, u in rows:
+        rank = 1 + sum(1 for x in out if x["score"] > r.score)
+        out.append({"rank": rank, "telegram_id": u.telegram_id,
+                    "first_name": u.first_name, "username": u.username,
+                    "score": r.score,
+                    "is_verified": bool(u.is_verified),
+                    "photo_file_id": u.photo_file_id})
+    mine_row = db.query(models.GamePlaneScore).filter(
+        models.GamePlaneScore.user_id == user.telegram_id).first()
+    my_score = mine_row.score if mine_row else 0
+    hq = db.query(models.GamePlaneScore).join(
+        models.User,
+        models.User.telegram_id == models.GamePlaneScore.user_id).filter(
+        models.User.is_banned == False,
+        models.GamePlaneScore.score > my_score)
+    if muted:
+        hq = hq.filter(~models.GamePlaneScore.user_id.in_(muted))
+    higher = hq.count()
+    me = {"rank": higher + 1, "telegram_id": user.telegram_id,
+          "first_name": user.first_name, "username": user.username,
+          "score": my_score, "is_verified": bool(user.is_verified),
+          "photo_file_id": user.photo_file_id}
+    return {"leaders": out, "me": me}
+
+
 # ---------------------------------------------------------------------------
 # Daily tasks (owner request, Oct 31): small daily goals that pay points,
 # each claimable ONCE per day. Progress is counted from today's real
@@ -9642,6 +9711,7 @@ _BACKUP_TABLES = [
     # entry would make every backup since ?v=201
     # unrestorable (Phase 169 precedent: via_inbox).
     ("museum_items", models.MuseumItem),
+    ("game_plane_scores", models.GamePlaneScore),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
 _BACKUP_MAX_BYTES = 50 * 1024 * 1024
