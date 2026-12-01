@@ -9,10 +9,11 @@ CSS = open("webapp/style.css").read()
 for marker in ('class="admin-hero"', 'id="ah-members"',
                'id="ah-active"', 'id="ah-posts"', 'id="ah-reports"',
                'class="admin-live"', 'class="live-dot"',
-               "Good Evening,", "?v=231"):
+               'class="obs-greet">Admin panel', "?v=232"):
     # Phase 121: the hero subtitle "Owner control room" was replaced
-    # by the Obsidian greeting ("Good Evening, Admin"); the hero
-    # itself (class, ids, LIVE pill) is unchanged.
+    # by the Obsidian greeting ("Good Evening, Admin"); Phase 232
+    # removed the greeting — the title is now plain "Admin panel".
+    # The hero itself (class, ids, LIVE pill) is unchanged.
     assert marker in HTML, marker
 # the dashboard's data containers survived the redesign
 for marker in ('id="dash-tiles"', 'id="admin-stats"',
@@ -20,7 +21,7 @@ for marker in ('id="dash-tiles"', 'id="admin-stats"',
     assert marker in HTML, marker
 print("hero markup OK")
 
-for marker in (".admin-hero", "livePulse", ".ah-num",
+for marker in (".admin-hero", "Phase 232 — Admin unslop", ".ah-num",
                ".admin-stats .stat-card:nth-child(6n+1)",
                "#view-admin .admin-sec"):
     assert marker in CSS, marker

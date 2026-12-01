@@ -1741,12 +1741,7 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
   letter-spacing: .12em; padding: 5px 9px; border-radius: 999px;
   background: rgba(255, 255, 255, .22); }
 .live-dot { width: 8px; height: 8px; border-radius: 50%;
-  background: #4ADE80; box-shadow: 0 0 0 0 rgba(74, 222, 128, .7);
-  animation: livePulse 1.8s ease-out infinite; }
-@keyframes livePulse {
-  0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, .55); }
-  70% { box-shadow: 0 0 0 7px rgba(74, 222, 128, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); } }
+  background: #4ADE80; }
 .admin-hero-stats { position: relative; z-index: 1; display: grid;
   grid-template-columns: repeat(4, 1fr); gap: 8px;
   margin-top: 14px; }
@@ -4216,3 +4211,80 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 .notif-dot { width: 8px; height: 8px; background: var(--t-acctext, #2F7FBF); }
 .notif-text { line-height: 1.45; }
 #view-notifications .view-title { font-weight: 600; }
+
+/* ===== Phase 232 — Admin unslop (variant A) ===== */
+/* Spacing: everything on the 4px grid (hero padding 16, nav
+   gap 8, section margin 24/8, pill padding 8/12). Color: the
+   hero gradient wash + radial glow + 3-stop gradient are gone
+   - the hero is a solid theme card and the members dial (a thin
+   accent arc, ink number) is the one rich moment; the panel top
+   wash is gone too. The wide / searchbar / earn-rate buttons
+   drop their gradients for the Post pair (acctext on card,
+   >= 4.5 on all 33 shades, proven in 219/221); bar fills, the
+   earn column bar and the rank badges are solid accent/chip;
+   the stat cards lose their rainbow tints. Icons: every admin
+   emoji label is a line icon (nav + quick actions) or plain
+   text (headers, titles, all JS-rendered labels); 5 new symbols
+   (settings, file-text, trending-up, calendar, refresh) take
+   the sprite 40 -> 45. Copy: the greeting headline is gone
+   ("Admin panel" names the context), no tracked uppercase
+   eyebrow, no vague "in harmony" sub. Type: weights capped at
+   600 across the panel. Motion: the LIVE dot no longer pulses;
+   the two white blob circles behind the hero are hidden. */
+#view-admin { background: var(--t-bg, #F6F1E7); }
+#view-admin .admin-hero { background: var(--t-card, #FFFBFC); color: var(--ink);
+  border: 1px solid var(--t-line, rgba(58, 46, 51, .12));
+  border-radius: 16px; padding: 16px; box-shadow: var(--clay-shadow-sm); }
+#view-admin .admin-hero::before, #view-admin .admin-hero::after { display: none; }
+#view-admin .obs-greet { font-size: 20px; font-weight: 600; color: var(--ink); margin-top: 0; }
+#view-admin .obs-dial-bg { stroke: var(--t-line, rgba(58, 46, 51, .12)); stroke-opacity: 1; }
+#view-admin .obs-dial-arc { stroke: var(--t-acc2, #3E8FD0); }
+#view-admin .obs-dial-num { font-size: 44px; font-weight: 600; color: var(--ink); }
+#view-admin .obs-dial-lab { font-size: 12px; font-weight: 600; color: var(--ink-dim); letter-spacing: 0; }
+#view-admin .obs-dial-sub { font-size: 11.5px; color: var(--ink-dim); }
+#view-admin .obs-dial-sub span { color: var(--ink); font-weight: 600; }
+#view-admin .obs-qa { width: 44px; height: 44px; border-radius: 12px; font-size: 18px;
+  background: var(--t-card, #FFFBFC); color: var(--ink-dim);
+  border: 1px solid var(--t-line, rgba(58, 46, 51, .12)); box-shadow: none; }
+#view-admin .obs-qa:active { box-shadow: 0 0 0 2px var(--t-chip, #E7F3FB); }
+#view-admin .obs-qa .ic { width: 18px; height: 18px; }
+#view-admin .obs-head .admin-live { background: var(--t-chip, #E7F3FB); color: var(--ink-dim);
+  border: 1px solid var(--t-line, rgba(58, 46, 51, .12)); border-radius: 12px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0; padding: 4px 8px; }
+#view-admin .live-dot { animation: none; box-shadow: none; }
+#view-admin .obs-hero-strip .ah-cell { background: var(--t-tile, #F6F1E7);
+  border: 1px solid var(--t-line, rgba(58, 46, 51, .12)); border-radius: 12px; box-shadow: none; }
+#view-admin .obs-hero-strip .ah-num { font-size: 20px; font-weight: 600; color: var(--ink); }
+#view-admin .obs-hero-strip .ah-lab { color: var(--ink-dim); font-size: 10px; letter-spacing: 0; font-weight: 600; }
+#view-admin .cp-nav { gap: 8px; }
+#view-admin .cp-nav button { border-radius: 12px; padding: 12px; font-size: 13px; font-weight: 600; gap: 10px; }
+#view-admin .cp-nav .ic { width: 18px; height: 18px; color: var(--ink-dim); }
+#view-admin .cp-count { font-weight: 600; border-radius: 12px; }
+#view-admin .admin-sec { background: var(--t-chip, #E7F3FB); border-radius: 12px;
+  font-weight: 600; margin: 24px 0 8px; padding: 8px 12px; box-shadow: none;
+  border: 1px solid var(--t-line, rgba(58, 46, 51, .12)); max-width: calc(100% - 4px); }
+#view-admin .admin-title { font-weight: 600; }
+#view-admin .dash-title { font-weight: 600; }
+#view-admin .stat-num { font-weight: 600; }
+#view-admin .bar-fill { background: var(--t-acc2, #3E8FD0); box-shadow: none; }
+#view-admin .bar-val { font-weight: 600; }
+#view-admin button.wide:not(.danger-btn), #view-admin .searchbar button,
+#view-admin .earn-panel .earn-rate-form button { background: var(--t-card, #FFFBFC);
+  color: var(--t-acctext, #2F7FBF); border: 1px solid var(--t-line, rgba(58, 46, 51, .12)); box-shadow: none; }
+#view-admin .earn-panel .earn-kpi-num { background: none; -webkit-background-clip: border-box;
+  background-clip: border-box; -webkit-text-fill-color: currentColor;
+  color: var(--t-acctext, #2F7FBF); font-weight: 600; }
+#view-admin .earn-panel .earn-col-bar { background: var(--t-acc2, #3E8FD0); box-shadow: none; }
+#view-admin .earn-panel .earn-rank,
+#view-admin .earn-panel .earn-row:nth-child(2) .earn-rank,
+#view-admin .earn-panel .earn-row:nth-child(3) .earn-rank { background: var(--t-chip, #E7F3FB); color: var(--t-acctext, #2F7FBF); }
+#view-admin .earn-panel .ph-chip.active { background: var(--t-card, #FFFBFC); color: var(--t-acctext, #2F7FBF); border-color: var(--t-line, rgba(58, 46, 51, .12)); }
+#view-admin .admin-stats .stat-card:nth-child(6n+1),
+#view-admin .admin-stats .stat-card:nth-child(6n+2),
+#view-admin .admin-stats .stat-card:nth-child(6n+3),
+#view-admin .admin-stats .stat-card:nth-child(6n+4),
+#view-admin .admin-stats .stat-card:nth-child(6n+5),
+#view-admin .admin-stats .stat-card:nth-child(6n) { background: var(--t-card, #FFFBFC); }
+#view-admin .admin-mini-rank { font-weight: 600; }
+#view-admin .admin-mini-title { font-weight: 600; }
+#view-admin .admin-db-line { font-weight: 600; }

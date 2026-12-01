@@ -187,21 +187,21 @@ DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 with TestClient(app) as c:
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=231") == 5, html.count("?v=231")
-    assert ("?v=23" + "0") not in html
-    assert "app.js?v=231" in html and "games.js?v=231" in html
-    assert "style.css?v=231" in html
+    assert html.count("?v=232") == 5, html.count("?v=232")
+    assert ("?v=23" + "1") not in html
+    assert "app.js?v=232" in html and "games.js?v=232" in html
+    assert "style.css?v=232" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=231") == 6, js.count("?v=231")
-    assert ("?v=23" + "0") not in js
+    assert js.count("?v=232") == 6, js.count("?v=232")
+    assert ("?v=23" + "1") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=231"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=232"' in BOT
     assert ("/?v=22" + "9") not in BOT
-    assert html.count('<symbol id="ic-') == 40, html.count('<symbol id="ic-')
+    assert html.count('<symbol id="ic-') == 45, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 207, len(paths)
     assert len(main_mod._BACKUP_TABLES) == 60, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 231, main_mod._health_version()
+    assert main_mod._health_version() == 232, main_mod._health_version()
     # Text-only, server side: the voice routes are gone (Phase 183).
     assert "/assistant/reply" not in paths
     assert "/assistant/speak" not in paths
@@ -222,7 +222,7 @@ with TestClient(app) as c:
     print(h.stdout)
     assert h.returncode == 0, h.stdout + h.stderr
     # Negative control: the harness must FAIL on the pre-227 files
-    # (pinned to 2f6d205, "?v=23" + "0") — the checks are discriminating.
+    # (pinned to 2f6d205, "?v=23" + "1") — the checks are discriminating.
     tmp = tempfile.mkdtemp()
     for _rel in ("code/webapp/app.js", "code/webapp/style.css",
                  "code/webapp/index.html"):

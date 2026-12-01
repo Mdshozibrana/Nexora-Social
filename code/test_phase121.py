@@ -93,13 +93,18 @@ CP_TARGETS = ("cp-sec-overview", "cp-sec-site", "cp-sec-backup",
 
 def test_obsidian_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=231") == 5, html.count("?v=231")
+    assert html.count("?v=232") == 5, html.count("?v=232")
     assert "?v=120" not in html
-    # Themed header: eyebrow, greeting (name in the theme accent),
-    # subtitle.
-    for marker in ("NEXORA ADMIN", "Good Evening,",
-                   'class="obs-accent"', "Your platform is in harmony."):
+    # Phase 232: the eyebrow, greeting, accent span and subtitle are
+    # gone — the hero title is plain "Admin panel" and the dial
+    # label is plain "Members". The removed copy is pinned absent.
+    for marker in ('class="obs-greet">Admin panel',
+                   'class="obs-dial-lab">Members'):
         assert marker in html, marker
+    for gone in ("NEXORA ADMIN", "Good Evening,",
+                 'class="obs-accent"', "Your platform is in harmony.",
+                 "obs-eyebrow", "obs-sub"):
+        assert gone not in html, gone
     # The old light hero title is gone; the LIVE pill survives.
     assert "Admin Dashboard" not in html
     assert 'class="admin-live"' in html
@@ -165,8 +170,9 @@ def test_obsidian_markers():
             assert "#view-admin" in sel, sel
     # Member views untouched: Organic Clay markers live OUTSIDE the block.
     before = css[:idx]
+    # Phase 232 removed the LIVE dot pulse (livePulse keyframes).
     for marker in (".profile-hero", ".wave-div", "#F6F1E7",
-                   ".post {", "livePulse"):
+                   ".post {"):
         assert marker in before, marker
     assert ".profile-hero" not in block and ".post" not in block
     assert "feed" not in block.lower().replace("prefers-reduced-motion", "")

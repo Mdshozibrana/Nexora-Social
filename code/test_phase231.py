@@ -87,17 +87,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 
-# --- 1. Version pins: ?v=231, routes 207, backup 60, health 231. --------
-assert HTML.count("?v=231") == 5, HTML.count("?v=231")
-assert ("?v=23" + "0") not in HTML
-assert JS.count("?v=231") == 6, JS.count("?v=231")
-assert ("?v=23" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=231"' in BOT
-assert _health_version() == 231, _health_version()
+# --- 1. Version pins: ?v=232, routes 207, backup 60, health 231. --------
+assert HTML.count("?v=232") == 5, HTML.count("?v=232")
+assert ("?v=23" + "1") not in HTML
+assert JS.count("?v=232") == 6, JS.count("?v=232")
+assert ("?v=23" + "1") not in JS
+assert 'menu_url.rstrip("/") + "/?v=232"' in BOT
+assert _health_version() == 232, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 207, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=231, routes 207, backup 60, health 231 OK")
+print("1. version ?v=232, routes 207, backup 60, health 231 OK")
 
 # --- 2. Shell copy + sprite (ic-reply added, 39 -> 40). ------------------
 assert '<h2 class="view-title">Notifications</h2>' in HTML
@@ -106,11 +106,11 @@ assert "Likes, comments, follows, shares and announcements" in HTML
 assert "Likes, comments, follows, shares and announcements." not in HTML
 assert "No notifications yet" in HTML
 assert "No notifications yet." not in HTML
-assert HTML.count('<symbol id="ic-') == 40, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 45, HTML.count('<symbol id="ic-')
 m = re.search(r'<symbol id="ic-reply" viewBox="0 0 24 24">(.*?)</symbol>',
               HTML)
 assert m and "<polyline" in m.group(1) and "<path" in m.group(1), m
-print("2. shell copy plain, sprite 40 incl. ic-reply OK")
+print("2. shell copy plain, sprite 45 incl. ic-reply + 5 admin symbols OK")
 
 # --- 3. Client: icon map, tile branch, plain text. ------------------------
 icons_block = re.search(r"const NOTIF_ICONS = \{(.*?)\};", JS, re.S).group(1)
@@ -152,7 +152,10 @@ assert ".notif-dot { width: 8px; height: 8px; background: var(--t-acctext, #2F7F
 assert "#view-notifications .view-title { font-weight: 600; }" in CSS
 assert CSS.count("dotPulse") == 1, CSS.count("dotPulse")  # only the 231 comment
 assert ".notif-dot::after" not in CSS
-assert "#F6F1E7" not in CSS[CSS.index("Phase 231 — Notifications unslop"):]
+# Phase 232: bound at the next phase block — the 232 block (appended
+# after 231) legitimately uses var(--t-bg, #F6F1E7) fallbacks.
+assert "#F6F1E7" not in CSS[CSS.index("Phase 231 — Notifications unslop"):
+                           CSS.index("Phase 232 — Admin unslop")]
 print("5. CSS Phase 231 block OK")
 
 # --- 6. Behaviour: rows return plain text; deep-link inputs intact. -------
@@ -219,8 +222,8 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=231") == 5, html.count("?v=231")
-assert ("?v=23" + "0") not in html
+assert html.count("?v=232") == 5, html.count("?v=232")
+assert ("?v=23" + "1") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("const NOTIF_EMOJI =", 'ic.innerHTML = icon(NOTIF_ICONS[n.type] || "bell")',
                "t.textContent = n.text;", "Phase 231: notification type"):

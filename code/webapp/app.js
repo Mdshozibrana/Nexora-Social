@@ -692,15 +692,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=231"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=231")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=232"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=232")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=231"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=231")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=232"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=232")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -888,8 +888,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=231"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=231")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=232"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=232")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -10266,13 +10266,13 @@ async function loadDashboard() {
   try {
     const d = await api("/admin/dashboard");
     tiles.innerHTML = "";
-    [["👥 Total members", d.total_members], ["🆕 New today", d.new_today],
-     ["🟢 Active now", d.active_now], ["⏰ Active (1h)", d.active_last_hour],
-     ["📅 Active today", d.active_today], ["📝 Posts", d.posts],
-     ["🤖 Managed", d.managed_members || 0],
-     ["📺 Ads today", d.ads_today], ["📺 Ads total", d.ads_total],
-     ["⏱️ Time today", fmtDur(d.time_today_seconds)],
-     ["⏱️ Avg / member", fmtDur(d.avg_time_today_seconds)]
+    [["Total members", d.total_members], ["New today", d.new_today],
+     ["Active now", d.active_now], ["Active (1h)", d.active_last_hour],
+     ["Active today", d.active_today], ["Posts", d.posts],
+     ["Managed", d.managed_members || 0],
+     ["Ads today", d.ads_today], ["Ads total", d.ads_total],
+     ["Time today", fmtDur(d.time_today_seconds)],
+     ["Avg / member", fmtDur(d.avg_time_today_seconds)]
     ].forEach(([l, v]) => tiles.appendChild(statCard(l, v)));
     // Phase 43: the hero banner mirrors the headline numbers.
     const ahM = $("ah-members"); if (ahM) ahM.textContent = d.total_members;
@@ -10439,10 +10439,10 @@ async function loadEarnings() {
     // Phase 133: Stars tips in the Earning Panel.
     try {
       const t = await api("/admin/tips");
-      $("earn-tips-total").textContent = t.total_stars + " ⭐";
+      $("earn-tips-total").textContent = String(t.total_stars);
       $("earn-tips-top").textContent = t.top.length
         ? ("Top: " + t.top[0].name + " — "
-          + t.top[0].total_stars + " ⭐") : "No tips yet";
+          + t.top[0].total_stars + " Stars") : "No tips yet";
     } catch (err) { /* the tips line keeps its dashes */ }
   } catch (err) { /* the panel keeps its dashes */ }
 }
@@ -10463,13 +10463,12 @@ async function openUserDetail(telegramId) {
     info.className = "admin-info";
     const t = document.createElement("div");
     t.className = "admin-title vname";
-    t.appendChild(document.createTextNode("👤 "));
     const tText = document.createElement("span");
     tText.className = "vname-text";
     tText.textContent = u.first_name;
     t.appendChild(tText);
     if (u.is_verified) t.appendChild(verifiedBadge());
-    if (u.is_banned) t.appendChild(document.createTextNode(" 🚫"));
+    if (u.is_banned) t.appendChild(document.createTextNode(" · banned"));
     const s = document.createElement("div");
     s.className = "admin-sub";
     s.textContent = (u.username ? "@" + u.username + " · " : "") +
@@ -10482,19 +10481,19 @@ async function openUserDetail(telegramId) {
     const grid = document.createElement("div");
     grid.className = "detail-grid";
     const joined = u.created_at ? u.created_at.slice(0, 10) : "—";
-    [["🌍 Country", u.country || "Unknown"],
-     ["🗣️ Language", u.language_code || "—"],
-     ["📅 Joined", joined],
-     ["👀 Last seen", relTime(u.last_seen_at)],
-     ["📝 Posts", u.posts], ["💬 Comments", u.comments],
-     ["👥 Followers", u.followers], ["➡️ Following", u.following],
-     ["⭐ Points", u.points], ["🏆 Earned total", u.points_earned_total],
-     ["📺 Ads watched", u.ads_watched],
-     ["⏱️ Time in app (total)", fmtDur(u.seconds_total)],
-     ["⏱️ Time today", fmtDur(u.seconds_today)],
-     ["🔁 Visits today", u.sessions_today],
-     ["📆 Active days", u.active_days],
-     ["🔗 Invited by", u.referrer_id || "—"],
+    [["Country", u.country || "Unknown"],
+     ["Language", u.language_code || "—"],
+     ["Joined", joined],
+     ["Last seen", relTime(u.last_seen_at)],
+     ["Posts", u.posts], ["Comments", u.comments],
+     ["Followers", u.followers], ["Following", u.following],
+     ["Points", u.points], ["Earned total", u.points_earned_total],
+     ["Ads watched", u.ads_watched],
+     ["Time in app (total)", fmtDur(u.seconds_total)],
+     ["Time today", fmtDur(u.seconds_today)],
+     ["Visits today", u.sessions_today],
+     ["Active days", u.active_days],
+     ["Invited by", u.referrer_id || "—"],
     ].forEach(([k, v]) => {
       const cell = document.createElement("div");
       cell.className = "detail-cell";
@@ -10516,7 +10515,7 @@ async function openUserDetail(telegramId) {
     ctl.className = "detail-controls";
     const ctlHead = document.createElement("div");
     ctlHead.className = "admin-sub";
-    ctlHead.textContent = "🛠️ Admin controls";
+    ctlHead.textContent = "Admin controls";
     ctl.appendChild(ctlHead);
     const prow = document.createElement("div");
     prow.className = "ctl-row";
@@ -10524,11 +10523,11 @@ async function openUserDetail(telegramId) {
     pin.type = "number"; pin.value = "100"; pin.min = "1";
     pin.placeholder = "Points amount";
     const pAdd = document.createElement("button");
-    pAdd.textContent = "⭐ Add";
+    pAdd.textContent = "Add";
     pAdd.onclick = () =>
       adjustPoints(u.telegram_id, Math.abs(parseInt(pin.value || "0", 10)));
     const pSub = document.createElement("button");
-    pSub.textContent = "⭐ Deduct";
+    pSub.textContent = "Deduct";
     pSub.onclick = () =>
       adjustPoints(u.telegram_id, -Math.abs(parseInt(pin.value || "0", 10)));
     prow.append(pin, pAdd, pSub);
@@ -10537,7 +10536,7 @@ async function openUserDetail(telegramId) {
       const vBtn = document.createElement("button");
       vBtn.className = "wide";
       vBtn.textContent = u.is_verified
-        ? "Remove blue tick ✓" : "Grant blue tick ✓";
+        ? "Remove blue tick" : "Grant blue tick";
       vBtn.onclick = () => toggleVerify(u.telegram_id, !u.is_verified);
       ctl.appendChild(vBtn);
     }
@@ -10555,7 +10554,7 @@ async function openUserDetail(telegramId) {
     if (u.telegram_id !== 1 && me && u.telegram_id !== me.telegram_id) {
       const del = document.createElement("button");
       del.className = "danger-btn wide";
-      del.textContent = "🗑️ Delete this member completely";
+      del.textContent = "Delete this member completely";
       del.onclick = () => deleteMember(u.telegram_id, u.first_name);
       ctl.appendChild(del);
     }
@@ -10566,7 +10565,7 @@ async function openUserDetail(telegramId) {
 }
 
 // --------------------------------------- Phase 121: Obsidian dial --
-// The hero dial shows active members as a purple arc of total
+// The hero dial shows active members as an accent arc of total
 // members. syncObsDial() reads the two hero numbers (filled by
 // loadDashboard) and drives the SVG arc; it never throws — a
 // missing element just leaves the arc empty.
@@ -10581,7 +10580,7 @@ function syncObsDial() {
   arc.setAttribute("stroke-dashoffset", (527.8 * (1 - ratio)).toFixed(1));
 }
 
-// Phase 121: the four round buttons around the hero dial jump to
+// Phase 121: the four quick-action buttons around the hero dial jump to
 // the matching Control Panel action. Guarded by dataset on
 // #view-admin so repeated loadAdmin() calls stay inert.
 function wireObsQuickActions() {
@@ -10611,11 +10610,11 @@ async function loadAdminStats() {
   box.innerHTML = "";
   try {
     const s = await api("/admin/stats");
-    [["👥 Members", s.users], ["📝 Posts", s.posts],
-     ["💬 Comments", s.comments], ["🚩 Reports", s.open_reports],
-     ["🚫 Banned", s.banned_users], ["⭐ Points", s.total_points],
-     ["🎨 Designs", s.designs],
-     ["🛡️ Verifications", s.pending_verifications]
+    [["Members", s.users], ["Posts", s.posts],
+     ["Comments", s.comments], ["Reports", s.open_reports],
+     ["Banned", s.banned_users], ["Points", s.total_points],
+     ["Designs", s.designs],
+     ["Verifications", s.pending_verifications]
     ].forEach(([l, v]) => box.appendChild(statCard(l, v)));
     const ahR = $("ah-reports");
     if (ahR) ahR.textContent = s.open_reports;
@@ -10826,13 +10825,13 @@ async function loadBackupStatus() {
     if (warn) {
       if (!s.last_backup_at) {
         warn.hidden = false;
-        warn.textContent = "⚠️ No backup taken yet — take one now.";
+        warn.textContent = "No backup taken yet — take one now.";
       } else {
         const days = Math.floor(
           (Date.now() - new Date(s.last_backup_at).getTime()) / 86400000);
         if (days > 7) {
           warn.hidden = false;
-          warn.textContent = "⚠️ No backup in " + days +
+          warn.textContent = "No backup in " + days +
             " days — take one now.";
         } else {
           warn.hidden = true;
@@ -10846,7 +10845,7 @@ async function loadBackupStatus() {
     if (pw) {
       if (s.plaintext_warning) {
         pw.hidden = false;
-        pw.textContent = "⚠️ Backups are currently PLAINTEXT — "
+        pw.textContent = "Backups are currently plaintext — "
           + "BACKUP_ENCRYPTION_KEY is not set on the server. "
           + "Set it in Render before the next backup.";
       } else {
@@ -11233,14 +11232,14 @@ async function loadHealth() {
     const h = await api("/admin/health");
     const grid = document.createElement("div");
     grid.className = "admin-stats";
-    grid.appendChild(statCard("🔖 Version",
+    grid.appendChild(statCard("Version",
       h.version == null ? "—" : "?v=" + h.version));
-    grid.appendChild(statCard("💾 Commit", h.commit || "—"));
-    grid.appendChild(statCard("⏱️ Uptime", fmtUptime(h.uptime_seconds)));
-    grid.appendChild(statCard("🗄️ Database", fmtBytes(h.db_size_bytes)));
+    grid.appendChild(statCard("Commit", h.commit || "—"));
+    grid.appendChild(statCard("Uptime", fmtUptime(h.uptime_seconds)));
+    grid.appendChild(statCard("Database", fmtBytes(h.db_size_bytes)));
     // Phase 191 (pool leak): live pool gauges on the System Health
     // card, so a future wedge is visible before it kills the site.
-    grid.appendChild(statCard("🔌 DB pool", poolText(h.pool)));
+    grid.appendChild(statCard("DB pool", poolText(h.pool)));
     box.appendChild(grid);
     paintAdminDbMeter(h);
     // Phase 183 (audit M18): screening must never be silently
@@ -11248,13 +11247,13 @@ async function loadHealth() {
     if (h.screening_active === false) {
       const warn = document.createElement("div");
       warn.className = "admin-title";
-      warn.textContent = "⚠️ " + (h.screening_warning ||
+      warn.textContent = (h.screening_warning ||
         "Media screening is OFF — GEMINI_API_KEY is not set.");
       box.appendChild(warn);
     }
     const title = document.createElement("div");
     title.className = "admin-title";
-    title.textContent = "📊 Rows";
+    title.textContent = "Rows";
     box.appendChild(title);
     Object.entries(h.tables || {}).forEach(([name, n]) => {
       const row = document.createElement("div");
@@ -11270,7 +11269,7 @@ async function loadHealth() {
     });
     const err = document.createElement("div");
     err.className = "admin-title";
-    err.textContent = "⚠️ Server errors (24h): " + h.errors_24h;
+    err.textContent = "Server errors (24h): " + h.errors_24h;
     box.appendChild(err);
     (h.recent_errors || []).forEach(e => {
       const row = document.createElement("div");
@@ -11349,7 +11348,7 @@ async function loadAdminDesigns() {
       info.className = "admin-info";
       const t = document.createElement("div");
       t.className = "admin-title";
-      t.textContent = "🎨 #" + d.id + " · 🤍 " + d.like_count;
+      t.textContent = "#" + d.id + " · " + d.like_count + " likes";
       const s = document.createElement("div");
       s.className = "admin-sub";
       s.textContent = d.prompt || "(no prompt)";
@@ -11756,7 +11755,7 @@ async function loadPayoutList() {
       const row = document.createElement("div");
       row.className = "mon-row";
       const left = document.createElement("span");
-      left.textContent = "💸 " + q.points + " points · " +
+      left.textContent = q.points + " points · " +
         q.status.toUpperCase() +
         (q.amount ? " · " + q.amount + " " + (q.currency || "") : "") +
         (q.tx_ref ? " · tx " + q.tx_ref : "");
@@ -11810,7 +11809,7 @@ async function loadPayouts() {
           o.value = n; o.textContent = n; cur.appendChild(o);
         });
         const ok = document.createElement("button");
-        ok.textContent = "✓ Approve";
+        ok.textContent = "Approve";
         ok.onclick = () => decidePayout(q.id, "approve");
         const no = document.createElement("button");
         no.className = "danger-btn";
@@ -11894,7 +11893,7 @@ async function loadAdminReports() {
   try {
     const r = await api("/admin/reports?status=open");
     if (!r.reports.length) {
-      box.innerHTML = '<p class="hint">No open reports. 🎉</p>';
+      box.innerHTML = '<p class="hint">No open reports</p>';
       return;
     }
     r.reports.forEach(rep => {
@@ -11955,15 +11954,16 @@ function adminMemberRow(u) {
   tText.textContent = u.first_name;
   t.appendChild(tText);
   if (u.is_verified) t.appendChild(verifiedBadge());
-  if (u.is_managed) t.appendChild(document.createTextNode(" 🤖"));
-  if (u.is_banned) t.appendChild(document.createTextNode(" 🚫"));
+  if (u.is_managed) t.appendChild(document.createTextNode(" · managed"));
+  if (u.is_banned) t.appendChild(document.createTextNode(" · banned"));
   const s = document.createElement("div");
   s.className = "admin-sub";
   s.textContent = (u.username ? "@" + u.username + " · " : "") +
-    "ID " + u.telegram_id + " · ⭐ " +
+    "ID " + u.telegram_id + " · " +
     (u.lifetime_points != null ? u.lifetime_points : u.points) +
-    (u.followers != null ? " · 👥 " + u.followers : "") +
-    (u.country ? " · 🌍 " + u.country : "") +
+    " points" +
+    (u.followers != null ? " · " + u.followers + " followers" : "") +
+    (u.country ? " · " + u.country : "") +
     " · seen " + relTime(u.last_seen_at);
   info.append(t, s);
   const details = document.createElement("button");
@@ -12055,14 +12055,14 @@ async function loadManaged() {
       info.className = "admin-info";
       const t = document.createElement("div");
       t.className = "admin-title";
-      t.textContent = "🤖 " + u.first_name + (u.is_banned ? " 🚫" : "");
+      t.textContent = u.first_name + (u.is_banned ? " · banned" : "");
       const s = document.createElement("div");
       s.className = "admin-sub";
       s.textContent = (u.username ? "@" + u.username + " · " : "") +
-        "ID " + u.telegram_id + " · ⭐ " + u.points;
+        "ID " + u.telegram_id + " · " + u.points + " points";
       info.append(t, s);
       const act = document.createElement("button");
-      act.textContent = "🎭 Act as";
+      act.textContent = "Act as";
       act.onclick = () => {
         sessionStorage.setItem("nx_actas", String(u.telegram_id));
         sessionStorage.setItem("nx_actas_name", u.first_name);
@@ -12181,7 +12181,7 @@ $("mu-create").onclick = async () => {
     $("mu-result").textContent = "Created " + r.created.length +
       " managed user(s): " +
       r.created.map(u => u.first_name).join(", ") +
-      ". Use 🎭 Act as to operate one.";
+      ". Use Act as to operate one.";
     $("mu-name").value = ""; $("mu-username").value = "";
     loadManaged(); loadDashboard(); loadAdminStats();
   } catch (e) { $("mu-result").textContent = "Could not create the user."; }
@@ -12212,15 +12212,15 @@ async function loadVerifications() {
         (q.username ? " (@" + q.username + ")" : "");
       const s = document.createElement("div");
       s.className = "admin-sub";
-      s.textContent = "👥 " + q.followers + " followers · 🔗 " +
-        q.referrals + " referrals · 📝 " +
+      s.textContent = q.followers + " followers · " +
+        q.referrals + " referrals · " +
         q.posts + " posts · applied " + relTime(q.created_at) +
         " · " + q.status.toUpperCase();
       info.append(t, s);
       rowEl.appendChild(info);
       if (q.status === "pending") {
         const ok = document.createElement("button");
-        ok.textContent = "✓ Approve";
+        ok.textContent = "Approve";
         ok.onclick = () => decideVerification(q.id, true);
         const no = document.createElement("button");
         no.className = "danger-btn";
@@ -12396,7 +12396,7 @@ async function searchVbu() {
     btn.textContent = "Remove blue tick";
     btn.onclick = () => applyVbu("revoke");
   } else {
-    btn.textContent = "\u2705 Give blue tick";
+    btn.textContent = "Give blue tick";
     btn.onclick = () => applyVbu("grant");
   }
   row.appendChild(btn);
@@ -12434,9 +12434,7 @@ function renderAdminPostRows(box, posts) {
     info.className = "admin-info";
     const t = document.createElement("div");
     t.className = "admin-title";
-    t.textContent = (p.type === "video" ? "🎬 " :
-                     p.type === "photo" ? "🖼️ " : "📝 ") +
-      "#" + p.id + " · " + p.author_name;
+    t.textContent = "#" + p.id + " · " + p.author_name;
     const s = document.createElement("div");
     s.className = "admin-sub";
     s.textContent = (p.caption || "(no caption)") +

@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=231">
-<link rel="preload" as="script" href="app.js?v=231">
+<link rel="stylesheet" href="style.css?v=232">
+<link rel="preload" as="script" href="app.js?v=232">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -41,6 +41,11 @@
   <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
   <symbol id="ic-repeat" viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
   <symbol id="ic-reply" viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></symbol>
+  <symbol id="ic-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="ic-file-text" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></symbol>
+  <symbol id="ic-trending-up" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></symbol>
+  <symbol id="ic-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+  <symbol id="ic-refresh" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></symbol>
   <symbol id="ic-pin" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
   <symbol id="ic-heart" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></symbol>
   <symbol id="ic-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
@@ -485,28 +490,26 @@
 <section id="view-admin" hidden>
   <div class="admin-hero" id="cp-sec-overview">
     <div class="obs-head">
-      <div class="obs-eyebrow">NEXORA ADMIN</div>
-      <div class="obs-greet">Good Evening, <span class="obs-accent">Admin</span></div>
-      <div class="obs-sub">Your platform is in harmony.</div>
+      <div class="obs-greet">Admin panel</div>
       <span class="admin-live"><span class="live-dot"></span>LIVE</span>
     </div>
     <div class="obs-dial-wrap">
       <svg class="obs-dial" viewBox="0 0 200 200" aria-hidden="true">
         <circle class="obs-dial-bg" cx="100" cy="100" r="84" />
         <circle class="obs-dial-arc" id="obs-dial-arc" cx="100" cy="100" r="84"
-          fill="none" stroke="#A78BFA" stroke-width="10" stroke-linecap="round"
+          fill="none" stroke-width="10" stroke-linecap="round"
           transform="rotate(-90 100 100)"
           stroke-dasharray="527.8" stroke-dashoffset="527.8" />
       </svg>
       <div class="obs-dial-centre">
         <div class="obs-dial-num" id="ah-members">–</div>
         <div class="obs-dial-lab">Members</div>
-        <div class="obs-dial-sub">● <span id="ah-active">–</span> active now</div>
+        <div class="obs-dial-sub"><span id="ah-active">–</span> active now</div>
       </div>
-      <button type="button" class="obs-qa" id="obs-qa-maint" aria-label="Toggle maintenance mode">🚧</button>
-      <button type="button" class="obs-qa" id="obs-qa-announce" aria-label="Write an announcement">📣</button>
-      <button type="button" class="obs-qa" id="obs-qa-backup" aria-label="Go to backup">💾</button>
-      <button type="button" class="obs-qa" id="obs-qa-refresh" aria-label="Refresh admin data">↻</button>
+      <button type="button" class="obs-qa" id="obs-qa-maint" aria-label="Toggle maintenance mode"><svg class="ic" aria-hidden="true"><use href="#ic-settings"/></svg></button>
+      <button type="button" class="obs-qa" id="obs-qa-announce" aria-label="Write an announcement"><svg class="ic" aria-hidden="true"><use href="#ic-megaphone"/></svg></button>
+      <button type="button" class="obs-qa" id="obs-qa-backup" aria-label="Go to backup"><svg class="ic" aria-hidden="true"><use href="#ic-database"/></svg></button>
+      <button type="button" class="obs-qa" id="obs-qa-refresh" aria-label="Refresh admin data"><svg class="ic" aria-hidden="true"><use href="#ic-refresh"/></svg></button>
     </div>
     <div class="obs-hero-strip">
       <div class="ah-cell"><div class="ah-num" id="ah-posts">–</div><div class="ah-lab">Posts</div></div>
@@ -525,39 +528,39 @@
   reports and posts, and send announcements to everyone.</p>
 
   <div class="cp-nav" id="cp-nav" aria-label="Control Panel sections">
-    <button type="button" data-target="cp-sec-overview">🎛️ Overview</button>
-    <button type="button" data-target="cp-sec-site">⚙️ Site Controls</button>
-    <button type="button" data-target="cp-sec-backup">💾 Backup</button>
-    <button type="button" data-target="cp-sec-earnings">💰 Earnings</button>
-    <button type="button" data-target="cp-sec-payouts">💸 Payouts <span class="cp-count" id="cp-count-payouts">–</span></button>
-    <button type="button" data-target="cp-sec-reports">🚩 Reports <span class="cp-count" id="cp-count-reports">–</span></button>
-    <button type="button" data-target="cp-sec-members">👥 Members <span class="cp-count" id="cp-count-members">–</span></button>
-    <button type="button" data-target="cp-sec-verifs">🛡️ Verifications <span class="cp-count" id="cp-count-verifs">–</span></button>
-    <button type="button" data-target="cp-sec-verify">✅ Verify by Username</button>
-    <button type="button" data-target="cp-sec-content">📝 Content</button>
-    <button type="button" data-target="cp-sec-broadcast">📣 Broadcast</button>
-    <button type="button" data-target="cp-sec-audit">📜 Audit Log</button>
-    <button type="button" data-target="cp-sec-banned">🚫 Banned words</button>
-    <button type="button" data-target="cp-sec-security">🛡️ Security Log</button>
-    <button type="button" data-target="cp-sec-health">❤️ System Health</button>
-    <button type="button" data-target="cp-sec-dash">Dashboard</button>
-    <button type="button" data-target="cp-sec-growth">Growth</button>
-    <button type="button" data-target="cp-sec-top">Top posts &amp; members</button>
-    <button type="button" data-target="cp-sec-scheduled">Scheduled posts</button>
-    <button type="button" data-target="cp-sec-designs-top">Top designs</button>
-    <button type="button" data-target="cp-sec-official">Official account</button>
-    <button type="button" data-target="cp-sec-managed">Managed users</button>
-    <button type="button" data-target="cp-sec-comments">Recent comments</button>
-    <button type="button" data-target="cp-sec-designs">Designs</button>
+    <button type="button" data-target="cp-sec-overview"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg> Overview</button>
+    <button type="button" data-target="cp-sec-site"><svg class="ic" aria-hidden="true"><use href="#ic-settings"/></svg> Site Controls</button>
+    <button type="button" data-target="cp-sec-backup"><svg class="ic" aria-hidden="true"><use href="#ic-database"/></svg> Backup</button>
+    <button type="button" data-target="cp-sec-earnings"><svg class="ic" aria-hidden="true"><use href="#ic-coins"/></svg> Earnings</button>
+    <button type="button" data-target="cp-sec-payouts"><svg class="ic" aria-hidden="true"><use href="#ic-send"/></svg> Payouts <span class="cp-count" id="cp-count-payouts">–</span></button>
+    <button type="button" data-target="cp-sec-reports"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg> Reports <span class="cp-count" id="cp-count-reports">–</span></button>
+    <button type="button" data-target="cp-sec-members"><svg class="ic" aria-hidden="true"><use href="#ic-users"/></svg> Members <span class="cp-count" id="cp-count-members">–</span></button>
+    <button type="button" data-target="cp-sec-verifs"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg> Verifications <span class="cp-count" id="cp-count-verifs">–</span></button>
+    <button type="button" data-target="cp-sec-verify"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg> Verify by Username</button>
+    <button type="button" data-target="cp-sec-content"><svg class="ic" aria-hidden="true"><use href="#ic-edit"/></svg> Content</button>
+    <button type="button" data-target="cp-sec-broadcast"><svg class="ic" aria-hidden="true"><use href="#ic-megaphone"/></svg> Broadcast</button>
+    <button type="button" data-target="cp-sec-audit"><svg class="ic" aria-hidden="true"><use href="#ic-file-text"/></svg> Audit Log</button>
+    <button type="button" data-target="cp-sec-banned"><svg class="ic" aria-hidden="true"><use href="#ic-ban"/></svg> Banned words</button>
+    <button type="button" data-target="cp-sec-security"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg> Security Log</button>
+    <button type="button" data-target="cp-sec-health"><svg class="ic" aria-hidden="true"><use href="#ic-heart"/></svg> System Health</button>
+    <button type="button" data-target="cp-sec-dash"><svg class="ic" aria-hidden="true"><use href="#ic-chart-bar"/></svg> Dashboard</button>
+    <button type="button" data-target="cp-sec-growth"><svg class="ic" aria-hidden="true"><use href="#ic-trending-up"/></svg> Growth</button>
+    <button type="button" data-target="cp-sec-top"><svg class="ic" aria-hidden="true"><use href="#ic-trophy"/></svg> Top posts &amp; members</button>
+    <button type="button" data-target="cp-sec-scheduled"><svg class="ic" aria-hidden="true"><use href="#ic-calendar"/></svg> Scheduled posts</button>
+    <button type="button" data-target="cp-sec-designs-top"><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg> Top designs</button>
+    <button type="button" data-target="cp-sec-official"><svg class="ic" aria-hidden="true"><use href="#ic-star"/></svg> Official account</button>
+    <button type="button" data-target="cp-sec-managed"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg> Managed users</button>
+    <button type="button" data-target="cp-sec-comments"><svg class="ic" aria-hidden="true"><use href="#ic-message-circle"/></svg> Recent comments</button>
+    <button type="button" data-target="cp-sec-designs"><svg class="ic" aria-hidden="true"><use href="#ic-eye"/></svg> Designs</button>
   </div>
 
-  <h3 class="admin-sec" id="cp-sec-site">⚙️ Site Controls</h3>
+  <h3 class="admin-sec" id="cp-sec-site">Site Controls</h3>
   <div class="card bc-card">
-    <div class="admin-title">🚧 Maintenance mode</div>
+    <div class="admin-title">Maintenance mode</div>
     <p class="hint" id="maint-status">Checking…</p>
     <button id="maint-toggle" type="button" class="wide">Switch maintenance ON</button>
     <p class="hint">While ON, the app answers “down for maintenance” to everyone (the app shell and /health stay up). You can always switch it back off from here.</p>
-    <div class="admin-title">📣 Announcement banner</div>
+    <div class="admin-title">Announcement banner</div>
     <p class="hint">Shown at the top of every member's feed until you clear it.</p>
     <textarea id="announce-text" rows="2" maxlength="256" placeholder="Announcement for all members…"></textarea>
     <button id="announce-save" type="button" class="wide">Show announcement</button>
@@ -565,7 +568,7 @@
     <p class="hint" id="announce-status"></p>
   </div>
 
-  <h3 class="admin-sec" id="cp-sec-backup">💾 Site Backup</h3>
+  <h3 class="admin-sec" id="cp-sec-backup">Site Backup</h3>
   <div class="card">
     <p class="hint">Full backup of the whole site — every member, post, comment, like, follow, point, design and message. Download it (or send it to your Telegram) and keep it safe. If the site's data is ever wiped, upload the file here and type RESTORE to bring everything back.</p>
     <button id="backup-download" class="wide">⬇️ Download full backup</button>
@@ -582,7 +585,7 @@
     <p class="hint backup-warn" id="backup-plaintext-warn" hidden></p>
   </div>
 
-  <h3 class="admin-sec" id="cp-sec-earnings">💰 Earning Panel</h3>
+  <h3 class="admin-sec" id="cp-sec-earnings">Earnings</h3>
   <div class="earn-panel">
     <div class="earn-head">
       <div class="earn-title">💰 Earnings</div>
@@ -644,29 +647,29 @@
     </div>
   </div>
 
-  <h3 class="admin-sec" id="cp-sec-payouts">💸 Payout requests</h3>
+  <h3 class="admin-sec" id="cp-sec-payouts">Payout requests</h3>
   <div id="admin-payouts"></div>
 
-  <h3 class="admin-sec" id="cp-sec-dash">📊 Dashboard</h3>
+  <h3 class="admin-sec" id="cp-sec-dash">Dashboard</h3>
   <div id="dash-tiles" class="admin-stats"></div>
   <div class="card dash-card">
-    <div class="dash-title">🆕 New members — last 14 days</div>
+    <div class="dash-title">New members — last 14 days</div>
     <div id="dash-signups"></div>
   </div>
   <div class="card dash-card">
-    <div class="dash-title">🟢 Active members — last 14 days</div>
+    <div class="dash-title">Active members — last 14 days</div>
     <div id="dash-active"></div>
   </div>
   <div class="card dash-card">
-    <div class="dash-title">🌍 Members by country <span class="dash-note">(approximate, from sign-in IP)</span></div>
+    <div class="dash-title">Members by country <span class="dash-note">(approximate, from sign-in IP)</span></div>
     <div id="dash-countries"></div>
   </div>
   <div class="card dash-card">
-    <div class="dash-title">🗣️ Members by language</div>
+    <div class="dash-title">Members by language</div>
     <div id="dash-languages"></div>
   </div>
   <div class="card dash-card">
-    <div class="dash-title">⏱️ Most time in app today</div>
+    <div class="dash-title">Most time in app today</div>
     <div id="dash-top-time"></div>
   </div>
   <div class="card dash-card" id="cp-sec-growth">
@@ -703,10 +706,10 @@
 
   <div id="admin-stats" class="admin-stats"></div>
 
-  <h3 class="admin-sec" id="cp-sec-reports">🚩 Open reports</h3>
+  <h3 class="admin-sec" id="cp-sec-reports">Open reports</h3>
   <div id="admin-reports"></div>
 
-  <h3 class="admin-sec" id="cp-sec-members">👥 Members</h3>
+  <h3 class="admin-sec" id="cp-sec-members">Members</h3>
   <div id="admin-user-detail" hidden></div>
   <div class="searchbar">
     <input id="admin-user-q" type="search" placeholder="Search name, @username or ID">
@@ -728,10 +731,10 @@
   <div id="admin-users"></div>
   <button id="admin-browse-more" type="button" class="wide" hidden>Show more</button>
 
-  <h3 class="admin-sec" id="cp-sec-verifs">🛡️ Verification requests</h3>
+  <h3 class="admin-sec" id="cp-sec-verifs">Verification requests</h3>
   <div id="admin-verifications"></div>
 
-  <h3 class="admin-sec" id="cp-sec-verify">✅ Verify by Username</h3>
+  <h3 class="admin-sec" id="cp-sec-verify">Verify by Username</h3>
   <div class="card bc-card">
     <p class="hint">Give or remove the blue tick for one person — type their @username below. The tick shows on their profile right away, and they get a notification.</p>
     <div class="searchbar">
@@ -741,7 +744,7 @@
     <div id="vbu-result"></div>
     <p class="hint" id="vbu-status"></p>
   </div>
-  <h3 class="admin-sec" id="cp-sec-official">📣 Official account</h3>
+  <h3 class="admin-sec" id="cp-sec-official">Official account</h3>
   <div class="card bc-card">
     <p class="hint">Post, like, comment and change the photo as
       <b>Nexora Social</b> (@nexora) — the platform's official
@@ -756,7 +759,7 @@
     <button id="off-save" type="button">Save official profile</button>
     <p id="off-result" class="hint"></p>
   </div>
-  <h3 class="admin-sec" id="cp-sec-managed">🤖 Managed users</h3>
+  <h3 class="admin-sec" id="cp-sec-managed">Managed users</h3>
   <p class="hint">Accounts you create and operate yourself — they post,
   like, comment and follow like any member. Only you (the admin) can
   create them or act as them; real members can never be impersonated.</p>
@@ -769,9 +772,9 @@
   </div>
   <div id="admin-managed"></div>
 
-  <h3 class="admin-sec" id="cp-sec-content">📝 Recent posts</h3>
+  <h3 class="admin-sec" id="cp-sec-content">Recent posts</h3>
   <div class="card bc-card">
-    <div class="admin-title">🔍 Search content</div>
+    <div class="admin-title">Search content</div>
     <p class="hint">Search post text or author name / username.</p>
     <input id="admin-content-q" type="text" maxlength="100" placeholder="Search posts or authors…">
     <button id="admin-content-go" type="button" class="wide">Search</button>
@@ -780,16 +783,16 @@
   </div>
   <div id="admin-posts"></div>
 
-  <h3 class="admin-sec" id="cp-sec-comments">💬 Recent comments</h3>
+  <h3 class="admin-sec" id="cp-sec-comments">Recent comments</h3>
   <div id="admin-comments"></div>
   <h3 class="admin-sec" id="cp-sec-designs-top">Top designs</h3>
   <div class="card dash-card">
     <div class="dash-title">Most viewed · most copied · most downloaded</div>
     <div id="admin-designs-top"><p class="hint">Loading…</p></div>
   </div>
-  <h3 class="admin-sec" id="cp-sec-designs">🎨 Designs</h3>
+  <h3 class="admin-sec" id="cp-sec-designs">Designs</h3>
   <div id="admin-designs"></div>
-  <h3 class="admin-sec" id="cp-sec-broadcast">📣 Broadcast</h3>
+  <h3 class="admin-sec" id="cp-sec-broadcast">Broadcast</h3>
   <div class="card bc-card">
     <select id="admin-bc-target">
       <option value="all">Everyone</option>
@@ -800,10 +803,10 @@
     <textarea id="admin-bc-text" rows="3" placeholder="Announcement for all members (the bot sends it as a message)"></textarea>
     <button id="admin-bc-send" class="wide">Send broadcast</button>
     <p id="admin-bc-result" class="hint"></p>
-    <div class="admin-title">📜 Past broadcasts</div>
+    <div class="admin-title">Past broadcasts</div>
     <div id="admin-bc-history"></div>
   </div>
-  <h3 class="admin-sec" id="cp-sec-audit">📜 Audit Log</h3>
+  <h3 class="admin-sec" id="cp-sec-audit">Audit Log</h3>
   <div class="card bc-card">
     <p class="hint">Every privileged action, newest first — who did what, and when.</p>
     <div class="audit-filters">
@@ -818,7 +821,7 @@
     <div id="admin-audit-log"></div>
     <button id="audit-more" type="button" class="wide" hidden>Show more</button>
   </div>
-  <h3 class="admin-sec" id="cp-sec-banned">🚫 Banned words</h3>
+  <h3 class="admin-sec" id="cp-sec-banned">Banned words</h3>
   <div class="card bc-card">
     <p class="hint">Posts and comments containing one of these words are refused. Matching is case-insensitive; DMs are private and are not checked.</p>
     <input id="bw-word" type="text" maxlength="64" placeholder="Word to ban…">
@@ -826,14 +829,14 @@
     <p class="hint" id="bw-status"></p>
     <div id="admin-banned-words"></div>
   </div>
-  <h3 class="admin-sec" id="cp-sec-security">🛡️ Security Log</h3>
+  <h3 class="admin-sec" id="cp-sec-security">Security Log</h3>
   <div class="card bc-card">
     <p class="hint">Screening rejections, rate-limit hits, rejected logins, denied admin routes, server errors and self-deletions — newest first.</p>
     <div id="sec-chips" class="ph-chips"></div>
     <button id="sec-refresh" type="button" class="wide">↻ Refresh security log</button>
     <div id="admin-security-log"></div>
   </div>
-  <h3 class="admin-sec" id="cp-sec-health">❤️ System Health</h3>
+  <h3 class="admin-sec" id="cp-sec-health">System Health</h3>
   <div class="card bc-card">
     <p class="hint">Live version, uptime, database size and recent server errors.</p>
     <div id="admin-health"></div>
@@ -1043,9 +1046,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=231"></script>
+<script src="vendor/three/three.min.js?v=232"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=231"></script>
-<script src="games.js?v=231"></script>
+<script src="app.js?v=232"></script>
+<script src="games.js?v=232"></script>
 </body>
 </html>
