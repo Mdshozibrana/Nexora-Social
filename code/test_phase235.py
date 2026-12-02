@@ -106,20 +106,20 @@ def mk_habit(headers, name):
     return r.json()
 
 
-# --- 1. Version pins: ?v=242, routes 208, backup 60, health 242. --------
-assert HTML.count("?v=242") == 5, HTML.count("?v=242")
-assert ("?v=24" + "1") not in HTML
-assert JS.count("?v=242") == 6, JS.count("?v=242")
-assert ("?v=24" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=242"' in BOT
-assert ("/?v=24" + "1") not in BOT
-assert "games.js?v=242" in HTML
-assert "style.css?v=242" in HTML
-assert _health_version() == 242, _health_version()
+# --- 1. Version pins: ?v=243, routes 208, backup 60, health 243. --------
+assert HTML.count("?v=243") == 5, HTML.count("?v=243")
+assert ("?v=24" + "2") not in HTML
+assert JS.count("?v=243") == 6, JS.count("?v=243")
+assert ("?v=24" + "2") not in JS
+assert 'menu_url.rstrip("/") + "/?v=243"' in BOT
+assert ("/?v=24" + "2") not in BOT
+assert "games.js?v=243" in HTML
+assert "style.css?v=243" in HTML
+assert _health_version() == 243, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=242, routes 208, backup 60, health 242 OK")
+print("1. version ?v=243, routes 208, backup 60, health 243 OK")
 
 # --- 2. Shell: A-frame markup. -------------------------------------------
 HSEC = HTML[HTML.index('<section id="view-habits"'):HTML.index(
@@ -179,13 +179,13 @@ assert "award_points" not in SLICE, "habits must never award points"
 print("3. client A-frame OK (hero, today, circle tick, chips, calendar, in-place tick)")
 
 # --- 4. Sprite 57 incl. the 3 new Habits symbols. -------------------------
-assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 61, HTML.count('<symbol id="ic-')
 for name, shape in (("eyeoff", "<path"), ("chev-l", "<path"),
                     ("chev-r", "<path")):
     m = re.search(r'<symbol id="ic-%s" viewBox="0 0 24 24">(.*?)</symbol>'
                   % name, HTML)
     assert m and shape in m.group(1), name
-print("4. sprite 60 incl. ic-eyeoff + ic-chev-l + ic-chev-r OK")
+print("4. sprite 61 incl. ic-eyeoff + ic-chev-l + ic-chev-r OK")
 
 # --- 5. Tick semantics unchanged + no points (server probe). ---------------
 h_bob = mk_habit(BOB, "Read 10 pages")
@@ -268,8 +268,8 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the feature. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=242") == 5, html.count("?v=242")
-assert ("?v=24" + "1") not in html
+assert html.count("?v=243") == 5, html.count("?v=243")
+assert ("?v=24" + "2") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function renderHabits(d, popId)",
                "function habitMilestone(h)",

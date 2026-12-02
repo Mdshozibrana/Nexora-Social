@@ -86,7 +86,7 @@ assert "Tip: pick a photo or video to post it directly, or send" in HTML, \
     "tip text not shortened"
 assert "with 📷 to post it directly" not in HTML, "tip emoji survives"
 assert '<nav class="bottom-nav" id="bottom-nav">' in HTML, "nav id missing"
-assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 61, HTML.count('<symbol id="ic-')
 # Feed slice (hero .. Feed section + nav) has no listed emoji.
 _hero = HTML.index('<header class="hero">')
 _feed_end = HTML.index("</section>", HTML.index('<section id="view-feed">'))
@@ -96,14 +96,13 @@ for _e in ("🔔", "💬", "🔍", "🎭", "🛡️", "📣", "📷", "📊", "�
            "🔁", "📌", "❤️", "🤍", "⭐", "👥", "🏠", "🎬", "🎨", "🎮",
            "🏆", "👤"):
     assert _e not in _feed, f"Feed emoji survives in index.html: {_e}"
-# Out of scope on purpose: Reels card, tip sheet, Insights, profile
-# Message button, Nearby, admin/sidebar — their emoji stay for their
-# own pass. (239: the BLOOD donor Message button moved to a line icon.)
-for _m in ('rp.textContent = "🔁 " + p.reposted_by_name + " reposted"',
-           'likeBtn.textContent = p.liked ? "❤️" : "🤍"',
-           'title.textContent = "⭐ Tip "',
-           'title.textContent = "📊 Insights"',
-           'msg.innerHTML = icon("message-circle") + " Message"'):
+# Out of scope on purpose: profile Message button, Nearby,
+# admin/sidebar — their emoji stay for their own pass. (239: the
+# BLOOD donor Message button moved to a line icon. 243: the Reels
+# card, tip sheet and Insights sheet moved to line icons — the
+# four pins that used to live here are now owned by
+# test_phase243.)
+for _m in ('msg.innerHTML = icon("message-circle") + " Message"'):
     assert _m in JS, f"out-of-scope surface changed by accident: {_m}"
 # Blood / Skills untouched.
 assert "🩸" in HTML and "🤝" in HTML, "Blood/Skills emoji gone from index.html"
@@ -144,19 +143,19 @@ assert "body::before, body::after { display: none; }" in CSS, \
 print("2. CSS: 221 block — solid surfaces, quiet type, radii, bar nav OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=242") == 5, HTML.count("?v=242")
+assert HTML.count("?v=243") == 5, HTML.count("?v=243")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=242" in HTML and "games.js?v=242" in HTML
-assert "style.css?v=242" in HTML
-assert JS.count("?v=242") == 6, JS.count("?v=242")
+assert "app.js?v=243" in HTML and "games.js?v=243" in HTML
+assert "style.css?v=243" in HTML
+assert JS.count("?v=243") == 6, JS.count("?v=243")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=242"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=243"' in BOT
 assert ("/?v=22" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 242, _health_version()
-print("3. version ?v=242, routes 196, backup 55, health 222 OK")
+assert _health_version() == 243, _health_version()
+print("3. version ?v=243, routes 196, backup 55, health 222 OK")
 
 # --- 4. app.js parses + the Node harness proves the Feed. -------------
 r = subprocess.run(["node", "--check",
@@ -172,7 +171,7 @@ h = subprocess.run(["node",
 print(h.stdout)
 assert h.returncode == 0, h.stdout + h.stderr
 # Negative control: the harness must FAIL on the pre-221 files
-# (pinned to fb76f4c, ?v=242) — the checks are discriminating.
+# (pinned to fb76f4c, ?v=243) — the checks are discriminating.
 tmp = tempfile.mkdtemp()
 for _name, _ref in (("app.js", "code/webapp/app.js"),
                     ("style.css", "code/webapp/style.css"),

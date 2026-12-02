@@ -97,17 +97,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=242, routes 208, backup 60, health 232. --------
-assert HTML.count("?v=242") == 5, HTML.count("?v=242")
-assert ("?v=24" + "1") not in HTML
-assert JS.count("?v=242") == 6, JS.count("?v=242")
-assert ("?v=24" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=242"' in BOT
-assert _health_version() == 242, _health_version()
+# --- 1. Version pins: ?v=243, routes 208, backup 60, health 232. --------
+assert HTML.count("?v=243") == 5, HTML.count("?v=243")
+assert ("?v=24" + "2") not in HTML
+assert JS.count("?v=243") == 6, JS.count("?v=243")
+assert ("?v=24" + "2") not in JS
+assert 'menu_url.rstrip("/") + "/?v=243"' in BOT
+assert _health_version() == 243, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=242, routes 208, backup 60, health 232 OK")
+print("1. version ?v=243, routes 208, backup 60, health 232 OK")
 
 # --- 2. Shell: hero plain, nav 24 icon buttons in order, headers plain,
 # sprite 45 incl. the 5 new admin symbols. --------------------------------
@@ -145,7 +145,7 @@ for old in ("⚙️ Site Controls", "💾 Site Backup", "💰 Earning Panel",
             "🎨 Designs", "📣 Broadcast", "📜 Audit Log", "🚫 Banned words",
             "🛡️ Security Log", "❤️ System Health"):
     assert old not in ADMIN_SEC, old
-assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 61, HTML.count('<symbol id="ic-')
 for name, shape in (("settings", "<path"), ("file-text", "<path"),
                     ("trending-up", "<polyline"), ("calendar", "<rect"),
                     ("refresh", "<polyline")):
@@ -175,10 +175,11 @@ FORBIDDEN = [
     '(p.type === "video" ? "🎬 " :',
     '"👥 " + q.followers', '👤 "));',
 ]
-# NOTE: the bare labels "⭐ Points" / "📝 Posts" / "💬 Comments" /
-# "👥 Followers" / "➡️ Following" still legitimately exist on other
-# screens (Profile, followers modal, notification settings) — the admin
-# uses are pinned scoped below, not bare.
+# NOTE: the bare labels "⭐ Points" / "📝 Posts" / "💬 Comments"
+# still legitimately exist on other screens (Profile, notification
+# settings) — the admin uses are pinned scoped below, not bare.
+# (243: the "👥 Followers" / "➡️ Following" pair is gone everywhere —
+# the follow-list sheet uses line icons now.)
 for s in FORBIDDEN:
     assert s not in JS, s
 assert '[["Country", u.country || "Unknown"],' in JS
@@ -297,7 +298,7 @@ for h in (ALICE, BOB, ADMIN):
     r = c.post("/auth", json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 242, r.text
+assert r.status_code == 200 and r.json()["version"] == 243, r.text
 r = c.get("/admin/stats", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert r.json()["users"] == 4, r.json()  # Alice + Bob + Admin + seeded official (id 1)
@@ -336,8 +337,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=242") == 5, html.count("?v=242")
-assert ("?v=24" + "1") not in html
+assert html.count("?v=243") == 5, html.count("?v=243")
+assert ("?v=24" + "2") not in html
 assert '<div class="obs-greet">Admin panel</div>' in html
 served_js = c.get("/webapp/app.js").text
 for marker in ('["Country", u.country || "Unknown"],',

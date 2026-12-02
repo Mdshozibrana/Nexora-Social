@@ -792,15 +792,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=242"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=242")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=243"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=243")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=242"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=242")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=243"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=243")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -988,8 +988,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=242"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=242")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=243"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=243")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -3066,7 +3066,10 @@ function reelCard(p) {
   if (p.reposted) {
     const rp = document.createElement("div");
     rp.className = "reel-repost";
-    rp.textContent = "🔁 " + p.reposted_by_name + " reposted";
+    const rpIc = document.createElement("span");
+    rpIc.className = "ic";
+    rpIc.innerHTML = icon("repeat");
+    rp.append(rpIc, document.createTextNode(" " + p.reposted_by_name + " reposted"));
     rp.onclick = () => openProfile(p.reposted_by_id);
     shade.appendChild(rp);
   }
@@ -3085,7 +3088,7 @@ function reelCard(p) {
   const likeBtn = document.createElement("button");
   const likeCount = document.createElement("span");
   const paintLike = () => {
-    likeBtn.textContent = p.liked ? "❤️" : "🤍";
+    likeBtn.innerHTML = icon("heart");
     likeBtn.classList.toggle("liked", !!p.liked);
     likeCount.textContent = p.like_count;
   };
@@ -3100,17 +3103,17 @@ function reelCard(p) {
   const cWrap = document.createElement("div");
   cWrap.className = "reel-act";
   const cBtn = document.createElement("button");
-  cBtn.textContent = "💬";
+  cBtn.innerHTML = icon("message-circle");
   const cCount = document.createElement("span");
   cCount.textContent = p.comment_count;
   cWrap.append(cBtn, cCount);
-  // Phase 118: repost — same toggle as the Feed's 🔁 button.
+  // Phase 118: repost — same toggle as the Feed's repost button.
   const rWrap = document.createElement("div");
   rWrap.className = "reel-act";
   const rBtn = document.createElement("button");
   const rCount = document.createElement("span");
   const paintRepost = () => {
-    rBtn.textContent = "🔁";
+    rBtn.innerHTML = icon("repeat");
     rBtn.classList.toggle("reposted", !!p.reposted_by_me);
     rCount.textContent = p.repost_count || 0;
   };
@@ -3132,16 +3135,16 @@ function reelCard(p) {
   const tWrap = document.createElement("div");
   tWrap.className = "reel-act";
   const tBtn = document.createElement("button");
-  tBtn.textContent = "⭐";
+  tBtn.innerHTML = icon("star");
   tBtn.title = "Tip";
   tBtn.onclick = () => openTipSheet({
     postId: p.id, name: p.author_name });
   tWrap.appendChild(tBtn);
-  // Phase 31: the 👁 unique-view count, under comments.
+  // Phase 31: the unique-view count, under comments.
   const vWrap = document.createElement("div");
   vWrap.className = "reel-act";
   const vBtn = document.createElement("button");
-  vBtn.textContent = "👁";
+  vBtn.innerHTML = icon("eye");
   vBtn.title = "Views";
   const vCount = document.createElement("span");
   vCount.textContent = p.views || 0;
@@ -3245,7 +3248,10 @@ async function openTipSheet(target) {
   sheet.innerHTML = "";
   const title = document.createElement("div");
   title.className = "sheet-title";
-  title.textContent = "⭐ Tip " + (target.name || "this creator");
+  const tic = document.createElement("span");
+  tic.className = "ic";
+  tic.innerHTML = icon("star");
+  title.append(tic, document.createTextNode(" Tip " + (target.name || "this creator")));
   sheet.appendChild(title);
   const chips = document.createElement("div");
   chips.className = "tip-chips";
@@ -3254,7 +3260,7 @@ async function openTipSheet(target) {
   TIP_AMOUNTS.forEach(n => {
     const b = document.createElement("button");
     b.className = "tip-chip" + (n === amount ? " active" : "");
-    b.textContent = n + " ⭐";
+    b.innerHTML = n + " " + icon("star");
     b.onclick = () => {
       amount = n; custom.value = "";
       chipBtns.forEach(c => c.classList.remove("active"));
@@ -3299,7 +3305,7 @@ async function openTipSheet(target) {
       sheet.innerHTML = "";
       const done = document.createElement("div");
       done.className = "sheet-title";
-      done.textContent = "⭐ Invoice sent — pay in the bot chat";
+      done.innerHTML = icon("star") + " Invoice sent — pay in the bot chat";
       sheet.appendChild(done);
       const dNote = document.createElement("p");
       dNote.className = "tip-note";
@@ -3558,7 +3564,7 @@ async function openInsights(postId, p) {
   sheet.innerHTML = "";
   const title = document.createElement("div");
   title.className = "sheet-title";
-  title.textContent = "📊 Insights";
+  title.innerHTML = icon("chart-bar") + " Insights";
   sheet.appendChild(title);
   const load = document.createElement("div");
   load.className = "hint";
@@ -3572,14 +3578,14 @@ async function openInsights(postId, p) {
     const t = ins.totals;
     const totals = document.createElement("div");
     totals.className = "ins-totals";
-    [["👁", t.views, "Views"], ["🤍", t.likes, "Likes"],
-     ["💬", t.comments, "Comments"], ["🔁", t.reposts, "Reposts"],
-     ["⭐", t.tips_stars, "Tips"]].forEach(([ic, n, label]) => {
+    [["eye", t.views, "Views"], ["heart", t.likes, "Likes"],
+     ["message-circle", t.comments, "Comments"], ["repeat", t.reposts, "Reposts"],
+     ["star", t.tips_stars, "Tips"]].forEach(([ic, n, label]) => {
       const cell = document.createElement("div");
       cell.className = "ins-total";
       const v = document.createElement("div");
       v.className = "ins-num";
-      v.textContent = ic + " " + n;
+      v.innerHTML = icon(ic) + " " + n;
       const l = document.createElement("div");
       l.className = "ins-label";
       l.textContent = label;
@@ -3904,8 +3910,8 @@ async function openFollowList(userId, kind) {
   sheet.innerHTML = "";
   const title = document.createElement("div");
   title.className = "sheet-title";
-  title.textContent = kind === "followers" ? "👥 Followers"
-    : "➡️ Following";
+  title.innerHTML = kind === "followers" ? icon("users") + " Followers"
+    : icon("user") + " Following";
   sheet.appendChild(title);
   const list = document.createElement("div");
   list.id = "follow-list";
@@ -8607,12 +8613,16 @@ function paintAttach() {
   const chip = $("composer-attach");
   if (!composerFile) { chip.hidden = true; chip.textContent = ""; return; }
   chip.hidden = false;
-  if (composerFiles.length > 1) {
-    chip.textContent = "🖼 " + composerFiles.length + " photos ";
-  } else {
-    chip.textContent = (composerFile.type.startsWith("video") ? "🎬 " : "🖼 ") +
-      composerFile.name + " ";
-  }
+  chip.textContent = "";
+  const ic = document.createElement("span");
+  ic.className = "ic";
+  ic.innerHTML = icon(composerFiles.length > 1
+    ? "image"
+    : composerFile.type.startsWith("video") ? "film" : "image");
+  chip.append(ic, document.createTextNode(
+    composerFiles.length > 1
+      ? " " + composerFiles.length + " photos "
+      : " " + composerFile.name + " "));
   const x = document.createElement("button");
   x.className = "attach-x";
   x.textContent = "✕";
@@ -8662,8 +8672,8 @@ $("composer-file").onchange = () => {
 };
 
 // Phase 123: creator tools in the composer — an optional poll
-// (question + 2–4 options, hidden until 📊 is tapped) and
-// 💾 Draft, which keeps the text for later.
+// (question + 2–4 options, hidden until the poll button is tapped) and
+// Draft, which keeps the text for later.
 let composerPollOn = false;
 $("composer-poll-toggle").onclick = () => {
   composerPollOn = !composerPollOn;
@@ -8689,13 +8699,13 @@ function clearComposerPoll() {
 $("composer-draft").onclick = async () => {
   const text = $("composer-text").value.trim();
   if (!text) {
-    composerStatus("Write something first, then save it as a draft 💾");
+    composerStatus("Write something first, then save it as a draft");
     return;
   }
   try {
     await api("/drafts", { method: "POST",
       body: JSON.stringify({ text }) });
-    composerStatus("Draft saved ✓ — find it under 📝 My drafts in ⚙️ Settings.");
+    composerStatus("Draft saved ✓ — find it under My drafts in Settings.");
     setStatus("Draft saved.");
   } catch (e) { composerStatus("Could not save the draft."); }
 };
@@ -8727,25 +8737,25 @@ $("composer-schedule-toggle").onclick = () => {
 $("composer-sched-send").onclick = async () => {
   const text = $("composer-text").value.trim();
   if (!text && !composerFile) {
-    composerStatus("Write something or attach a photo/video first 📷");
+    composerStatus("Write something or attach a photo/video first");
     return;
   }
   if (composerFile) {
-    composerStatus("Scheduling with a photo/video isn't supported yet — post it now, or remove the attachment to schedule the text 🕐");
+    composerStatus("Scheduling with a photo/video isn't supported yet — post it now, or remove the attachment to schedule the text");
     return;
   }
   if (composerPoll()) {
-    composerStatus("Polls can't be scheduled — post it now, or clear the poll 📊");
+    composerStatus("Polls can't be scheduled — post it now, or clear the poll");
     return;
   }
   const val = $("composer-sched-datetime").value;
   if (!val) {
-    composerStatus("Pick a date and time first 🕐");
+    composerStatus("Pick a date and time first");
     return;
   }
   const at = new Date(val);
   if (isNaN(at.getTime()) || at.getTime() <= Date.now() + 5 * 60000) {
-    composerStatus("Pick a time at least 5 minutes from now 🕐");
+    composerStatus("Pick a time at least 5 minutes from now");
     return;
   }
   try {
@@ -8753,7 +8763,7 @@ $("composer-sched-send").onclick = async () => {
       body: JSON.stringify({ text, scheduled_at: at.toISOString() }) });
     composerStatus("Scheduled ✓ — it will post on " +
       new Date(row.scheduled_at).toLocaleString() +
-      ". See 📅 Scheduled in ⚙️ Settings.");
+      ". See Scheduled in Settings.");
     setStatus("Post scheduled.");
     $("composer-text").value = "";
     composerSchedOn = false;
@@ -8767,13 +8777,13 @@ $("composer-post").onclick = async () => {
   if (!text && !composerFiles.length) {
     // Phase 26: never a silent no-op — say what is missing, right
     // under the button where the member is looking.
-    composerStatus("Write something or attach a photo/video first 📷");
+    composerStatus("Write something or attach a photo/video first");
     return;
   }
   // Phase 123: a poll needs a question and at least 2 options.
   const poll = composerPoll();
   if (poll && (!poll.question || poll.options.length < 2)) {
-    composerStatus("A poll needs a question and at least 2 options 📊");
+    composerStatus("A poll needs a question and at least 2 options");
     return;
   }
   const btn = $("composer-post");
@@ -8821,7 +8831,7 @@ $("composer-post").onclick = async () => {
       paintAttach();
       // Phase 123: polls only go with text posts.
       if (composerPollOn) {
-        composerStatus("Posted without the poll — polls only go with text posts 📊");
+        composerStatus("Posted without the poll — polls only go with text posts");
         clearComposerPoll();
       }
     } else if (composerFile) {
@@ -8853,10 +8863,10 @@ $("composer-post").onclick = async () => {
         }
       }, composerUploadId);
       if (res && res.status === "processing") {
-        lab.textContent = "🎬 Processing video…";
-        setStatus("🎬 Video received! It's being processed — the bot " +
+        lab.textContent = "Processing video…";
+        setStatus("Video received! It's being processed — the bot " +
           "will message you when it's live in Videos.");
-        composerStatus("🎬 Video received — the bot will message " +
+        composerStatus("Video received — the bot will message " +
           "you when it's live in Videos.");
       } else {
         fill.classList.remove("busy");
@@ -8871,7 +8881,7 @@ $("composer-post").onclick = async () => {
       paintAttach();
       // Phase 123: polls only go with text posts.
       if (composerPollOn) {
-        composerStatus("Posted without the poll — polls only go with text posts 📊");
+        composerStatus("Posted without the poll — polls only go with text posts");
         clearComposerPoll();
       }
     } else {
@@ -13886,19 +13896,19 @@ const MASCOT_TIPS_GENERAL = [
   "You can become a blood donor from Settings → Profile — pick your group and turn the donor switch on.",
   "To post a photo, send it to @NexoraSocial_bot in chat with a caption — it appears in your feed.",
   "Nearby shows members within 500 m of you — turn sharing on to appear on the map.",
-  "Tap the ⭐ on any post to tip its author with Stars — tips start at 10 Stars.",
+  "Tap the star on any post to tip its author with Stars — tips start at 10 Stars.",
   "You can schedule a post from the composer — pick a time and it goes live by itself.",
 ];
 const MASCOT_TIPS_BY_VIEW = {
   feed: [
     "To post a photo or video, send it to @NexoraSocial_bot in chat with a caption — it appears in your feed.",
     "You can schedule a post from the composer — any time from 5 minutes to 90 days ahead.",
-    "Tap the ⭐ on any post to tip its author with Stars — tips start at 10 Stars.",
+    "Tap the star on any post to tip its author with Stars — tips start at 10 Stars.",
     "Stories disappear after 24 hours — tap a circle at the top to watch one.",
   ],
   videos: [
     "Reels play full-screen — swipe up for the next one.",
-    "The rail on the right is for liking and commenting — tap ❤️ or 💬.",
+    "The rail on the right is for liking and commenting — tap the heart or comment button.",
     "From the ⋮ menu you can share a reel with someone you follow, or via Telegram.",
   ],
   designs: [

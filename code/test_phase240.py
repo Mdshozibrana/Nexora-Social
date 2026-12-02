@@ -8,9 +8,9 @@ weight 700 + padding 3 9; teach/learn chips dead pastel tints;
 connect padding 7; settings-skill-row padding 10; h2 default bold
 on the Skills title; skillChip teach/learn emoji prefixes; kind
 filter Teach/Learn emoji labels.
-1. Versions ?v=242, routes 208, backup 60, health 242, size ceiling.
+1. Versions ?v=243, routes 208, backup 60, health 243, size ceiling.
 2. Shell: Skills title/Directory keep the handshake, Matches is
-   an icon, sprite 60 (no new symbols).
+   an icon, sprite 61 (no new symbols).
 3. Client JS: skill chips + kind filters are icons, handshake kept.
 4. CSS 240 block: no gradients/pills/heavy weights, key rules.
 5. Live Skills probe: add, directory, matches (computed), connect.
@@ -105,32 +105,32 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=242, routes 208, backup 60, health 242. --------
-assert HTML.count("?v=242") == 5, HTML.count("?v=242")
-assert ("?v=24" + "1") not in HTML
-assert JS.count("?v=242") == 6, JS.count("?v=242")
-assert ("?v=24" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=242"' in BOT
-assert ("/?v=24" + "1") not in BOT
-assert "games.js?v=242" in HTML
-assert "style.css?v=242" in HTML
-assert _health_version() == 242, _health_version()
+# --- 1. Version pins: ?v=243, routes 208, backup 60, health 243. --------
+assert HTML.count("?v=243") == 5, HTML.count("?v=243")
+assert ("?v=24" + "2") not in HTML
+assert JS.count("?v=243") == 6, JS.count("?v=243")
+assert ("?v=24" + "2") not in JS
+assert 'menu_url.rstrip("/") + "/?v=243"' in BOT
+assert ("/?v=24" + "2") not in BOT
+assert "games.js?v=243" in HTML
+assert "style.css?v=243" in HTML
+assert _health_version() == 243, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 565000, len(JS)
-print("1. version ?v=242, routes 208, backup 60, health 242, size OK")
+print("1. version ?v=243, routes 208, backup 60, health 243, size OK")
 
 # --- 2. Shell: Skills title/Directory keep the handshake, Matches is an icon. --
 assert '<h2 class="view-title">🤝 Skills</h2>' in HTML
 assert '<button id="skill-tab-directory" class="active">🤝 Directory</button>' in HTML
 assert '<button id="skill-tab-matches"><svg class="ic" aria-hidden="true"><use href="#ic-users"/></svg> Matches for me</button>' in HTML
 assert "✨ Matches for me" not in HTML
-assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 61, HTML.count('<symbol id="ic-')
 assert '<symbol id="ic-users"' in HTML
 assert '<symbol id="ic-grad-cap"' in HTML
 assert '<symbol id="ic-book-open"' in HTML
-print("2. shell Skills title/Directory keep the handshake, Matches is an icon, sprite 60 OK")
+print("2. shell Skills title/Directory keep the handshake, Matches is an icon, sprite 61 OK")
 
 # --- 3. Client JS: skill chips + kind filters are icons, handshake kept. --------
 assert '  c.innerHTML = icon(kind === "teach" ? "grad-cap" : "book-open") + " ";' in JS
@@ -260,8 +260,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Skills strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=242") == 5, html.count("?v=242")
-assert ("?v=24" + "1") not in html
+assert html.count("?v=243") == 5, html.count("?v=243")
+assert ("?v=24" + "2") not in html
 assert '<h2 class="view-title">🤝 Skills</h2>' in html
 assert "✨ Matches for me" not in html
 assert '<use href="#ic-users"/></svg> Matches for me</button>' in html

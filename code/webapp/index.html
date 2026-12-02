@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=242">
-<link rel="preload" as="script" href="app.js?v=242">
+<link rel="stylesheet" href="style.css?v=243">
+<link rel="preload" as="script" href="app.js?v=243">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -90,6 +90,7 @@
   <symbol id="ic-mic" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></symbol>
   <symbol id="ic-cube" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
   <symbol id="ic-map" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></symbol>
+  <symbol id="ic-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
 </svg>
 <div id="entry-screen">
   <div class="entry-disc">
@@ -960,31 +961,31 @@
     <button id="gb-toggle" title="Expand or collapse">›</button>
   </div>
   <button class="gb-item gb-nexa" data-go="assistant"><img class="gb-nexa-img" src="nexa/idle.webp" alt="Nexa"><span class="gb-label">Nexa · AI Assistant<span class="gb-nexa-sub">Chat with me</span></span></button>
-  <button class="gb-item gb-search" data-go="search"><span class="gb-ic">🔍</span><span class="gb-label">Search pages</span></button>
+  <button class="gb-item gb-search" data-go="search"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg></span><span class="gb-label">Search pages</span></button>
   <div class="gb-sec">MAIN</div>
-  <button class="gb-item" data-go="feed"><span class="gb-ic">🏠</span><span class="gb-label">Home</span></button>
-  <button class="gb-item" data-go="videos"><span class="gb-ic">▶️</span><span class="gb-label">Videos</span></button>
-  <button class="gb-item" data-go="trending"><span class="gb-ic">🔥</span><span class="gb-label">Trending</span></button>
-  <button class="gb-item" data-go="designs"><span class="gb-ic">🎨</span><span class="gb-label">Design</span></button>
-  <button class="gb-item" data-go="games"><span class="gb-ic">🎮</span><span class="gb-label">Games</span></button>
-  <button class="gb-item" data-go="nearby"><span class="gb-ic">📍</span><span class="gb-label">Nearby</span></button>
+  <button class="gb-item" data-go="feed"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg></span><span class="gb-label">Home</span></button>
+  <button class="gb-item" data-go="videos"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-play"/></svg></span><span class="gb-label">Videos</span></button>
+  <button class="gb-item" data-go="trending"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-trending-up"/></svg></span><span class="gb-label">Trending</span></button>
+  <button class="gb-item" data-go="designs"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg></span><span class="gb-label">Design</span></button>
+  <button class="gb-item" data-go="games"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-gamepad"/></svg></span><span class="gb-label">Games</span></button>
+  <button class="gb-item" data-go="nearby"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg></span><span class="gb-label">Nearby</span></button>
   <button class="gb-item" data-go="blood"><span class="gb-ic">🩸</span><span class="gb-label">Blood</span></button>
   <button class="gb-item" data-go="skills"><span class="gb-ic">🤝</span><span class="gb-label">Skills</span></button>
   <button class="gb-item" data-go="habits"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span><span class="gb-label">Habits</span></button>
   <div class="gb-sec">LIBRARY</div>
-  <button class="gb-item" data-go="messages"><span class="gb-ic">💬</span><span class="gb-label">Messages</span><span id="gb-msg-badge" class="gb-badge" hidden></span></button>
-  <button class="gb-item" data-go="notifications"><span class="gb-ic">🔔</span><span class="gb-label">Notifications</span><span id="gb-bell-badge" class="gb-badge" hidden></span></button>
-  <button class="gb-item" data-go="tasks"><span class="gb-ic">⭐</span><span class="gb-label">Daily Tasks</span></button>
-  <button class="gb-item" data-go="leaderboard"><span class="gb-ic">🏆</span><span class="gb-label">Leaderboard</span></button>
-  <button class="gb-item" data-go="saved"><span class="gb-ic">🔖</span><span class="gb-label">Saved</span><span class="gb-badge" id="badge-saved" hidden></span></button>
-  <button class="gb-item" data-go="shared"><span class="gb-ic">📥</span><span class="gb-label">Shared with me</span><span class="gb-badge" id="badge-shared" hidden></span></button>
+  <button class="gb-item" data-go="messages"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-message-circle"/></svg></span><span class="gb-label">Messages</span><span id="gb-msg-badge" class="gb-badge" hidden></span></button>
+  <button class="gb-item" data-go="notifications"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg></span><span class="gb-label">Notifications</span><span id="gb-bell-badge" class="gb-badge" hidden></span></button>
+  <button class="gb-item" data-go="tasks"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-star"/></svg></span><span class="gb-label">Daily Tasks</span></button>
+  <button class="gb-item" data-go="leaderboard"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-trophy"/></svg></span><span class="gb-label">Leaderboard</span></button>
+  <button class="gb-item" data-go="saved"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-bookmark"/></svg></span><span class="gb-label">Saved</span><span class="gb-badge" id="badge-saved" hidden></span></button>
+  <button class="gb-item" data-go="shared"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-download"/></svg></span><span class="gb-label">Shared with me</span><span class="gb-badge" id="badge-shared" hidden></span></button>
   <div class="gb-sec">ACCOUNT</div>
-  <button class="gb-item" data-go="profile"><span class="gb-ic">👤</span><span class="gb-label">My Profile</span></button>
-  <button class="gb-item" data-go="settings"><span class="gb-ic">⚙️</span><span class="gb-label">Settings</span></button>
-  <button class="gb-item" data-go="qr"><span class="gb-ic">🔳</span><span class="gb-label">My QR</span></button>
-  <button class="gb-item" id="gb-admin" data-go="admin" hidden><span class="gb-ic">🛡️</span><span class="gb-label">Admin Panel</span></button>
-  <button class="gb-item" id="gb-official" hidden><span class="gb-ic">📣</span><span class="gb-label">Act as Official</span></button>
-  <button class="gb-item" id="gb-logout"><span class="gb-ic">🚪</span><span class="gb-label">Log out</span></button>
+  <button class="gb-item" data-go="profile"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg></span><span class="gb-label">My Profile</span></button>
+  <button class="gb-item" data-go="settings"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-settings"/></svg></span><span class="gb-label">Settings</span></button>
+  <button class="gb-item" data-go="qr"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-grid"/></svg></span><span class="gb-label">My QR</span></button>
+  <button class="gb-item" id="gb-admin" data-go="admin" hidden><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg></span><span class="gb-label">Admin Panel</span></button>
+  <button class="gb-item" id="gb-official" hidden><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-megaphone"/></svg></span><span class="gb-label">Act as Official</span></button>
+  <button class="gb-item" id="gb-logout"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-log-out"/></svg></span><span class="gb-label">Log out</span></button>
   <div class="gb-foot" id="gb-foot">
     <span id="gb-foot-avatar"></span>
     <div class="gb-foot-info">
@@ -1067,9 +1068,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=242"></script>
+<script src="vendor/three/three.min.js?v=243"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=242"></script>
-<script src="games.js?v=242"></script>
+<script src="app.js?v=243"></script>
+<script src="games.js?v=243"></script>
 </body>
 </html>

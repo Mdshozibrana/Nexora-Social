@@ -4803,3 +4803,151 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .sv-head { padding: 12px; }
 .sv-note { padding: 12px; }
 .sv-credit { padding: 8px 12px 12px; }
+
+/* ================================================================
+   Phase 243 — Composer sheets unslop (variant A, quiet chrome).
+   The last screen in the unslop queue — this closes the
+   programme.
+   Audit (composer-adjacent surfaces only):
+   Shell: sidebar glass menu, 19 emoji labels (search, home,
+   videos, trending, design, games, nearby, messages,
+   notifications, daily tasks, leaderboard, saved, shared,
+   profile, settings, My QR, admin, act-as-official, log
+   out); Blood + Skills stay; Habits already a line icon;
+   no log-out symbol (new ic-log-out, sprite 60 -> 61).
+   Client: attach chip photo / video prefixes; composer
+   status lines (photo prompt x2, clock x3, chart x4, floppy
+   draft hint, memo + gear + calendar pointers, video x3);
+   reelCard rail (repost line, like hearts, comment, repost,
+   tip star, views eye); Tip sheet star title / chips / done
+   title; Insights chart title + eye / heart / comment /
+   repost / star totals; follow-list people / user titles;
+   mascot tip star / heart / comment references.
+   Chrome: composer card padding 10, Feed card radius 16,
+   tool button radius 10, attach-chip radius 8, Post radius
+   10, act-as button radius 8 + padding 6/10, generic
+   composer button wash + weight over 600 + glow shadows,
+   schedule-send rides the wash, tool button dark slate
+   pill, toggle-on wash, attach-chip pastel tint + pill,
+   status padding 6/4/0, poll gap 6 + inputs padding 8/10
+   radius 10, progress pill radius, progress busy repeating
+   wash stripes; sheet radius 18 / 30 + heavy shadow +
+   padding 8/12/16, sheet title weight over 600 + padding
+   8/6/2, sheet row padding 13/6, pick row gap 10 + padding
+   9/6, pick-send pill + weight over 600 + wash, saved-new
+   gap 6 + input padding 6/8 radius 8, edit textarea radius
+   14 + padding 10/12 + margin 2/0/10 + pink focus, draft
+   row padding 8/10 + margin-top 6 + button padding 5/8;
+   tip chip padding 10/14 + pill + weight over 600, active
+   chip dark ink, custom input padding 10/12; insights
+   totals margin 10/0, total cell radius 14 + padding 10/6,
+   number weight over 600, label margin-top 2, chart gap 3
+   + padding 0/2, bar wash, day margin-top 3, table margin
+   10/0 + cell padding 5/6; reels side gap 16, act gap 2,
+   50px circles with no icon centring, liked pink/red vs
+   the Post pair, author name weight over 600, shade padding
+   12/78/20/12, comments radius 16 / 26; sidebar panel wash
+   bg + radius 30 + heavy shadow + inset + padding 12/7,
+   open radius 28 + padding 16/12, collapsed padding 10/7,
+   logo wash + weight over 600 + radius 14 + glow shadow,
+   dot wash, brand name weight over 600, section label
+   weight over 600 + margin 13/10/5, toggle weight over 600
+   + shadow, head gap 9 + margin-bottom 10, item pill +
+   padding 10/9 + margin 2, active white wash + shadow +
+   inset + weight over 600, badge wash + weight over 600 +
+   pill + padding 2/6, search white wash, foot margin-top 14
+   + padding 10/8/4, foot name weight over 600; mascot
+   button shadow, bubble radius 14 + padding 10/30/10/12 +
+   heavy shadow.
+   Frame: solid Post pair var(--t-acctext, #2F7FBF), weights
+   <= 600, 4px grid, 12px radii, quiet shadows.
+   KEPT by design: Blood + Skills emoji everywhere; plain
+   text check marks; close / menu / share text symbols; the
+   reel shade wash (video legibility, functional); the 50px
+   reel circles (touch targets); the sidebar blur (owner's
+   P39 reference — blur stays, the wash goes); the mascot
+   fallback sky fill (mascot signature); the heart-pop
+   feedback; the composer-row wrap fix + label sizes; status
+   wording (emoji dropped, meaning kept); the 236 upload
+   retry + 401 handling; English-only state; the
+   entry-screen, Trending, Saved, Shared, Tasks, QR,
+   Leaderboard, Admin + story-viewer emoji (other screens'
+   passes, NOT this one); the reel-sound button (Videos view
+   chrome, not the card); Help "Ask Nexa" already a line
+   icon — verified, no change; the drafts box already a line
+   icon — verified, no change; the share picker already
+   plain — verified, no change; the options sheet already
+   icon rows — verified, no change.
+   NOTE for the next phase: this block is last in style.css —
+   its slice runs to EOF; the next phase must bound its own
+   slice at its own marker. (No phase follows, but the note
+   stays.)
+   ================================================================ */
+.composer { padding: 12px; }
+#view-feed .composer { border-radius: 12px; }
+#view-feed .composer .tool-btn { border-radius: 12px; }
+.composer button { background: var(--t-acctext, #2F7FBF); color: #fff; font-weight: 600; box-shadow: none; border-radius: 12px; }
+#composer-post { border-radius: 12px; }
+#composer-sched-send { background: var(--t-acctext, #2F7FBF); color: #fff; font-weight: 600; border-radius: 12px; box-shadow: none; }
+#view-feed .composer-as button { border-radius: 12px; padding: 8px 12px; }
+#view-feed .attach-chip { border-radius: 12px; }
+.attach-chip svg.ic { width: 14px; height: 14px; vertical-align: -2px; }
+.composer-status { padding: 8px 4px 0; }
+.composer-poll { gap: 8px; }
+.composer-poll input { padding: 8px 12px; border-radius: 12px; }
+.tool-btn.on { background: var(--t-acctext, #2F7FBF); color: #fff; }
+.up-progress { border-radius: 12px; }
+#composer-progress-fill.busy { background: var(--t-acctext, #2F7FBF); }
+#reel-sheet { border-radius: 12px 12px 0 0; padding: 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
+.sheet-title { font-weight: 600; padding: 8px 8px 4px; }
+.sheet-title svg.ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.sheet-row { padding: 12px 8px; }
+.pick-row { gap: 8px; padding: 8px; }
+.pick-send { border-radius: 12px; padding: 8px 16px; font-weight: 600; background: var(--t-acctext, #2F7FBF); color: #fff; }
+.saved-new-row { gap: 8px; }
+.saved-new-row input { padding: 8px; border-radius: 12px; }
+.sheet-edit-ta { border-radius: 12px; padding: 12px; margin: 4px 0 12px; }
+.sheet-edit-ta:focus { border-color: var(--t-acctext, #2F7FBF); }
+.draft-row { margin-top: 8px; padding: 8px 12px; }
+.draft-row button { padding: 4px 8px; }
+.tip-chip { padding: 8px 12px; border-radius: 12px; font-weight: 600; }
+.tip-chip svg.ic { width: 14px; height: 14px; vertical-align: -2px; }
+.tip-chip.active { background: var(--t-acctext, #2F7FBF); color: #fff; }
+.tip-custom { padding: 12px; }
+.ins-totals { margin: 12px 0; }
+.ins-total { border-radius: 12px; padding: 12px 8px; }
+.ins-num { font-weight: 600; }
+.ins-num svg.ic { width: 14px; height: 14px; vertical-align: -2px; }
+.ins-label { margin-top: 4px; }
+.ins-chart { gap: 4px; padding: 0; }
+.ins-bar { background: var(--t-acctext, #2F7FBF); }
+.ins-day { margin-top: 4px; }
+.ins-table { margin: 12px 0; }
+.ins-table th, .ins-table td { padding: 8px; }
+.reel-side { gap: 12px; }
+.reel-act { gap: 4px; }
+.reel-act button { display: flex; align-items: center; justify-content: center; }
+.reel-act button svg.ic { width: 22px; height: 22px; }
+.reel-act button.liked { background: var(--t-acctext, #2F7FBF); }
+.reel-repost svg.ic { width: 12px; height: 12px; vertical-align: -1px; margin-right: 4px; }
+.reel-author .post-name { font-weight: 600; }
+.reel .comments { border-radius: 12px 12px 0 0; }
+.reel-shade { padding: 12px 76px 20px 12px; }
+#glassbar { border-radius: 12px; padding: 12px 8px; background: var(--t-card, #FFFBFC); border: 1px solid var(--t-line, rgba(0, 0, 0, .08)); box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
+#glassbar.open { border-radius: 12px; padding: 12px; }
+#glassbar:not(.open) { padding: 8px; }
+.gb-head { gap: 8px; margin-bottom: 8px; }
+.gb-logo { font-weight: 600; border-radius: 12px; background: var(--t-acctext, #2F7FBF); box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
+#gb-dot { background: var(--t-acctext, #2F7FBF); }
+.gb-name { font-weight: 600; }
+.gb-sec { font-weight: 600; margin: 12px 8px 4px; }
+#gb-toggle { font-weight: 600; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
+.gb-item { padding: 8px 12px; margin: 4px 0; border-radius: 12px; }
+.gb-item.active { background: var(--t-card, #FFFBFC); box-shadow: 0 2px 8px rgba(60, 120, 160, .06); font-weight: 600; color: #3A2E33; }
+.gb-ic svg.ic { width: 18px; height: 18px; vertical-align: -3px; }
+.gb-badge { background: var(--t-acctext, #2F7FBF); font-weight: 600; border-radius: 12px; padding: 4px 8px; }
+.gb-search { background: transparent; }
+.gb-foot { margin-top: 12px; padding: 12px 8px 4px; }
+#gb-foot-name { font-weight: 600; }
+#mascot-btn { box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
+#mascot-bubble { border-radius: 12px; padding: 12px 32px 12px 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
