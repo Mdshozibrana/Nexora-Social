@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=241">
-<link rel="preload" as="script" href="app.js?v=241">
+<link rel="stylesheet" href="style.css?v=242">
+<link rel="preload" as="script" href="app.js?v=242">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -88,6 +88,8 @@
   <symbol id="ic-chev-l" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="ic-chev-r" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
   <symbol id="ic-mic" viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></symbol>
+  <symbol id="ic-cube" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+  <symbol id="ic-map" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></symbol>
 </svg>
 <div id="entry-screen">
   <div class="entry-disc">
@@ -381,7 +383,7 @@
 </section>
 
 <section id="view-nearby" hidden>
-  <h2 class="view-title">📍 Nearby</h2>
+  <h2 class="view-title"><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg> Nearby</h2>
   <div class="nb-share">
     <div class="nb-share-txt">
       <div class="nb-share-title">Show me to people nearby</div>
@@ -394,7 +396,7 @@
     <span class="nb-online" id="nearby-count"></span>
   </div>
   <div class="nb-stories" id="nearby-stories"></div>
-  <div class="nb-mode-row"><button id="nearby-mode" class="nb-mode-btn" title="Switch between the 3D map and the flat 2D map">🧊 3D view</button></div>
+  <div class="nb-mode-row"><button id="nearby-mode" class="nb-mode-btn" title="Switch between the 3D map and the flat 2D map"><svg class="ic" aria-hidden="true"><use href="#ic-cube"/></svg> 3D view</button></div>
   <div id="nearby-map"></div>
   <div id="nearby-3d-note" class="nb-3d-note" hidden></div>
   <div id="nearby-route" class="nb-route" hidden></div>
@@ -406,7 +408,7 @@
     <div class="sv-credit"><span id="sv-credit">© Mapillary contributors</span> · <a id="sv-mapillary-link" href="https://www.mapillary.com" target="_blank" rel="noopener">View on Mapillary</a></div>
   </div>
   <div id="nearby-list"></div>
-  <p class="muted nb-note">🔒 Your location is shared only while this is on and the app is open. Members who follow you and you follow back see your exact spot; everyone else sees you roughly 50–100 metres off, so nobody learns your exact doorstep. Turn it off any time — your saved location is deleted right away.</p>
+  <p class="muted nb-note"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg> Your location is shared only while this is on and the app is open. Members who follow you and you follow back see your exact spot; everyone else sees you roughly 50–100 metres off, so nobody learns your exact doorstep. Turn it off any time — your saved location is deleted right away.</p>
 </section>
 
 <section id="view-messages" hidden>
@@ -1065,9 +1067,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=241"></script>
+<script src="vendor/three/three.min.js?v=242"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=241"></script>
-<script src="games.js?v=241"></script>
+<script src="app.js?v=242"></script>
+<script src="games.js?v=242"></script>
 </body>
 </html>

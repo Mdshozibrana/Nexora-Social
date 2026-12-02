@@ -22,7 +22,7 @@ The fix: the switch is ALWAYS visible (when 3D is off it reads
 "Try 3D" and retries); a one-line honest diagnostic under the
 map names the reason (lib / webgl / style); a retry resets
 nb3DFailed + nb3DFailKind and re-attempts 3D; nbInit3D() records
-WHY it failed; the bot menu-button URL now carries ?v=241 so
+WHY it failed; the bot menu-button URL now carries ?v=242 so
 Telegram opens a fresh page on every deploy. The 2D fallback
 stays — the map never goes blank.
 
@@ -36,7 +36,7 @@ nbPaintModeBtn / nbPaint3DNote / nbInit3D helpers with stubs
 (reason matrix, button labels, note text/visibility, 3D init
 success, style timeout, constructor WebGL vs other errors,
 retry-after-timeout succeeds, WebGL-unsupported retry cannot
-loop); ?v=241 x7, no ?v=147; neighbouring markers intact.
+loop); ?v=242 x7, no ?v=147; neighbouring markers intact.
 """
 import hashlib, hmac, json, os, re, subprocess, sys, tempfile, time, urllib.parse
 
@@ -114,7 +114,7 @@ assert ".nb-3d-note" in CSS
 print("diagnostic style OK")
 
 # 4. Menu-button URL versioning (bot.py, start_bot only).
-assert 'menu_url.rstrip("/") + "/?v=241"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=242"' in BOT
 assert "web_app=WebAppInfo(url=menu_url)" in BOT
 # The /start inline button keeps the bare URL (exactly one bare
 # WebAppInfo left — the menu button now uses menu_url).
@@ -183,12 +183,13 @@ let nb3DFailed = false, nb3DFailKind = null, nbModePref = null;
 const NB_3D_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const NB_3D_PITCH = 60;
 const NB_3D_NOTES = {
-  lib: "3D didn't start — the 3D library didn't load on this phone. The flat map is showing instead. Tap 🧊 Try 3D to try again.",
+  lib: "3D didn't start — the 3D library didn't load on this phone. The flat map is showing instead. Tap Try 3D to try again.",
   webgl: "3D isn't available on this phone — it needs WebGL, which this phone doesn't offer. The flat map is showing instead.",
-  style: "3D couldn't load its map in time — showing the flat map. Tap 🧊 Try 3D to try again."
+  style: "3D couldn't load its map in time — showing the flat map. Tap Try 3D to try again."
 };
-let btn = { hidden: true, textContent: "" };
+let btn = { hidden: true, textContent: "", innerHTML: "" };
 let note = { hidden: true, textContent: "" };
+function icon(n) { return '<svg class="ic" aria-hidden="true"><use href="#ic-' + n + '"></use></svg>'; }
 function $(id) { return id === "nearby-mode" ? btn : id === "nearby-3d-note" ? note : null; }
 let timers = [];
 function setTimeout(fn, ms) { timers.push(fn); return timers.length; }
@@ -222,31 +223,31 @@ function reset3D() {
 reset3D(); nbEngine = "3d";
 check(nb3DWhy() === null, "3D on -> no reason");
 nbPaintModeBtn(); nbPaint3DNote();
-check(btn.hidden === false && btn.textContent === "🧊 3D view", "3D label, got " + JSON.stringify(btn.textContent));
+check(btn.hidden === false && btn.innerHTML === icon("cube") + " 3D view", "3D label, got " + JSON.stringify(btn.innerHTML));
 check(note.hidden === true && note.textContent === "", "no note when 3D is on");
 // (b) 2D by choice: no reason, 2D label, note hidden.
 reset3D(); nbEngine = "2d"; nbModePref = "2d";
 check(nb3DWhy() === null, "deliberate 2D -> no reason");
 nbPaintModeBtn(); nbPaint3DNote();
-check(btn.textContent === "🗺 2D view", "2D label when chosen, got " + JSON.stringify(btn.textContent));
+check(btn.innerHTML === icon("map") + " 2D view", "2D label when chosen, got " + JSON.stringify(btn.innerHTML));
 check(note.hidden === true, "no note for a deliberate 2D choice");
 // (c) library missing: lib reason, Try 3D button, lib note.
 reset3D(); nbEngine = "2d"; maplibregl = undefined;
 check(nb3DWhy() === "lib", "library missing -> lib");
 nbPaintModeBtn(); nbPaint3DNote();
-check(btn.hidden === false && btn.textContent === "🧊 Try 3D", "lib -> Try 3D button, got " + JSON.stringify(btn.textContent));
+check(btn.hidden === false && btn.innerHTML === icon("cube") + " Try 3D", "lib -> Try 3D button, got " + JSON.stringify(btn.innerHTML));
 check(note.hidden === false && note.textContent.indexOf("library didn't load") !== -1, "lib note text, got " + JSON.stringify(note.textContent));
 // (d) WebGL unsupported: webgl reason, Try 3D button, webgl note.
 reset3D(); nbEngine = "2d"; maplibregl = { supported: () => false, Map: FakeMap };
 check(nb3DWhy() === "webgl", "WebGL unsupported -> webgl");
 nbPaintModeBtn(); nbPaint3DNote();
-check(btn.hidden === false && btn.textContent === "🧊 Try 3D", "webgl -> Try 3D button, got " + JSON.stringify(btn.textContent));
+check(btn.hidden === false && btn.innerHTML === icon("cube") + " Try 3D", "webgl -> Try 3D button, got " + JSON.stringify(btn.innerHTML));
 check(note.hidden === false && note.textContent.indexOf("WebGL") !== -1, "webgl note text, got " + JSON.stringify(note.textContent));
 // (e) style failed: style reason, Try 3D button, style note.
 reset3D(); nbEngine = "2d"; nb3DFailed = true; nb3DFailKind = "style";
 check(nb3DWhy() === "style", "style timeout -> style");
 nbPaintModeBtn(); nbPaint3DNote();
-check(btn.textContent === "🧊 Try 3D", "style -> Try 3D button, got " + JSON.stringify(btn.textContent));
+check(btn.innerHTML === icon("cube") + " Try 3D", "style -> Try 3D button, got " + JSON.stringify(btn.innerHTML));
 check(note.hidden === false && note.textContent.indexOf("in time") !== -1, "style note text, got " + JSON.stringify(note.textContent));
 // (e2) constructor WebGL failure recorded as webgl.
 reset3D(); nbEngine = "2d"; nb3DFailed = true; nb3DFailKind = "webgl";
@@ -299,7 +300,7 @@ assert r.returncode == 0, r.stderr or r.stdout
 print("node harness: 148 helpers OK")
 
 # 9. Client markers + asset version.
-assert HTML.count("?v=241") == 5, HTML.count("?v=241")
+assert HTML.count("?v=242") == 5, HTML.count("?v=242")
 assert "?v=14" + "7" not in HTML
 for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "loadProfilePosts", "openProfile", "loadMe",
@@ -326,6 +327,6 @@ for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "maplibregl.supported()", "setTimeout(fail, 12000)",
           "map.once(\"load\"", "map.on(\"error\""):
     assert m in JS, m
-print("client markers + ?v=241 OK")
+print("client markers + ?v=242 OK")
 
 print("PHASE-148 TESTS PASSED")

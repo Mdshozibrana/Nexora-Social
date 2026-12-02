@@ -4712,3 +4712,94 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .similar-bar button { padding: 4px 8px; }
 .similar-bar svg.ic { width: 14px; height: 14px; vertical-align: -2px; }
 .view-subtitle svg.ic { width: 16px; height: 16px; vertical-align: -2px; }
+
+/* ================================================================
+   Phase 242 — Nearby unslop (variant A, quiet chrome).
+   Audit (Nearby screens only — share card + toggle, stories
+   row, mode button + diagnostic, map box + popups, member
+   cards, route bar, Street View overlay):
+   Shell: view title pin label; mode button cube label (3D
+   view / Try 3D) + map label (2D view); privacy note lock
+   prefix.
+   Client: diagnostic notes "Tap cube Try 3D" (x2); mode
+   button cube / map labels; popup meta compass prefix;
+   "View profile" person label; "Show route" walking label;
+   "Street View" camera label (member popup + 2x "You are
+   here" popups); route bar "Walking route" walking label.
+   Chrome: share card radius 24 + padding 14/16 + heavy
+   shadow + inset, margin 10; share title weight over 600;
+   switch-on wash, off track dead pastel tint; map box
+   radius 24 + margin 10 + dead pastel bg + heavy shadow;
+   popup button weight over 600 + wash + margin-top 6, no
+   icon alignment; alt button solid blue aligned to the
+   Post pair; route bar amber wash + border + text, radius
+   16, padding 10/12, margin 8; route clear pastel chip,
+   radius 10, padding 3/9, weight over 600, amber text;
+   member card radius 20 + padding 10/12 + gap 11 + heavy
+   shadow; route button wash + weight over 600 + pill
+   radius + padding 9/18; stories head margin 14/2; stories
+   title weight over 600; online chip green wash + weight
+   over 600 + pill radius + padding 4/11; stories gap 14 +
+   padding 10/2/12; story gap 3; story name weight over
+   600; mode row margin 2; mode button weight over 600 +
+   pill radius + padding 7/13 + glow shadow, no icon
+   alignment; diagnostic margin 8/2; privacy note
+   margin-top 10; empty padding 8/2; map popup content
+   radius 16 + padding 12/14 + heavy shadow; Street View
+   head / note / credit paddings off-grid.
+   Frame: solid Post pair var(--t-acctext, #2F7FBF) on the
+   popup + route buttons and the switch-on state, weights
+   <= 600, 4px grid, 12px radii, quiet shadows. New
+   symbols ic-cube + ic-map — sprite 58 -> 60.
+   KEPT by design: story circles (rings + invite circle +
+   plus — scope-locked, owner-picked Sample F, pinned by
+   the Phase 80 suite); avatar initial identity colours;
+   the me-pin + bubble pins + blue dots (map-world
+   markers); the 3D route glow + core (in-canvas map
+   world, owner's reference); the Street View dark overlay
+   chrome (full-screen photo-viewer world — only its
+   paddings tidied); the switch pill track (functional
+   toggle shape — Settings kept its pill switch through
+   Phase 233); the dead nb-row / nb-arrow / nb-dot rules
+   (superseded, left untouched); the 3D map itself; Street
+   View via Mapillary; the 500 m radius; the always-visible
+   Try 3D button + diagnostic; location prompt behaviour;
+   vendor lazy-loading; English-only state; the grid-nav
+   Nearby item + the Blood hint line (other screens'
+   passes); the composer photo statuses (composer sheets
+   are the next phase, not this one).
+   NOTE for the next phase: this block is last in style.css —
+   its slice runs to EOF; the next phase must bound its own
+   slice at its own marker.
+   ================================================================ */
+#view-nearby .view-title { font-weight: 600; }
+#view-nearby .view-title svg.ic { width: 18px; height: 18px; vertical-align: -3px; }
+.nb-share { border-radius: 12px; padding: 12px 16px; background: var(--t-card, #FFFBFC); box-shadow: 0 2px 8px rgba(60, 120, 160, .06); margin: 8px 0; }
+.nb-share-title { font-weight: 600; }
+.nb-switch { background: rgba(128, 128, 128, .35); }
+.nb-switch.on { background: var(--t-acctext, #2F7FBF); }
+#nearby-map { border-radius: 12px; margin: 8px 0; background: var(--t-card, #FFFBFC); box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
+#nearby-map .maplibregl-popup-content { background: var(--t-card, #FFFBFC); border-radius: 12px; padding: 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
+.nb-pop-btn { margin-top: 8px; font-weight: 600; background: var(--t-acctext, #2F7FBF); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.nb-pop-btn svg.ic { width: 14px; height: 14px; }
+.nb-pop-btn.alt { background: var(--t-acctext, #2F7FBF); }
+.nb-route { background: var(--t-card, #FFFBFC); border: 1px solid var(--t-line, rgba(0, 0, 0, .08)); color: inherit; border-radius: 12px; padding: 12px; margin: 8px 0; }
+.nb-route-x { background: transparent; color: inherit; border-radius: 12px; padding: 4px 8px; font-weight: 600; }
+.nb-card { gap: 12px; background: var(--t-card, #FFFBFC); border-radius: 12px; padding: 12px; margin: 8px 0; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
+.nb-route-btn { font-weight: 600; padding: 8px 16px; border-radius: 12px; background: var(--t-acctext, #2F7FBF); }
+.nb-stories-head { margin: 12px 0 0; }
+.nb-stories-title { font-weight: 600; }
+.nb-online { background: #2FA84F; font-weight: 600; padding: 4px 8px; border-radius: 12px; }
+.nb-stories { gap: 12px; padding: 8px 0 12px; }
+.nb-story { gap: 4px; }
+.nb-story-name { font-weight: 600; }
+.nb-mode-row { margin: 4px 0 0; }
+.nb-mode-btn { font-weight: 600; background: var(--t-card, #FFFBFC); border-radius: 12px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); display: inline-flex; align-items: center; gap: 6px; }
+.nb-mode-btn svg.ic { width: 14px; height: 14px; }
+.nb-3d-note { margin: 8px 0 0; }
+.nb-note { margin-top: 12px; }
+.nb-note svg.ic { width: 14px; height: 14px; vertical-align: -2px; }
+.nb-empty { padding: 8px 0; }
+.sv-head { padding: 12px; }
+.sv-note { padding: 12px; }
+.sv-credit { padding: 8px 12px 12px; }

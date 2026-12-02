@@ -728,9 +728,9 @@ function nbInit2D() {
 // load. No note when the member chose 2D on purpose or when
 // 3D is on.
 const NB_3D_NOTES = {
-  lib: "3D didn't start — the 3D library didn't load on this phone. The flat map is showing instead. Tap 🧊 Try 3D to try again.",
+  lib: "3D didn't start — the 3D library didn't load on this phone. The flat map is showing instead. Tap Try 3D to try again.",
   webgl: "3D isn't available on this phone — it needs WebGL, which this phone doesn't offer. The flat map is showing instead.",
-  style: "3D couldn't load its map in time — showing the flat map. Tap 🧊 Try 3D to try again."
+  style: "3D couldn't load its map in time — showing the flat map. Tap Try 3D to try again."
 };
 
 function nb3DWhy() {
@@ -759,9 +759,9 @@ function nbPaintModeBtn() {
   // was unavailable failed silently — the owner saw no button
   // at all. When 3D is off it offers a retry instead.
   b.hidden = false;
-  if (nbEngine === "3d") b.textContent = "🧊 3D view";
-  else if (nb3DWhy()) b.textContent = "🧊 Try 3D";
-  else b.textContent = "🗺 2D view";
+  if (nbEngine === "3d") b.innerHTML = icon("cube") + " 3D view";
+  else if (nb3DWhy()) b.innerHTML = icon("cube") + " Try 3D";
+  else b.innerHTML = icon("map") + " 2D view";
 }
 
 function nbDestroyEngine() {
@@ -792,15 +792,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=241"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=241")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=242"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=242")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=241"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=241")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=242"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=242")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -814,7 +814,7 @@ function nbEnsureMap() {
   return nbInitPromise;
 }
 // Phase 149 (owner): Nearby Street View via Mapillary (free).
-// Tapping 📷 Street View in a member popup (or the "You are
+// Tapping Street View in a member popup (or the "You are
 // here" popup) opens a full-screen street-level viewer for
 // the nearest Mapillary photo to that point. MapillaryJS
 // v4.1.2 is vendored (webapp/vendor/mapillary/) like
@@ -988,8 +988,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=241"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=241")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=242"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=242")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1129,14 +1129,14 @@ function nbPaintPeople(people) {
     seen[q.id] = 1;
     const popup = '<div class="nb-pop"><b>' + nbEsc(q.name) + "</b>" +
       (q.username ? '<div class="muted">@' + nbEsc(q.username) + "</div>" : "") +
-      '<div class="nb-pop-meta">🧭 ' + nbDir(q.bearing) + " · " +
+      '<div class="nb-pop-meta">' + nbDir(q.bearing) + " · " +
       q.distance_m + " m away</div>" +
       '<button class="nb-pop-btn" data-nb-profile="' + q.id +
-      '">👤 View profile</button>' +
+      '">' + icon("user") + ' View profile</button>' +
       '<button class="nb-pop-btn alt" data-nb-route="' + q.id +
-      '">🚶 Show route</button>' +
+      '">Show route</button>' +
       '<button class="nb-pop-btn" data-nb-streetview="' + q.id +
-      '">📷 Street View</button></div>';
+      '">' + icon("camera") + ' Street View</button></div>';
     // Phase 147: markers live on the active engine (3D or 2D).
     if (nbEngine === "3d") {
       const ex = nbMLMarkers[q.id];
@@ -1256,7 +1256,7 @@ async function nbRefresh() {
           anchor: "center" }).setLngLat([pos.lon, pos.lat])
           .addTo(nbML);
         nbMLMe.setPopup(new maplibregl.Popup({ offset: 20 })
-          .setHTML("<b>You are here</b><br><button class=\"nb-pop-btn\" data-nb-streetview=\"me\">📷 Street View</button>"));
+          .setHTML("<b>You are here</b><br><button class=\"nb-pop-btn\" data-nb-streetview=\"me\">" + icon("camera") + " Street View</button>"));
         nbMLMe.getPopup().on("open", () => nbWirePopupEl(nbMLMe.getPopup().getElement()));
         nbML.easeTo({ center: [pos.lon, pos.lat], zoom: 16,
           duration: 600 });
@@ -1265,7 +1265,7 @@ async function nbRefresh() {
       if (!nbMeMarker) {
         nbMeMarker = L.marker([pos.lat, pos.lon],
           { icon: nbMeIcon() }).addTo(nbMap);
-        nbMeMarker.bindPopup("<b>You are here</b><br><button class=\"nb-pop-btn\" data-nb-streetview=\"me\">📷 Street View</button>");
+        nbMeMarker.bindPopup("<b>You are here</b><br><button class=\"nb-pop-btn\" data-nb-streetview=\"me\">" + icon("camera") + " Street View</button>");
         nbMap.setView([pos.lat, pos.lon], 16);
       } else nbMeMarker.setLatLng([pos.lat, pos.lon]);
     }
@@ -1317,7 +1317,7 @@ async function nbRoute(q, silent) {
   }
   const bar = $("nearby-route");
   bar.hidden = false;
-  bar.innerHTML = "🚶 Walking route to <b>" + nbEsc(q.name) + "</b>: " +
+  bar.innerHTML = "Walking route to <b>" + nbEsc(q.name) + "</b>: " +
     dist + " m" + (dur ? " · about " + dur + " min" : "") +
     ' <button class="nb-route-x" id="nb-route-x">✕ Clear</button>';
   $("nb-route-x").onclick = nbClearRoute;

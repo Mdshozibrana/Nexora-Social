@@ -335,11 +335,11 @@ for m in JS_MARKS:
     assert m in JS, f"missing JS marker: {m}"
 assert ".bubble-voice" in CSS and ".voice-track" in CSS
 assert 'id="chat-mic"' in HTML
-assert HTML.count("?v=241") == 5, HTML.count("?v=241")
+assert HTML.count("?v=242") == 5, HTML.count("?v=242")
 # Split so the sweep never rewrites the negative: ?v=182 is gone.
 assert "?v=18" + "2" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=241" in BOT and "/?v=18" + "2" not in BOT
+assert "/?v=242" in BOT and "/?v=18" + "2" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)

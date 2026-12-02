@@ -30,7 +30,7 @@ layers, mode-button labels); 2D fallback path intact
 (Leaflet init, OSM tiles, OSRM routing); sharing toggle
 server behaviour (on/off, 500 m, off deletes); CSP header
 served live carries worker-src + tiles host; backup still 42
-tables (no schema change); ?v=241 x7, no ?v=146; neighbouring
+tables (no schema change); ?v=242 x7, no ?v=146; neighbouring
 markers intact.
 """
 import hashlib, hmac, json, os, re, subprocess, sys, tempfile, time, urllib.parse
@@ -81,8 +81,8 @@ MAIN = open("app/main.py").read()
 # Phase 214: the map libraries load on demand, not from the shell.
 assert "vendor/maplibre/maplibre-gl-4.7.1.js" not in HTML
 assert "vendor/maplibre/maplibre-gl-4.7.1.css" not in HTML
-assert 'loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=241")' in JS
-assert 'loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=241")' in JS
+assert 'loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=242")' in JS
+assert 'loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=242")' in JS
 assert os.path.getsize(
     "webapp/vendor/maplibre/maplibre-gl-4.7.1.js") > 500000
 assert os.path.getsize(
@@ -90,8 +90,8 @@ assert os.path.getsize(
 # The 2D fallback stays vendored and loads on demand.
 assert "vendor/leaflet/leaflet.js" not in HTML
 assert "vendor/leaflet/leaflet.css" not in HTML
-assert 'loadVendor("vendor/leaflet/leaflet.js?v=241")' in JS
-assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=241")' in JS
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=242")' in JS
+assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=242")' in JS
 assert os.path.getsize("webapp/vendor/leaflet/leaflet.js") > 100000
 # Mode switch markup.
 assert 'id="nearby-mode"' in HTML
@@ -205,8 +205,9 @@ let nb3DFailed = false, nb3DFailKind = null, nbModePref = null;
 let maplibregl = { supported: () => true,
   LngLatBounds: class { constructor() { this.e = []; }
     extend(c) { this.e.push(c); } } };
-let btn = { hidden: true, textContent: "" };
+let btn = { hidden: true, textContent: "", innerHTML: "" };
 function $(id) { return id === "nearby-mode" ? btn : null; }
+function icon(n) { return '<svg class="ic" aria-hidden="true"><use href="#ic-' + n + '"></use></svg>'; }
 function check(cond, msg) { if (!cond) { console.error("FAIL: " + msg); process.exit(1); } }
 """ + helpers + """
 // --- nbCan3D decision matrix ---
@@ -269,17 +270,17 @@ maplibregl = { supported: () => true,
     extend(c) { this.e.push(c); } } };
 nbEngine = "3d";
 nbPaintModeBtn();
-check(btn.hidden === false && btn.textContent === "🧊 3D view",
+check(btn.hidden === false && btn.innerHTML === icon("cube") + " 3D view",
   "3D label, got " + JSON.stringify(btn.textContent));
 nbEngine = "2d";
 nbPaintModeBtn();
-check(btn.hidden === false && btn.textContent === "🗺 2D view",
+check(btn.hidden === false && btn.innerHTML === icon("map") + " 2D view",
   "2D label, got " + JSON.stringify(btn.textContent));
 maplibregl = { supported: () => false,
   LngLatBounds: class { constructor() { this.e = []; }
     extend(c) { this.e.push(c); } } };
 nbPaintModeBtn();
-check(btn.hidden === false && btn.textContent === "🧊 Try 3D",
+check(btn.hidden === false && btn.innerHTML === icon("cube") + " Try 3D",
   "WebGL unsupported -> button stays visible, offers retry, got " +
   JSON.stringify(btn.textContent));
 console.log("NODE HARNESS OK");
@@ -294,7 +295,7 @@ assert r.returncode == 0, r.stderr or r.stdout
 print("node harness: 3D helpers OK")
 
 # 9. Client markers + asset version.
-assert HTML.count("?v=241") == 5, HTML.count("?v=241")
+assert HTML.count("?v=242") == 5, HTML.count("?v=242")
 assert "?v=14" + "6" not in HTML
 for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "loadProfilePosts", "openProfile", "loadMe",
@@ -313,6 +314,6 @@ for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "search-tag-follow", "hashtag-card", "hashtag-row",
           "followedTags", "/me/hashtags", "/feed/hashtags"):
     assert m in JS, m
-print("client markers + ?v=241 OK")
+print("client markers + ?v=242 OK")
 
 print("PHASE-147 TESTS PASSED")
