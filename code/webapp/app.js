@@ -792,15 +792,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=243"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=243")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=244"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=244")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=243"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=243")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=244"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=244")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -988,8 +988,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=243"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=243")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=244"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=244")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9649,6 +9649,8 @@ let designSimilar = null;
 // guards the sheet's full-size preload: a stale preload
 // must never overwrite a newer design.
 let designPressed = null;
+// Phase 244: whether this press began on a design button.
+let designPressOnBtn = false;
 let dsFullSeq = 0;
 
 function attachLongPress(el, fire) {
@@ -9925,8 +9927,21 @@ function designCard(d) {
   // designPressed above. The like/retry buttons stop
   // pointerdown propagation, so pressing one never arms
   // a card tap.
-  el.addEventListener("pointerdown", () => { designPressed = d; });
+  // Phase 244 (owner: tapping react opened the whole design):
+  // the press origin is remembered in the CAPTURE phase — a
+  // tap starting on the button but lifting off it retargets
+  // the click to the card's media, invisible to the guard
+  // below. Capture runs before the button swallows the
+  // press; designPressed refreshes on every press.
+  el.addEventListener("pointerdown", e => {
+    designPressed = d;
+    designPressOnBtn = !!(e.target && e.target.closest &&
+      e.target.closest(".design-like, .design-retry"));
+  }, true);
   el.onclick = e => { if (lpFired) return;
+    if (designPressOnBtn) {
+      designPressOnBtn = false; designPressed = null; return;
+    }
     if (e.target && e.target.closest &&
         e.target.closest(".design-like")) return;
     openDesignSheet(designPressed || d); designPressed = null; };
@@ -10251,8 +10266,19 @@ async function loadRelatedDesigns(d) {
       // Phase 211: same pressed-design capture as the
       // gallery card — the strip is the same 2-column
       // masonry, so the same mis-target can happen here.
-      card.addEventListener("pointerdown", () => { designPressed = rel; });
-      card.onclick = () => { openDesignSheet(designPressed || rel); designPressed = null; };
+      // Phase 244: same capture-phase guard as the gallery
+      // card (the retry button can retarget the same way).
+      card.addEventListener("pointerdown", e => {
+        designPressed = rel;
+        designPressOnBtn = !!(e.target && e.target.closest &&
+          e.target.closest(".design-retry"));
+      }, true);
+      card.onclick = () => {
+        if (designPressOnBtn) {
+          designPressOnBtn = false; designPressed = null; return;
+        }
+        openDesignSheet(designPressed || rel); designPressed = null;
+      };
       grid.appendChild(card);
     });
     box.hidden = grid.children.length === 0;

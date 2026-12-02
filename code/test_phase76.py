@@ -44,5 +44,5 @@ assert JS.count("loadMe().then(bootOk)") == 2
 assert "Please open this app from inside Telegram." in JS
 print("boot retry OK")
 
-assert "app.js?v=243" in HTML and "style.css?v=243" in HTML
+assert "app.js?v=244" in HTML and "style.css?v=244" in HTML
 print("PHASE 76 OK")

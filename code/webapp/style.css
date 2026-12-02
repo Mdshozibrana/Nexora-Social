@@ -4951,3 +4951,21 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 #gb-foot-name { font-weight: 600; }
 #mascot-btn { box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
 #mascot-bubble { border-radius: 12px; padding: 12px 32px 12px 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
+
+/* ---------- Phase 244 — Design react tap isolation
+   (owner report Dec 2, 19:34 Dhaka: tapping react on
+   a Design clicked the whole design).
+   Root cause, reproduced in the proof harness: a tap
+   that starts on the like chip but lifts a few px off
+   it retargets the click to the card's media (a real
+   browser dispatches the click to the nearest common
+   ancestor of the pointerdown/up targets), so the
+   card's .design-like guard could not see the press
+   began on the button. Fix is JS-only: the card
+   remembers the press origin in a capture-phase
+   pointerdown listener and swallows the retargeted
+   click. The ::before hit zone is NOT the leak
+   (z-index 3, above the shield's 2) and the sheet
+   Like button does NOT leak (no ancestor handler
+   acts on the design) — both proven in the harness,
+   neither touched. No CSS rule changes here. */

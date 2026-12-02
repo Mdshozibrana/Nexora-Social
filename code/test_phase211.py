@@ -95,10 +95,23 @@ ci = JS.index("\n}", oi)
 assert 'dsImg.removeAttribute("src");' in JS[oi:ci], JS[oi:ci]
 assert "dsFullSeq++;" in JS[oi:ci]
 # Gallery card + related strip: the click opens the pressed design.
-assert 'el.addEventListener("pointerdown", () => { designPressed = d; });' in JS
+# Phase 244: the press capture is capture-phase now, and also
+# records whether the press began on a button (see
+# phase244_design_react_proof.js for the retargeted-click
+# reproduction the bubble-only form could not stop).
+assert ('  el.addEventListener("pointerdown", e => {\n'
+        '    designPressed = d;\n'
+        '    designPressOnBtn = !!(e.target && e.target.closest &&\n'
+        '      e.target.closest(".design-like, .design-retry"));\n'
+        '  }, true);') in JS
 assert "openDesignSheet(designPressed || d); designPressed = null; };" in JS
-assert 'card.addEventListener("pointerdown", () => { designPressed = rel; });' in JS
-assert "openDesignSheet(designPressed || rel); designPressed = null; };" in JS
+assert ('      card.addEventListener("pointerdown", e => {\n'
+        '        designPressed = rel;\n'
+        '        designPressOnBtn = !!(e.target && e.target.closest &&\n'
+        '          e.target.closest(".design-retry"));\n'
+        '      }, true);') in JS
+assert ("openDesignSheet(designPressed || rel); designPressed = null;\n"
+        "      };") in JS
 # The pressed target is dropped when a grid/strip rebuilds.
 assert JS.count("designPressed = null;") >= 3, JS.count("designPressed = null;")
 print("client markers OK (thumb-first sheet + pressed-design taps)")
@@ -134,21 +147,21 @@ assert "#design-grid, .design-grid { columns: 2; column-gap: 10px; }" in CSS
 print("neighbours OK (189/202/108/109/110/99/115)")
 
 # --- 5. Version pins + routes + backup + health. ------------------
-assert HTML.count("?v=243") == 5, HTML.count("?v=243")
+assert HTML.count("?v=244") == 5, HTML.count("?v=244")
 assert "?v=21" + "0" not in HTML
-assert "app.js?v=243" in HTML and "games.js?v=243" in HTML
-assert "style.css?v=243" in HTML
-assert 'menu_url.rstrip("/") + "/?v=243"' in BOT
+assert "app.js?v=244" in HTML and "games.js?v=244" in HTML
+assert "style.css?v=244" in HTML
+assert 'menu_url.rstrip("/") + "/?v=244"' in BOT
 assert ("/?v=21" + "0") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 243, _health_version()
-print("5. version ?v=243, routes 196, backup 55, health 211 OK")
+assert _health_version() == 244, _health_version()
+print("5. version ?v=244, routes 196, backup 55, health 211 OK")
 
 # --- 6. Served assets carry the fix. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=243") == 5, html.count("?v=243")
+assert html.count("?v=244") == 5, html.count("?v=244")
 assert ("?v=21" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("let designPressed = null;", "let dsFullSeq = 0;",
