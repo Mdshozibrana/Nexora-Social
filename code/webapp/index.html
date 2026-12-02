@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=238">
-<link rel="preload" as="script" href="app.js?v=238">
+<link rel="stylesheet" href="style.css?v=239">
+<link rel="preload" as="script" href="app.js?v=239">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -252,12 +252,12 @@
   <h2 class="view-title">🩸 Blood</h2>
   <p class="hint">Find blood donors — and answer a call when someone needs your group. Donors opt in from Settings; contact happens only by DM, never by phone.</p>
   <div id="blood-loc-hint" class="card blood-loc-hint" hidden>
-    <span>📍 Turn on location to see how far each donor is. Sharing also shows you on Nearby — you can turn it off anytime in Nearby.</span>
+    <span><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg> Turn on location to see how far each donor is. Sharing also shows you on Nearby — you can turn it off anytime in Nearby.</span>
     <button id="blood-loc-on" class="btn wide" type="button">Turn on location</button>
   </div>
   <div class="blood-tabs">
     <button id="blood-tab-donors" class="active">🩸 Donors</button>
-    <button id="blood-tab-requests">📣 Requests</button>
+    <button id="blood-tab-requests"><svg class="ic" aria-hidden="true"><use href="#ic-megaphone"/></svg> Requests</button>
   </div>
   <div id="blood-donor-filters" class="blood-filters"></div>
   <main id="blood-donor-list"></main>
@@ -1065,9 +1065,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=238"></script>
+<script src="vendor/three/three.min.js?v=239"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=238"></script>
-<script src="games.js?v=238"></script>
+<script src="app.js?v=239"></script>
+<script src="games.js?v=239"></script>
 </body>
 </html>

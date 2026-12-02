@@ -446,10 +446,10 @@ assert bob_post in profile_ids(ALICE, 1783)
 print("8. normal reads + feed unchanged OK")
 
 # 9. Client markers, version, routes, backup tables, health.
-assert HTML.count("?v=238") == 5, HTML.count("?v=238")
+assert HTML.count("?v=239") == 5, HTML.count("?v=239")
 assert "?v=17" + "7" not in HTML
-assert "/?v=238" in BOT and "/?v=17" + "7" not in BOT
-assert "app.js?v=238" in HTML and "style.css?v=238" in HTML
+assert "/?v=239" in BOT and "/?v=17" + "7" not in BOT
+assert "app.js?v=239" in HTML and "style.css?v=239" in HTML
 paths = set()
 for route in app.routes:
     paths.add(route.path)
@@ -462,7 +462,7 @@ assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 r = c.get("/health")
 assert r.status_code == 200, r.text
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 238, h
+assert h["version"] == 239, h
 print("9. version + routes + backup + health OK")
 
 print("PHASE 178 OK")

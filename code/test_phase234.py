@@ -97,18 +97,18 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=238, routes 208, backup 60, health 234. --------
-assert HTML.count("?v=238") == 5, HTML.count("?v=238")
-assert ("?v=23" + "7") not in HTML
-assert JS.count("?v=238") == 6, JS.count("?v=238")
-assert ("?v=23" + "7") not in JS
-assert 'menu_url.rstrip("/") + "/?v=238"' in BOT
-assert "games.js?v=238" in HTML
-assert _health_version() == 238, _health_version()
+# --- 1. Version pins: ?v=239, routes 208, backup 60, health 234. --------
+assert HTML.count("?v=239") == 5, HTML.count("?v=239")
+assert ("?v=23" + "8") not in HTML
+assert JS.count("?v=239") == 6, JS.count("?v=239")
+assert ("?v=23" + "8") not in JS
+assert 'menu_url.rstrip("/") + "/?v=239"' in BOT
+assert "games.js?v=239" in HTML
+assert _health_version() == 239, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=238, routes 208, backup 60, health 234 OK")
+print("1. version ?v=239, routes 208, backup 60, health 234 OK")
 
 # --- 2. Shell: plain Games title, lamp hint icon, sprite 58. -------------
 _gi = HTML.index('<section id="view-games"')
@@ -222,7 +222,7 @@ assert r.json()["me"]["score"] == 0, r.json()
 r = c.get("/me/pin/status", headers=ALICE)
 assert r.status_code == 200 and r.json() == {"pin_set": False}, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 238, r.text
+assert r.status_code == 200 and r.json()["version"] == 239, r.text
 print("5. behaviour: health, auth, plane leaderboard, PIN status OK")
 
 # --- 6. Node harness: positive + negative control. -------------------------
@@ -260,12 +260,12 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=238") == 5, html.count("?v=238")
-assert ("?v=23" + "7") not in html
+assert html.count("?v=239") == 5, html.count("?v=239")
+assert ("?v=23" + "8") not in html
 assert '<h2 class="view-title">Games</h2>' in html
 assert '<use href="#ic-bulb"/>' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=238") == 6, served_js.count("?v=238")
+assert served_js.count("?v=239") == 6, served_js.count("?v=239")
 served_games = c.get("/webapp/games.js").text
 assert "pl.innerHTML = '<svg" in served_games
 assert "ic-play" in served_games

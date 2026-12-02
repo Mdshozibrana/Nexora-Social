@@ -123,7 +123,7 @@ for _old in ('row("🔖"', 'row("📁"', 'row("📤"', 'row("🔁"', 'row("🔗"
 assert 'setStatus(r.pinned ? "Pinned to your profile." : "Pin removed.");' in JS
 assert 'draftsBox.textContent = "No drafts yet — write something in the composer and tap Save draft.";' in JS
 # Out of scope — the pass did not overreach into these.
-assert 'msg.textContent = "💬 Message";' in JS, "blood donor Message moved"
+assert 'msg.innerHTML = icon("message-circle") + " Message";' in JS, "blood donor Message moved (239: line icon)"
 assert 'mBtn.textContent = "💬 Message";' in JS, "portfolio Message moved"
 assert 'title.textContent = "⭐ Tip " + (target.name || "this creator");' in JS, \
     "Tip sheet title moved (pinned by 221)"
@@ -189,19 +189,19 @@ assert "#reel-sheet .sheet-row { padding: 12px 8px; font-size: 15px; }" in CSS, 
 print("2. Phase 222 CSS block OK")
 
 # --- 4. Version pins + routes + backup + health + sprite. --------------
-assert HTML.count("?v=238") == 5, HTML.count("?v=238")
+assert HTML.count("?v=239") == 5, HTML.count("?v=239")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=238" in HTML and "games.js?v=238" in HTML
-assert "style.css?v=238" in HTML
-assert JS.count("?v=238") == 6, JS.count("?v=238")
+assert "app.js?v=239" in HTML and "games.js?v=239" in HTML
+assert "style.css?v=239" in HTML
+assert JS.count("?v=239") == 6, JS.count("?v=239")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=238"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=239"' in BOT
 assert ("/?v=22" + "1") not in BOT
 assert HTML.count('<symbol id="ic-') == 58, HTML.count('<symbol id="ic-')
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 238, _health_version()
+assert _health_version() == 239, _health_version()
 print("3. version pins + routes + backup + health + sprite OK")
 
 # --- 5. app.js parses + the Node harness proves the Me screen. ---------

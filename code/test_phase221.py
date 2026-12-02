@@ -96,13 +96,14 @@ for _e in ("🔔", "💬", "🔍", "🎭", "🛡️", "📣", "📷", "📊", "�
            "🔁", "📌", "❤️", "🤍", "⭐", "👥", "🏠", "🎬", "🎨", "🎮",
            "🏆", "👤"):
     assert _e not in _feed, f"Feed emoji survives in index.html: {_e}"
-# Out of scope on purpose: Reels card, tip sheet, Insights, Message
-# buttons, Nearby, admin/sidebar — their emoji stay for their own pass.
+# Out of scope on purpose: Reels card, tip sheet, Insights, profile
+# Message button, Nearby, admin/sidebar — their emoji stay for their
+# own pass. (239: the BLOOD donor Message button moved to a line icon.)
 for _m in ('rp.textContent = "🔁 " + p.reposted_by_name + " reposted"',
            'likeBtn.textContent = p.liked ? "❤️" : "🤍"',
            'title.textContent = "⭐ Tip "',
            'title.textContent = "📊 Insights"',
-           'msg.textContent = "💬 Message"'):
+           'msg.innerHTML = icon("message-circle") + " Message"'):
     assert _m in JS, f"out-of-scope surface changed by accident: {_m}"
 # Blood / Skills untouched.
 assert "🩸" in HTML and "🤝" in HTML, "Blood/Skills emoji gone from index.html"
@@ -143,19 +144,19 @@ assert "body::before, body::after { display: none; }" in CSS, \
 print("2. CSS: 221 block — solid surfaces, quiet type, radii, bar nav OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=238") == 5, HTML.count("?v=238")
+assert HTML.count("?v=239") == 5, HTML.count("?v=239")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=238" in HTML and "games.js?v=238" in HTML
-assert "style.css?v=238" in HTML
-assert JS.count("?v=238") == 6, JS.count("?v=238")
+assert "app.js?v=239" in HTML and "games.js?v=239" in HTML
+assert "style.css?v=239" in HTML
+assert JS.count("?v=239") == 6, JS.count("?v=239")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=238"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=239"' in BOT
 assert ("/?v=22" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 238, _health_version()
-print("3. version ?v=238, routes 196, backup 55, health 222 OK")
+assert _health_version() == 239, _health_version()
+print("3. version ?v=239, routes 196, backup 55, health 222 OK")
 
 # --- 4. app.js parses + the Node harness proves the Feed. -------------
 r = subprocess.run(["node", "--check",
@@ -171,7 +172,7 @@ h = subprocess.run(["node",
 print(h.stdout)
 assert h.returncode == 0, h.stdout + h.stderr
 # Negative control: the harness must FAIL on the pre-221 files
-# (pinned to fb76f4c, ?v=238) — the checks are discriminating.
+# (pinned to fb76f4c, ?v=239) — the checks are discriminating.
 tmp = tempfile.mkdtemp()
 for _name, _ref in (("app.js", "code/webapp/app.js"),
                     ("style.css", "code/webapp/style.css"),

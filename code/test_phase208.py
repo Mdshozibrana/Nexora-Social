@@ -115,17 +115,17 @@ assert ".game-card .g-icon svg { width: 44px; height: 44px;" in CSS, \
 print("2. CSS: themed room, var discipline, buttons/icons kept OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=238") == 5, HTML.count("?v=238")
+assert HTML.count("?v=239") == 5, HTML.count("?v=239")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=238" in HTML and "games.js?v=238" in HTML
-assert "style.css?v=238" in HTML
-assert 'menu_url.rstrip("/") + "/?v=238"' in BOT
+assert "app.js?v=239" in HTML and "games.js?v=239" in HTML
+assert "style.css?v=239" in HTML
+assert 'menu_url.rstrip("/") + "/?v=239"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 238, _health_version()
-print("3. version ?v=238, routes 191, backup 55, health 208 OK")
+assert _health_version() == 239, _health_version()
+print("3. version ?v=239, routes 191, backup 55, health 208 OK")
 
 # --- 4. JS still parses + the Node harness proves the dark green. ----
 for name in ("app.js", "games.js"):

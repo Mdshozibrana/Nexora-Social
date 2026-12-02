@@ -4521,3 +4521,54 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 #view-chat .chat-bar #chat-mic.recording { background: #D64545; color: #fff; }
 #view-chat .chat-bar #chat-send { background: var(--t-acctext, #2F7FBF); font-weight: 600; border-radius: 12px; display: inline-flex; align-items: center; gap: 6px; }
 #view-chat .chat-bar #chat-send svg.ic { width: 16px; height: 16px; }
+
+/* ================================================================
+   Phase 239 — Blood unslop (variant A, quiet chrome).
+   Audit (Blood screens only — view-blood, donor + request
+   cards, loc hint, profile badge, Settings opt-in row):
+   view-blood: Requests tab megaphone emoji; loc hint pin emoji;
+   title keeps the blood drop (owner carve-out); .blood-tabs
+   margin 10 (off-grid); tab buttons 999 pill + weight 700 +
+   padding 9 (off-grid) + fixed card; active tab sky gradient;
+   .blood-filters gap 6 (off-grid); shared .chip is a 999 pill;
+   .blood-card gap/padding 10 (off-grid); .blood-name 700;
+   .blood-group-badge 999 pill + weight 800 + padding 4 10;
+   .blood-msg/.blood-act padding 7 (off-grid); .blood-form
+   padding/margin 10 (off-grid); .blood-badge 999 pill + 800
+   (base rule; profile override already quiets it);
+   .blood-donor-card gap 6; .blood-top/.blood-bottom gap 10;
+   .blood-loc-hint padding 10; donor Message button speech
+   emoji; h2 default bold on the Blood title.
+   Frame: solid Post pair var(--t-acctext, #2F7FBF) on card,
+   weights <= 600, 4px grid, 12px radii, quiet shadows.
+   KEPT by design: the blood drop everywhere (badge, tabs, New
+   request, title, status lines, profile badge, Settings head,
+   notifications); the red group badge + red filter chip (the
+   deliberate red accent — only red in the app); "Fulfilled"
+   text tick; privacy rules (opt-in only, no phones, no precise
+   location, distance only, DM-only contact, tick behaviour,
+   once-per-session location prompt); English-only state;
+   bottom-nav Blood item (nav's own pass); no new sprite
+   symbols (ic-megaphone, ic-message-circle, ic-pin already
+   exist — sprite stays 58).
+   ================================================================ */
+#view-blood .view-title { font-weight: 600; }
+#view-blood .blood-tabs { margin: 12px 0; }
+#view-blood .blood-tabs button { padding: 8px; border-radius: 12px; font-weight: 600; background: var(--t-card, #FFFBFC); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#view-blood .blood-tabs button.active { background: var(--t-acctext, #2F7FBF); color: #fff; }
+#view-blood .blood-tabs button svg.ic { width: 16px; height: 16px; }
+#view-blood .blood-filters { gap: 8px; }
+#view-blood .blood-filters .chip { border-radius: 12px; }
+#view-blood .blood-card { gap: 12px; padding: 12px; }
+#view-blood .blood-name { font-weight: 600; }
+#view-blood .blood-group-badge { padding: 4px 12px; border-radius: 12px; font-weight: 600; }
+#view-blood .blood-msg, #view-blood .blood-act { padding: 8px 12px; }
+#view-blood .blood-msg { display: inline-flex; align-items: center; gap: 6px; }
+#view-blood .blood-msg svg.ic { width: 16px; height: 16px; }
+#view-blood .blood-form { padding: 12px; margin: 12px 0; }
+#view-blood .blood-donor-card { gap: 8px; }
+#view-blood .blood-top { gap: 12px; }
+#view-blood .blood-bottom { gap: 12px; }
+#view-blood .blood-loc-hint { padding: 12px; }
+#view-blood .blood-loc-hint svg.ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
+.blood-badge { border-radius: 12px; font-weight: 600; }

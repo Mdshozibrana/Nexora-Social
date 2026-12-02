@@ -115,12 +115,12 @@ assert ".pf-actions button { border-radius: 12px; padding: 12px 0;" in CSS, \
 assert ".pf-msg { flex: 0 0 auto; background: none; border: none;" in CSS, \
     "Message is not a borderless text link"
 assert ".pf-id { padding: 20px 16px 0; }" in CSS, "identity padding off-grid"
-# Work card byte-identical to ?v=238.
+# Work card byte-identical to ?v=239.
 assert ".pf-card-work { background: var(--t-card, var(--tg-theme-secondary-bg-color, #fff)); padding: 14px; border-top: 3px solid var(--t-acc1, #8ED4F7); }" in CSS, \
     "Work card changed"
 assert ".pf-card-work .pf-sec-title { margin: 0 2px 10px; }" in CSS, \
     "Work title changed"
-# Visiting Card byte-identical to ?v=238 (all 10 template rules).
+# Visiting Card byte-identical to ?v=239 (all 10 template rules).
 for _id in ("jalilian-gold", "kaysa", "maxwell-gold", "karnabhushanam",
             "royal-monogram", "laeeq-gold", "masum-rana", "larana",
             "beige-wave", "royal-crown"):
@@ -128,17 +128,17 @@ for _id in ("jalilian-gold", "kaysa", "maxwell-gold", "karnabhushanam",
 print("2. CSS: 9 audit fixes, Work + Visiting Card byte-identical OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=238") == 5, HTML.count("?v=238")
+assert HTML.count("?v=239") == 5, HTML.count("?v=239")
 assert "?v=21" + "8" not in HTML
-assert "app.js?v=238" in HTML and "games.js?v=238" in HTML
-assert "style.css?v=238" in HTML
-assert 'menu_url.rstrip("/") + "/?v=238"' in BOT
+assert "app.js?v=239" in HTML and "games.js?v=239" in HTML
+assert "style.css?v=239" in HTML
+assert 'menu_url.rstrip("/") + "/?v=239"' in BOT
 assert ("/?v=21" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 238, _health_version()
-print("3. version ?v=238, routes 196, backup 55, health 219 OK")
+assert _health_version() == 239, _health_version()
+print("3. version ?v=239, routes 196, backup 55, health 219 OK")
 
 # --- 4. app.js parses + the Node harness proves the card. -------------
 r = subprocess.run(["node", "--check",
@@ -153,7 +153,7 @@ h = subprocess.run(["node",
 print(h.stdout)
 assert h.returncode == 0, h.stdout + h.stderr
 # Negative control: the harness must FAIL on the pre-219 files
-# (pinned to baf324f, ?v=238) — the checks are discriminating.
+# (pinned to baf324f, ?v=239) — the checks are discriminating.
 tmp = tempfile.mkdtemp()
 for _name, _ref in (("app.js", "code/webapp/app.js"),
                     ("style.css", "code/webapp/style.css")):
