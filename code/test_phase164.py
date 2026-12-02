@@ -472,9 +472,9 @@ with TestClient(app) as c:
 
     # --- neighbours + version + routes ---
     html = c.get("/webapp/").text
-    assert html.count("?v=239") == 5, html.count("?v=239")
+    assert html.count("?v=240") == 5, html.count("?v=240")
     assert "?v=16" + "3" not in html
-    assert "app.js?v=239" in html and "style.css?v=239" in html
+    assert "app.js?v=240" in html and "style.css?v=240" in html
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
                    "refreshMediaToken", "bloodDistance", "photo_file_id",
@@ -493,7 +493,7 @@ with TestClient(app) as c:
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 239, h
-    print("neighbours + version + routes OK (166 routes, ?v=239)")
+    assert h["version"] == 240, h
+    print("neighbours + version + routes OK (166 routes, ?v=240)")
 
 print("PHASE 164 OK")

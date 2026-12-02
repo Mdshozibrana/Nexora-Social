@@ -4572,3 +4572,58 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 #view-blood .blood-loc-hint { padding: 12px; }
 #view-blood .blood-loc-hint svg.ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
 .blood-badge { border-radius: 12px; font-weight: 600; }
+
+/* ================================================================
+   Phase 240 — Skills unslop (variant A, quiet chrome).
+   Audit (Skills screens only — view-skills, directory + match
+   cards, kind filters, my-skills rows in Settings, profile
+   skill lines):
+   view-skills: Matches tab sparkle emoji; hint + Directory tab
+   + title keep the handshake (owner carve-out); .skill-tabs
+   margin 10 (off-grid); tab buttons 999 pill + weight 700 +
+   padding 9 (off-grid) + fixed card; active tab sky gradient;
+   .skill-search-row margin 10 (off-grid); .skill-filters gap 6
+   (off-grid); shared .chip is a 999 pill (scoped fix here —
+   Blood's filters are their own pass); kind filter active is
+   solid green; .skill-card padding/margin 10 (off-grid);
+   .skill-top gap 10 (off-grid); .skill-name 700; .skill-chip
+   999 pill + weight 700 + padding 3 9 (off-grid); teach/learn
+   chips dead pastel tints (green/sky backgrounds); .skill-connect
+   padding 7 (off-grid); settings-skill-row padding 10
+   (off-grid); h2 default bold on the Skills title.
+   Client: skillChip teach/learn emoji prefixes; kind filter
+   Teach/Learn emoji labels.
+   Frame: solid Post pair var(--t-acctext, #2F7FBF) on card,
+   weights <= 600, 4px grid, 12px radii, quiet shadows.
+   KEPT by design: the handshake everywhere (title, Directory
+   tab, Connect button, match note, status line, Settings head,
+   notification type + emoji); teach/learn text colours stay
+   (the coding — only the pastel backgrounds go); match
+   computation (never stored), no points or payments, swap in
+   DM, connect notifies + opens DM; English-only state;
+   bottom-nav Skills item (nav's own pass); no new sprite
+   symbols (ic-users, ic-grad-cap, ic-book-open already exist
+   — sprite stays 58).
+   NOTE for the next phase: this block is last in style.css —
+   its slice runs to EOF; Phase 241 must bound its own slice
+   at "Phase 241".
+   ================================================================ */
+#view-skills .view-title { font-weight: 600; }
+#view-skills .skill-tabs { margin: 12px 0; }
+#view-skills .skill-tabs button { padding: 8px; border-radius: 12px; font-weight: 600; background: var(--t-card, #FFFBFC); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#view-skills .skill-tabs button.active { background: var(--t-acctext, #2F7FBF); color: #fff; }
+#view-skills .skill-tabs button svg.ic { width: 16px; height: 16px; }
+#view-skills .skill-search-row { margin: 12px 0; }
+#view-skills .skill-filters { gap: 8px; margin: 8px 0; }
+#view-skills .skill-filters .chip { border-radius: 12px; padding: 4px 8px; display: inline-flex; align-items: center; gap: 4px; }
+#view-skills .skill-filters .chip.active { background: var(--t-acctext, #2F7FBF); color: #fff; }
+#view-skills .skill-filters .chip svg.ic { width: 14px; height: 14px; }
+#view-skills .skill-card { padding: 12px; margin-bottom: 12px; }
+#view-skills .skill-top { gap: 12px; }
+#view-skills .skill-name { font-weight: 600; }
+.skill-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 12px; font-weight: 600; }
+.skill-chip svg.ic { width: 14px; height: 14px; }
+.skill-chip-teach { background: var(--t-tile, rgba(128,128,128,.10)); color: #2E7D32; }
+.skill-chip-learn { background: var(--t-tile, rgba(128,128,128,.10)); color: #1565C0; }
+#view-skills .skill-connect { padding: 8px 12px; }
+.settings-detail .settings-skill-row { padding: 12px; }

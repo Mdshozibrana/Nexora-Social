@@ -171,21 +171,21 @@ with TestClient(app) as c:
 
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=239") == 5, html.count("?v=239")
+    assert html.count("?v=240") == 5, html.count("?v=240")
     assert ("?v=22" + "2") not in html
-    assert "app.js?v=239" in html and "games.js?v=239" in html
-    assert "style.css?v=239" in html
+    assert "app.js?v=240" in html and "games.js?v=240" in html
+    assert "style.css?v=240" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=239") == 6, js.count("?v=239")
+    assert js.count("?v=240") == 6, js.count("?v=240")
     assert ("?v=22" + "2") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=239"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=240"' in BOT
     assert ("/?v=22" + "2") not in BOT
     assert html.count('<symbol id="ic-') == 58, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 208, len(paths)
     assert len(main_mod._BACKUP_TABLES) == 60, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 239, main_mod._health_version()
+    assert main_mod._health_version() == 240, main_mod._health_version()
     print("version pins + routes + backup + health + sprite OK")
 
     # --- app.js parses + the Node harness proves the stats ---

@@ -792,15 +792,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=239"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=239")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=240"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=240")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=239"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=239")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=240"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=240")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -988,8 +988,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=239"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=239")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=240"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=240")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2441,13 +2441,13 @@ async function loadSkills() {
   const mkChip = (label, val) => {
     const c = document.createElement("button");
     c.className = "chip" + (skillKindFilter === val ? " active" : "");
-    c.textContent = label;
+    c.innerHTML = label;
     c.onclick = () => { skillKindFilter = val; loadSkillsDirectory(); };
     filters.appendChild(c);
   };
   mkChip("All", "");
-  mkChip("🎓 Teach", "teach");
-  mkChip("📚 Learn", "learn");
+  mkChip(icon("grad-cap") + " Teach", "teach");
+  mkChip(icon("book-open") + " Learn", "learn");
   dTab.classList.toggle("active", skillTab === "directory");
   mTab.classList.toggle("active", skillTab === "matches");
   $("skill-directory-pane").hidden = skillTab !== "directory";
@@ -2459,7 +2459,8 @@ async function loadSkills() {
 function skillChip(text, kind) {
   const c = document.createElement("span");
   c.className = "skill-chip skill-chip-" + kind;
-  c.textContent = (kind === "teach" ? "🎓 " : "📚 ") + text;
+  c.innerHTML = icon(kind === "teach" ? "grad-cap" : "book-open") + " ";
+  c.appendChild(document.createTextNode(text));
   return c;
 }
 
