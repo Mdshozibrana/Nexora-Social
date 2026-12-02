@@ -329,17 +329,17 @@ print("5. voice media visibility OK")
 # 6. Client markers, version, routes, backup tables.
 JS_MARKS = ["chat-mic", "voiceBubble", "fmtDur", "toggleVoiceRec",
             "upload-voice", "bubble-voice", "voice-play",
-            "voicePlaying", "MediaRecorder", "🎤 Voice message",
+            "voicePlaying", "MediaRecorder", "Voice message",
             "stopVoiceRec", "sendVoiceNote"]
 for m in JS_MARKS:
     assert m in JS, f"missing JS marker: {m}"
 assert ".bubble-voice" in CSS and ".voice-track" in CSS
 assert 'id="chat-mic"' in HTML
-assert HTML.count("?v=237") == 5, HTML.count("?v=237")
+assert HTML.count("?v=238") == 5, HTML.count("?v=238")
 # Split so the sweep never rewrites the negative: ?v=182 is gone.
 assert "?v=18" + "2" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=237" in BOT and "/?v=18" + "2" not in BOT
+assert "/?v=238" in BOT and "/?v=18" + "2" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)

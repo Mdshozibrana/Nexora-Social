@@ -4466,3 +4466,58 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
   font-weight: 600;
   font-size: 14px;
 }
+
+/* ================================================================
+   Phase 238 — DMs unslop (variant A, quiet chrome).
+   Audit (DM screens only — list, thread, header, input):
+   view-messages: speech-balloon emoji title; .msg-sec margin 18
+   (off-grid) + fixed ink; .conv-row gap/padding 10 (off-grid);
+   .conv-name 700; .conv-unread gradient + 800 + 999 pill; preview
+   "mic emoji + Voice message" / "camera emoji + Photo";
+   .story-ring dead pastel #E9D5DE; .story-ring.unviewed 3-stop
+   gradient incl. purple #8E24AA; .story-plus gradient + 900;
+   .story-label fixed #8A6D7B.
+   view-chat: #chat-title 800; empty "say hello!" + waving-hand
+   emoji; .bubble 18px; .bubble.mine gradient; .bubble.theirs
+   fixed card/ink; .story-reply-chip 10px + 6px padding;
+   .react-chip 999 pill; .react-chip.mine pastel #EAF4FD + 700;
+   .chat-bar 999 pill + heavy shadow + fixed card; input fixed
+   ink; send "Send + arrow dingbat" gradient + 800 + 999;
+   photo/mic emoji buttons (gradient pills via .chat-bar button)
+   -> quiet icon buttons; mic toggle record-dot/mic emoji ->
+   ic-mic (new symbol, sprite 57->58); story-posted status
+   camera emoji -> plain text.
+   Frame: solid Post pair var(--t-acctext, #2F7FBF) on card,
+   weights <= 600, 4px grid, 12px radii, quiet shadows.
+   UNTOUCHED by design: DM behaviour (8s poll, photos + 6
+   reactions, voice 120s/5MB, mute, mentions, block, DM-only
+   Blood contact); DM_REACTIONS + react-picker emoji (message
+   content, not labels); voice play/pause glyphs (media controls);
+   chat-back left-arrow (same plain arrow as the other back
+   buttons); story-plus "+" (plain text); chat-head sticky +
+   quiet shadow (157); micpulse recording indicator (functional);
+   the story viewer overlay + eye viewer count + reply input
+   (separate screen, own pass if ordered).
+   ================================================================ */
+#view-messages .view-title { font-weight: 600; }
+#view-messages .msg-sec { margin: 16px 2px 8px; color: var(--ink, #3A2E33); }
+#view-messages .conv-row { gap: 12px; padding: 12px; }
+#view-messages .conv-name { font-weight: 600; }
+#view-messages .conv-unread { background: var(--t-acctext, #2F7FBF); font-weight: 600; border-radius: 12px; }
+#view-messages .story-ring { background: var(--t-line, rgba(58, 46, 51, .12)); }
+#view-messages .story-ring.unviewed { background: var(--t-acctext, #2F7FBF); }
+#view-messages .story-plus { background: var(--t-acctext, #2F7FBF); font-weight: 600; }
+#view-messages .story-label { color: var(--ink-dim, #8A6D7B); }
+#view-chat .chat-head #chat-title { font-weight: 600; }
+#view-chat .bubble { border-radius: 12px; }
+#view-chat .bubble.theirs { border-bottom-left-radius: 6px; background: var(--t-card, #FFFBFC); color: var(--ink, #3A2E33); }
+#view-chat .bubble.mine { border-bottom-right-radius: 6px; background: var(--t-acctext, #2F7FBF); }
+#view-chat .story-reply-chip { border-radius: 12px; padding: 8px; }
+#view-chat .react-chip { border-radius: 12px; }
+#view-chat .react-chip.mine { background: var(--t-chip, #EAF3F8); font-weight: 600; }
+#view-chat .chat-bar { background: var(--t-card, #FFFBFC); border-radius: 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
+#view-chat .chat-bar input { color: var(--ink, #3A2E33); }
+#view-chat .chat-bar .icon-btn { background: transparent; border: none; color: var(--ink, #3A2E33); }
+#view-chat .chat-bar #chat-mic.recording { background: #D64545; color: #fff; }
+#view-chat .chat-bar #chat-send { background: var(--t-acctext, #2F7FBF); font-weight: 600; border-radius: 12px; display: inline-flex; align-items: center; gap: 6px; }
+#view-chat .chat-bar #chat-send svg.ic { width: 16px; height: 16px; }

@@ -792,15 +792,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=237"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=237")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=238"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=238")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=237"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=237")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=238"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=238")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -988,8 +988,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=237"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=237")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=238"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=238")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12998,8 +12998,8 @@ async function loadConversations() {
       const row = personRow(cv.user,
         (cv.last.mine ? "You: " : "") +
           (cv.last.text ||
-            (cv.last.media_type === "voice" ? "🎤 Voice message"
-              : cv.last.media_file_id ? "📷 Photo" : "")),
+            (cv.last.media_type === "voice" ? "Voice message"
+              : cv.last.media_file_id ? "Photo" : "")),
         () => openChat(cv.user.telegram_id));
       const right = document.createElement("div");
       right.className = "conv-right";
@@ -13334,9 +13334,9 @@ function setVoiceRecUI(on, secs) {
   const btn = $("chat-mic");
   if (!btn) return;
   btn.classList.toggle("recording", !!on);
-  btn.textContent = on ? "⏺" : "🎤";
+  btn.innerHTML = icon("mic");
   if (on) setStatus("● Recording " + fmtDur(secs) +
-    " — tap 🎤 again to stop (max 2:00).");
+    " — tap the mic button again to stop (max 2:00).");
 }
 async function toggleVoiceRec() {
   if (voiceRec) { stopVoiceRec(); return; }
@@ -13502,7 +13502,7 @@ $("story-file").addEventListener("change", async () => {
       setStatus(pct === null ? "Posting your story… finishing"
                              : "Posting your story… " + pct + "%");
     }, upId);
-    setStatus("📸 Story posted — it stays up for 24 hours.");
+    setStatus("Story posted — it stays up for 24 hours.");
     loadStories();
   };
   try { await attempt(); }
@@ -13950,7 +13950,7 @@ const MASCOT_TIPS_BY_VIEW = {
   messages: [
     "Tap the photo button in a chat to send a photo DM.",
     "Tap a message to open the emoji picker — 6 reactions to pick from.",
-    "Photo DMs show as “📷 Photo” in this list.",
+    "Photo DMs show as “Photo” in this list.",
   ],
   chat: [
     "Tap the photo button to send a photo in this chat.",

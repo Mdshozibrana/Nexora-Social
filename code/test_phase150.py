@@ -27,7 +27,7 @@ tabs unchanged; JS wiring for all five controls intact;
 Phase 123 (drafts) and Phase 135 (scheduled) behaviour
 still works end to end; backup still 42 tables and the route
 count unchanged (no schema change, no new endpoints);
-?v=237 x9, no old-version literals.
+?v=238 x9, no old-version literals.
 """
 import hashlib, hmac, json, os, re, time, urllib.parse
 from datetime import datetime, timedelta
@@ -156,7 +156,12 @@ for cid in ("composer-media", "composer-poll-toggle", "composer-draft",
             "composer-attach", "composer-text", "composer-poll",
             "composer-schedule"):
     assert f'id="{cid}"' in HTML, cid
-for label in ("\U0001F4F7", "\U0001F4CA", "Save draft", "Schedule",
+# Composer buttons are line icons (not emoji): media = #ic-camera,
+# poll = #ic-chart-bar. (The old emoji assertions were vacuous:
+# the camera check passed via the DM chat-photo button and the
+# chart check via the Admin earn card, not the composer; 238
+# removed the last camera emoji from index.html.)
+for label in ("#ic-camera", "#ic-chart-bar", "Save draft", "Schedule",
               ">Post<"):
     assert label in HTML, label
 # Neighbours unchanged: textarea, tip line, feed tabs.
@@ -168,10 +173,10 @@ for tid, tlabel in (("tab-explore", "Explore"),
     assert f'id="{tid}"' in HTML, tid
     assert tlabel in HTML, tlabel
 # Asset version + menu URL.
-assert HTML.count("?v=237") == 5, HTML.count("?v=237")
+assert HTML.count("?v=238") == 5, HTML.count("?v=238")
 assert "?v=14" + "9" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=237"' in BOT
-print("composer HTML OK (5 controls + textarea + tip + tabs + ?v=237)")
+assert 'menu_url.rstrip("/") + "/?v=238"' in BOT
+print("composer HTML OK (5 controls + textarea + tip + tabs + ?v=238)")
 
 # 5. JS wiring for all five controls + Phase 123/135 markers intact.
 for expr in ('$("composer-media").onclick',
