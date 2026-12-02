@@ -43,8 +43,8 @@ assert ".img-shield" in CSS
 assert "attachLongPress" in JS
 print("phase-67 shield intact")
 
-assert "style.css?v=240" in HTML and "app.js?v=240" in HTML \
-    and "games.js?v=240" in HTML
+assert "style.css?v=241" in HTML and "app.js?v=241" in HTML \
+    and "games.js?v=241" in HTML
 print("asset pins OK")
 
 print("PHASE 70 OK")

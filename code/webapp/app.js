@@ -792,15 +792,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=240"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=240")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=241"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=241")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=240"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=240")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=241"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=241")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -988,8 +988,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=240"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=240")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=241"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=241")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9562,12 +9562,12 @@ function paintDesignAccess() {
 function paintDesignLike(d) {
   document.querySelectorAll('[data-did="' + d.id + '"]')
     .forEach(b => {
-      b.textContent = (d.liked ? "❤️ " : "🤍 ") + d.like_count;
+      b.innerHTML = icon("heart") + " " + d.like_count;
       b.classList.toggle("liked", !!d.liked);
     });
   if (currentDesign && currentDesign.id === d.id) {
-    $("ds-like").textContent =
-      (d.liked ? "❤️ " : "🤍 ") + d.like_count;
+    $("ds-like").innerHTML = icon("heart") + " " + d.like_count;
+    $("ds-like").classList.toggle("liked", !!d.liked);
   }
 }
 
@@ -9696,7 +9696,7 @@ async function designPopSave() {
                         { method: "POST" });
     d.saved = r.saved;
     $("dp-save").classList.toggle("on", r.saved);
-    setStatus(r.saved ? "Design saved 📌 — find it in Saved."
+    setStatus(r.saved ? "Design saved — find it in Saved."
                       : "Removed from Saved.");
   } catch (e) { setStatus("Could not save the design."); }
 }
@@ -9888,7 +9888,7 @@ function designCard(d) {
   like.className = "design-like design-ov-like" +
     (d.liked ? " liked" : "");
   like.dataset.did = d.id;
-  like.textContent = (d.liked ? "❤️ " : "🤍 ") + d.like_count;
+  like.innerHTML = icon("heart") + " " + d.like_count;
   like.onclick = e => { e.stopPropagation(); if (lpFired) return;
     toggleDesignLike(d); };
   // Phase 99 (owner): a tap that starts on the react button belongs
@@ -10146,8 +10146,8 @@ function openDesignSheet(d) {
   promptEl.classList.add("clamped");
   $("ds-more").textContent = "See more";
   paintDesignSheetStats(d);
-  $("ds-like").textContent =
-    (d.liked ? "❤️ " : "🤍 ") + d.like_count;
+  $("ds-like").innerHTML = icon("heart") + " " + d.like_count;
+  $("ds-like").classList.toggle("liked", !!d.liked);
   $("ds-remove").hidden = !(me && (me.telegram_id === 1 || me.is_admin));
   // Phase 46: only the admin, on his own account (never while
   // acting as someone), may edit a design — the Phase 34 rule.
@@ -10427,7 +10427,8 @@ $("design-file").onchange = () => {
   designUploadId = designFile ? newUploadId() : null;
   const chip = $("design-attach");
   chip.hidden = !designFile;
-  chip.textContent = designFile ? "🖼️ " + designFile.name : "";
+  chip.innerHTML = designFile ? icon("image") + " " : "";
+  if (designFile) chip.appendChild(document.createTextNode(designFile.name));
   $("design-status").textContent = "";
 };
 // Phase 84 (owner): long prompts were silently cut at 2,000
@@ -10449,7 +10450,7 @@ const paintDsEditCount = wireCharCount("ds-edit-prompt",
 
 $("design-post").onclick = async () => {
   if (!designFile) {
-    $("design-status").textContent = "Pick a design image first 🖼️";
+    $("design-status").textContent = "Pick a design image first";
     return;
   }
   const btn = $("design-post");
@@ -10469,7 +10470,7 @@ $("design-post").onclick = async () => {
     $("design-attach").hidden = true;
     $("design-prompt").value = "";
     if (paintDesignCount) paintDesignCount();
-    $("design-status").textContent = "Design posted ✨";
+    $("design-status").textContent = "Design posted";
     setBtnState(btn, "success"); // Phase 215: design posted
     loadDesigns(true);
   };

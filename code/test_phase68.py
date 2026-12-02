@@ -13,7 +13,8 @@ theme can squash them out of round.
 HTML = open("webapp/index.html").read()
 CSS = open("webapp/style.css").read()
 
-seg = HTML[HTML.index('id="design-pop"'):HTML.index('id="design-pop"') + 2600]
+_pop = HTML.index('<div id="design-pop" hidden>')
+seg = HTML[_pop:HTML.index('</div>', _pop)]
 assert seg.count("<svg") == 4, seg.count("<svg")
 for btn in ("dp-similar", "dp-wa", "dp-share", "dp-save"):
     assert btn in seg

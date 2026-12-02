@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=240">
-<link rel="preload" as="script" href="app.js?v=240">
+<link rel="stylesheet" href="style.css?v=241">
+<link rel="preload" as="script" href="app.js?v=241">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -185,18 +185,18 @@
 <section id="view-designs" hidden>
   <div id="design-ptr" class="ptr-indicator" hidden>↓ Pull to refresh</div>
   <div class="design-head">
-    <h2 class="view-title">🎨 Design Gallery</h2>
+    <h2 class="view-title"><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg> Design Gallery</h2>
     <p class="hint">Premium designs by Nexora Social — every design
       carries the prompt that made it. Tap a design to see the full
       prompt.</p>
   </div>
   <div id="design-upload" class="card" hidden>
-    <div class="design-up-title">➕ Add a design <span class="hint">(admin only — posted without your name or ID)</span></div>
+    <div class="design-up-title"><svg class="ic" aria-hidden="true"><use href="#ic-plus"/></svg> Add a design <span class="hint">(admin only — posted without your name or ID)</span></div>
     <textarea id="design-prompt" rows="3" maxlength="10000"
       placeholder="Paste the prompt for this design…"></textarea>
     <div id="design-prompt-count" class="hint" style="text-align:right"></div>
     <div class="composer-row">
-      <button id="design-pick" class="tool-btn" title="Pick the design image">🖼️</button>
+      <button id="design-pick" class="tool-btn" title="Pick the design image"><svg class="ic" aria-hidden="true"><use href="#ic-image"/></svg></button>
       <span id="design-attach" class="attach-chip" hidden></span>
       <span id="design-status" class="hint"></span>
       <button id="design-post" type="button" class="btn">Post Design</button>
@@ -204,12 +204,12 @@
     <input type="file" id="design-file" accept="image/*" hidden>
   </div>
   <div id="design-similar-bar" class="similar-bar" hidden>
-    <span>🔍 Similar to: <b id="design-similar-text"></b></span>
+    <span><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg> Similar to: <b id="design-similar-text"></b></span>
     <button id="design-similar-clear" type="button">✕ Show all</button>
   </div>
   <div id="design-grid"></div>
   <p id="design-empty" class="hint" hidden>No designs yet — the first
-    one is on its way ✨</p>
+    one is on its way.</p>
   <button id="design-more" class="wide" hidden>Load more</button>
 </section>
 
@@ -334,7 +334,7 @@
   <p class="hint">Posts and videos you saved from the options menu.</p>
   <div id="saved-collections" class="saved-collections"></div>
   <main id="saved-list"></main>
-  <h3 id="saved-designs-title" class="view-subtitle" hidden>🎨 Saved designs</h3>
+  <h3 id="saved-designs-title" class="view-subtitle" hidden><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg> Saved designs</h3>
   <div id="saved-designs" class="design-grid"></div>
   <p id="saved-empty" class="empty" hidden>Nothing saved yet. Open a video,
   tap ⋮ and choose Save.</p>
@@ -345,7 +345,7 @@
   <h2 class="view-title">📥 Shared with me</h2>
   <p class="hint">Posts and videos other members sent you inside the app.</p>
   <main id="shared-list"></main>
-  <h3 id="shared-designs-title" class="view-subtitle" hidden>🎨 Designs shared with you</h3>
+  <h3 id="shared-designs-title" class="view-subtitle" hidden><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg> Designs shared with you</h3>
   <div id="shared-designs" class="design-grid"></div>
   <p id="shared-empty" class="empty" hidden>Nobody has shared anything
   with you yet.</p>
@@ -916,15 +916,15 @@
       <button id="ds-retry" class="design-retry" type="button">↻ Couldn't load — tap to retry</button>
     </div>
     <div class="ds-body">
-      <div class="ds-label">✨ PROMPT</div>
+      <div class="ds-label">PROMPT</div>
       <p id="ds-prompt"></p>
       <button id="ds-more" type="button" hidden>See more</button>
       <div class="ds-stats"><span id="ds-views" class="ds-stat"></span><span id="ds-copies" class="ds-stat"></span><span id="ds-downloads" class="ds-stat"></span></div>
       <div class="ds-actions">
         <button id="ds-copy" type="button">Copy Prompt</button>
         <button id="ds-download" type="button">Download</button>
-        <button id="ds-like" type="button">🤍 Like</button>
-        <button id="ds-edit" type="button" hidden>✏️ Edit</button>
+        <button id="ds-like" type="button">Like</button>
+        <button id="ds-edit" type="button" hidden><svg class="ic" aria-hidden="true"><use href="#ic-edit"/></svg> Edit</button>
         <button id="ds-remove" class="danger-btn" type="button" hidden>Remove</button>
       </div>
       <div id="ds-edit-box" hidden>
@@ -932,7 +932,7 @@
           placeholder="Prompt for this design"></textarea>
         <div id="ds-edit-count" class="hint" style="text-align:right"></div>
         <div class="ds-edit-row">
-          <button id="ds-edit-img" type="button">🖼️ Replace image</button>
+          <button id="ds-edit-img" type="button"><svg class="ic" aria-hidden="true"><use href="#ic-image"/></svg> Replace image</button>
           <button id="ds-edit-save" type="button">Save changes</button>
         </div>
         <p id="ds-edit-status" class="hint"></p>
@@ -940,7 +940,7 @@
       <input type="file" id="ds-edit-file" accept="image/*" hidden>
       <button id="ds-close" class="wide" type="button">Close</button>
       <div id="ds-related" hidden>
-        <div class="ds-label">📌 MORE LIKE THIS</div>
+        <div class="ds-label">MORE LIKE THIS</div>
         <div id="ds-related-grid" class="design-grid"></div>
       </div>
     </div>
@@ -1065,9 +1065,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=240"></script>
+<script src="vendor/three/three.min.js?v=241"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=240"></script>
-<script src="games.js?v=240"></script>
+<script src="app.js?v=241"></script>
+<script src="games.js?v=241"></script>
 </body>
 </html>

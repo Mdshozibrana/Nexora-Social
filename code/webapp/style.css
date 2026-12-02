@@ -1309,7 +1309,7 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
   background: linear-gradient(transparent, #FFFBFC); }
 #ds-more { background: none; box-shadow: none; color: #3E8FD0;
   font-weight: 800; font-size: 13.5px; padding: 5px 2px 0; }
-.ds-stats { margin-top: 9px; font-size: 13px; font-weight: 700;
+.ds-stats { margin-top: 8px; font-size: 13px; font-weight: 600;
   color: #8A6D7B; }
 
 /* ================================================================
@@ -4627,3 +4627,88 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 .skill-chip-learn { background: var(--t-tile, rgba(128,128,128,.10)); color: #1565C0; }
 #view-skills .skill-connect { padding: 8px 12px; }
 .settings-detail .settings-skill-row { padding: 12px; }
+
+/* ================================================================
+   Phase 241 — Design unslop (variant A, quiet chrome).
+   Audit (Design screens only — gallery head + upload card,
+   grid cards, overlay like + stats chips, detail sheet,
+   long-press popup, similar bar, saved/shared titles):
+   Shell: gallery title palette label; "Add a design" plus
+   label; pick-image framed-picture; "Similar to:" magnifier;
+   empty-state sparkle; Saved / shared palette labels; sheet
+   PROMPT sparkle; sheet MORE LIKE THIS pin; sheet Like
+   white-heart; sheet Edit pencil; "Replace image"
+   framed-picture.
+   Client: card + sheet like red/white hearts; "Design saved"
+   status pin; attach-chip framed-picture prefix; "Pick a
+   design image first" framed-picture; "Design posted"
+   sparkle.
+   Chrome: head margin off-grid; card radii 18/20; card-body
+   padding 10; grid gap 10 base; like base pill + weight over
+   600; up-title weight over 600; Post Design sky wash + pill
+   + weight over 600 + glow (base + theme group); sheet radius
+   22 + 10 offsets; sheet image radius 22; sheet body padding
+   14; sheet label weight over 600; See more weight over 600
+   + padding 5 2; sheet stats row margin 9 + weight over 600
+   (fixed in the Phase 31 rule, not here); overlay stats chip
+   weight over 600; edit prompt radius 14 + padding 10; media
+   placeholder wash; retry weight over 600; popup gap 10;
+   similar bar radius 14 + margin 10, button padding 6 10,
+   bold weight over 600; overlay chips pill radii; sheet
+   action buttons base radius 10, no icon alignment; Close
+   margin-top 10.
+   Frame: solid Post pair var(--t-acctext, #2F7FBF) on card,
+   weights <= 600, 4px grid, 12px radii, quiet shadows.
+   KEPT by design: official-only posting; prompts as captions;
+   per-design distinct-member view/copy/download counts; the
+   compact react chip + 44px tap zone; gallery speed behaviour
+   (480px thumbs); the sheet caption fade (a functional
+   truncation cue, not a surface); the neutral card shadow
+   (the deliberate purple-band fix); the dark round
+   long-press rail + WhatsApp green; the press outline; the
+   sparkle ::before (pinned by an earlier suite); Admin
+   top-designs (Admin's own pass); the WhatsApp share text
+   (share copy, not a UI label); English-only state;
+   bottom-nav + sidebar Design items (nav's own pass); no new
+   sprite symbols (palette, plus, image, search, edit, heart
+   already exist — sprite stays 58).
+   NOTE for the next phase: this block is last in style.css —
+   its slice runs to EOF; the next phase must bound its own
+   slice at its own marker.
+   ================================================================ */
+#view-designs .view-title { font-weight: 600; }
+#view-designs .view-title svg.ic { width: 18px; height: 18px; vertical-align: -3px; }
+.design-head { margin: 4px 0 12px; }
+.design-up-title { font-weight: 600; }
+.design-up-title svg.ic { width: 16px; height: 16px; vertical-align: -2px; }
+#design-pick svg.ic { width: 18px; height: 18px; }
+.design-card { border-radius: 12px; }
+.design-card-body { padding: 12px; }
+.design-grid { column-gap: 12px; }
+.design-like { border-radius: 12px; font-weight: 600; }
+.design-like.liked svg.ic { fill: currentColor; }
+.design-ov-like { border-radius: 12px; font-weight: 600; }
+.design-ov-like svg.ic { width: 13px; height: 13px; }
+.design-ov-views { border-radius: 12px; }
+.design-views { font-weight: 600; }
+.design-media { background: var(--t-card, #FFFBFC); }
+.design-retry { font-weight: 600; }
+#design-post { border-radius: 12px; font-weight: 600; padding: 12px 24px; background: var(--t-acctext, #2F7FBF); color: #fff; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
+html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: var(--t-card, #FFFBFC); box-shadow: none; }
+#design-sheet { left: 12px; right: 12px; bottom: 12px; border-radius: 12px; }
+#ds-img { border-radius: 12px 12px 0 0; }
+.ds-body { padding: 12px 12px 0; }
+.ds-label { font-weight: 600; }
+#ds-more { font-weight: 600; padding: 4px 0 0; }
+.ds-actions button { border-radius: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.ds-actions button svg.ic { width: 16px; height: 16px; }
+#ds-like.liked svg.ic { fill: currentColor; }
+#ds-close { margin-top: 12px; }
+#ds-edit-prompt { border-radius: 12px; padding: 12px; }
+.ds-edit-row button svg.ic { width: 16px; height: 16px; vertical-align: -2px; }
+#design-pop { gap: 8px; }
+.similar-bar { border-radius: 12px; margin: 12px 0; }
+.similar-bar b { font-weight: 600; }
+.similar-bar button { padding: 4px 8px; }
+.similar-bar svg.ic { width: 14px; height: 14px; vertical-align: -2px; }
+.view-subtitle svg.ic { width: 16px; height: 16px; vertical-align: -2px; }
