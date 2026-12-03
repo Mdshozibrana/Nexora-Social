@@ -124,7 +124,7 @@ groups = re.findall(r'settingsGroupEl\("([A-Z]+)"', JS)
 assert groups == ["ACCOUNT", "PREFERENCES", "SUPPORT"], groups
 rows = re.findall(r'settingsHubRow\("[^"]*", "([^"]+)"', JS)
 assert rows == ["Profile", "Portfolio", "Privacy", "App PIN",
-                "Payout wallet", "My QR",
+                "Payout wallet", "Monetization Criteria", "My QR",
                 "From your profile", "Theme", "Notifications",
                 "Data Control", "Help & Support", "About"], rows
 assert rows.index("Help & Support") < rows.index("About"), \
@@ -179,10 +179,10 @@ assert "  settings: [" in JS, "mascot settings-view tips gone"
 print("sidebar move OK (Me button gone, sidebar entry in ACCOUNT)")
 
 # --- 5. Version + routes + backup pins -------------------------------
-assert HTML.count("?v=244") == 5, HTML.count("?v=244")
+assert HTML.count("?v=245") == 5, HTML.count("?v=245")
 assert "?v=18" + "9" not in HTML
-assert "app.js?v=244" in HTML and "games.js?v=244" in HTML
-assert 'menu_url.rstrip("/") + "/?v=244"' in BOT
+assert "app.js?v=245" in HTML and "games.js?v=245" in HTML
+assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
@@ -190,6 +190,6 @@ with TestClient(app) as cx:
     r = cx.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 244, h["version"]
-print("version ?v=244 + routes 183 + backup 52 OK")
+    assert h["version"] == 245, h["version"]
+print("version ?v=245 + routes 183 + backup 52 OK")
 print("PHASE 188 OK")

@@ -104,17 +104,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=244, routes 208, backup 60, health 233. --------
-assert HTML.count("?v=244") == 5, HTML.count("?v=244")
-assert ("?v=24" + "2") not in HTML
-assert JS.count("?v=244") == 6, JS.count("?v=244")
-assert ("?v=24" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=244"' in BOT
-assert _health_version() == 244, _health_version()
+# --- 1. Version pins: ?v=245, routes 208, backup 60, health 233. --------
+assert HTML.count("?v=245") == 5, HTML.count("?v=245")
+assert ("?v=24" + "3") not in HTML
+assert JS.count("?v=245") == 6, JS.count("?v=245")
+assert ("?v=24" + "3") not in JS
+assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
+assert _health_version() == 245, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=244, routes 208, backup 60, health 233 OK")
+print("1. version ?v=245, routes 208, backup 60, health 233 OK")
 
 # --- 2. Shell: plain Settings title, sprite 52 incl. 7 new symbols. -----
 SETTINGS = HTML[HTML.index('id="view-settings"'):]
@@ -205,7 +205,8 @@ for s in ('["eye", t.views, "Views"]', '["heart", t.likes, "Likes"]',
     assert JS.count(s) == 2, s  # Settings copy + sheet copy
 # Hub rows call settingsHubRow with a line-icon name, in order.
 HUB = [("user", "Profile"), ("image", "Portfolio"), ("lock", "Privacy"),
-       ("key", "App PIN"), ("coins", "Payout wallet"), ("grid", "My QR"),
+       ("key", "App PIN"), ("coins", "Payout wallet"),
+       ("trophy", "Monetization Criteria"), ("grid", "My QR"),
        ("package", "From your profile"), ("palette", "Theme"),
        ("bell", "Notifications"), ("database", "Data Control"),
        ("help-circle", "Help & Support"), ("info", "About")]
@@ -228,7 +229,7 @@ for s in ('["likes", "Likes", "Someone likes your post"]',
           'mutHead.textContent = "Muted members";',
           'btn.textContent = "Application sent — under review";',
           'btn.textContent = "Apply for the Blue Tick";',
-          'badge.textContent = mon.unlocked ? "Unlocked" : "Locked";',
+          'mon.unlocked ? "Unlocked" : "Locked");',
           'vb.textContent = "Verified";',
           'vb.textContent = "Under review";',
           'star.innerHTML = icon("star");',
@@ -335,7 +336,7 @@ r = c.get("/me/wallet", headers=ALICE)
 assert r.status_code == 200, r.text
 assert set(r.json()) == {"wallet_network", "wallet_address"}, r.json()
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 244, r.text
+assert r.status_code == 200 and r.json()["version"] == 245, r.text
 print("5. behaviour: notif prefs, PIN status, theme, wallet endpoints OK")
 
 # --- 6. Node harness: positive + negative control. -------------------------
@@ -367,8 +368,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=244") == 5, html.count("?v=244")
-assert ("?v=24" + "2") not in html
+assert html.count("?v=245") == 5, html.count("?v=245")
+assert ("?v=24" + "3") not in html
 assert '<h2 class="view-title">Settings</h2>' in html
 served_js = c.get("/webapp/app.js").text
 for marker in ('settingsHubRow("user", "Profile"',

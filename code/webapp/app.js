@@ -1,17 +1,14 @@
 // Nexora Mini App — feed, posting, likes, comments, profiles, follow,
 // search, referrals and points, all against the FastAPI backend.
 // Login is the Telegram initData sent with every request (see /auth).
-// Phase 188 (Job 1): telegram-web-app.js is an external script —
-// when it fails to load (slow or flaky connection) window.Telegram
-// is undefined and the old `window.Telegram.WebApp` dereference
-// killed the WHOLE script before any UI painted: a blank page,
-// i.e. "the whole site doesn't load". Fall back to a no-op stub
-// so the app always reaches the entry screen, where bootFailed
-// explains the failure and offers a working RETRY instead of a
-// blank page. Normal Telegram opens are untouched — tg is the
-// real WebApp object there, and every guarded tg.* use below
-// (BackButton, openLink, downloadFile, LocationManager) already
-// tolerates the stub's nulls/undefineds.
+// Phase 188: telegram-web-app.js is external - when it fails to load,
+// window.Telegram is undefined and the old `window.Telegram.WebApp`
+// dereference killed the whole script (blank page). Fall back to a
+// no-op stub so the app always reaches the entry screen, where
+// bootFailed explains the failure and offers a working RETRY.
+// Normal Telegram opens are untouched - tg is the real WebApp
+// object there, and every guarded tg.* use below already tolerates
+// the stub's nulls/undefineds.
 const tg = (window.Telegram && window.Telegram.WebApp) || {
   ready() {}, expand() {}, initData: "", initDataUnsafe: {},
   BackButton: null, LocationManager: null,
@@ -167,14 +164,12 @@ async function apiForm(path, form) {
 
 // Phase 19: uploads of real phone videos can take a while on mobile
 // data, and a frozen "Uploading…" made members give up. XHR reports
-// real progress; onProgress(percent|null) — null once the file is with
-// the server and it is converting/processing.
-// Phase 236: upload failures are classified, never blamed on
-// the member's internet. kind "session" = 401 (stale 1-hour
-// initData, overlay shown); kind "network" = the request died
-// before the server answered (WebView drop / stall) — the caller
-// offers a retry; kind "server" = the server answered with an
-// error and its detail text is the truth.
+// real progress; onProgress(percent|null) - null once the file is
+// with the server and it is converting/processing.
+// Phase 236: upload failures are classified, never blamed on the
+// member's internet. kind "session" = 401 (stale 1-hour initData);
+// kind "network" = request died before the server answered;
+// kind "server" = server answered with an error, detail is truth.
 function uploadErr(msg, kind, status) {
   const e = new Error(msg);
   e.kind = kind;
@@ -320,15 +315,13 @@ function newUploadId() {
 
 // Phase 33: shrink photos IN THE BROWSER before upload. The
 // owner's remaining upload failures are network-level deaths of
-// the phone → server request (both XHR and the fetch retry die
-// without any response): a 3–8 MB camera JPG is exactly the kind
-// of payload that fragile path drops. The same photo at max
-// 1600px is typically 300–700 KB — five to ten times less data in
-// flight — while staying far sharper than any size the app ever
-// displays (feed and gallery render below 800px wide). Videos are
-// untouched (they take the background path), HEIC is untouched
-// (the server converts it), PNG keeps its format (transparency),
-// and ANY failure falls back to the original file untouched.
+// the phone -> server request (XHR and fetch retry die with no
+// response): a 3-8 MB camera JPG is exactly the payload that
+// fragile path drops. At max 1600px it is typically 300-700 KB -
+// five to ten times less data - far sharper than any size the app
+// displays (feed/gallery < 800px). Videos take the background
+// path, HEIC is server-converted, PNG keeps format; ANY failure
+// falls back to the original file untouched.
 async function shrinkForUpload(file) {
   try {
     if (!file || !/^image\//.test(file.type || "")) return file;
@@ -390,18 +383,14 @@ function popOnce(el) {
   setTimeout(() => el.classList.remove("just-on"), 350);
 }
 
-// ---------------------------------------------------------------
+// ---
 // Phase 30 (owner report): a video kept playing after being
 // scrolled past and after switching to another page. One lifecycle
-// now governs every <video> in the app:
-//  · only one video plays at a time (a starting video pauses the
-//    rest, via the capture-phase "play" listener below);
-//  · feed/profile videos pause when scrolled out of the shell
-//    (feedVidObserver, observed at creation in postCard);
-//  · every view switch pauses everything (showView);
-//  · hiding the app (switching chats, minimising) pauses everything.
-// Reels keep their own observer for autoplay; this layer only ever
-// pauses, so the two never fight.
+// now governs every <video> (capture-phase "play" listener): only
+// one plays at a time; feed/profile videos pause when scrolled out
+// of the shell (feedVidObserver); every view switch (showView) and
+// hiding the app pause everything. Reels keep their own observer
+// for autoplay; this layer only ever pauses, so the two never fight.
 function pauseAllVideos(except) {
   document.querySelectorAll("video").forEach(v => {
     if (v !== except && !v.paused) v.pause();
@@ -792,15 +781,15 @@ function nbEnsureMap() {
       // / the typeof L check), exactly as before.
       if (!nb3DFailed && nbModePref !== "2d") {
         await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=244"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=244")]);
+          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=245"),
+          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=245")]);
       }
       if (nbCan3D()) {
         if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
       }
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=244"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=244")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=245"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=245")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         nbPaintModeBtn(); nbPaint3DNote();
@@ -814,27 +803,18 @@ function nbEnsureMap() {
   return nbInitPromise;
 }
 // Phase 149 (owner): Nearby Street View via Mapillary (free).
-// Tapping Street View in a member popup (or the "You are
-// here" popup) opens a full-screen street-level viewer for
-// the nearest Mapillary photo to that point. MapillaryJS
-// v4.1.2 is vendored (webapp/vendor/mapillary/) like
-// MapLibre — no CDN at runtime. The token is a free
-// read-only CLIENT token from mapillary.com/dashboard/
-// developers; it arrives from the server via /auth as
-// me.mapillary_client_token (empty = not set up yet).
-// MapillaryJS renders with WebGL — the owner's phone most
-// likely fails WebGL (the Phase 147 3D diagnosis) — so when
-// the interactive viewer cannot start, the nearest photo is
-// shown as a plain image instead. Street View never fails
-// silently: no token -> "not set up yet", no photo nearby
-// -> "no photo here yet", viewer fails -> static photo +
-// one honest line. Attribution is required (CC BY-SA 4.0):
-// Phase 182 (audit M21/L18): lookup budget is 9 s total
-// (radius, then bbox only with time left); 401/403 from a
-// bad/revoked token shows an honest "couldn't load" line,
-// not "no photo here"; fetches really abort on timeout.
-// "© Mapillary contributors" + the photo's creator/date +
-// a "View on Mapillary" link ride with every picture.
+// Tapping Street View in a member popup opens a full-screen viewer
+// for the nearest Mapillary photo to that point. MapillaryJS v4.1.2
+// is vendored (webapp/vendor/mapillary/) - no CDN at runtime; the
+// free read-only CLIENT token arrives via /auth as
+// me.mapillary_client_token (empty = not set up yet). MapillaryJS
+// needs WebGL - when the viewer cannot start, the nearest photo is
+// shown as a plain image instead. Never fails silently: no token ->
+// "not set up yet", no photo -> "no photo here yet", viewer fails ->
+// static photo + one honest line. Attribution (CC BY-SA 4.0):
+// "Mapillary contributors" + creator/date + "View on Mapillary".
+// Phase 182: lookup budget 9 s total; 401/403 from a bad token
+// shows an honest "couldn't load" line; fetches abort on timeout.
 const NB_SV_GRAPH = "https://graph.mapillary.com/images";
 const NB_SV_FIELDS = "id,computed_geometry,thumb_1024_url,thumb_512_url,captured_at,creator,is_pano";
 let nbSVViewer = null;
@@ -988,8 +968,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=244"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=244")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=245"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=245")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -4732,15 +4712,12 @@ function dataCard() {
 }
 
 // ---------- Phase 101: After Rain Effect (Me view) ----------
-// Owner (Nov 8): "Bot এ Me তে After Rain Effect এড করো" — an
-// after-rain look on the Me screen: droplets resting on glass,
-// gathering and growing, and now and then one slides down leaving
-// a fading trail, under a soft post-rain mist. Purely local and
-// per-account (the choice is saved under nx_rain_<telegram_id>,
-// the Phase 96/97 pattern), OFF by default, and the canvas runs
-// only while the Me (profile) view is on screen. pointer-events
-// are off, so it never blocks a tap; prefers-reduced-motion keeps
-// it still. No server state, no other member sees it.
+// Owner (Nov 8): "Bot এ Me তে After Rain Effect এড করো" - droplets
+// resting on glass, gathering and growing, now and then one slides
+// down leaving a fading trail, under a soft post-rain mist. Purely
+// local, per-account (nx_rain_<telegram_id>, Phase 96/97 pattern),
+// OFF by default; canvas runs only while the Me view is on screen,
+// pointer-events off, prefers-reduced-motion keeps it still.
 let rainRAF = null;
 let rainDrops = [];
 let rainDpr = 1;
@@ -6115,6 +6092,95 @@ async function loadProfilePosts(reset) {
   } catch (e) { setStatus("Could not load posts."); }
 }
 
+// Phase 245: one shared /me/monetization loader (hub row, link
+// card, Criteria detail read the same response, once per visit).
+function mkEl(t, c, x) {
+  const e = document.createElement(t);
+  if (c) e.className = c;
+  if (x != null) e.textContent = x;
+  return e;
+}
+let monetizationData = null, monetizationError = null,
+    monetizationPromise = null;
+async function loadMonetization(force) {
+  if (force) {
+    monetizationData = null; monetizationError = null;
+    monetizationPromise = null;
+  }
+  if (monetizationData) return monetizationData;
+  if (monetizationError) throw monetizationError;
+  if (!monetizationPromise) {
+    monetizationPromise = api("/me/monetization").then(mon => {
+      if (!mon || !Array.isArray(mon.checks)) throw new Error("bad payload");
+      monetizationData = mon; return mon;
+    }).catch(e => { monetizationError = e; throw e; });
+  }
+  return monetizationPromise;
+}
+// Phase 245: the monetization card, extracted from myExtras —
+// one renderer for the Criteria detail (buried card is a link).
+function renderMonetizationCard(mon) {
+  const card = mkEl("div", "mon-card fancy");
+  const hero = mkEl("div", "mon-hero");
+  const blob = mkEl("div", "mon-blob");
+  blob.innerHTML = icon("coins");
+  const hCol = mkEl("div");
+  const hSub = mkEl("div", "mon-sub", "Creator earnings");
+  const hTitle = mkEl("div", "mon-title", "Monetization");
+  hCol.append(hSub, hTitle);
+  const badge = mkEl("span", "mon-badge" + (mon.unlocked ? " open" : ""),
+    mon.unlocked ? "Unlocked" : "Locked");
+  hero.append(blob, hCol, badge);
+  card.appendChild(hero);
+  const doneCount = mon.checks.filter(c => c.done).length;
+  const ov = mkEl("div", "mon-overall");
+  const ovL = mkEl("span", null, doneCount + " of " + mon.checks.length +
+    " targets met");
+  const ovR = mkEl("span", null, mon.checks.length
+    ? Math.round(doneCount / mon.checks.length * 100) + "%" : "");
+  ov.append(ovL, ovR);
+  const ovBar = mkEl("div", "mon-bar big");
+  const ovFill = mkEl("i");
+  ovFill.style.width = (mon.checks.length
+    ? doneCount / mon.checks.length * 100 : 0) + "%";
+  ovBar.appendChild(ovFill);
+  card.append(ov, ovBar);
+  const MON_ICONS = [
+    ["Referral", "link"],
+    ["Follower", "users"], ["Posts", "file-text"], ["age", "calendar"],
+    ["points", "star"], ["streak", "trending-up"],
+  ];
+  mon.checks.forEach(c => {
+    const row = mkEl("div", "mon-check");
+    const ic = mkEl("span", "ph-ic");
+    const found = MON_ICONS.find(([k]) => c.label.includes(k));
+    ic.innerHTML = icon(found ? found[1] : "flag");
+    const main = mkEl("div", "mc-main");
+    const lb = mkEl("div", "mc-label", c.label);
+    if (c.done) {
+      const ck = mkEl("span", "mc-done-ic");
+      ck.innerHTML = icon("check");
+      lb.appendChild(ck);
+    }
+    const bar = mkEl("div", "mon-bar");
+    const fill = mkEl("i");
+    fill.style.width = Math.min(100, c.required
+      ? c.current / c.required * 100 : 0) + "%";
+    if (c.done) fill.className = "done";
+    bar.appendChild(fill);
+    main.append(lb, bar);
+    const right = mkEl("span", "mc-count" + (c.done ? " done" : ""),
+      c.current + " / " + c.required);
+    row.append(ic, main, right);
+    card.appendChild(row);
+  });
+  const note = mkEl("p", "hint", mon.unlocked
+    ? "You meet every target — monetization is unlocked for your account."
+    : "Meet every target to unlock monetization for your account.");
+  card.appendChild(note);
+  loadPayoutBox(card, mon);
+  return card;
+}
 async function myExtras() {
   const wrap = document.createElement("div");
   wrap.className = "extras";
@@ -6671,94 +6737,29 @@ async function myExtras() {
   acctHead.className = "settings-head";
   acctHead.textContent = "Account";
   wrap.appendChild(acctHead);
-  try {
-    const mon = await api("/me/monetization");
-    const card = document.createElement("div");
-    card.className = "mon-card fancy";
-    // Phase 57 (owner): decorate the monetization section —
-    // gold hero header, an overall progress bar, and one
-    // icon + progress-bar row per target.
-    const hero = document.createElement("div");
-    hero.className = "mon-hero";
-    const blob = document.createElement("div");
-    blob.className = "mon-blob";
-    blob.innerHTML = icon("coins");
-    const hCol = document.createElement("div");
-    const hSub = document.createElement("div");
-    hSub.className = "mon-sub";
-    hSub.textContent = "Creator earnings";
-    const hTitle = document.createElement("div");
-    hTitle.className = "mon-title";
-    hTitle.textContent = "Monetization";
-    hCol.append(hSub, hTitle);
-    const badge = document.createElement("span");
-    badge.className = "mon-badge" + (mon.unlocked ? " open" : "");
-    badge.textContent = mon.unlocked ? "Unlocked" : "Locked";
-    hero.append(blob, hCol, badge);
-    card.appendChild(hero);
-    const doneCount = mon.checks.filter(c => c.done).length;
-    const ov = document.createElement("div");
-    ov.className = "mon-overall";
-    const ovL = document.createElement("span");
-    ovL.textContent = doneCount + " of " + mon.checks.length +
-      " targets met";
-    const ovR = document.createElement("span");
-    ovR.textContent = mon.checks.length
-      ? Math.round(doneCount / mon.checks.length * 100) + "%" : "";
-    ov.append(ovL, ovR);
-    const ovBar = document.createElement("div");
-    ovBar.className = "mon-bar big";
-    const ovFill = document.createElement("i");
-    ovFill.style.width = (mon.checks.length
-      ? doneCount / mon.checks.length * 100 : 0) + "%";
-    ovBar.appendChild(ovFill);
-    card.append(ov, ovBar);
-    const MON_ICONS = [
-      ["Referral", "link"],
-      ["Follower", "users"], ["Posts", "file-text"], ["age", "calendar"],
-      ["points", "star"], ["streak", "trending-up"],
-    ];
-    mon.checks.forEach(c => {
-      const row = document.createElement("div");
-      row.className = "mon-check";
-      const ic = document.createElement("span");
-      ic.className = "ph-ic";
-      const found = MON_ICONS.find(([k]) => c.label.includes(k));
-      ic.innerHTML = icon(found ? found[1] : "flag");
-      const main = document.createElement("div");
-      main.className = "mc-main";
-      const lb = document.createElement("div");
-      lb.className = "mc-label";
-      lb.textContent = c.label;
-      if (c.done) {
-        const ck = document.createElement("span");
-        ck.className = "mc-done-ic";
-        ck.innerHTML = icon("check");
-        lb.appendChild(ck);
-      }
-      const bar = document.createElement("div");
-      bar.className = "mon-bar";
-      const fill = document.createElement("i");
-      fill.style.width = Math.min(100, c.required
-        ? c.current / c.required * 100 : 0) + "%";
-      if (c.done) fill.className = "done";
-      bar.appendChild(fill);
-      main.append(lb, bar);
-      const right = document.createElement("span");
-      right.className = "mc-count" + (c.done ? " done" : "");
-      right.textContent = c.current + " / " + c.required;
-      row.append(ic, main, right);
-      card.appendChild(row);
-    });
-    const note = document.createElement("p");
-    note.className = "hint";
-    note.textContent = mon.unlocked
-      ? "You meet every target — monetization is unlocked for your account."
-      : "Meet every target to unlock monetization for your account.";
-    card.appendChild(note);
-    loadPayoutBox(card, mon);
-    wrap.appendChild(card);
-  } catch (e) { /* monetization card is optional decoration */ }
+  // Phase 245: buried card is a link now — full criteria live
+  // in the detail. Never hides: failure shows "Couldn't load".
+  const monLink = mkEl("div", "mon-card mon-link");
+  const monLinkTitle = mkEl("div", "mon-title", "Monetization");
+  const monLinkValue = mkEl("div", "mon-overall");
+  const monLinkBtn = mkEl("button", "wide", "View criteria");
+  monLinkBtn.type = "button";
+  monLinkBtn.onclick = () => openSettingsDetail("monetization");
+  monLink.append(monLinkTitle, monLinkValue, monLinkBtn);
+  const paintMonLink = async (force) => {
+    try {
+      const mon = await loadMonetization(force);
+      const done = mon.checks.filter(c => c.done).length;
+      monLinkValue.textContent = done + " of " + mon.checks.length +
+        " targets met";
+      settingsMonetizationSummary = done + " of " + mon.checks.length;
+    } catch (e) {
+      monLinkValue.textContent = "Couldn't load monetization.";
+      settingsMonetizationSummary = "Couldn't load";
+    }
+  };
+  await paintMonLink(false);
+  wrap.appendChild(monLink);
   try {
     // Phase 22: blue-tick verification card. Phase 117 (owner):
     // TWO conditions, either one qualifies — 50 qualified
@@ -6852,13 +6853,13 @@ async function myExtras() {
 }
 
 
-// ---------------------------------------------------------------------------
+// ---
 // Phase 144: Settings — one page per member gathering what used to
 // be scattered: profile, theme, privacy, notification toggles,
 // Data Control and payout wallet. Every section reuses the existing
 // endpoint or card builder; nothing here is admin-only and nothing
 // touches another member's settings (all calls are /me/...).
-// ---------------------------------------------------------------------------
+// ---
 const NOTIF_PREF_META = [
   ["likes", "Likes", "Someone likes your post"],
   ["comments", "Comments & replies", "Someone comments or replies on your post"],
@@ -6872,22 +6873,19 @@ const NOTIF_PREF_META = [
   ["mention", "Mentions", "Someone mentions you in a post or comment"],
 ];
 
-// ---------------------------------------------------------------------------
+// ---
 // Phase 187: Settings hub (designcharan pattern) — the page is a hub,
 // not one long stack: a profile card on top, then ACCOUNT /
 // PREFERENCES / SUPPORT grouped cards of icon rows with chevrons.
 // Tapping a row opens that section as a detail inside the same
-// Settings view (‹ Settings goes back); every one of the 8 existing
-// sections is built exactly as before and nothing is removed or
-// added. Excluded by the owner's order: a language switcher (never
-// ordered), a dark-mode toggle (Nexora has 33 theme shades — the
-// Theme row instead) and a log-out button (a Telegram Mini App has
-// no logout). The
+// Settings view (< Settings goes back). Phase 245 added the
+// Monetization Criteria row; nothing else was removed or added.
+// Excluded by the owner's order: a language switcher,
+// a dark-mode toggle (33 theme shades - the Theme row instead)
+// and a log-out button (a Telegram Mini App has no logout). The
 // About row shows the live build version (?v=NN) read off the
-// app.js script tag. Colours follow the member's theme (CSS vars),
-// not the screenshot's light palette — a light-only page would
-// clash with the dark/themeable app.
-// ---------------------------------------------------------------------------
+// app.js script tag. Colours follow the member's theme (CSS vars).
+// ---
 let settingsDetails = {};
 let settingsHubUser = null;
 // Phase 199: the hub row + detail read the portfolio state.
@@ -6902,6 +6900,7 @@ let settingsDetailKey = null;
 // (superseded) load from repainting over a newer one.
 let settingsNotifSummary = null;
 let settingsWalletSummary = null;
+let settingsMonetizationSummary = null;
 let settingsSearchQuery = "";
 let settingsLoadSeq = 0;
 
@@ -7211,6 +7210,9 @@ function renderSettingsHub() {
                    () => openSettingsDetail("app_pin")),
     settingsHubRow("coins", "Payout wallet", null, settingsWalletSummary,
                    () => openSettingsDetail("wallet")),
+    settingsHubRow("trophy", "Monetization Criteria", null,
+                   settingsMonetizationSummary || "…",
+                   () => openSettingsDetail("monetization")),
     settingsHubRow("grid", "My QR", null, null,
                    () => openSettingsDetail("qr")),
     settingsHubRow("package", "From your profile", null, null,
@@ -7279,6 +7281,7 @@ const SETTINGS_DETAIL_TITLES = {
   profile: "Profile", portfolio: "Portfolio",
   privacy: "Privacy", wallet: "Payout wallet",
   qr: "My QR", extras: "From your profile",
+  monetization: "Monetization Criteria",
   theme: "Theme", notif: "Notifications",
   data: "Data Control", help: "Help & Support",
   about: "About", app_pin: "App PIN" };
@@ -7312,6 +7315,7 @@ async function loadSettings() {
   const box = $("settings-box");
   if (!box || !me) return;
   const seq = ++settingsLoadSeq;
+  monetizationData = monetizationError = monetizationPromise = null;
   // Phase 200 (owner bug, Nov 27): the first paint is never the
   // half-built section stack. The sections used to be appended to
   // the visible box one by one while their fetches resolved, so
@@ -7743,7 +7747,7 @@ async function loadSettings() {
     // Monetization card. A small standalone form: loadPayoutBox
     // uses fixed ids (payout-network, payout-address), so calling
     // it twice would duplicate ids in the DOM. Payout requests
-    // themselves stay in the Monetization card below (Account).
+    // themselves live in the Monetization Criteria detail.
     // Phase 210: App PIN — the door-lock card (same overlay
     // as the boot lock) handles Set / Change / Remove; this
     // detail only shows the state and opens the right flow.
@@ -7772,7 +7776,7 @@ async function loadSettings() {
     const wal = reg("wallet", sec("Payout wallet"));
     const walHint = document.createElement("p");
     walHint.className = "hint";
-    walHint.textContent = "The wallet your crypto payouts go to. Payout requests live in the Monetization card below (Account).";
+    walHint.textContent = "The wallet your crypto payouts go to. Payout requests live in Monetization Criteria in Settings.";
     wal.appendChild(walHint);
     try {
       const w = await api("/me/wallet");
@@ -7812,6 +7816,29 @@ async function loadSettings() {
       err.textContent = "Could not load the payout wallet.";
       wal.appendChild(err);
     }
+    // Phase 245: Monetization Criteria detail — full card +
+    // error + retry. Payout box lives here (fixed ids: once).
+    const monSec = reg("monetization", sec("Monetization Criteria"));
+    const monBody = document.createElement("div");
+    monSec.appendChild(monBody);
+    const paintMonDetail = async (force) => {
+      monBody.innerHTML = "";
+      try {
+        const mon = await loadMonetization(force);
+        monBody.appendChild(renderMonetizationCard(mon));
+        const done = mon.checks.filter(c => c.done).length;
+        settingsMonetizationSummary = done + " of " + mon.checks.length;
+      } catch (e) {
+        const err = mkEl("p", "hint",
+          "Couldn't load monetization — tap to retry.");
+        const retry = mkEl("button", "wide", "↻ Retry");
+        retry.type = "button";
+        retry.onclick = () => paintMonDetail(true);
+        monBody.append(err, retry);
+        settingsMonetizationSummary = "Couldn't load";
+      }
+    };
+    await paintMonDetail(false);
     // 7. Everything that used to live on Me — points, tips,
     //    insights, level, referrals, saved, shared, drafts,
     //    scheduled, follow requests, hashtags, monetization
@@ -7890,7 +7917,7 @@ async function loadSettings() {
       ["How do I earn points?",
        "Every post earns 10 points. Daily tasks on the Tasks page earn more: check-in 20, follow 3 people 10, comment 5 times 5, react 6 times 10 — each once a day, tap Claim."],
       ["How do I unlock monetisation?",
-       "Six targets, all shown in Settings under From your profile: 500 followers, 12 qualified referrals, 25 posts, an account 14 days old, 5000 lifetime points, and a 30-day check-in streak."],
+       "Six targets, all shown in Settings under Monetization Criteria: 500 followers, 12 qualified referrals, 25 posts, an account 14 days old, 5000 lifetime points, and a 30-day check-in streak."],
       ["What is a qualified referral?",
        "A friend who joins from your invite link AND makes their first post. Your link is in Settings, under From your profile. A qualified referral also earns you 20 points."],
       ["How do Stars tips work?",
@@ -8164,10 +8191,10 @@ async function downloadQr(btn, qrUrl) {
 }
 
 // ----------------------------------------------------------------- init ---
-// ---------------------------------------------------------------------------
+// ---
 // Phase 19: heartbeat — while the app is open, a beat every 30s lets the
 // server measure real time-in-app and "active now" for the dashboard.
-// ---------------------------------------------------------------------------
+// ---
 let heartbeatTimer = null;
 let mediaTimer = null;
 function sendHeartbeat() {
@@ -9118,11 +9145,9 @@ loadMe().then(bootOk).catch((err) => {
 // hiccup left the whole gallery broken until a manual reload.
 // Any /media image or video that fails now retries itself with
 // a short pause and a cache-buster, up to three times.
-// Phase 189: when the retries are spent the image is not
-// silently left as a zero-height hole (the Design gallery then
-// looks text-only, exactly the owner's Nov 24 + Nov 26
-// screenshots). Mark the .design-media so the card keeps its
-// shape (CSS min-height) and shows its tap-to-retry button.
+// Phase 189: when the retries are spent the image is not left
+// as a zero-height hole - mark .design-media so the card keeps
+// its shape (CSS min-height) and shows its tap-to-retry button.
 function markDesignImgFailed(t) {
   const media = t.closest ? t.closest(".design-media") : null;
   if (media) media.classList.add("design-img-failed");
@@ -11979,114 +12004,6 @@ function wireTotpCard(ts) {
 }
 
 async function loadAdmin() {
-// Phase 127: crypto payout — wallet form, payout request and the
-// member's own requests, inside the Monetization card on Me.
-async function loadPayoutBox(card, mon) {
-  const box = document.createElement("div");
-  box.className = "payout-box";
-  box.id = "payout-box";
-  const title = document.createElement("b");
-  title.textContent = "Payout (crypto)";
-  box.appendChild(title);
-  const hint = document.createElement("p");
-  hint.className = "hint";
-  hint.textContent = "Save your wallet, then request a payout in " +
-    "points. The admin reviews it, sets the crypto amount and pays " +
-    "it manually.";
-  box.appendChild(hint);
-  try {
-    const w = await api("/me/wallet");
-    const netSel = document.createElement("select");
-    netSel.id = "payout-network";
-    ["TON", "Gram", "USDT"].forEach(n => {
-      const o = document.createElement("option");
-      o.value = n;
-      o.textContent = n;
-      netSel.appendChild(o);
-    });
-    if (w.wallet_network) netSel.value = w.wallet_network;
-    const addr = document.createElement("input");
-    addr.id = "payout-address";
-    addr.type = "text";
-    addr.maxLength = 256;
-    addr.placeholder = "Your wallet address";
-    addr.value = w.wallet_address || "";
-    const saveBtn = document.createElement("button");
-    saveBtn.id = "payout-save-wallet";
-    saveBtn.textContent = "Save wallet";
-    saveBtn.onclick = async () => {
-      try {
-        await api("/me/wallet", { method: "POST",
-          body: JSON.stringify({ network: netSel.value,
-                                 address: addr.value.trim() }) });
-        setStatus("Wallet saved.");
-      } catch (e) { setStatus("Could not save the wallet."); }
-    };
-    box.append(netSel, addr, saveBtn);
-    const pts = document.createElement("input");
-    pts.id = "payout-points";
-    pts.type = "number";
-    pts.min = "1";
-    pts.placeholder = "Points";
-    const reqBtn = document.createElement("button");
-    reqBtn.id = "payout-request";
-    reqBtn.textContent = "Request payout";
-    if (!mon.unlocked) {
-      reqBtn.disabled = true;
-      const lockNote = document.createElement("p");
-      lockNote.className = "hint";
-      lockNote.textContent = "Payout unlocks with monetization — " +
-        "meet every target above first.";
-      box.appendChild(lockNote);
-    }
-    reqBtn.onclick = async () => {
-      const n = parseInt(pts.value, 10);
-      if (!n || n <= 0) { setStatus("Enter the points to pay out."); return; }
-      try {
-        await api("/me/payout/request", { method: "POST",
-          body: JSON.stringify({ points: n }) });
-        setStatus("Payout requested — the admin will review it.");
-        loadPayoutList();
-      } catch (e) { setStatus(e.message || "Could not request the payout."); }
-    };
-    box.append(pts, reqBtn);
-    const list = document.createElement("div");
-    list.id = "payout-my-list";
-    box.appendChild(list);
-    loadPayoutList();
-  } catch (e) {
-    const err = document.createElement("p");
-    err.className = "hint";
-    err.textContent = "Could not load the payout section.";
-    box.appendChild(err);
-  }
-  card.appendChild(box);
-}
-
-async function loadPayoutList() {
-  const list = $("payout-my-list");
-  if (!list) return;
-  list.innerHTML = "";
-  try {
-    const r = await api("/me/payouts");
-    if (!r.requests.length) {
-      list.innerHTML = '<p class="hint">No payout requests yet.</p>';
-      return;
-    }
-    r.requests.forEach(q => {
-      const row = document.createElement("div");
-      row.className = "mon-row";
-      const left = document.createElement("span");
-      left.textContent = q.points + " points · " +
-        q.status.toUpperCase() +
-        (q.amount ? " · " + q.amount + " " + (q.currency || "") : "") +
-        (q.tx_ref ? " · tx " + q.tx_ref : "");
-      row.appendChild(left);
-      list.appendChild(row);
-    });
-  } catch (e) { list.textContent = "Could not load payout requests."; }
-}
-
 // Phase 127: admin payout queue — approve (set amount), reject,
 // and mark paid with the transaction reference.
 async function loadPayouts() {
@@ -12207,6 +12124,114 @@ async function markPayoutPaid(id) {
   loadAutoBackup();
   loadBroadcasts();
   wireObsQuickActions();
+}
+
+// Phase 127: crypto payout — wallet form, payout request and the
+// member's own requests, inside the Monetization card on Me.
+async function loadPayoutBox(card, mon) {
+  const box = document.createElement("div");
+  box.className = "payout-box";
+  box.id = "payout-box";
+  const title = document.createElement("b");
+  title.textContent = "Payout (crypto)";
+  box.appendChild(title);
+  const hint = document.createElement("p");
+  hint.className = "hint";
+  hint.textContent = "Save your wallet, then request a payout in " +
+    "points. The admin reviews it, sets the crypto amount and pays " +
+    "it manually.";
+  box.appendChild(hint);
+  try {
+    const w = await api("/me/wallet");
+    const netSel = document.createElement("select");
+    netSel.id = "payout-network";
+    ["TON", "Gram", "USDT"].forEach(n => {
+      const o = document.createElement("option");
+      o.value = n;
+      o.textContent = n;
+      netSel.appendChild(o);
+    });
+    if (w.wallet_network) netSel.value = w.wallet_network;
+    const addr = document.createElement("input");
+    addr.id = "payout-address";
+    addr.type = "text";
+    addr.maxLength = 256;
+    addr.placeholder = "Your wallet address";
+    addr.value = w.wallet_address || "";
+    const saveBtn = document.createElement("button");
+    saveBtn.id = "payout-save-wallet";
+    saveBtn.textContent = "Save wallet";
+    saveBtn.onclick = async () => {
+      try {
+        await api("/me/wallet", { method: "POST",
+          body: JSON.stringify({ network: netSel.value,
+                                 address: addr.value.trim() }) });
+        setStatus("Wallet saved.");
+      } catch (e) { setStatus("Could not save the wallet."); }
+    };
+    box.append(netSel, addr, saveBtn);
+    const pts = document.createElement("input");
+    pts.id = "payout-points";
+    pts.type = "number";
+    pts.min = "1";
+    pts.placeholder = "Points";
+    const reqBtn = document.createElement("button");
+    reqBtn.id = "payout-request";
+    reqBtn.textContent = "Request payout";
+    if (!mon.unlocked) {
+      reqBtn.disabled = true;
+      const lockNote = document.createElement("p");
+      lockNote.className = "hint";
+      lockNote.textContent = "Payout unlocks with monetization — " +
+        "meet every target above first.";
+      box.appendChild(lockNote);
+    }
+    reqBtn.onclick = async () => {
+      const n = parseInt(pts.value, 10);
+      if (!n || n <= 0) { setStatus("Enter the points to pay out."); return; }
+      try {
+        await api("/me/payout/request", { method: "POST",
+          body: JSON.stringify({ points: n }) });
+        setStatus("Payout requested — the admin will review it.");
+        loadPayoutList();
+      } catch (e) { setStatus(e.message || "Could not request the payout."); }
+    };
+    box.append(pts, reqBtn);
+    const list = document.createElement("div");
+    list.id = "payout-my-list";
+    box.appendChild(list);
+    loadPayoutList();
+  } catch (e) {
+    const err = document.createElement("p");
+    err.className = "hint";
+    err.textContent = "Could not load the payout section.";
+    box.appendChild(err);
+  }
+  card.appendChild(box);
+}
+
+async function loadPayoutList() {
+  const list = $("payout-my-list");
+  if (!list) return;
+  list.innerHTML = "";
+  try {
+    const r = await api("/me/payouts");
+    if (!r.requests.length) {
+      list.innerHTML = '<p class="hint">No payout requests yet.</p>';
+      return;
+    }
+    r.requests.forEach(q => {
+      const row = document.createElement("div");
+      row.className = "mon-row";
+      const left = document.createElement("span");
+      left.textContent = q.points + " points · " +
+        q.status.toUpperCase() +
+        (q.amount ? " · " + q.amount + " " + (q.currency || "") : "") +
+        (q.tx_ref ? " · tx " + q.tx_ref : "");
+      row.appendChild(left);
+      list.appendChild(row);
+    });
+  } catch (e) { list.textContent = "Could not load payout requests."; }
 }
 
 async function loadAdminReports() {

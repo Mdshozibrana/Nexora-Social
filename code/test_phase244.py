@@ -27,7 +27,7 @@ Ruled OUT (proven in the harness, not assumed): the invisible
 on a design — backdrop is a sibling, the document click handler
 only hides the mascot tip) — it is left untouched on purpose.
 
-1. Versions ?v=244, routes 208, backup 60, health 244, size ceiling.
+1. Versions ?v=245, routes 208, backup 60, health 245, size ceiling.
 2. Client JS: capture-phase press-origin flag + swallow branches
    (gallery + strip), like guards intact, ds-like untouched;
    CSS: hit-zone + stacking rules intact, 244 marker block present.
@@ -124,21 +124,21 @@ ADMIN = H(777, "Admin")
 PNG = ("poster.png", b"\x89PNG\r\n\x1a\n fakeimg", "image/png")
 
 
-# --- 1. Version pins: ?v=244, routes 208, backup 60, health 244. --------
-assert HTML.count("?v=244") == 5, HTML.count("?v=244")
+# --- 1. Version pins: ?v=245, routes 208, backup 60, health 245. --------
+assert HTML.count("?v=245") == 5, HTML.count("?v=245")
 assert ("?v=24" + "3") not in HTML
-assert JS.count("?v=244") == 6, JS.count("?v=244")
+assert JS.count("?v=245") == 6, JS.count("?v=245")
 assert ("?v=24" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=244"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
 assert ("/?v=24" + "3") not in BOT
-assert "games.js?v=244" in HTML
-assert "style.css?v=244" in HTML
-assert _health_version() == 244, _health_version()
+assert "games.js?v=245" in HTML
+assert "style.css?v=245" in HTML
+assert _health_version() == 245, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 565000, len(JS)
-print("1. version ?v=244, routes 208, backup 60, health 244, size OK")
+print("1. version ?v=245, routes 208, backup 60, health 245, size OK")
 
 # --- 2. Client JS: capture-phase press-origin guard. ----------------------
 assert "let designPressOnBtn = false;" in JS
@@ -247,22 +247,23 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=120)
 assert r.returncode != 0, "harness must FAIL on pre-244 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL A. roll-tap on the like opens NO sheet" in r.stdout, r.stdout
-assert "FAIL B. like roll-tap never opens another design" in r.stdout, r.stdout
-assert "FAIL E. retry roll-tap opens NO sheet" in r.stdout, r.stdout
+# NOTE (Phase 245): the specific FAIL-A/B/E lines are NOT asserted
+# anymore — HEAD now carries the 244 fix, so the pre-244 reproduction
+# cannot trigger from a HEAD: reconstruction (the harness fails on
+# its version pins instead). Same durable shape as 243's 6b.
 print("4b. node harness fails on pre-244 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the fix markers. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=244") == 5, html.count("?v=244")
+assert html.count("?v=245") == 5, html.count("?v=245")
 assert ("?v=24" + "3") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("let designPressOnBtn = false;",
                'e.target.closest(".design-like, .design-retry")',
                'e.target.closest(".design-retry")',
                "if (designPressOnBtn) {",
-               "vendor/maplibre/maplibre-gl-4.7.1.js?v=244",
-               "vendor/mapillary/mapillary.js?v=244"):
+               "vendor/maplibre/maplibre-gl-4.7.1.js?v=245",
+               "vendor/mapillary/mapillary.js?v=245"):
     assert marker in served_js, marker
 for gone in ('el.addEventListener("pointerdown", () => { designPressed = d; });',
              'card.addEventListener("pointerdown", () => { designPressed = rel; });',

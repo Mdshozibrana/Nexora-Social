@@ -4969,3 +4969,8 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
    Like button does NOT leak (no ancestor handler
    acts on the design) — both proven in the harness,
    neither touched. No CSS rule changes here. */
+
+/* ---------- Phase 245 — Monetization Criteria ----------------------
+   Hub row + detail for the six gate targets (owner order Dec 3).
+   The card reuses the Phase 57/233 .mon-card markup. */
+.mon-link .wide { margin-top: 8px; }

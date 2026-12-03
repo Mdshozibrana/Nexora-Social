@@ -21,7 +21,7 @@ routes, no schema change.
 Proof: the Phase 205 Node harness (real app.js, stub DOM, derived
 from the Phase 200 harness — 56 checks) + the Phase 200 harness
 itself, still green — skeleton, search, values, toggles, cache,
-all 12 details.
+all 13 details.
 """
 import hashlib
 import hmac
@@ -118,7 +118,7 @@ NEW_JS = ["SETTINGS_DETAIL_TITLES", "settings-detail-head",
           'walSave.className = "wide"']
 for m in NEW_JS:
     assert m in JS, f"missing new JS marker: {m}"
-# The title map covers all 12 detail keys, with the hub's labels.
+# The title map covers all 13 detail keys, with the hub's labels.
 for key, title in (("profile", "Profile"),
                    ("portfolio", "Portfolio"),
                    ("privacy", "Privacy"),
@@ -126,6 +126,7 @@ for key, title in (("profile", "Profile"),
                    ("wallet", "Payout wallet"),
                    ("qr", "My QR"),
                    ("extras", "From your profile"),
+                   ("monetization", "Monetization Criteria"),
                    ("theme", "Theme"),
                    ("notif", "Notifications"),
                    ("data", "Data Control"),
@@ -146,7 +147,7 @@ for b in BUILDERS:
 assert "‹ Settings" in JS, "detail back label gone"
 assert "else if (settingsDetailKey) renderSettingsHub();" in JS
 assert "dataWrap.append(dataCard(), rainCard())" in JS
-assert "Monetization card below" in JS
+assert "Monetization Criteria in Settings" in JS
 assert "settings-wallet-save" in JS
 assert "notif-row-" in JS and "loadBlocked" in JS
 assert JS.count("Private account — only approved followers will see your posts.") == 1
@@ -222,10 +223,10 @@ for harness, want in (("phase205_settings_proof.js", "56"),
     if want:
         passes = len(re.findall(r"^PASS ", r.stdout, re.M))
         assert passes == int(want), (harness, passes, r.stdout)
-        assert "all 12 detail sections open with modern header" in r.stdout
+        assert "all 13 detail sections open with modern header" in r.stdout
         assert "notif rows are two-line (label + desc)" in r.stdout
     else:
-        assert "all 12 detail sections open" in r.stdout
+        assert "all 13 detail sections open" in r.stdout
     print(f"harness OK ({harness})")
 
 # --- 7. API smoke: the settings endpoints are untouched --------------
@@ -240,11 +241,11 @@ assert r.status_code == 200, r.text
 print("API smoke OK (notif prefs + wallet + blocked/muted)")
 
 # --- 8. Version pins + routes + backup + health ---------------------
-assert HTML.count("?v=244") == 5, HTML.count("?v=244")
-assert "app.js?v=244" in HTML and "games.js?v=244" in HTML
+assert HTML.count("?v=245") == 5, HTML.count("?v=245")
+assert "app.js?v=245" in HTML and "games.js?v=245" in HTML
 assert ("?v=20" + "6") not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=244"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
 assert ("/?v=20" + "6") not in BOT
 paths = set()
 for route in app.routes:
@@ -255,9 +256,9 @@ try:
     r = c.get("/admin/health")
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 244, h["version"]
+    assert h["version"] == 245, h["version"]
 finally:
     app.dependency_overrides.clear()
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("version ?v=244 + routes 191 + backup 55 OK")
+print("version ?v=245 + routes 191 + backup 55 OK")
 print("PHASE 205 ALL OK")

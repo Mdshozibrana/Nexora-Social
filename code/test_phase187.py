@@ -90,16 +90,17 @@ groups = re.findall(r'settingsGroupEl\("([A-Z]+)"', JS)
 assert groups == ["ACCOUNT", "PREFERENCES", "SUPPORT"], groups
 rows = re.findall(r'settingsHubRow\("[^"]*", "([^"]+)"', JS)
 assert rows == ["Profile", "Portfolio", "Privacy", "App PIN",
-                "Payout wallet", "My QR",
+                "Payout wallet", "Monetization Criteria", "My QR",
                 "From your profile", "Theme", "Notifications",
                 "Data Control", "Help & Support", "About"], rows
-print("hub groups + rows OK (3 groups, 12 rows, in order)")
+print("hub groups + rows OK (3 groups, 13 rows, in order)")
 
 # --- 3. All 9 sections still built inside loadSettings -----
 for bit in ('sec("Profile")', 'sec("Portfolio")',
             'sec("Privacy")',
             'sec("Notifications")', 'sec("Payout wallet")',
-            'sec("From your profile")', 'sec("My QR")',
+            'sec("From your profile")', 'sec("Monetization Criteria")',
+            'sec("My QR")',
             "themeCard()", "dataCard()", "rainCard()",
             "await myExtras()", 'loadMyQrInto("settings-qr-box")',
             "loadMySkills()"):
@@ -107,7 +108,8 @@ for bit in ('sec("Profile")', 'sec("Portfolio")',
 # ... and each is registered under a hub key (built, then moved —
 # DOM moves keep listeners and input state).
 for key in ("profile", "portfolio", "privacy", "app_pin", "notif",
-            "wallet", "extras", "qr", "theme", "data", "help", "about"):
+            "wallet", "extras", "qr", "theme", "data", "help", "about",
+            "monetization"):
     assert 'reg("%s"' % key in JS or 'details.%s' % key in JS, key
 print("all 9 sections still built + registered OK")
 
@@ -177,10 +179,10 @@ for path in ("/me/blocked", "/me/muted"):
 print("hub data sources OK (profile, notif prefs, wallet, lists)")
 
 # --- 7. Version + routes + backup pins -------------------------------
-assert HTML.count("?v=244") == 5, HTML.count("?v=244")
+assert HTML.count("?v=245") == 5, HTML.count("?v=245")
 assert "?v=18" + "9" not in HTML
-assert "app.js?v=244" in HTML and "games.js?v=244" in HTML
-assert 'menu_url.rstrip("/") + "/?v=244"' in BOT
+assert "app.js?v=245" in HTML and "games.js?v=245" in HTML
+assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
@@ -188,6 +190,6 @@ with TestClient(app) as cx:
     r = cx.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 244, h["version"]
-print("version ?v=244 + routes 183 + backup 52 OK")
+    assert h["version"] == 245, h["version"]
+print("version ?v=245 + routes 183 + backup 52 OK")
 print("PHASE 187 OK")
