@@ -1,37 +1,24 @@
-"""Phase-147 tests: Nearby goes 3D (MapLibre + OpenFreeMap).
+"""Phase-147 tests: Nearby is flat 2D only (Leaflet + OSM).
 
-Owner request (2026-11-19 ~00:35 Dhaka, with a reference
-screenshot of an offline-maps app ad — perspective 3D city
-buildings, a car with a glowing green navigation route):
-make the Nearby map 3D like that, so everything is easy to
-see and understand at a glance on a phone.
+Owner order (2026-12-03, Phase 246 — the phone heats up):
+remove 3D from the map. The MapLibre 3D map this suite used
+to pin (Phase 147, Nov 19) is deleted entirely: no 3D
+attempt, no 3D/2D switch, no 3D diagnostic, no MapLibre
+load, no tiles.openfreemap.org in the CSP. The map is the
+flat Leaflet map over OpenStreetMap tiles, loaded on demand
+(Phase 214); if Leaflet fails to load, the view says so
+honestly and asks the member to reopen Nearby. Markers,
+story circles, the 500 m radius, the location prompt and
+Street View (Mapillary photos) are unchanged.
 
-Choice (surveyed first, recorded in phase147_patch.py): MapLibre
-GL JS 4.7.1, vendored into webapp/vendor/maplibre/, over the
-free OpenFreeMap "liberty" style — its building-3d layer
-extrudes OSM buildings, no API key anywhere. MapLibre v4 tries
-WebGL2 with a WebGL1 fallback. Leaflet stays vendored as the
-automatic 2D fallback: MapLibre missing, WebGL unavailable,
-or the 3D style failing to load within 12 s all fall back to
-the old 2D map, so the map never goes blank. A small 2D/3D
-switch above the map lets the member pick (remembered on the
-device). CSP gains worker-src 'self' blob: (MapLibre runs its
-renderer in a blob: Web Worker — without it the worker falls
-back to script-src, which has no blob:, and the 3D map would
-fail silently) and tiles.openfreemap.org in connect-src.
-
-Covers: vendored 3D assets exist and are versioned; 3D init
-markers (pitch, style, building layer via the style URL);
-adapter + fallback wiring; node harness runs the real
-nbCan3D / nbDrawRoute3D / nbClearRoute3D / nbFitRoute3D /
-nbPaintModeBtn helpers with stubs (3D decision matrix, route
-coordinate flip lat/lon -> lon/lat, glowing green route
-layers, mode-button labels); 2D fallback path intact
-(Leaflet init, OSM tiles, OSRM routing); sharing toggle
-server behaviour (on/off, 500 m, off deletes); CSP header
-served live carries worker-src + tiles host; backup still 42
-tables (no schema change); ?v=245 x7, no ?v=146; neighbouring
-markers intact.
+Covers: Leaflet is the only map vendor (vendored, versioned);
+flat-map init markers (Leaflet init, OSM tiles, OSRM
+routing); no 3D helper survives anywhere in the client;
+flat-map style rules; CSP header served live carries
+worker-src but NOT the tile host; sharing toggle server
+behaviour (on/off, 500 m, off deletes); backup still 60
+tables (no schema change); ?v=246 x5, no ?v=146;
+neighbouring markers intact.
 """
 import hashlib, hmac, json, os, re, subprocess, sys, tempfile, time, urllib.parse
 
@@ -77,66 +64,50 @@ HTML = open("webapp/index.html").read()
 CSS = open("webapp/style.css").read()
 MAIN = open("app/main.py").read()
 
-# 1. Vendored 3D assets exist, are versioned, and are real.
-# Phase 214: the map libraries load on demand, not from the shell.
-assert "vendor/maplibre/maplibre-gl-4.7.1.js" not in HTML
-assert "vendor/maplibre/maplibre-gl-4.7.1.css" not in HTML
-assert 'loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=245")' in JS
-assert 'loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=245")' in JS
-assert os.path.getsize(
-    "webapp/vendor/maplibre/maplibre-gl-4.7.1.js") > 500000
-assert os.path.getsize(
-    "webapp/vendor/maplibre/maplibre-gl-4.7.1.css") > 10000
-# The 2D fallback stays vendored and loads on demand.
+# 1. Leaflet is the ONLY map vendor: vendored, versioned, real.
+# MapLibre is gone entirely (Phase 246) — no loadVendor for it,
+# no MapLibre assets referenced anywhere in the shell or client.
+assert "maplibre" not in HTML
+assert "maplibre" not in JS
 assert "vendor/leaflet/leaflet.js" not in HTML
 assert "vendor/leaflet/leaflet.css" not in HTML
-assert 'loadVendor("vendor/leaflet/leaflet.js?v=245")' in JS
-assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=245")' in JS
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=246")' in JS
+assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=246")' in JS
 assert os.path.getsize("webapp/vendor/leaflet/leaflet.js") > 100000
-# Mode switch markup.
-assert 'id="nearby-mode"' in HTML
-assert "nb-mode-row" in HTML
-print("vendored 3D assets + 2D fallback refs OK")
-
-# 2. 3D init markers: style, pitch, engine adapter, fallback.
-for m in ("NB_3D_STYLE", "tiles.openfreemap.org/styles/liberty",
-          "NB_3D_PITCH", "new maplibregl.Map", "pitch: NB_3D_PITCH",
-          "maxPitch: 70", "maplibregl.supported()", "nbCan3D",
-          "nbInit3D", "nbInit2D", "nbEnsureMap", "nbDestroyEngine",
-          "nbPaintModeBtn", "nbGoTo", "nbOpenPersonPopup",
-          "nbWirePopupEl", "nbMLEl", "nbMLMeEl", "nbMePinHTML",
-          "nbDrawRoute3D", "nbClearRoute3D", "nbFitRoute3D",
-          "nb-route-glow", "nb-route-core", "#00E676",
-          "nx_nb_mode", "nb3DFailed", "setTimeout(fail, 12000)",
-          "map.once(\"load\"", "map.on(\"error\""):
-    assert m in JS, m
-# The 2D path is intact behind the fallback.
-for m in ("L.map(\"nearby-map\"", "tile.openstreetmap.org",
+# No mode switch markup: no button, no diagnostic div.
+assert 'id="nearby-mode"' not in HTML
+assert "nb-mode-row" not in HTML
+assert 'id="nearby-3d-note"' not in HTML
+print("Leaflet-only vendor refs + no mode switch OK")
+# 2. Flat-map init markers: Leaflet init, OSM tiles, OSRM routing.
+for m in ("nbInit2D", "nbEnsureMap", "nbDestroyEngine",
+          "nbPaintPeople", "nbPaintStories",
+          "L.map(\"nearby-map\"", "tile.openstreetmap.org",
           "routing.openstreetmap.de", "L.marker", "L.polyline",
           "async function openNearby()", "function stopNearby()",
-          "nbEnsureMap()", "nbRefresh()", "nbPaintPeople",
-          "nbPaintStories", "nbRoute", "nbClearRoute", "nbLocate",
-          "LocationManager", "data-nb-profile", "data-nb-route"):
+          "nbEnsureMap()", "nbRefresh()", "nbRoute", "nbClearRoute",
+          "nbLocate", "LocationManager", "data-nb-profile",
+          "data-nb-route", "nbGoTo", "nbOpenPersonPopup",
+          "nbWirePopupEl", "nbMePinHTML"):
     assert m in JS, m
-# No old direct-Leaflet call survives in the painted paths:
-# list rows and story circles go through the adapter.
-assert "nbMap.setView([q.lat, q.lon], 17)" not in JS
-assert "nbMarkers[q.id].openPopup()" not in JS
-print("3D init + adapter + fallback wiring OK")
-
-# 3. Style: mode switch + MapLibre popup/marker rules.
-for m in (".nb-mode-row", ".nb-mode-btn", ".nb-ml-pin", ".nb-ml-me",
-          ".maplibregl-popup-content", ".maplibregl-popup-tip",
-          ".maplibregl-ctrl-attrib"):
-    assert m in CSS, m
-# The Phase 78/80 look is untouched.
+# No 3D helper survives anywhere in the client.
+for m in ("NB_3D_STYLE", "NB_3D_PITCH", "maplibregl", "nbCan3D",
+          "nbInit3D", "nbDrawRoute3D", "nbClearRoute3D",
+          "nbFitRoute3D", "nbMLEl", "nbMLMeEl", "nb3DWhy",
+          "nbPaint3DNote", "nbPaintModeBtn", "nb3DFailed",
+          "nb3DFailKind", "nbModePref", "nx_nb_mode", "nbEngine",
+          "nbML", "Try 3D", "3D view", "nearby-mode",
+          "nearby-3d-note", "tiles.openfreemap.org"):
+    assert m not in JS, m
+print("flat-map init markers + no 3D helpers OK")
+# 3. Style: the flat-map pin rules; the 2D look is untouched.
 for m in (".nb-pin::after", ".nb-me-pin::after", ".nb-ring.r0",
-          ".nb-card", ".nb-route-btn"):
+          ".nb-card", ".nb-route-btn", "#nearby-map"):
     assert m in CSS, m
-print("3D style rules OK")
-
-# 4. CSP source + served header: worker-src blob: and the tile host.
-assert "tiles.openfreemap.org" in MAIN
+print("flat-map style rules OK")
+# 4. CSP source + served header: the tile host is gone,
+# worker-src stays, OSRM routing kept.
+assert "tiles.openfreemap.org" not in MAIN
 assert "worker-src 'self' blob:;" in MAIN
 assert "routing.openstreetmap.de" in MAIN  # OSRM routing kept
 print("CSP source OK")
@@ -151,7 +122,7 @@ with TestClient(app) as c:
     assert r.status_code == 200, r.text
     csp = r.headers.get("Content-Security-Policy", "")
     assert "worker-src 'self' blob:;" in csp, csp
-    assert "tiles.openfreemap.org" in csp, csp
+    assert "tiles.openfreemap.org" not in csp, csp
     assert "routing.openstreetmap.de" in csp, csp
     print("CSP header served live OK")
 
@@ -179,7 +150,7 @@ with TestClient(app) as c:
     print("backup: 42 tables OK")
 
 
-# 8. Node harness: run the real 3D helpers from app.js with stubs.
+# 8. Node harness: run the real nbEnsureMap from app.js with stubs.
 def _slice(name):
     start = JS.index("function " + name)
     end = JS.index("\n}\n", start) + len("\n}\n")
@@ -187,103 +158,46 @@ def _slice(name):
 
 
 helpers = "\n".join((
-    _slice("nbCan3D() {"),
-    _slice("nbDrawRoute3D(pts) {"),
-    _slice("nbClearRoute3D() {"),
-    _slice("nbFitRoute3D(pts) {"),
-    _slice("nb3DWhy() {"),
-    _slice("nbPaintModeBtn() {"),
+    _slice("nbInit2D() {"),
+    _slice("nbEnsureMap() {"),
 ))
-for fn in ("function nbCan3D() {", "function nbDrawRoute3D(pts) {",
-           "function nbClearRoute3D() {", "function nbFitRoute3D(pts) {",
-           "function nb3DWhy() {", "function nbPaintModeBtn() {"):
+for fn in ("function nbInit2D() {", "function nbEnsureMap() {"):
     assert fn in helpers, fn
 
 harness = """
-let nbML = null, nbMLPopup = null, nbEngine = null;
-let nb3DFailed = false, nb3DFailKind = null, nbModePref = null;
-let maplibregl = { supported: () => true,
-  LngLatBounds: class { constructor() { this.e = []; }
-    extend(c) { this.e.push(c); } } };
-let btn = { hidden: true, textContent: "", innerHTML: "" };
-function $(id) { return id === "nearby-mode" ? btn : null; }
-function icon(n) { return '<svg class="ic" aria-hidden="true"><use href="#ic-' + n + '"></use></svg>'; }
+let nbMap = null, nbMarkers = {}, nbMeMarker = null, nbRouteLine = null;
+let nbInitPromise = null;
+let loaded = [];
+function loadVendor(src) { loaded.push(src); return Promise.resolve(true); }
+function loadVendorCSS(href) { loaded.push(href); return Promise.resolve(true); }
+let statusMsg = "";
+function nbSetStatus(s) { statusMsg = s; }
+let L = { map: (id, opts) => { const m = { id, opts,
+  setView: (ll, z) => { m.view = [ll, z]; },
+  on: (ev, cb) => {}, remove: () => {}, invalidateSize: () => {} }; nbMap = m; return m; },
+  tileLayer: (url, opts) => ({ addTo: (m) => {} }) };
 function check(cond, msg) { if (!cond) { console.error("FAIL: " + msg); process.exit(1); } }
 """ + helpers + """
-// --- nbCan3D decision matrix ---
-nb3DFailed = false; nbModePref = null;
-check(nbCan3D() === true, "3D available by default");
-nbModePref = "2d";
-check(nbCan3D() === false, "mode pref 2d must not use 3D");
-nbModePref = "3d";
-check(nbCan3D() === true, "mode pref 3d uses 3D");
-nbModePref = null; nb3DFailed = true;
-check(nbCan3D() === false, "a failed 3D attempt must not retry");
-nb3DFailed = false;
-maplibregl = { supported: () => false,
-  LngLatBounds: class { constructor() { this.e = []; }
-    extend(c) { this.e.push(c); } } };
-check(nbCan3D() === false, "unsupported WebGL must not use 3D");
-// --- nbDrawRoute3D: lat/lon flips to lon/lat, glow + core layers ---
-let addedSrc = null, addedLayers = [];
-nbML = { getSource: () => null,
-  addSource: (id, def) => { addedSrc = [id, def]; },
-  addLayer: (l) => { addedLayers.push(l); } };
-nbDrawRoute3D([[23.8103, 90.4125], [23.8121, 90.4125]]);
-check(addedSrc && addedSrc[0] === "nb-route", "route source id");
-check(JSON.stringify(addedSrc[1].data.geometry.coordinates) ===
-  JSON.stringify([[90.4125, 23.8103], [90.4125, 23.8121]]),
-  "route coords must flip to [lon, lat], got " +
-  JSON.stringify(addedSrc[1].data.geometry.coordinates));
-check(addedLayers.length === 2, "glow + core layers");
-check(addedLayers[0].id === "nb-route-glow" &&
-  addedLayers[0].paint["line-color"] === "#00E676", "glow layer green");
-check(addedLayers[1].id === "nb-route-core" &&
-  addedLayers[1].paint["line-width"] === 5, "core layer width 5");
-// second draw reuses the source (no duplicate layers).
-addedLayers = [];
-nbML = { getSource: () => ({ setData: (d) => { addedSrc = ["set", d]; } }),
-  addSource: () => { throw new Error("must not re-add"); },
-  addLayer: () => { throw new Error("must not re-add layer"); } };
-nbDrawRoute3D([[23.81, 90.41], [23.82, 90.42]]);
-check(addedSrc[0] === "set", "second draw updates source data");
-// --- nbClearRoute3D removes layers then source, in order ---
-let removed = [];
-nbML = { getLayer: (id) => true, removeLayer: (id) => { removed.push("L:" + id); },
-  getSource: () => true, removeSource: (id) => { removed.push("S:" + id); } };
-nbClearRoute3D();
-check(JSON.stringify(removed) ===
-  JSON.stringify(["L:nb-route-glow", "L:nb-route-core", "S:nb-route"]),
-  "clear order layers-then-source, got " + JSON.stringify(removed));
-// --- nbFitRoute3D fits the flipped bounds ---
-let fitted = null;
-nbML = { fitBounds: (b, opts) => { fitted = [b.e, opts.padding]; } };
-nbFitRoute3D([[23.8103, 90.4125], [23.8121, 90.4125]]);
-check(JSON.stringify(fitted[0]) ===
-  JSON.stringify([[90.4125, 23.8103], [90.4125, 23.8121]]),
-  "fit bounds flipped, got " + JSON.stringify(fitted[0]));
-check(fitted[1] === 30, "fit padding 30");
-// --- nbPaintModeBtn labels + visibility ---
-// (the nbCan3D matrix above left supported() false — restore it)
-maplibregl = { supported: () => true,
-  LngLatBounds: class { constructor() { this.e = []; }
-    extend(c) { this.e.push(c); } } };
-nbEngine = "3d";
-nbPaintModeBtn();
-check(btn.hidden === false && btn.innerHTML === icon("cube") + " 3D view",
-  "3D label, got " + JSON.stringify(btn.textContent));
-nbEngine = "2d";
-nbPaintModeBtn();
-check(btn.hidden === false && btn.innerHTML === icon("map") + " 2D view",
-  "2D label, got " + JSON.stringify(btn.textContent));
-maplibregl = { supported: () => false,
-  LngLatBounds: class { constructor() { this.e = []; }
-    extend(c) { this.e.push(c); } } };
-nbPaintModeBtn();
-check(btn.hidden === false && btn.innerHTML === icon("cube") + " Try 3D",
-  "WebGL unsupported -> button stays visible, offers retry, got " +
-  JSON.stringify(btn.textContent));
+(async () => {
+// First call loads Leaflet (and only Leaflet) and inits the 2D map.
+let ok = await nbEnsureMap();
+check(ok === true, "ensure returns true");
+check(loaded.indexOf("vendor/leaflet/leaflet.js?v=246") !== -1, "leaflet js loaded, got " + JSON.stringify(loaded));
+check(loaded.indexOf("vendor/leaflet/leaflet.css?v=246") !== -1, "leaflet css loaded");
+check(!loaded.some(u => u.indexOf("maplibre") !== -1), "no maplibre load, got " + JSON.stringify(loaded));
+check(nbMap !== null && nbMap.id === "nearby-map", "2D map created");
+// Second call reuses the map (no second load).
+loaded = [];
+ok = await nbEnsureMap();
+check(ok === true, "second ensure returns true");
+check(loaded.length === 0, "second ensure loads nothing, got " + JSON.stringify(loaded));
+// Leaflet missing: honest status, false.
+nbMap = null; nbInitPromise = null; L = undefined;
+ok = await nbEnsureMap();
+check(ok === false, "no Leaflet -> false");
+check(statusMsg.indexOf("still loading") !== -1, "honest status, got " + JSON.stringify(statusMsg));
 console.log("NODE HARNESS OK");
+})().catch(e => { console.error("FAIL: " + (e && e.stack || e)); process.exit(1); });
 """
 with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
     f.write(harness)
@@ -292,10 +206,9 @@ r = subprocess.run(["node", hpath], capture_output=True, text=True)
 os.unlink(hpath)
 print(r.stdout.strip())
 assert r.returncode == 0, r.stderr or r.stdout
-print("node harness: 3D helpers OK")
-
+print("node harness: nbEnsureMap flat-only OK")
 # 9. Client markers + asset version.
-assert HTML.count("?v=245") == 5, HTML.count("?v=245")
+assert HTML.count("?v=246") == 5, HTML.count("?v=246")
 assert "?v=14" + "6" not in HTML
 for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "loadProfilePosts", "openProfile", "loadMe",
@@ -312,8 +225,10 @@ for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "bubble-photo", "openStoryViewers", "sendStoryReply",
           "story-reply", "story-viewers", "tab-hashtags",
           "search-tag-follow", "hashtag-card", "hashtag-row",
-          "followedTags", "/me/hashtags", "/feed/hashtags"):
+          "followedTags", "/me/hashtags", "/feed/hashtags",
+          "nbInit2D", "nbGoTo", "nbOpenPersonPopup", "nbWirePopupEl",
+          "nbMePinHTML"):
     assert m in JS, m
-print("client markers + ?v=245 OK")
+print("client markers + ?v=246 OK")
 
 print("PHASE-147 TESTS PASSED")

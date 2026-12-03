@@ -15,8 +15,8 @@ emoji buttons (gradient pills via .chat-bar button) -> quiet icon
 buttons; mic toggle record-dot/mic emoji -> ic-mic (new symbol,
 sprite 57 -> 58); story-posted status camera emoji -> plain text;
 mascot tip still described the preview as camera emoji + "Photo".
-1. Versions ?v=245, routes 208, backup 60, health 245, size ceiling.
-2. Shell: plain Messages title, line-icon buttons, sprite 61.
+1. Versions ?v=246, routes 208, backup 60, health 246, size ceiling.
+2. Shell: plain Messages title, line-icon buttons, sprite 60.
 3. Client JS: plain previews, mic toggle is an icon, recording +
    story statuses plain, reactions + play glyphs kept.
 4. CSS 238 block: no gradients/pills/heavy weights, key rules.
@@ -110,23 +110,23 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=245, routes 208, backup 60, health 245. --------
-assert HTML.count("?v=245") == 5, HTML.count("?v=245")
-assert ("?v=24" + "3") not in HTML
-assert JS.count("?v=245") == 6, JS.count("?v=245")
-assert ("?v=24" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
-assert ("/?v=24" + "3") not in BOT
-assert "games.js?v=245" in HTML
-assert "style.css?v=245" in HTML
-assert _health_version() == 245, _health_version()
+# --- 1. Version pins: ?v=246, routes 208, backup 60, health 246. --------
+assert HTML.count("?v=246") == 5, HTML.count("?v=246")
+assert ("?v=24" + "4") not in HTML
+assert JS.count("?v=246") == 4, JS.count("?v=246")
+assert ("?v=24" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
+assert ("/?v=24" + "4") not in BOT
+assert "games.js?v=246" in HTML
+assert "style.css?v=246" in HTML
+assert _health_version() == 246, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 565000, len(JS)
-print("1. version ?v=245, routes 208, backup 60, health 245, size OK")
+print("1. version ?v=246, routes 208, backup 60, health 246, size OK")
 
-# --- 2. Shell: plain Messages title, line-icon buttons, sprite 61. ------
+# --- 2. Shell: plain Messages title, line-icon buttons, sprite 60. ------
 assert '<h2 class="view-title">Messages</h2>' in HTML
 assert "💬 Messages" not in HTML
 assert "No messages yet — say hello!</p>" in HTML
@@ -137,11 +137,11 @@ assert '<use href="#ic-send"/></svg>Send</button>' in HTML
 assert "Send ➤" not in HTML
 assert "📷" not in HTML and "🎤" not in HTML, \
     "no photo/mic emoji left in the shell"
-assert HTML.count('<symbol id="ic-') == 61, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 m = re.search(r'<symbol id="ic-mic" viewBox="0 0 24 24">(.*?)</symbol>',
               HTML)
 assert m and "M12 1a3 3 0 0 0-3 3v8" in m.group(1), m
-print("2. shell plain, icon buttons, sprite 61 incl. ic-mic OK")
+print("2. shell plain, icon buttons, sprite 60 incl. ic-mic OK")
 
 # --- 3. Client JS: plain previews, mic toggle is an icon. -----------------
 # Last-message previews are plain words now.
@@ -264,8 +264,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the DM strings. --------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=245") == 5, html.count("?v=245")
-assert ("?v=24" + "3") not in html
+assert html.count("?v=246") == 5, html.count("?v=246")
+assert ("?v=24" + "4") not in html
 assert '<h2 class="view-title">Messages</h2>' in html
 assert "💬 Messages" not in html
 served_js = c.get("/webapp/app.js").text

@@ -354,11 +354,11 @@ async def webapp_no_cache(request, call_next):
 # --- Phase 28: security middleware (requirements §3/§4/§14) --------------
 # Content-Security-Policy notes: script sources stay strict ('self' +
 # Telegram + the AdsGram SDK host). Image/media sources allow https:
-# Phase 147: the 3D Nearby map (MapLibre) fetches vector tiles,
-# glyphs and sprites from tiles.openfreemap.org (connect-src)
-# and runs its renderer in a blob: Web Worker (worker-src) —
-# without worker-src the worker falls back to script-src,
-# which has no blob:, and the 3D map would fail silently.
+# Phase 246: the 3D Nearby map is removed, so
+# the OpenFreeMap tile host leaves connect-src. worker-src keeps
+# 'self' blob: (no map engine uses a blob worker now; kept as
+# a harmless allowance rather than risking a Street View
+# regression from tightening it in this phase).
 # Phase 149: Nearby Street View (Mapillary) fetches the
 # nearest image from graph.mapillary.com and its pixels from
 # images.mapillary.com (connect-src); thumbs also load as
@@ -374,7 +374,7 @@ _CSP = (
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob: https:; "
     "media-src 'self' blob: https:; "
-    "connect-src 'self' https://sad.adsgram.ai https://api.adsgram.ai https://routing.openstreetmap.de https://tiles.openfreemap.org https://graph.mapillary.com https://images.mapillary.com; "
+    "connect-src 'self' https://sad.adsgram.ai https://api.adsgram.ai https://routing.openstreetmap.de https://graph.mapillary.com https://images.mapillary.com; "
     "worker-src 'self' blob:; "
     "font-src 'self' data:; "
     "object-src 'none'; base-uri 'self'; form-action 'self'; "

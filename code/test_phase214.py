@@ -8,11 +8,11 @@ absolute TTFB includes the egress proxy + Render free tier):
 - /health TTFB 0.46-0.78s for a trivial dict return — infra noise,
   not app code. Nothing to fix there.
 - gzip ALREADY live since Phase 38: app.js 516,440 B -> 135,886 B.
-- BUT every boot synchronously downloaded + parsed six scripts
-  (~3.29 MB raw, ~846 KB gzip): app.js, games.js, three.min.js,
-  maplibre 803 KB, mapillary 1,092 KB, leaflet 148 KB — the map
-  libraries are used only when the member opens Nearby / Street
-  View. And every feed photo / avatar / chat photo loaded
+- BUT every boot synchronously downloaded + parsed five scripts:
+  app.js, games.js, three.min.js, mapillary 1,092 KB,
+  leaflet 148 KB — the map libraries are used only when the
+  member opens Nearby / Street View. And every feed photo /
+  avatar / chat photo loaded
   FULL-size through the /media proxy, while the ?w=480 thumbnail
   path (Phase 202) was used only by the Design gallery.
 
@@ -107,16 +107,15 @@ with tempfile.TemporaryDirectory() as td:
 print("negative control OK (harness fails on pre-patch app.js)")
 
 # --- 4. Shell: no map vendors, telegram after <body>, preload ------
-for vendor in ("vendor/maplibre/", "vendor/mapillary/",
-               "vendor/leaflet/"):
+for vendor in ("vendor/mapillary/", "vendor/leaflet/"):
     assert vendor not in HTML, vendor
-assert "vendor/three/three.min.js?v=245" in HTML
+assert "vendor/three/three.min.js?v=246" in HTML
 assert HTML.count("telegram-web-app.js") == 1
 assert HTML.index("telegram-web-app.js") > HTML.index("<body>")
 assert HTML.index("telegram-web-app.js") < HTML.index(
-    '<script src="app.js?v=245">')
-assert '<link rel="preload" as="script" href="app.js?v=245">' in HTML
-assert HTML.count("?v=245") == 5, HTML.count("?v=245")
+    '<script src="app.js?v=246">')
+assert '<link rel="preload" as="script" href="app.js?v=246">' in HTML
+assert HTML.count("?v=246") == 5, HTML.count("?v=246")
 assert ("?v=21" + "3") not in HTML
 print("shell OK (no map vendors, telegram before app.js, preload, x5)")
 
@@ -124,12 +123,11 @@ print("shell OK (no map vendors, telegram before app.js, preload, x5)")
 assert "function loadVendor(src) {" in JS
 assert "function loadVendorCSS(href) {" in JS
 assert "const _vendorPromises = {};" in JS
-assert 'loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=245")' in JS
-assert 'loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=245")' in JS
-assert 'loadVendor("vendor/leaflet/leaflet.js?v=245")' in JS
-assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=245")' in JS
-assert 'loadVendor("vendor/mapillary/mapillary.js?v=245")' in JS
-assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=245")' in JS
+assert "maplibre" not in JS  # Phase 246: the 3D map is gone
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=246")' in JS
+assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=246")' in JS
+assert 'loadVendor("vendor/mapillary/mapillary.js?v=246")' in JS
+assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=246")' in JS
 assert "await svLib;" in JS
 nb = JS.index("function nbEnsureMap()")
 nb_block = JS[nb:nb + 2000]
@@ -160,7 +158,7 @@ print("gzip + cache headers intact")
 # (the "version" field lives on /admin/health, which needs admin
 # initData — the _health_version() pin reads the same first ?v=NN
 # from the served shell, which is what the sweep bumps.)
-assert _health_version() == 245, _health_version()
+assert _health_version() == 246, _health_version()
 assert c.get("/health").status_code == 200
 print("health version 214 OK")
 

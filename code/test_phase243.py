@@ -43,11 +43,11 @@ padding 2/6, search white wash, foot margin-top 14 + padding
 10/8/4, foot name weight over 600; mascot button shadow, bubble
 radius 14 + padding 10/30/10/12 + heavy shadow. New symbol
 ic-log-out — sprite 60 -> 61.
-1. Versions ?v=245, routes 208, backup 60, health 245, size ceiling.
-2. Shell: sidebar items are line icons, Blood/Skills stay, sprite 61.
+1. Versions ?v=246, routes 208, backup 60, health 246, size ceiling.
+2. Shell: sidebar items are line icons, Blood/Skills stay, sprite 60.
 3. Client JS: composer statuses plain, attach chip + reelCard +
    Tip / Insights / follow-list titles are icons, mascot tips plain,
-   vendor URLs ?v=245.
+   vendor URLs ?v=246.
 4. CSS 243 block: no wash/pills/heavy weights, key rules; old
    Phase 143/150/221 rules byte-identical; kept items stay.
 5. Live composer probe: draft save/list/delete + schedule
@@ -153,23 +153,23 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=245, routes 208, backup 60, health 245. --------
-assert HTML.count("?v=245") == 5, HTML.count("?v=245")
-assert ("?v=24" + "3") not in HTML
-assert JS.count("?v=245") == 6, JS.count("?v=245")
-assert ("?v=24" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
-assert ("/?v=24" + "3") not in BOT
-assert "games.js?v=245" in HTML
-assert "style.css?v=245" in HTML
-assert _health_version() == 245, _health_version()
+# --- 1. Version pins: ?v=246, routes 208, backup 60, health 246. --------
+assert HTML.count("?v=246") == 5, HTML.count("?v=246")
+assert ("?v=24" + "4") not in HTML
+assert JS.count("?v=246") == 4, JS.count("?v=246")
+assert ("?v=24" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
+assert ("/?v=24" + "4") not in BOT
+assert "games.js?v=246" in HTML
+assert "style.css?v=246" in HTML
+assert _health_version() == 246, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 565000, len(JS)
-print("1. version ?v=245, routes 208, backup 60, health 245, size OK")
+print("1. version ?v=246, routes 208, backup 60, health 246, size OK")
 
-# --- 2. Shell: sidebar items are line icons, sprite 61. ------------------
+# --- 2. Shell: sidebar items are line icons, sprite 60. ------------------
 _gb = HTML[HTML.index('<aside id="glassbar">'):HTML.index("</aside>", HTML.index('<aside id="glassbar">'))]
 # The sidebar slice carries no sidebar emoji label at all — only the
 # Blood + Skills carve-outs stay.
@@ -197,7 +197,7 @@ assert '<button class="gb-item" data-go="skills"><span class="gb-ic">🤝</span>
 assert '<button class="gb-item" data-go="habits"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span><span class="gb-label">Habits</span></button>' in HTML
 # Nexa rail item is an image, untouched.
 assert 'class="gb-item gb-nexa" data-go="assistant"><img class="gb-nexa-img" src="nexa/idle.webp" alt="Nexa">' in HTML
-assert HTML.count('<symbol id="ic-') == 61, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 for _sym in ("ic-search", "ic-home", "ic-play", "ic-trending-up",
              "ic-palette", "ic-gamepad", "ic-pin", "ic-message-circle",
              "ic-bell", "ic-star", "ic-trophy", "ic-bookmark",
@@ -205,7 +205,7 @@ for _sym in ("ic-search", "ic-home", "ic-play", "ic-trending-up",
              "ic-shield", "ic-megaphone", "ic-log-out"):
     assert f'<symbol id="{_sym}"' in HTML, _sym
 assert '<symbol id="ic-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>' in HTML
-print("2. shell sidebar items are icons, Blood/Skills stay, sprite 61 OK")
+print("2. shell sidebar items are icons, Blood/Skills stay, sprite 60 OK")
 
 # --- 3. Client JS: statuses plain, chips/rails/sheets are icons. --------
 # Attach chip: icon span + text node (the file name stays a text node).
@@ -302,14 +302,12 @@ assert '    "The rail on the right is for liking and commenting — tap the hear
 assert '  "Tap the ⭐ on any post to tip its author with Stars — tips start at 10 Stars.",' not in JS
 assert '    "The rail on the right is for liking and commenting — tap ❤️ or 💬.",' not in JS
 assert '"Tap 🤝 Connect on a card — the member is notified and a DM opens to arrange the swap.",' in JS
-# Vendor URLs ride the new version (6: MapLibre x2, Leaflet x2,
-# Mapillary x2); vendor loading itself is untouched (214).
-for _u in ("vendor/maplibre/maplibre-gl-4.7.1.js?v=245",
-           "vendor/maplibre/maplibre-gl-4.7.1.css?v=245",
-           "vendor/leaflet/leaflet.js?v=245",
-           "vendor/leaflet/leaflet.css?v=245",
-           "vendor/mapillary/mapillary.js?v=245",
-           "vendor/mapillary/mapillary.css?v=245"):
+# Vendor URLs ride the new version (4: Leaflet x2, Mapillary x2);
+# vendor loading itself is untouched (214).
+for _u in ("vendor/leaflet/leaflet.js?v=246",
+           "vendor/leaflet/leaflet.css?v=246",
+           "vendor/mapillary/mapillary.js?v=246",
+           "vendor/mapillary/mapillary.css?v=246"):
     assert _u in JS, _u
 print("3. client statuses plain, chips/rails/sheets are icons OK")
 
@@ -478,8 +476,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the composer strings. -------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=245") == 5, html.count("?v=245")
-assert ("?v=24" + "3") not in html
+assert html.count("?v=246") == 5, html.count("?v=246")
+assert ("?v=24" + "4") not in html
 assert '<use href="#ic-log-out"/></svg></span><span class="gb-label">Log out</span></button>' in html
 assert '<use href="#ic-search"/></svg></span><span class="gb-label">Search pages</span></button>' in html
 assert '<span class="gb-ic">🔍</span>' not in html
@@ -496,8 +494,7 @@ for marker in ('    likeBtn.innerHTML = icon("heart");',
                '  title.innerHTML = kind === "followers" ? icon("users") + " Followers"',
                'composerStatus("Write something first, then save it as a draft");',
                'composerStatus("Draft saved ✓ — find it under My drafts in Settings.");',
-               "vendor/maplibre/maplibre-gl-4.7.1.js?v=245",
-               "vendor/mapillary/mapillary.js?v=245"):
+               "vendor/mapillary/mapillary.js?v=246"):
     assert marker in served_js, marker
 for gone in ('    likeBtn.textContent = p.liked ? "❤️" : "🤍";',
              '  cBtn.textContent = "💬";',
@@ -505,7 +502,7 @@ for gone in ('    likeBtn.textContent = p.liked ? "❤️" : "🤍";',
              '  title.textContent = "📊 Insights";',
              '  title.textContent = kind === "followers" ? "👥 Followers"',
              'composerStatus("Write something first, then save it as a draft 💾");',
-             "maplibre-gl-4.7.1.js?v=24" + "2",
+             "maplibre",
              "mapillary.js?v=24" + "2"):
     assert gone not in served_js, gone
 print("7. served shell + app.js carry the composer strings OK")

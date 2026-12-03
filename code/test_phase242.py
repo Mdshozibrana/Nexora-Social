@@ -1,8 +1,6 @@
 """Phase-242 tests: Nearby unslop (variant A, quiet chrome).
-Audit findings, all fixed: view title pin emoji; mode button cube
-emoji (3D view / Try 3D) + map emoji (2D view); privacy note lock
-emoji; diagnostic notes "Tap cube Try 3D" (x2); mode button cube /
-map labels; popup meta compass prefix; "View profile" person
+Audit findings, all fixed: view title pin emoji; privacy note lock
+emoji; popup meta compass prefix; "View profile" person
 emoji; "Show route" walking emoji; "Street View" camera emoji
 (member popup + 2x "You are here" popups); route bar "Walking
 route" walking emoji; share card radius 24 + padding 14/16 +
@@ -18,16 +16,14 @@ route button wash + weight over 600 + pill radius + padding 9/18;
 stories head margin 14/2; stories title weight over 600; online
 chip green wash + weight over 600 + pill radius + padding 4/11;
 stories gap 14 + padding 10/2/12; story gap 3; story name weight
-over 600; mode row margin 2; mode button weight over 600 + pill
-radius + padding 7/13 + glow shadow, no icon alignment;
-diagnostic margin 8/2; privacy note margin-top 10; empty padding
+over 600; privacy note margin-top 10; empty padding
 8/2; map popup content radius 16 + padding 12/14 + heavy shadow;
 Street View head/note/credit paddings off-grid. New symbols
 ic-cube + ic-map — sprite 58 -> 60.
-1. Versions ?v=245, routes 208, backup 60, health 245, size ceiling.
-2. Shell: Nearby title/mode button/note are line icons, sprite 61.
+1. Versions ?v=246, routes 208, backup 60, health 246, size ceiling.
+2. Shell: Nearby title/mode button/note are line icons, sprite 60.
 3. Client JS: diagnostic notes plain, mode button innerHTML icons,
-   popup buttons icons or plain, route bar plain, vendor URLs ?v=245.
+   popup buttons icons or plain, route bar plain, vendor URLs ?v=246.
 4. CSS 242 block: no wash/pills/heavy weights, key rules; old
    Phase 78/80/147/149 rules byte-identical; story rings + me-pin
    wash kept by design.
@@ -38,10 +34,10 @@ ic-cube + ic-map — sprite 58 -> 60.
 UNCHANGED (guarded here): story circles (rings + invite circle +
 plus — owner-picked Sample F, Phase 80); avatar initial identity
 colours; me-pin + bubble pins + blue dots (map-world markers);
-3D route glow + core; Street View dark overlay chrome; switch
-pill track (functional toggle shape); 3D map itself (MapLibre +
-OpenFreeMap); Street View via Mapillary; 500 m radius; always-
-visible Try 3D button + diagnostic; location prompt behaviour;
+blue Leaflet route line; Street View dark overlay chrome; switch
+pill track (functional toggle shape); flat Leaflet map;
+Street View via Mapillary; 500 m radius;
+location prompt behaviour;
 vendor lazy-loading (214); English-only state (237); grid-nav
 Nearby item + Blood hint line (other screens' passes); composer
 photo statuses (composer sheets are the next phase); routes 208,
@@ -130,48 +126,48 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=245, routes 208, backup 60, health 245. --------
-assert HTML.count("?v=245") == 5, HTML.count("?v=245")
-assert ("?v=24" + "3") not in HTML
-assert JS.count("?v=245") == 6, JS.count("?v=245")
-assert ("?v=24" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
-assert ("/?v=24" + "3") not in BOT
-assert "games.js?v=245" in HTML
-assert "style.css?v=245" in HTML
-assert _health_version() == 245, _health_version()
+# --- 1. Version pins: ?v=246, routes 208, backup 60, health 246. --------
+assert HTML.count("?v=246") == 5, HTML.count("?v=246")
+assert ("?v=24" + "4") not in HTML
+assert JS.count("?v=246") == 4, JS.count("?v=246")
+assert ("?v=24" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
+assert ("/?v=24" + "4") not in BOT
+assert "games.js?v=246" in HTML
+assert "style.css?v=246" in HTML
+assert _health_version() == 246, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 565000, len(JS)
-print("1. version ?v=245, routes 208, backup 60, health 245, size OK")
+print("1. version ?v=246, routes 208, backup 60, health 246, size OK")
 
-# --- 2. Shell: Nearby title/mode button/note are icons, sprite 61. ------
+# --- 2. Shell: Nearby title/note are icons, sprite 60. ------
 assert '<h2 class="view-title"><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg> Nearby</h2>' in HTML
-assert '<button id="nearby-mode" class="nb-mode-btn" title="Switch between the 3D map and the flat 2D map"><svg class="ic" aria-hidden="true"><use href="#ic-cube"/></svg> 3D view</button>' in HTML
+# Phase 246: no mode button at all — the 3D/2D switch is gone.
+assert 'id="nearby-mode"' not in HTML
+assert "ic-cube" not in HTML
 assert '<p class="muted nb-note"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg> Your location is shared only while this is on and the app is open.' in HTML
 # The Nearby section carries no Nearby emoji label at all.
 _nb = HTML[HTML.index('<section id="view-nearby"'):HTML.index('</section>', HTML.index('<section id="view-nearby"'))]
 for _e in ("📍", "🧊", "🗺", "🔒"):
     assert _e not in _nb, f"nearby emoji survives in the section: {_e}"
-assert HTML.count('<symbol id="ic-') == 61, HTML.count('<symbol id="ic-')
-for _sym in ("ic-pin", "ic-cube", "ic-map", "ic-lock", "ic-user", "ic-camera"):
+assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
+for _sym in ("ic-pin", "ic-map", "ic-lock", "ic-user", "ic-camera"):
     assert f'<symbol id="{_sym}"' in HTML, _sym
 # The sidebar Nearby item moved to a line icon in the sidebar's own
 # pass (243); the Blood hint line is Blood's screen, not Nearby's.
 assert '<button class="gb-item" data-go="nearby"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg></span><span class="gb-label">Nearby</span></button>' in HTML
 assert '<span><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg> Turn on location to see how far each donor is.' in HTML
-print("2. shell Nearby titles/labels are icons, sprite 61 OK")
+print("2. shell Nearby titles/labels are icons, sprite 60 OK")
 
-# --- 3. Client JS: notes plain, mode button + popups are icons. -----------
-assert 'Tap Try 3D to try again.' in JS
-assert 'Tap 🧊 Try 3D to try again.' not in JS
-assert '  if (nbEngine === "3d") b.innerHTML = icon("cube") + " 3D view";' in JS
-assert '  else if (nb3DWhy()) b.innerHTML = icon("cube") + " Try 3D";' in JS
-assert '  else b.innerHTML = icon("map") + " 2D view";' in JS
-assert 'b.textContent = "🧊 3D view"' not in JS
-assert 'b.textContent = "🧊 Try 3D"' not in JS
-assert 'b.textContent = "🗺 2D view"' not in JS
+# --- 3. Client JS: no 3D left, popups are icons. -----------
+# Phase 246: the mode button, its labels and the diagnostic notes
+# are deleted with the 3D map — none of these strings survives.
+for _gone in ("Try 3D", "3D view", "nbEngine", "nb3DWhy",
+               "nbPaintModeBtn", "nbPaint3DNote", "maplibregl",
+               "nbCan3D", "nbInit3D", "icon(\"cube\")"):
+    assert _gone not in JS, _gone
 assert "      '<div class=\"nb-pop-meta\">' + nbDir(q.bearing) + \" · \" +" in JS
 assert "      '<div class=\"nb-pop-meta\">🧭 ' + nbDir(q.bearing)" not in JS
 assert "      '\">' + icon(\"user\") + ' View profile</button>' +" in JS
@@ -179,7 +175,10 @@ assert "'\">👤 View profile</button>'" not in JS
 assert "      '\">Show route</button>' +" in JS
 assert "'\">🚶 Show route</button>'" not in JS
 assert "      '\">' + icon(\"camera\") + ' Street View</button></div>';" in JS
-assert JS.count('" + icon("camera") + " Street View</button>') == 2, \
+# Phase 246: 1, not 2 — the MapLibre .setHTML me-popup (the second
+# double-quoted camera occurrence) is deleted with the 3D map;
+# only the Leaflet bindPopup me-popup remains.
+assert JS.count('" + icon("camera") + " Street View</button>') == 1, \
     JS.count('" + icon("camera") + " Street View</button>')
 assert '  bar.innerHTML = "Walking route to <b>" + nbEsc(q.name) + "</b>: " +' in JS
 assert '  bar.innerHTML = "🚶 Walking route to <b>"' not in JS
@@ -191,14 +190,12 @@ assert '// Tapping 📷 Street View in a member popup' not in JS
 _js_nb = JS[JS.index("// ---------- Phase 78: Nearby"):JS.index("const NAV_IDS")]
 for _e in ("🧊", "🗺", "🧭", "🚶", "📷", "👤"):
     assert _e not in _js_nb, f"nearby emoji survives in the client: {_e}"
-# Vendor URLs ride the new version (6: MapLibre x2, Leaflet x2,
-# Mapillary x2); vendor loading itself is untouched (214).
-for _u in ("vendor/maplibre/maplibre-gl-4.7.1.js?v=245",
-           "vendor/maplibre/maplibre-gl-4.7.1.css?v=245",
-           "vendor/leaflet/leaflet.js?v=245",
-           "vendor/leaflet/leaflet.css?v=245",
-           "vendor/mapillary/mapillary.js?v=245",
-           "vendor/mapillary/mapillary.css?v=245"):
+# Vendor URLs ride the new version (4: Leaflet x2, Mapillary x2);
+# vendor loading itself is untouched (214).
+for _u in ("vendor/leaflet/leaflet.js?v=246",
+           "vendor/leaflet/leaflet.css?v=246",
+           "vendor/mapillary/mapillary.js?v=246",
+           "vendor/mapillary/mapillary.css?v=246"):
     assert _u in JS, _u
 print("3. client notes plain, mode button + popups are icons OK")
 
@@ -324,26 +321,21 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Nearby strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=245") == 5, html.count("?v=245")
-assert ("?v=24" + "3") not in html
+assert html.count("?v=246") == 5, html.count("?v=246")
+assert ("?v=24" + "4") not in html
 assert '<use href="#ic-pin"/></svg> Nearby</h2>' in html
-assert '<use href="#ic-cube"/></svg> 3D view</button>' in html
 assert '<use href="#ic-lock"/></svg> Your location is shared' in html
 assert "📍 Nearby</h2>" not in html
-assert "🧊 3D view</button>" not in html
+assert "nearby-mode" not in html
+assert "ic-cube" not in html
 served_js = c.get("/webapp/app.js").text
-for marker in ('b.innerHTML = icon("cube") + " 3D view";',
-               'b.innerHTML = icon("map") + " 2D view";',
-               "      '\">' + icon(\"user\") + ' View profile</button>' +",
+for marker in ("      '\">' + icon(\"user\") + ' View profile</button>' +",
                '  bar.innerHTML = "Walking route to <b>" + nbEsc(q.name) + "</b>: " +',
-               "vendor/maplibre/maplibre-gl-4.7.1.js?v=245",
-               "vendor/mapillary/mapillary.js?v=245"):
+               "vendor/mapillary/mapillary.js?v=246"):
     assert marker in served_js, marker
-for gone in ('b.textContent = "🧊 3D view";',
-             'b.textContent = "🗺 2D view";',
-             "'\">👤 View profile</button>'",
+for gone in ("'>👤 View profile</button>'",
              '  bar.innerHTML = "🚶 Walking route to <b>"',
-             "maplibre-gl-4.7.1.js?v=241",
+             "maplibre",
              "mapillary.js?v=241"):
     assert gone not in served_js, gone
 print("7. served shell + app.js carry the Nearby strings OK")

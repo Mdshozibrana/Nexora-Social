@@ -147,21 +147,21 @@ assert "#design-grid, .design-grid { columns: 2; column-gap: 10px; }" in CSS
 print("neighbours OK (189/202/108/109/110/99/115)")
 
 # --- 5. Version pins + routes + backup + health. ------------------
-assert HTML.count("?v=245") == 5, HTML.count("?v=245")
+assert HTML.count("?v=246") == 5, HTML.count("?v=246")
 assert "?v=21" + "0" not in HTML
-assert "app.js?v=245" in HTML and "games.js?v=245" in HTML
-assert "style.css?v=245" in HTML
-assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
+assert "app.js?v=246" in HTML and "games.js?v=246" in HTML
+assert "style.css?v=246" in HTML
+assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
 assert ("/?v=21" + "0") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 245, _health_version()
-print("5. version ?v=245, routes 196, backup 55, health 211 OK")
+assert _health_version() == 246, _health_version()
+print("5. version ?v=246, routes 196, backup 55, health 211 OK")
 
 # --- 6. Served assets carry the fix. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=245") == 5, html.count("?v=245")
+assert html.count("?v=246") == 5, html.count("?v=246")
 assert ("?v=21" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("let designPressed = null;", "let dsFullSeq = 0;",

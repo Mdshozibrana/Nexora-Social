@@ -55,15 +55,16 @@ function mediaUrl(id, opts) {
 }
 
 // Phase 214 (owner: make the bot smooth and fast): the heavy map
-// libraries — MapLibre (803 KB), Mapillary (1,092 KB) and Leaflet
-// (148 KB) — no longer load on every boot. They are fetched on
-// demand, once, the first time the member opens Nearby (map) or
-// Street View, and the existing guards (nbCan3D, typeof L,
-// nbSVCanInteractive) already cover a failed load by falling back
-// to the flat map / a static photo. Three.js stays eager: the 3D
-// mascot renders on first paint on every view. A loader never
-// rejects — it resolves false on error so callers keep their
-// fallback path.
+// libraries — Mapillary (1,092 KB) and Leaflet (148 KB) — no
+// longer load on every boot. They are fetched on demand, once,
+// the first time the member opens Nearby (map) or Street View,
+// and the existing guards (typeof L, nbSVCanInteractive) already
+// cover a failed load by falling back to the flat map / a static
+// photo. Three.js stays eager (the library loads at boot), but
+// the mascot render loop only runs while the floating mascot
+// button is on screen (Phase 246, corrected). A loader never
+// rejects — it resolves false on
+// error so callers keep their fallback path.
 const _vendorPromises = {};
 function loadVendor(src) {
   if (_vendorPromises[src]) return _vendorPromises[src];
@@ -443,6 +444,7 @@ function showView(name, viaBack) {
   const _vg197 = $("view-game");
   if (_vg197) _vg197.classList.toggle("immersive", name === "game");
   if (document.body) document.body.classList.toggle("game-open", name === "game");
+  mascotSync();  // Phase 246: a game hides the mascot button — stop the loop
   // Phase 156: the mascot tips follow the page — reset on switch.
   if (typeof mascotOnView === "function") mascotOnView(name);
   // Phase 30: no video may follow the member to another page.
@@ -542,52 +544,16 @@ if (tg.BackButton) tg.BackButton.onClick(onAppBack);
 let nbMap = null, nbMeMarker = null, nbMarkers = {}, nbRouteLine = null;
 let nbTimer = null, nbPos = null, nbSharing = false, nbTarget = null;
 let nbLastSent = 0, nbLastLat = null, nbLastLon = null;
-// Phase 147 (owner): Nearby goes 3D — MapLibre GL JS (vendored)
-// over the free OpenFreeMap "liberty" style, whose building-3d
-// layer extrudes OSM buildings (no API key anywhere). Leaflet
-// stays as the automatic 2D fallback: if MapLibre is missing,
-// WebGL is unavailable, or the 3D style fails to load, the old
-// 2D map is used instead and the map never goes blank. All
-// people/route/toggle code below talks to the engine through
-// the nb* adapter helpers and never touches L.* or
-// maplibregl.* directly.
-let nbML = null, nbMLMarkers = {}, nbMLMe = null, nbMLPopup = null;
-let nbEngine = null;      // "3d" | "2d" once a map exists
-let nb3DFailed = false;   // 3D tried and failed this session
-let nb3DFailKind = null;   // Phase 148: "webgl" | "style" — why the last 3D attempt failed
-let nbInitPromise = null; // in-flight engine initialisation
-let nbModePref = null;    // "3d" | "2d" | null (auto)
-try { nbModePref = localStorage.getItem("nx_nb_mode"); } catch (e) {}
-if (nbModePref !== "3d" && nbModePref !== "2d") nbModePref = null;
-const NB_3D_STYLE = "https://tiles.openfreemap.org/styles/liberty";
-const NB_3D_PITCH = 60;
-
-function nbCan3D() {
-  if (nb3DFailed || nbModePref === "2d") return false;
-  try {
-    return typeof maplibregl !== "undefined" && maplibregl.supported();
-  } catch (e) { return false; }
-}
-
-function nbMLEl(q) {
-  const d = document.createElement("div");
-  d.className = "nb-ml-pin";
-  d.innerHTML = '<div class="nb-pin">' + nbAvaHTML(q, "nb-pin-img") + "</div>";
-  return d;
-}
-
-function nbMLMeEl() {
-  const d = document.createElement("div");
-  d.className = "nb-ml-me";
-  d.innerHTML = nbMePinHTML();
-  return d;
-}
+// Phase 246 (owner: phone heats up): the Nearby map is flat 2D
+// only — Leaflet (vendored) over OpenStreetMap tiles, no API key
+// anywhere. The MapLibre 3D map from Phase 147 is removed
+// entirely: no 3D attempt, no 3D/2D switch, no 3D diagnostic.
+// The map never goes blank: if Leaflet fails to load, the view
+// says so honestly and asks the member to reopen Nearby.
+let nbInitPromise = null; // in-flight map initialisation
 
 function nbClosePopups() {
-  if (nbEngine === "3d") {
-    if (nbMLPopup) { try { nbMLPopup.remove(); } catch (e) {}
-      nbMLPopup = null; }
-  } else if (nbMap) nbMap.closePopup();
+  if (nbMap) nbMap.closePopup();
 }
 
 function nbWirePopupEl(el) {
@@ -597,8 +563,7 @@ function nbWirePopupEl(el) {
     openProfile(+pb.dataset.nbProfile); };
   const rb = el.querySelector("[data-nb-route]");
   if (rb) rb.onclick = () => {
-    const m = nbMarkers[rb.dataset.nbRoute] ||
-      nbMLMarkers[rb.dataset.nbRoute];
+    const m = nbMarkers[rb.dataset.nbRoute];
     if (m && m._nb) { nbClosePopups(); nbRoute(m._nb); }
   };
   // Phase 149: Street View — the popup's marker (or "me")
@@ -611,7 +576,7 @@ function nbWirePopupEl(el) {
     if (id === "me") {
       if (nbPos) q = { lat: nbPos.lat, lon: nbPos.lon, name: "You are here" };
     } else {
-      const m = nbMarkers[id] || nbMLMarkers[id];
+      const m = nbMarkers[id];
       if (m && m._nb) q = m._nb;
     }
     if (q) { nbClosePopups(); nbSVOpen(q.lat, q.lon, q.name || ""); }
@@ -619,86 +584,12 @@ function nbWirePopupEl(el) {
 }
 
 function nbGoTo(lat, lon, zoom) {
-  if (nbEngine === "3d" && nbML)
-    nbML.easeTo({ center: [lon, lat], zoom: zoom, duration: 500 });
-  else if (nbMap) nbMap.setView([lat, lon], zoom);
+  if (nbMap) nbMap.setView([lat, lon], zoom);
 }
 
 function nbOpenPersonPopup(id) {
-  if (nbEngine === "3d") {
-    const m = nbMLMarkers[id];
-    if (!m) return;
-    const pop = m.getPopup();
-    if (!pop) return;
-    if (nbMLPopup && nbMLPopup !== pop) nbMLPopup.remove();
-    nbMLPopup = pop;
-    pop.addTo(nbML);
-  } else {
-    const m = nbMarkers[id];
-    if (m) m.openPopup();
-  }
-}
-
-function nbDrawRoute3D(pts) {
-  const gj = { type: "Feature", geometry: { type: "LineString",
-    coordinates: pts.map(p => [p[1], p[0]]) } };
-  const src = nbML.getSource("nb-route");
-  if (src) { src.setData(gj); return; }
-  nbML.addSource("nb-route", { type: "geojson", data: gj });
-  // Glowing green route, like the owner's reference: a wide soft
-  // casing under a bright core line.
-  nbML.addLayer({ id: "nb-route-glow", type: "line", source: "nb-route",
-    paint: { "line-color": "#00E676", "line-width": 12,
-      "line-opacity": 0.28, "line-blur": 3 } });
-  nbML.addLayer({ id: "nb-route-core", type: "line", source: "nb-route",
-    paint: { "line-color": "#00E676", "line-width": 5,
-      "line-opacity": 0.95 } });
-}
-
-function nbClearRoute3D() {
-  if (!nbML) return;
-  ["nb-route-glow", "nb-route-core"].forEach(id => {
-    if (nbML.getLayer(id)) nbML.removeLayer(id);
-  });
-  if (nbML.getSource("nb-route")) nbML.removeSource("nb-route");
-}
-
-function nbFitRoute3D(pts) {
-  const b = new maplibregl.LngLatBounds();
-  pts.forEach(p => b.extend([p[1], p[0]]));
-  nbML.fitBounds(b, { padding: 30, duration: 500 });
-}
-
-function nbInit3D() {
-  return new Promise(res => {
-    let done = false;
-    // Phase 148: the failure kind is recorded so the Nearby
-    // view can say honestly why 3D is off (and offer a retry)
-    // instead of failing silently.
-    const fail = (kind) => {
-      if (done) return;
-      done = true; nb3DFailed = true;
-      nb3DFailKind = kind || "style";
-      try { if (nbML) nbML.remove(); } catch (e) {}
-      nbML = null; res(false);
-    };
-    try {
-      const map = new maplibregl.Map({
-        container: "nearby-map",
-        style: NB_3D_STYLE,
-        center: [90.4125, 23.8103], zoom: 15,
-        pitch: NB_3D_PITCH, maxPitch: 70, bearing: 0
-      });
-      nbML = map;
-      const to = setTimeout(fail, 12000);
-      map.once("load", () => {
-        if (done) return;
-        done = true; clearTimeout(to); nb3DFailKind = null;
-        nbEngine = "3d"; res(true);
-      });
-      map.on("error", () => { if (!done) fail("style"); });
-    } catch (e) { fail(/webgl/i.test(String((e && e.message) || e)) ? "webgl" : "style"); }
-  });
+  const m = nbMarkers[id];
+  if (m) m.openPopup();
 }
 
 function nbInit2D() {
@@ -707,96 +598,36 @@ function nbInit2D() {
     { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(nbMap);
   nbMap.setView([23.8103, 90.4125], 13);
   nbMap.on("popupopen", e => nbWirePopupEl(e.popup.getElement()));
-  nbEngine = "2d";
-}
-
-// Phase 148: one honest line under the map when 3D is off, so a
-// missing 3D map never looks like a silent failure. The reason
-// is computed live: a missing library (old shell / blocked
-// script), no WebGL on this phone, or a style that failed to
-// load. No note when the member chose 2D on purpose or when
-// 3D is on.
-const NB_3D_NOTES = {
-  lib: "3D didn't start — the 3D library didn't load on this phone. The flat map is showing instead. Tap Try 3D to try again.",
-  webgl: "3D isn't available on this phone — it needs WebGL, which this phone doesn't offer. The flat map is showing instead.",
-  style: "3D couldn't load its map in time — showing the flat map. Tap Try 3D to try again."
-};
-
-function nb3DWhy() {
-  if (nbModePref === "2d" || nbEngine === "3d") return null;
-  if (typeof maplibregl === "undefined") return "lib";
-  try {
-    if (!maplibregl.supported()) return "webgl";
-  } catch (e) { return "webgl"; }
-  if (nb3DFailKind) return nb3DFailKind;
-  if (nb3DFailed) return "style";
-  return null;
-}
-
-function nbPaint3DNote() {
-  const n = $("nearby-3d-note");
-  if (!n) return;
-  const why = nb3DWhy();
-  n.hidden = !why;
-  n.textContent = why ? NB_3D_NOTES[why] : "";
-}
-
-function nbPaintModeBtn() {
-  const b = $("nearby-mode");
-  if (!b) return;
-  // Phase 148: the switch is ALWAYS visible. Hiding it when 3D
-  // was unavailable failed silently — the owner saw no button
-  // at all. When 3D is off it offers a retry instead.
-  b.hidden = false;
-  if (nbEngine === "3d") b.innerHTML = icon("cube") + " 3D view";
-  else if (nb3DWhy()) b.innerHTML = icon("cube") + " Try 3D";
-  else b.innerHTML = icon("map") + " 2D view";
 }
 
 function nbDestroyEngine() {
   nbClearRoute();
-  if (nbEngine === "3d" && nbML) {
-    try { nbML.remove(); } catch (e) {}
-    nbML = null; nbMLMarkers = {}; nbMLMe = null; nbMLPopup = null;
-  }
-  if (nbEngine === "2d" && nbMap) {
+  if (nbMap) {
     try { nbMap.remove(); } catch (e) {}
     nbMap = null; nbMarkers = {}; nbMeMarker = null; nbRouteLine = null;
   }
-  nbEngine = null; nbInitPromise = null;
+  nbInitPromise = null;
 }
 
 function nbEnsureMap() {
-  if (nbEngine) {
-    if (nbEngine === "3d" && nbML) nbML.resize();
-    else if (nbMap) nbMap.invalidateSize();
+  if (nbMap) {
+    nbMap.invalidateSize();
     return Promise.resolve(true);
   }
   if (nbInitPromise) return nbInitPromise;
   nbInitPromise = (async () => {
     try {
-      // Phase 214: fetch the map engine on demand — MapLibre
-      // only when 3D is even a candidate. A failed load falls
-      // through to the existing fallbacks below (nbCan3D false
-      // / the typeof L check), exactly as before.
-      if (!nb3DFailed && nbModePref !== "2d") {
-        await Promise.all([
-          loadVendor("vendor/maplibre/maplibre-gl-4.7.1.js?v=245"),
-          loadVendorCSS("vendor/maplibre/maplibre-gl-4.7.1.css?v=245")]);
-      }
-      if (nbCan3D()) {
-        if (await nbInit3D()) { nbPaintModeBtn(); nbPaint3DNote(); return true; }
-      }
+      // Phase 214: fetch Leaflet on demand — the flat map is the
+      // only map (Phase 246 removed the 3D attempt entirely).
+      // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=245"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=245")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=246"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=246")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
-        nbPaintModeBtn(); nbPaint3DNote();
         return false;
       }
       nbInit2D();
-      nbPaintModeBtn(); nbPaint3DNote();
       return true;
     } finally { nbInitPromise = null; }
   })();
@@ -968,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=245"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=245")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=246"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=246")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1117,26 +948,8 @@ function nbPaintPeople(people) {
       '">Show route</button>' +
       '<button class="nb-pop-btn" data-nb-streetview="' + q.id +
       '">' + icon("camera") + ' Street View</button></div>';
-    // Phase 147: markers live on the active engine (3D or 2D).
-    if (nbEngine === "3d") {
-      const ex = nbMLMarkers[q.id];
-      if (ex) {
-        ex.setLngLat([q.lon, q.lat]); ex._nb = q;
-        if (ex.getPopup()) ex.getPopup().setHTML(popup);
-      } else {
-        const pop = new maplibregl.Popup({ offset: 30 })
-          .setHTML(popup);
-        const m = new maplibregl.Marker({ element: nbMLEl(q),
-          anchor: "bottom", offset: [0, -8] })
-          .setLngLat([q.lon, q.lat]).setPopup(pop).addTo(nbML);
-        pop.on("open", () => {
-          if (nbMLPopup && nbMLPopup !== pop) nbMLPopup.remove();
-          nbMLPopup = pop;
-          nbWirePopupEl(pop.getElement());
-        });
-        m._nb = q; nbMLMarkers[q.id] = m;
-      }
-    } else if (nbMarkers[q.id]) {
+    // Phase 246: markers live on the flat Leaflet map.
+    if (nbMarkers[q.id]) {
       nbMarkers[q.id].setLatLng([q.lat, q.lon]);
       nbMarkers[q.id].setPopupContent(popup);
       nbMarkers[q.id]._nb = q;
@@ -1146,12 +959,9 @@ function nbPaintPeople(people) {
       m.bindPopup(popup); m._nb = q; nbMarkers[q.id] = m;
     }
   });
-  // Phase 147: drop stale markers on both engines.
+  // Phase 246: drop stale markers from the flat map.
   Object.keys(nbMarkers).forEach(id => {
     if (!seen[id]) { if (nbMap) nbMap.removeLayer(nbMarkers[id]); delete nbMarkers[id]; }
-  });
-  Object.keys(nbMLMarkers).forEach(id => {
-    if (!seen[id]) { nbMLMarkers[id].remove(); delete nbMLMarkers[id]; }
   });
   nbPaintStories(people);
   const list = $("nearby-list");
@@ -1229,19 +1039,8 @@ async function nbRefresh() {
   if (pos) {
     nbPos = pos;
     nbSendLocation();
-    // Phase 147: the 'You are here' pin lives on the live engine.
-    if (nbEngine === "3d" && nbML) {
-      if (!nbMLMe) {
-        nbMLMe = new maplibregl.Marker({ element: nbMLMeEl(),
-          anchor: "center" }).setLngLat([pos.lon, pos.lat])
-          .addTo(nbML);
-        nbMLMe.setPopup(new maplibregl.Popup({ offset: 20 })
-          .setHTML("<b>You are here</b><br><button class=\"nb-pop-btn\" data-nb-streetview=\"me\">" + icon("camera") + " Street View</button>"));
-        nbMLMe.getPopup().on("open", () => nbWirePopupEl(nbMLMe.getPopup().getElement()));
-        nbML.easeTo({ center: [pos.lon, pos.lat], zoom: 16,
-          duration: 600 });
-      } else nbMLMe.setLngLat([pos.lon, pos.lat]);
-    } else if (nbMap) {
+    // Phase 246: the 'You are here' pin lives on the flat map.
+    if (nbMap) {
       if (!nbMeMarker) {
         nbMeMarker = L.marker([pos.lat, pos.lon],
           { icon: nbMeIcon() }).addTo(nbMap);
@@ -1265,7 +1064,7 @@ async function nbRefresh() {
 }
 
 async function nbRoute(q, silent) {
-  if (!nbPos || (!nbMap && !nbML)) return;
+  if (!nbPos || !nbMap) return;
   nbTarget = q.id;
   // Phase 182 (audit L17): the FOOT profile — the URL used
   // to say driving on the routed-foot service while the label
@@ -1284,17 +1083,12 @@ async function nbRoute(q, silent) {
     }
   } catch (e) {}
   if (!pts) pts = [[nbPos.lat, nbPos.lon], [q.lat, q.lon]];
-  // Phase 147: the route is a glowing green line in 3D.
-  if (nbEngine === "3d" && nbML) {
-    nbDrawRoute3D(pts);
-    if (!silent) nbFitRoute3D(pts);
-  } else {
-    if (nbRouteLine) nbMap.removeLayer(nbRouteLine);
-    nbRouteLine = L.polyline(pts, { color: "#3E8FD0", weight: 5,
-      opacity: .9, dashArray: dur === null ? "2 8" : null }).addTo(nbMap);
-    if (!silent) nbMap.fitBounds(nbRouteLine.getBounds(),
-      { padding: [30, 30] });
-  }
+  // Phase 246: the route is a blue line on the flat map.
+  if (nbRouteLine) nbMap.removeLayer(nbRouteLine);
+  nbRouteLine = L.polyline(pts, { color: "#3E8FD0", weight: 5,
+    opacity: .9, dashArray: dur === null ? "2 8" : null }).addTo(nbMap);
+  if (!silent) nbMap.fitBounds(nbRouteLine.getBounds(),
+    { padding: [30, 30] });
   const bar = $("nearby-route");
   bar.hidden = false;
   bar.innerHTML = "Walking route to <b>" + nbEsc(q.name) + "</b>: " +
@@ -1305,21 +1099,19 @@ async function nbRoute(q, silent) {
 
 function nbClearRoute() {
   nbTarget = null;
-  if (nbEngine === "3d") nbClearRoute3D();
   if (nbRouteLine && nbMap) nbMap.removeLayer(nbRouteLine);
   nbRouteLine = null;
   $("nearby-route").hidden = true;
 }
 
 async function openNearby() {
-  // Phase 147: the map engine (3D first, 2D fallback) is ready
-  // before any people or route is painted, so a slow 3D style
-  // load can never paint markers onto a missing map.
+  // Phase 246: the flat map is ready before any people or route
+  // is painted, so a slow Leaflet load can never paint markers
+  // onto a missing map.
   const ok = await nbEnsureMap();
   if (!ok) return;
   setTimeout(() => {
-    if (nbEngine === "3d" && nbML) nbML.resize();
-    else if (nbMap) nbMap.invalidateSize();
+    if (nbMap) nbMap.invalidateSize();
   }, 60);
   api("/me/nearby").then(r => {
     nbSharing = !!r.sharing;
@@ -1341,13 +1133,10 @@ $("nearby-toggle").onclick = async () => {
     nbSharing = false;
     nbPaintToggle();
     nbClearRoute();
-    // Phase 147: turning sharing off clears 3D markers too.
+    // Phase 246: turning sharing off clears the map markers.
     Object.keys(nbMarkers).forEach(id => {
       if (nbMap) nbMap.removeLayer(nbMarkers[id]);
       delete nbMarkers[id];
-    });
-    Object.keys(nbMLMarkers).forEach(id => {
-      nbMLMarkers[id].remove(); delete nbMLMarkers[id];
     });
     $("nearby-list").innerHTML = "";
     $("nearby-stories").innerHTML = "";
@@ -1375,20 +1164,6 @@ $("nearby-toggle").onclick = async () => {
       nbRefresh();
     }
   } catch (e) { nbSetStatus("Could not turn sharing on — try again."); }
-};
-
-// Phase 147: let the member switch between the 3D map and the
-// flat 2D map (e.g. a slow phone). The choice is remembered
-// on the device; switching rebuilds the map and repaints
-// people and the route from the next refresh.
-$("nearby-mode").onclick = async () => {
-  if (!nbEngine) return;
-  const want3D = nbEngine !== "3d";
-  nbModePref = want3D ? "3d" : "2d";
-  if (want3D) { nb3DFailed = false; nb3DFailKind = null; }
-  try { localStorage.setItem("nx_nb_mode", nbModePref); } catch (e) {}
-  nbDestroyEngine();
-  if (await nbEnsureMap()) nbRefresh();
 };
 
 // Phase 149: Street View close button (the overlay is a plain
@@ -9255,6 +9030,7 @@ function openSidebar() {
   // the open panel always docks to the top of its side.
   $("glassbar").style.top = "";
   $("gb-backdrop").hidden = false;
+  $("app-scroll").classList.add("sidebar-open");  // Phase 246: lock the feed scroll
   syncSidebarActive();
   api("/me/saved").then(list => {
     const b = $("badge-saved");
@@ -9271,6 +9047,7 @@ function closeSidebar() {
   $("glassbar").classList.remove("open");
   updateBackButton();
   $("gb-backdrop").hidden = true;
+  $("app-scroll").classList.remove("sidebar-open");  // Phase 246: unlock the feed scroll
   gbRestorePos();  // Phase 48: the pill returns to its dragged spot
 }
 function toggleSidebar() {
@@ -14024,7 +13801,7 @@ const MASCOT_TIPS_BY_VIEW = {
     "Nearby shows members within 500 m of you.",
     "Turn sharing on to appear on the map — you can turn it off anytime.",
     "Tap a pin, then Street View, to see the street photo of that spot.",
-    "Use the 3D / 2D switch above the map — 3D needs WebGL.",
+    "The map is a flat 2D map — light on battery, no 3D.",
   ],
   qr: [
     "This is your profile QR — let someone scan it to find you.",
@@ -14087,6 +13864,45 @@ document.addEventListener("click", (e) => {
 });
 
 // ---- The 3D head (Three.js r149, vendored, no CDN) ----
+// Phase 246 (owner: phone heats up): the mascot loop runs
+// ONLY while the floating button is on screen. CORRECTION: the
+// first 246 build gated the loop on the sidebar — wrong, the
+// mascot is a fixed floating button on EVERY view, not inside
+// the sidebar, so that build left the button blank/frozen.
+// mascotSync() below starts/stops the loop on real visibility:
+// document.hidden, body.game-open (the wrap is display:none in
+// games), or the wrap itself not displayed. At boot the loop
+// starts only if the button is visible. (Before 246: mascotTick
+// re-registered itself at boot and rendered 60fps for the whole
+// session whenever document.hidden was false.)
+let mascotRAF = null;    // rAF id while the mascot loop runs
+let mascotTickFn = null; // set by mascotInit3D when WebGL is ready
+function mascotStart() {
+  if (mascotRAF !== null || !mascotTickFn) return;
+  mascotRAF = requestAnimationFrame(mascotTickFn);
+}
+function mascotStop() {
+  if (mascotRAF !== null) { cancelAnimationFrame(mascotRAF); mascotRAF = null; }
+}
+// True while the floating mascot button is actually on screen:
+// the wrap is displayed, the app is visible, and no game hides it.
+// (The wrap is position:fixed, so offsetParent is always null —
+// computed display is the reliable check.)
+function mascotVisible() {
+  if (document.hidden) return false;
+  if (document.body && document.body.classList.contains("game-open")) return false;
+  const w = $("mascot-wrap");
+  if (!w) return false;
+  if (typeof window === "undefined" ||
+      typeof window.getComputedStyle !== "function") return true;
+  return window.getComputedStyle(w).display !== "none";
+}
+// Start the loop when the button is on screen, stop it the moment
+// it is not. Idempotent: the Start/Stop guards on mascotRAF.
+function mascotSync() {
+  if (mascotVisible()) mascotStart();
+  else mascotStop();
+}
 function mascotInit3D() {
   const canvas = $("mascot-canvas");
   const fallback = $("mascot-fallback");
@@ -14173,10 +13989,11 @@ function mascotInit3D() {
     head.scale.set(0.9, 0.9, 0.9);
     head.position.y = -0.05;
     scene.add(head);
-    // Gentle idle sway + bob; the loop skips rendering while hidden,
-    // and requestAnimationFrame already pauses in background tabs.
+    // Gentle idle sway + bob. The loop only runs while the button
+    // is on screen (mascotSync gates it); rAF already pauses in
+    // background tabs, and document.hidden skips a stray frame.
     function mascotTick(t) {
-      requestAnimationFrame(mascotTick);
+      mascotRAF = requestAnimationFrame(mascotTick);
       if (document.hidden) return;
       const s = t * 0.001;
       head.rotation.y = Math.sin(s * 0.7) * 0.16;
@@ -14184,10 +14001,15 @@ function mascotInit3D() {
       head.position.y = -0.05 + Math.sin(s * 1.4) * 0.05;
       renderer.render(scene, camera);
     }
-    requestAnimationFrame(mascotTick);
+    mascotTickFn = mascotTick;
+    // Phase 246 (corrected): start only if the button is on
+    // screen right now; mascotSync keeps it in step afterwards.
+    mascotSync();
   } catch (e) { showFallback(); }
 }
 mascotInit3D();
+// Keep the loop in step with real visibility: tab hidden/shown.
+document.addEventListener("visibilitychange", mascotSync);
 
 // Phase 172: Story Highlights — named collections of the member's
 // own stories (active + expired) shown as circles under the bio.

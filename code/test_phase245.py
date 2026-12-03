@@ -29,8 +29,8 @@ already returns unlocked + the 6 checks); NO silent hiding —
 failed fetch shows a visible error + working Retry in the
 detail, the hub row reads "Couldn't load", never blank.
 
-1. Versions ?v=245, routes 208, backup 60, health 245, size ceiling,
-   sprite 61 (trophy already in the sprite — no new symbol).
+1. Versions ?v=246, routes 208, backup 60, health 246, size ceiling,
+   sprite 60 (trophy already in the sprite — no new symbol).
 2. Client JS: hub row, loader, renderer, link card, detail,
    payout hoist, no silent hide, English-only, repointed hints.
 3. Live /me/monetization probe: the 6 checks, labels, required
@@ -39,7 +39,7 @@ detail, the hub row reads "Couldn't load", never blank.
 5. Served assets carry the markers.
 UNCHANGED (guarded here): the six gate checks + payout flow;
 the verification card's optional-decoration catch; the wallet
-hint's meaning; sprite 61; routes 208, backup 60.
+hint's meaning; sprite 60; routes 208, backup 60.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -113,22 +113,22 @@ ALICE = H(111, "Alice")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=245, routes 208, backup 60, health 245. --------
-assert HTML.count("?v=245") == 5, HTML.count("?v=245")
+# --- 1. Version pins: ?v=246, routes 208, backup 60, health 246. --------
+assert HTML.count("?v=246") == 5, HTML.count("?v=246")
 assert ("?v=24" + "4") not in HTML
-assert JS.count("?v=245") == 6, JS.count("?v=245")
+assert JS.count("?v=246") == 4, JS.count("?v=246")
 assert ("?v=24" + "4") not in JS
-assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=245" in HTML
-assert "style.css?v=245" in HTML
-assert _health_version() == 245, _health_version()
+assert "games.js?v=246" in HTML
+assert "style.css?v=246" in HTML
+assert _health_version() == 246, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 565000, len(JS)
-assert HTML.count('<symbol id="ic-') == 61, HTML.count('<symbol id="ic-')
-print("1. version ?v=245, routes 208, backup 60, health 245, sprite 61 OK")
+assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
+print("1. version ?v=246, routes 208, backup 60, health 246, sprite 60 OK")
 
 # --- 2. Client JS: hub row, loader, renderer, link, detail, hoist. ------
 # Hub row (ACCOUNT group, after Payout wallet) with a live value.
@@ -234,7 +234,11 @@ subprocess.run(["rm", "-rf", neg], check=True)
 for rel in ("code/webapp/app.js", "code/webapp/style.css",
             "code/webapp/index.html", "code/app/bot.py"):
     os.makedirs(os.path.join(neg, os.path.dirname(rel)), exist_ok=True)
-    blob = subprocess.run(["git", "show", f"HEAD:{rel}"],
+    # NOTE (Phase 246): the pre-245 tree is pinned to the Phase 244
+    # commit 33756b8 — HEAD now carries the 245 fix, so a HEAD:
+    # reconstruction IS the 245 files and the harness passes on them.
+    # Same durable shape as 244's note: pin the pre-feature tree.
+    blob = subprocess.run(["git", "show", f"33756b8:{rel}"],
                           capture_output=True, check=True, cwd=ROOT)
     open(os.path.join(neg, rel), "wb").write(blob.stdout)
 r = subprocess.run(
@@ -256,7 +260,7 @@ print("4b. node harness fails on pre-245 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=245") == 5, html.count("?v=245")
+assert html.count("?v=246") == 5, html.count("?v=246")
 assert ("?v=24" + "4") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function mkEl(t, c, x) {",
@@ -265,10 +269,9 @@ for marker in ("function mkEl(t, c, x) {",
                "Monetization Criteria",
                "Couldn't load monetization — tap to retry.",
                "async function loadPayoutBox(card, mon) {",
-               "vendor/maplibre/maplibre-gl-4.7.1.js?v=245",
-               "vendor/mapillary/mapillary.js?v=245"):
+               "vendor/mapillary/mapillary.js?v=246"):
     assert marker in served_js, marker
-for gone in ("maplibre-gl-4.7.1.js?v=24" + "4",
+for gone in ("maplibre",
              "mapillary.js?v=24" + "4",
              "/* monetization card is optional decoration */"):
     assert gone not in served_js, gone

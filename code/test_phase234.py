@@ -97,32 +97,32 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=245, routes 208, backup 60, health 234. --------
-assert HTML.count("?v=245") == 5, HTML.count("?v=245")
-assert ("?v=24" + "3") not in HTML
-assert JS.count("?v=245") == 6, JS.count("?v=245")
-assert ("?v=24" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
-assert "games.js?v=245" in HTML
-assert _health_version() == 245, _health_version()
+# --- 1. Version pins: ?v=246, routes 208, backup 60, health 234. --------
+assert HTML.count("?v=246") == 5, HTML.count("?v=246")
+assert ("?v=24" + "4") not in HTML
+assert JS.count("?v=246") == 4, JS.count("?v=246")
+assert ("?v=24" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
+assert "games.js?v=246" in HTML
+assert _health_version() == 246, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=245, routes 208, backup 60, health 234 OK")
+print("1. version ?v=246, routes 208, backup 60, health 234 OK")
 
-# --- 2. Shell: plain Games title, lamp hint icon, sprite 61. -------------
+# --- 2. Shell: plain Games title, lamp hint icon, sprite 60. -------------
 _gi = HTML.index('<section id="view-games"')
 GAMES_SEC = HTML[_gi:HTML.index("</section>", _gi)]
 assert '<h2 class="view-title">Games</h2>' in GAMES_SEC
 assert '<h2 class="view-title">🎮 Games</h2>' not in HTML
 assert '<use href="#ic-bulb"/>' in GAMES_SEC
 assert "💡" not in GAMES_SEC
-assert HTML.count('<symbol id="ic-') == 61, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 for name, shape in (("play", "<polygon"), ("bulb", "<path")):
     m = re.search(r'<symbol id="ic-%s" viewBox="0 0 24 24">(.*?)</symbol>'
                   % name, HTML)
     assert m and shape in m.group(1), name
-print("2. shell title plain, lamp hint icon, sprite 61 incl. ic-play + ic-bulb OK")
+print("2. shell title plain, lamp hint icon, sprite 60 incl. ic-play + ic-bulb OK")
 
 # --- 3. Client: Games chrome plain; in-game content untouched. ------------
 FORBIDDEN = [
@@ -222,7 +222,7 @@ assert r.json()["me"]["score"] == 0, r.json()
 r = c.get("/me/pin/status", headers=ALICE)
 assert r.status_code == 200 and r.json() == {"pin_set": False}, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 245, r.text
+assert r.status_code == 200 and r.json()["version"] == 246, r.text
 print("5. behaviour: health, auth, plane leaderboard, PIN status OK")
 
 # --- 6. Node harness: positive + negative control. -------------------------
@@ -260,12 +260,12 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=245") == 5, html.count("?v=245")
-assert ("?v=24" + "3") not in html
+assert html.count("?v=246") == 5, html.count("?v=246")
+assert ("?v=24" + "4") not in html
 assert '<h2 class="view-title">Games</h2>' in html
 assert '<use href="#ic-bulb"/>' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=245") == 6, served_js.count("?v=245")
+assert served_js.count("?v=246") == 4, served_js.count("?v=246")
 served_games = c.get("/webapp/games.js").text
 assert "pl.innerHTML = '<svg" in served_games
 assert "ic-play" in served_games

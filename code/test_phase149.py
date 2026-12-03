@@ -56,20 +56,19 @@ client via /auth as me.mapillary_client_token (empty = not set
 up yet). No token value is committed anywhere.
 
 WebGL fallback (the point of the phase): MapillaryJS renders
-with WebGL and the owner's phone most likely fails WebGL (the
-Phase 147 3D diagnosis). When the interactive viewer cannot
-start, the nearest photo shows as a plain image instead — a
-Street View that silently fails on his phone exactly like 3D
-did would be a failed phase.
+with WebGL and the owner's phone most likely fails WebGL.
+When the interactive viewer cannot start, the nearest photo
+shows as a plain image instead — a Street View that silently
+fails on his phone would be a failed phase.
 
 Covers: overlay markup + vendored MapillaryJS 4.1.2; popup
-buttons in both engines + the me popup in both engines; client
+buttons + the me popup on the flat map; client
 markers; token plumbing (/auth empty + set, config default);
 CSP hosts; backup still 42 tables; no token committed; node
 harness runs the real SV helpers with stubs (lookup shape,
 bbox fallback, nearest pick, attribution, token-missing,
 no-imagery, WebGL-static fallback, viewer success, viewer
-failure, close teardown); ?v=245 x9, no old-version literals; neighbouring
+failure, close teardown); ?v=246 x9, no old-version literals; neighbouring
 markers intact.
 """
 CSS = open("webapp/style.css").read()
@@ -95,8 +94,8 @@ assert HTML.index('id="streetview"') < HTML.index('id="nearby-list"')
 # Phase 214: MapillaryJS loads on demand, not from the shell.
 assert 'vendor/mapillary/mapillary.js' not in HTML
 assert 'vendor/mapillary/mapillary.css' not in HTML
-assert 'loadVendor("vendor/mapillary/mapillary.js?v=245")' in JS
-assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=245")' in JS
+assert 'loadVendor("vendor/mapillary/mapillary.js?v=246")' in JS
+assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=246")' in JS
 assert 'View on Mapillary' in HTML
 print("Street View overlay markup OK")
 
@@ -121,10 +120,11 @@ for m in ("nbSVOpen", "nbSVClose", "nbSVLookup", "nbSVPickNearest",
           "new Promise(res => setTimeout(() => res(false), 10000))",
           "viewer.remove()"):
     assert m in JS, m
-# The me popups (both engines) and the member popup carry it.
+# The me popup (Leaflet) and the member popups carry it, wired once
+# via popupopen (Phase 246: the MapLibre nbMLMe wiring is deleted).
 assert 'data-nb-streetview=\\"me\\"' in JS
 assert 'data-nb-streetview="' in JS
-assert 'nbMLMe.getPopup().on("open"' in JS
+assert 'nbMap.on("popupopen", e => nbWirePopupEl(e.popup.getElement()));' in JS
 print("149 client markers OK")
 
 # 3. Style: the overlay rules + the [hidden] guards (display:flex
@@ -136,7 +136,7 @@ for m in (".sv-overlay", ".sv-overlay[hidden]", ".sv-viewer[hidden]",
 print("Street View style OK")
 
 # 4. Menu-button URL versioning (bot.py, start_bot only).
-assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
 assert "web_app=WebAppInfo(url=menu_url)" in BOT
 assert BOT.count("WebAppInfo(url=settings.WEBAPP_URL)") == 1
 print("menu-button URL versioning OK")
@@ -161,14 +161,15 @@ with TestClient(app) as c:
         cfg.settings.MAPILLARY_CLIENT_TOKEN = ""
     print("token plumbing (/auth empty + set) OK")
 
-    # 6. CSP header carries the Mapillary hosts (+ the 3D hosts).
+    # 6. CSP header carries the Mapillary hosts (the 3D hosts
+    # left with Phase 246).
     r = c.get("/health")
     assert r.status_code == 200, r.text
     csp = r.headers.get("Content-Security-Policy", "")
     assert "https://graph.mapillary.com" in csp, csp
     assert "https://images.mapillary.com" in csp, csp
     assert "worker-src 'self' blob:;" in csp, csp
-    assert "tiles.openfreemap.org" in csp, csp
+    assert "tiles.openfreemap.org" not in csp, csp
     print("CSP header served live OK")
 
     # 7. Backup still 42 tables (no schema change).
@@ -429,7 +430,7 @@ assert r.returncode == 0, r.stderr or r.stdout
 print("node harness: 149 helpers OK")
 
 # 10. Client markers + asset version.
-assert HTML.count("?v=245") == 5, HTML.count("?v=245")
+assert HTML.count("?v=246") == 5, HTML.count("?v=246")
 assert "?v=14" + "8" not in HTML
 for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "loadProfilePosts", "openProfile", "loadMe",
@@ -447,17 +448,10 @@ for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "story-reply", "story-viewers", "tab-hashtags",
           "search-tag-follow", "hashtag-card", "hashtag-row",
           "followedTags", "/me/hashtags", "/feed/hashtags",
-          "nbInit3D", "nbInit2D", "nbCan3D", "nbDrawRoute3D",
-          "nbClearRoute3D", "nbFitRoute3D", "nbGoTo",
-          "nbOpenPersonPopup", "nbWirePopupEl", "nbMLEl", "nbMLMeEl",
-          "nbMePinHTML", "nx_nb_mode", "nb3DFailed",
-          "NB_3D_STYLE", "NB_3D_PITCH",
-          "tiles.openfreemap.org/styles/liberty",
-          "maplibregl.supported()", "setTimeout(fail, 12000)",
-          "map.once(\"load\"", "map.on(\"error\"",
-          "nb3DWhy", "nbPaint3DNote", "nbPaintModeBtn",
-          "Try 3D", "NB_3D_NOTES"):
+          "nbInit2D", "nbGoTo",
+          "nbOpenPersonPopup", "nbWirePopupEl",
+          "nbMePinHTML"):
     assert m in JS, m
-print("client markers + ?v=245 OK")
+print("client markers + ?v=246 OK")
 
 print("PHASE-149 TESTS PASSED")

@@ -332,16 +332,16 @@ assert "habit" in CSS.lower()
 print("8. client markers OK (page, router, sidebar, tips, no points call)")
 
 # --- 9. Version pins + routes + backup + health + role script. -----------
-assert HTML.count("?v=245") == 5, HTML.count("?v=245")
-assert "?v=24" + "3" not in HTML
-assert "app.js?v=245" in HTML and "games.js?v=245" in HTML
-assert "style.css?v=245" in HTML
-assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
+assert HTML.count("?v=246") == 5, HTML.count("?v=246")
+assert "?v=24" + "4" not in HTML
+assert "app.js?v=246" in HTML and "games.js?v=246" in HTML
+assert "style.css?v=246" in HTML
+assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
 assert ("/?v=22" + "9") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 245, _health_version()
+assert _health_version() == 246, _health_version()
 models_src = open(os.path.join(ROOT, "code/app/models.py")).read()
 model_tables = set(re.findall(r'__tablename__ = "([a-z_]+)"', models_src))
 assert len(model_tables) == 60, len(model_tables)
@@ -354,7 +354,7 @@ granted = {t.strip() for t in re.search(
 assert granted == model_tables, (
     sorted(model_tables - granted), sorted(granted - model_tables))
 assert granted == {name for name, _ in _BACKUP_TABLES}
-print("9. version ?v=245, routes 208, backup 60, health 230, role OK")
+print("9. version ?v=246, routes 208, backup 60, health 230, role OK")
 
 # --- 10. Node harness: positive + negative control. ------------------------
 r = subprocess.run(
@@ -385,8 +385,8 @@ print("10. harness OK (positive + negative control)")
 
 # --- 11. Served assets carry the feature. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=245") == 5, html.count("?v=245")
-assert ("?v=24" + "3") not in html
+assert html.count("?v=246") == 5, html.count("?v=246")
+assert ("?v=24" + "4") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("async function loadHabits()",
                "function habitStreakText(h)",

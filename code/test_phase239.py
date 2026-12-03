@@ -8,9 +8,9 @@ padding 4 10; msg/act padding 7; form padding/margin 10;
 profile badge base 999 pill + 800; donor card gap 6; top/bottom
 gap 10; loc hint padding 10; donor Message button speech emoji;
 h2 default bold on the Blood title.
-1. Versions ?v=245, routes 208, backup 60, health 245, size ceiling.
+1. Versions ?v=246, routes 208, backup 60, health 246, size ceiling.
 2. Shell: Blood title/tabs keep the drop, Requests + loc-hint are
-   icons, sprite 61 (no new symbols).
+   icons, sprite 60 (no new symbols).
 3. Client JS: Message button is an icon, drop + Fulfilled +
    I'll donate kept.
 4. CSS 239 block: no gradients/pills/heavy weights, key rules.
@@ -105,21 +105,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=245, routes 208, backup 60, health 245. --------
-assert HTML.count("?v=245") == 5, HTML.count("?v=245")
-assert ("?v=24" + "3") not in HTML
-assert JS.count("?v=245") == 6, JS.count("?v=245")
-assert ("?v=24" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=245"' in BOT
-assert ("/?v=24" + "3") not in BOT
-assert "games.js?v=245" in HTML
-assert "style.css?v=245" in HTML
-assert _health_version() == 245, _health_version()
+# --- 1. Version pins: ?v=246, routes 208, backup 60, health 246. --------
+assert HTML.count("?v=246") == 5, HTML.count("?v=246")
+assert ("?v=24" + "4") not in HTML
+assert JS.count("?v=246") == 4, JS.count("?v=246")
+assert ("?v=24" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
+assert ("/?v=24" + "4") not in BOT
+assert "games.js?v=246" in HTML
+assert "style.css?v=246" in HTML
+assert _health_version() == 246, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 208, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 565000, len(JS)
-print("1. version ?v=245, routes 208, backup 60, health 245, size OK")
+print("1. version ?v=246, routes 208, backup 60, health 246, size OK")
 
 # --- 2. Shell: Blood title keeps the drop, Requests + loc-hint are icons. --
 assert '<h2 class="view-title">🩸 Blood</h2>' in HTML
@@ -129,11 +129,11 @@ assert "📣 Requests" not in HTML
 assert '<button id="blood-new-btn" class="wide">🩸 New request</button>' in HTML
 assert '<use href="#ic-pin"/></svg> Turn on location' in HTML
 assert "📍 Turn on location" not in HTML
-assert HTML.count('<symbol id="ic-') == 61, HTML.count('<symbol id="ic-')
+assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert '<symbol id="ic-megaphone"' in HTML
 assert '<symbol id="ic-message-circle"' in HTML
 assert '<symbol id="ic-pin"' in HTML
-print("2. shell Blood title/tabs keep the drop, Requests + loc-hint are icons, sprite 61 OK")
+print("2. shell Blood title/tabs keep the drop, Requests + loc-hint are icons, sprite 60 OK")
 
 # --- 3. Client JS: Message button is an icon, the drop stays. ---------------
 assert '      msg.innerHTML = icon("message-circle") + " Message";' in JS
@@ -258,8 +258,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Blood strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=245") == 5, html.count("?v=245")
-assert ("?v=24" + "3") not in html
+assert html.count("?v=246") == 5, html.count("?v=246")
+assert ("?v=24" + "4") not in html
 assert '<h2 class="view-title">🩸 Blood</h2>' in html
 assert "📣 Requests" not in html
 assert '<use href="#ic-megaphone"/></svg> Requests</button>' in html

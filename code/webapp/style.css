@@ -1556,9 +1556,16 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
    badges, and the member's profile at the bottom. It replaces
    the old slide-in drawer.
    ================================================================ */
-#gb-backdrop { position: fixed; inset: 0; z-index: 79;
+#gb-backdrop { position: fixed; inset: 0; z-index: 79; touch-action: none;
   background: rgba(46, 12, 30, .32);
   backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
+/* Phase 246 (owner): SIDEBAR SCROLL LOCK — opening the sidebar
+   left the feed scrolling underneath: the backdrop covers the
+   screen but a drag on it still scrolled #app-scroll. While the
+   sidebar is open the shell is locked — overflow hidden — so no
+   gesture on the panel or its backdrop can move the background;
+   the panel keeps its own internal scroll. */
+#app-scroll.sidebar-open { overflow: hidden; }
 #glassbar { position: fixed; left: 8px; top: 50%; z-index: 80;
   transform: translateY(-50%); width: 58px; max-height: 88vh;
   overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
