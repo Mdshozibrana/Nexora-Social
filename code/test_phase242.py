@@ -20,10 +20,10 @@ over 600; privacy note margin-top 10; empty padding
 8/2; map popup content radius 16 + padding 12/14 + heavy shadow;
 Street View head/note/credit paddings off-grid. New symbols
 ic-cube + ic-map — sprite 58 -> 60.
-1. Versions ?v=246, routes 208, backup 60, health 246, size ceiling.
+1. Versions ?v=247, routes 209, backup 60, health 247, size ceiling.
 2. Shell: Nearby title/mode button/note are line icons, sprite 60.
 3. Client JS: diagnostic notes plain, mode button innerHTML icons,
-   popup buttons icons or plain, route bar plain, vendor URLs ?v=246.
+   popup buttons icons or plain, route bar plain, vendor URLs ?v=247.
 4. CSS 242 block: no wash/pills/heavy weights, key rules; old
    Phase 78/80/147/149 rules byte-identical; story rings + me-pin
    wash kept by design.
@@ -40,7 +40,7 @@ Street View via Mapillary; 500 m radius;
 location prompt behaviour;
 vendor lazy-loading (214); English-only state (237); grid-nav
 Nearby item + Blood hint line (other screens' passes); composer
-photo statuses (composer sheets are the next phase); routes 208,
+photo statuses (composer sheets are the next phase); routes 209,
 backup 60 tables.
 Plain script (run.sh runs it directly).
 """
@@ -126,21 +126,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=246, routes 208, backup 60, health 246. --------
-assert HTML.count("?v=246") == 5, HTML.count("?v=246")
-assert ("?v=24" + "4") not in HTML
-assert JS.count("?v=246") == 4, JS.count("?v=246")
-assert ("?v=24" + "4") not in JS
-assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
+# --- 1. Version pins: ?v=247, routes 209, backup 60, health 247. --------
+assert HTML.count("?v=247") == 5, HTML.count("?v=247")
+assert ("?v=24" + "6") not in HTML
+assert JS.count("?v=247") == 4, JS.count("?v=247")
+assert ("?v=24" + "6") not in JS
+assert 'menu_url.rstrip("/") + "/?v=247"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=246" in HTML
-assert "style.css?v=246" in HTML
-assert _health_version() == 246, _health_version()
+assert "games.js?v=247" in HTML
+assert "style.css?v=247" in HTML
+assert _health_version() == 247, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 208, len(paths)
+assert len(paths) == 209, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert len(JS) < 565000, len(JS)
-print("1. version ?v=246, routes 208, backup 60, health 246, size OK")
+assert len(JS) < 590000, len(JS)
+print("1. version ?v=247, routes 209, backup 60, health 247, size OK")
 
 # --- 2. Shell: Nearby title/note are icons, sprite 60. ------
 assert '<h2 class="view-title"><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg> Nearby</h2>' in HTML
@@ -192,10 +192,10 @@ for _e in ("🧊", "🗺", "🧭", "🚶", "📷", "👤"):
     assert _e not in _js_nb, f"nearby emoji survives in the client: {_e}"
 # Vendor URLs ride the new version (4: Leaflet x2, Mapillary x2);
 # vendor loading itself is untouched (214).
-for _u in ("vendor/leaflet/leaflet.js?v=246",
-           "vendor/leaflet/leaflet.css?v=246",
-           "vendor/mapillary/mapillary.js?v=246",
-           "vendor/mapillary/mapillary.css?v=246"):
+for _u in ("vendor/leaflet/leaflet.js?v=247",
+           "vendor/leaflet/leaflet.css?v=247",
+           "vendor/mapillary/mapillary.js?v=247",
+           "vendor/mapillary/mapillary.css?v=247"):
     assert _u in JS, _u
 print("3. client notes plain, mode button + popups are icons OK")
 
@@ -321,8 +321,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Nearby strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=246") == 5, html.count("?v=246")
-assert ("?v=24" + "4") not in html
+assert html.count("?v=247") == 5, html.count("?v=247")
+assert ("?v=24" + "6") not in html
 assert '<use href="#ic-pin"/></svg> Nearby</h2>' in html
 assert '<use href="#ic-lock"/></svg> Your location is shared' in html
 assert "📍 Nearby</h2>" not in html
@@ -331,7 +331,7 @@ assert "ic-cube" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("      '\">' + icon(\"user\") + ' View profile</button>' +",
                '  bar.innerHTML = "Walking route to <b>" + nbEsc(q.name) + "</b>: " +',
-               "vendor/mapillary/mapillary.js?v=246"):
+               "vendor/mapillary/mapillary.js?v=247"):
     assert marker in served_js, marker
 for gone in ("'>👤 View profile</button>'",
              '  bar.innerHTML = "🚶 Walking route to <b>"',

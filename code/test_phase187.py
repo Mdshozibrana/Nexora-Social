@@ -87,13 +87,14 @@ print("node --check OK (app.js + games.js parse)")
 
 # --- 2. Hub structure: groups in order, rows in order --------------
 groups = re.findall(r'settingsGroupEl\("([A-Z]+)"', JS)
-assert groups == ["ACCOUNT", "PREFERENCES", "SUPPORT"], groups
+assert groups == ["ACCOUNT", "PREFERENCES", "SUPPORT", "LEGAL"], groups
 rows = re.findall(r'settingsHubRow\("[^"]*", "([^"]+)"', JS)
 assert rows == ["Profile", "Portfolio", "Privacy", "App PIN",
                 "Payout wallet", "Monetization Criteria", "My QR",
                 "From your profile", "Theme", "Notifications",
-                "Data Control", "Help & Support", "About"], rows
-print("hub groups + rows OK (3 groups, 13 rows, in order)")
+                "Data Control", "Help & Support", "About",
+                "Privacy Policy", "Consent", "Terms & Conditions"], rows
+print("hub groups + rows OK (4 groups, 16 rows, in order)")
 
 # --- 3. All 9 sections still built inside loadSettings -----
 for bit in ('sec("Profile")', 'sec("Portfolio")',
@@ -179,17 +180,17 @@ for path in ("/me/blocked", "/me/muted"):
 print("hub data sources OK (profile, notif prefs, wallet, lists)")
 
 # --- 7. Version + routes + backup pins -------------------------------
-assert HTML.count("?v=246") == 5, HTML.count("?v=246")
+assert HTML.count("?v=247") == 5, HTML.count("?v=247")
 assert "?v=18" + "9" not in HTML
-assert "app.js?v=246" in HTML and "games.js?v=246" in HTML
-assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
+assert "app.js?v=247" in HTML and "games.js?v=247" in HTML
+assert 'menu_url.rstrip("/") + "/?v=247"' in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 208, len(paths)
+assert len(paths) == 209, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 with TestClient(app) as cx:
     r = cx.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 246, h["version"]
-print("version ?v=246 + routes 183 + backup 52 OK")
+    assert h["version"] == 247, h["version"]
+print("version ?v=247 + routes 183 + backup 52 OK")
 print("PHASE 187 OK")

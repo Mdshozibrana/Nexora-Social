@@ -117,12 +117,13 @@ print("node --check OK (app.js + games.js parse)")
 
 # --- 2. Hub structure intact (Phase 187/188 guards) -----------------
 groups = re.findall(r'settingsGroupEl\("([A-Z]+)"', JS)
-assert groups == ["ACCOUNT", "PREFERENCES", "SUPPORT"], groups
+assert groups == ["ACCOUNT", "PREFERENCES", "SUPPORT", "LEGAL"], groups
 rows = re.findall(r'settingsHubRow\("[^"]*", "([^"]+)"', JS)
 assert rows == ["Profile", "Portfolio", "Privacy", "App PIN",
                 "Payout wallet", "Monetization Criteria",
                 "My QR", "From your profile", "Theme", "Notifications",
-                "Data Control", "Help & Support", "About"], rows
+                "Data Control", "Help & Support", "About",
+                "Privacy Policy", "Consent", "Terms & Conditions"], rows
 BUILDERS = ['sec("Profile")', 'sec("Portfolio")',
             'sec("Privacy")', 'sec("Notifications")',
             'sec("Payout wallet")', 'sec("From your profile")',
@@ -135,7 +136,7 @@ for b in BUILDERS:
 assert "Dark Mode" not in JS
 assert "Log Out" not in JS
 assert "Language" not in rows
-print("hub structure OK (groups + 13 rows + builders + exclusions)")
+print("hub structure OK (groups + 16 rows + builders + exclusions)")
 
 # --- 3. Phase 200 static markers ------------------------------------
 JS_MARKS = ["renderSettingsSkeleton", "settingsCacheRead()",
@@ -237,27 +238,27 @@ assert r.status_code == 200, r.text
 print("API OK (notif prefs + portfolio/privacy toggles + wallet)")
 
 # --- 6. Version pins + routes + backup + health ---------------------
-assert HTML.count("?v=246") == 5, HTML.count("?v=246")
-assert "app.js?v=246" in HTML and "games.js?v=246" in HTML
+assert HTML.count("?v=247") == 5, HTML.count("?v=247")
+assert "app.js?v=247" in HTML and "games.js?v=247" in HTML
 assert ("?v=20" + "0") not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=247"' in BOT
 assert ("/?v=19" + "9") not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
-assert len(paths) == 208, len(paths)
+assert len(paths) == 209, len(paths)
 app.dependency_overrides[admin_user] = lambda: object()
 try:
     r = c.get("/admin/health")
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 246, h["version"]
+    assert h["version"] == 247, h["version"]
 finally:
     app.dependency_overrides.clear()
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 # Phase 199 RLS gap: do NOT touch the role script's grant list.
 ROLE = open(os.path.join(ROOT, "code/migrations/phase164_rls_role.sql")).read()
 assert "portfolios" in ROLE and "portfolio_items" in ROLE
-print("version ?v=246 + routes 189 + backup 54 OK")
+print("version ?v=247 + routes 189 + backup 54 OK")
 print("PHASE 200 ALL OK")

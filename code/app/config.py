@@ -129,6 +129,8 @@ RATE_LIMITS = {
     "scheduled": (120, 3600),
     # Phase 136: private-account toggle.
     "privacy": (120, 3600),
+    # Phase 247: Consent page agreement recording.
+    "consent": (120, 3600),
     # Phase 210: app PIN lock — set / change / remove / unlock /
     # forgot. The 5-try lockout is the real brute-force guard;
     # the hourly bucket stops scripts hammering the endpoints.

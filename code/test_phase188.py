@@ -121,12 +121,13 @@ print("keepalive 60s OK (schedule + silent rule unchanged)")
 
 # --- 3. Job 2: Help & Support page ------------------------------------
 groups = re.findall(r'settingsGroupEl\("([A-Z]+)"', JS)
-assert groups == ["ACCOUNT", "PREFERENCES", "SUPPORT"], groups
+assert groups == ["ACCOUNT", "PREFERENCES", "SUPPORT", "LEGAL"], groups
 rows = re.findall(r'settingsHubRow\("[^"]*", "([^"]+)"', JS)
 assert rows == ["Profile", "Portfolio", "Privacy", "App PIN",
                 "Payout wallet", "Monetization Criteria", "My QR",
                 "From your profile", "Theme", "Notifications",
-                "Data Control", "Help & Support", "About"], rows
+                "Data Control", "Help & Support", "About",
+                "Privacy Policy", "Consent", "Terms & Conditions"], rows
 assert rows.index("Help & Support") < rows.index("About"), \
     "Help row must sit above About in SUPPORT"
 assert "details.help" in JS, "Help section not registered in the hub"
@@ -147,7 +148,13 @@ for fact in ("10 points", "check-in 20", "500 followers",
              "TON, Gram or USDT", "10, 50, 100 or 250"):
     assert fact in JS, ("FAQ fact missing:", fact)
 # No invented contact details anywhere in the Help block.
-help_block = JS[JS.index("Help & Support"):JS.index("details.help")]
+# (Phase 247: the slice is the Help builder itself — the old slice
+# ran from the first "Help & Support" in the hub to the help
+# assignment, so it swallowed the legal-pages builders that now
+# sit between them; the legal pages legitimately name the app's
+# own URL, which is not a contact detail.)
+help_block = JS[JS.index("const helpSec = document.createElement"):
+                JS.index("details.help")]
 for bad in ("mailto:", "tel:", "http"):
     assert bad not in help_block, ("contact detail crept in:", bad)
 # Actions: Ask Nexa opens the assistant; Report a problem opens a DM
@@ -179,17 +186,17 @@ assert "  settings: [" in JS, "mascot settings-view tips gone"
 print("sidebar move OK (Me button gone, sidebar entry in ACCOUNT)")
 
 # --- 5. Version + routes + backup pins -------------------------------
-assert HTML.count("?v=246") == 5, HTML.count("?v=246")
+assert HTML.count("?v=247") == 5, HTML.count("?v=247")
 assert "?v=18" + "9" not in HTML
-assert "app.js?v=246" in HTML and "games.js?v=246" in HTML
-assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
+assert "app.js?v=247" in HTML and "games.js?v=247" in HTML
+assert 'menu_url.rstrip("/") + "/?v=247"' in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 208, len(paths)
+assert len(paths) == 209, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 with TestClient(app) as cx:
     r = cx.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 246, h["version"]
-print("version ?v=246 + routes 183 + backup 52 OK")
+    assert h["version"] == 247, h["version"]
+print("version ?v=247 + routes 183 + backup 52 OK")
 print("PHASE 188 OK")

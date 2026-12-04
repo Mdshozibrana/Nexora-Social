@@ -118,7 +118,7 @@ NEW_JS = ["SETTINGS_DETAIL_TITLES", "settings-detail-head",
           'walSave.className = "wide"']
 for m in NEW_JS:
     assert m in JS, f"missing new JS marker: {m}"
-# The title map covers all 13 detail keys, with the hub's labels.
+# The title map covers all 16 detail keys, with the hub's labels.
 for key, title in (("profile", "Profile"),
                    ("portfolio", "Portfolio"),
                    ("privacy", "Privacy"),
@@ -131,7 +131,10 @@ for key, title in (("profile", "Profile"),
                    ("notif", "Notifications"),
                    ("data", "Data Control"),
                    ("help", "Help & Support"),
-                   ("about", "About")):
+                   ("about", "About"),
+                   ("privacy_policy", "Privacy Policy"),
+                   ("consent", "Consent"),
+                   ("terms", "Terms & Conditions")):
     assert f'{key}: "{title}"' in JS, f"title map missing {key}"
 print("new JS markers OK (header + titles + notif/faq/about/wallet)")
 
@@ -241,24 +244,24 @@ assert r.status_code == 200, r.text
 print("API smoke OK (notif prefs + wallet + blocked/muted)")
 
 # --- 8. Version pins + routes + backup + health ---------------------
-assert HTML.count("?v=246") == 5, HTML.count("?v=246")
-assert "app.js?v=246" in HTML and "games.js?v=246" in HTML
+assert HTML.count("?v=247") == 5, HTML.count("?v=247")
+assert "app.js?v=247" in HTML and "games.js?v=247" in HTML
 assert ("?v=20" + "6") not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=247"' in BOT
 assert ("/?v=20" + "6") not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
-assert len(paths) == 208, len(paths)
+assert len(paths) == 209, len(paths)
 app.dependency_overrides[admin_user] = lambda: object()
 try:
     r = c.get("/admin/health")
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 246, h["version"]
+    assert h["version"] == 247, h["version"]
 finally:
     app.dependency_overrides.clear()
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("version ?v=246 + routes 191 + backup 55 OK")
+print("version ?v=247 + routes 191 + backup 55 OK")
 print("PHASE 205 ALL OK")

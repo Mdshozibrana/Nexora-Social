@@ -116,7 +116,10 @@ def _migrate():
               # count, lockout deadline) — no new table.
               "pin_hash": "VARCHAR(256)",
               "pin_failed_count": "INTEGER",
-              "pin_locked_until": "TIMESTAMP"}
+              "pin_locked_until": "TIMESTAMP",
+              # Phase 247: consent tick-record (see the
+              # User model) — one column, no new table.
+              "consent_at": "TIMESTAMP"}
     with engine.begin() as conn:
         for name, ddl in wanted.items():
             if name not in existing:
@@ -4615,6 +4618,27 @@ def pin_status(user: models.User = Depends(current_user)):
     """Phase 210: whether this member has an app PIN set. Own
     row only — the PIN state is never exposed on public profiles."""
     return {"pin_set": bool(getattr(user, "pin_hash", None))}
+
+
+@app.get("/me/consent")
+def my_consent(user: models.User = Depends(current_user)):
+    """Phase 247: whether this member has agreed to the
+    Privacy Policy and Terms & Conditions, and when. Own
+    row only — the tick is never exposed on profiles."""
+    at = getattr(user, "consent_at", None)
+    return {"consent_at": at.isoformat() if at else None}
+
+
+@app.post("/me/consent")
+def record_consent(user: models.User = Depends(current_user),
+                   db: Session = Depends(get_db)):
+    """Phase 247: record the member's "I agree" tick
+    with a timestamp. Re-tapping updates the timestamp
+    to now (the latest agreement is the record)."""
+    _enforce_rate("consent", f"u{user.telegram_id}")
+    user.consent_at = datetime.utcnow()
+    db.commit()
+    return {"consent_at": user.consent_at.isoformat()}
 
 
 @app.post("/me/pin/set")

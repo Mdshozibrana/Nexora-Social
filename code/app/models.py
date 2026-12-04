@@ -73,6 +73,10 @@ class User(Base):
     pin_hash = Column(String(256), nullable=True)
     pin_failed_count = Column(Integer, default=0)
     pin_locked_until = Column(DateTime, nullable=True)
+    # Phase 247: consent tick-record — when the member
+    # tapped "I agree" on the Consent page (NULL until
+    # they agree). One column, no new table.
+    consent_at = Column(DateTime, nullable=True)
     lat = Column(Float, nullable=True)
     lon = Column(Float, nullable=True)
     loc_at = Column(DateTime, nullable=True)

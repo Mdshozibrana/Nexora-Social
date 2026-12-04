@@ -333,17 +333,17 @@ assert r.status_code == 200, r.text
 print("6. initData 1h window enforced OK")
 
 # --- 7. Version pins + routes + backup + health. --------------------------
-assert HTML.count("?v=246") == 5, HTML.count("?v=246")
-assert "?v=24" + "4" not in HTML
-assert "app.js?v=246" in HTML and "games.js?v=246" in HTML
-assert "style.css?v=246" in HTML
-assert 'menu_url.rstrip("/") + "/?v=246"' in BOT
+assert HTML.count("?v=247") == 5, HTML.count("?v=247")
+assert "?v=24" + "6" not in HTML
+assert "app.js?v=247" in HTML and "games.js?v=247" in HTML
+assert "style.css?v=247" in HTML
+assert 'menu_url.rstrip("/") + "/?v=247"' in BOT
 assert ("/?v=22" + "9") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 208, len(paths)
+assert len(paths) == 209, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 246, _health_version()
-print("7. version ?v=246, routes 208, backup 60, health 230 OK")
+assert _health_version() == 247, _health_version()
+print("7. version ?v=247, routes 209, backup 60, health 230 OK")
 
 # --- 8. Node harness: positive + negative control. ------------------------
 r = subprocess.run(["node",
@@ -373,8 +373,8 @@ print("8b. node harness fails on pre-229 files OK")
 
 # --- 9. Served assets: version + markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=246") == 5, html.count("?v=246")
-assert "?v=24" + "4" not in html
+assert html.count("?v=247") == 5, html.count("?v=247")
+assert "?v=24" + "6" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function mediaUrl", "sessionExpired", "mediaBust",
                "nx-session-expired", "Your session expired"):
@@ -384,7 +384,7 @@ css = c.get("/webapp/style.css").content
 assert css == open(os.path.join(
     ROOT, "code/webapp/style.css"), "rb").read(), \
     "no CSS change in 229 — served bytes must equal local"
-print("9. served assets ?v=246 + markers OK")
+print("9. served assets ?v=247 + markers OK")
 
 print("PHASE 229 OK (media token out of URLs, PIN bound to pin_hash, "
       "initData 1h)")
