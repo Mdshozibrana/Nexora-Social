@@ -309,22 +309,22 @@ for marker in ("renderRichText", "attachMentionAutocomplete",
                'mention: "user"', "loadSkills", "loadBlood",
                "MASCOT_TIPS_BY_VIEW", "totp-card"):
     assert marker in js, marker
-assert "app.js?v=249" in HTML
+assert "app.js?v=247" in HTML
 assert ("?v=16" + "9") not in HTML
-assert "style.css?v=249" in HTML
-assert "games.js?v=249" in HTML
+assert "style.css?v=247" in HTML
+assert "games.js?v=247" in HTML
 assert ".mention" in CSS
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 209, len(paths)
 assert "/posts" in paths
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 249, h
+assert h["version"] == 247, h
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 60, len(r.json()["tables"])
 assert "mentions" in r.json()["tables"]
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("client + version + routes + backup OK (174 routes, 48 tables, ?v=249)")
+print("client + version + routes + backup OK (174 routes, 48 tables, ?v=247)")
 
 # 13. Phase 170 rider: stale /media token recovery.
 # (a) Foreground return refreshes the token (the 45-min tick
@@ -362,14 +362,14 @@ sig = hmac.new(os.environ["BOT_TOKEN"].encode(),
                hashlib.sha256).hexdigest()
 stale = base64.urlsafe_b64encode(
     f"1701.{iat}.{exp}.{sig}".encode()).decode()
-r = c.get("/media/rider1", headers={"X-Media-Token": stale})
+r = c.get("/media/rider1?mt=" + stale)
 assert r.status_code == 401, r.status_code
 r = c.post("/auth", json={"initData": make_init_data(
     {"id": 1701, "first_name": "Alice", "username": "alice"})})
 assert r.status_code == 200, r.text
 fresh = r.json()["media_token"]
 assert fresh and fresh != stale
-r = c.get("/media/rider1", headers={"X-Media-Token": fresh})
+r = c.get("/media/rider1?mt=" + fresh)
 assert r.status_code == 404, r.status_code
 print("rider: stale-token recovery OK")
 

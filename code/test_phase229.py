@@ -3,8 +3,8 @@ from the Dec 1 audit security_audit_2026-12-01.md). Exactly three items:
 
 (a) #19 Logs: the 1h /media token is out of the URL — it travels as an
     X-Media-Token header (fetch callers) or the nx_mt cookie /auth sets
-    (img/video tags cannot send headers). Phase 249 removes the ?mt=
-    fallback for good — a token in the URL is ignored, not accepted.
+    (img/video tags cannot send headers); ?mt= stays accepted for
+    exactly ONE deploy as a fallback for old cached clients.
 (b) #12a PIN token bound to the CURRENT pin_hash — changing the PIN
     revokes outstanding tokens at once.
 (c) #12b initData replay window 24h -> 1h; the client re-auths on 401
@@ -197,21 +197,20 @@ def get_media(headers=None, query=""):
     return c.get("/media/FILE229" + query, headers=headers or {})
 
 
-# --- 2. Media carriers: header + cookie only (?mt= gone in 249). ------------------
+# --- 2. Media carriers: header, cookie, ?mt= fallback. ------------------
 r = get_media(headers={"X-Media-Token": tok_bob})
 assert r.status_code == 200 and r.content == b"abcde", (r.status_code, r.text)
 r = get_media(headers={"Cookie": "nx_mt=" + tok_bob})
 assert r.status_code == 200 and r.content == b"abcde", (r.status_code, r.text)
 r = get_media(query="?mt=" + tok_bob)
-assert r.status_code == 401, (r.status_code, r.text)  # Phase 249: the URL
-# carrier is gone — even a valid token in the query is ignored now.
+assert r.status_code == 200 and r.content == b"abcde", (r.status_code, r.text)
 # Cross-user, public file: Alice's header opens Bob's public post too.
 r = get_media(headers={"X-Media-Token": tok_alice})
 assert r.status_code == 200, r.status_code
 # Thumb param still works through the new carriers.
 r = c.get("/media/FILE229?w=480", headers={"Cookie": "nx_mt=" + tok_bob})
 assert r.status_code == 200 and r.content == b"abcde", (r.status_code, r.text)
-print("2a. header / cookie open the file OK; ?mt= is rejected now")
+print("2a. header / cookie / ?mt= fallback all open the file OK")
 r = get_media()
 assert r.status_code == 401, r.status_code
 r = get_media(headers={"X-Media-Token": "garbage.token"})
@@ -271,6 +270,7 @@ assert "err.status === 401" in bf, bf
 assert "Your session expired — please sign in again." in bf, bf
 for marker in ('request.headers.get("x-media-token")',
                'request.cookies.get("nx_mt")',
+               'request.query_params.get("mt", "")',
                'response.set_cookie("nx_mt", mtok',
                '"media_token": mtok,',
                "def _pin_token(user_id: int, pin_hash: str)",
@@ -333,17 +333,17 @@ assert r.status_code == 200, r.text
 print("6. initData 1h window enforced OK")
 
 # --- 7. Version pins + routes + backup + health. --------------------------
-assert HTML.count("?v=249") == 5, HTML.count("?v=249")
-assert "?v=24" + "8" not in HTML
-assert "app.js?v=249" in HTML and "games.js?v=249" in HTML
-assert "style.css?v=249" in HTML
-assert 'menu_url.rstrip("/") + "/?v=249"' in BOT
+assert HTML.count("?v=247") == 5, HTML.count("?v=247")
+assert "?v=24" + "6" not in HTML
+assert "app.js?v=247" in HTML and "games.js?v=247" in HTML
+assert "style.css?v=247" in HTML
+assert 'menu_url.rstrip("/") + "/?v=247"' in BOT
 assert ("/?v=22" + "9") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 209, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 249, _health_version()
-print("7. version ?v=249, routes 209, backup 60, health 230 OK")
+assert _health_version() == 247, _health_version()
+print("7. version ?v=247, routes 209, backup 60, health 230 OK")
 
 # --- 8. Node harness: positive + negative control. ------------------------
 r = subprocess.run(["node",
@@ -360,10 +360,7 @@ for rel in ("code/webapp/app.js", "code/webapp/index.html",
             "code/app/security.py"):
     out = os.path.join(neg, rel)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    # 4110137 (Phase 228) — HEAD now carries the 229 fix, so a HEAD:
-    # reconstruction would BE the 229 files and the harness would
-    # pass on them. Same durable shape as 245/246/247's pins.
-    blob = subprocess.run(["git", "show", f"4110137:{rel}"],
+    blob = subprocess.run(["git", "show", f"HEAD:{rel}"],
                           capture_output=True, check=True, cwd=ROOT).stdout
     open(out, "wb").write(blob)
 r = subprocess.run(["node",
@@ -376,8 +373,8 @@ print("8b. node harness fails on pre-229 files OK")
 
 # --- 9. Served assets: version + markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=249") == 5, html.count("?v=249")
-assert "?v=24" + "8" not in html
+assert html.count("?v=247") == 5, html.count("?v=247")
+assert "?v=24" + "6" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function mediaUrl", "sessionExpired", "mediaBust",
                "nx-session-expired", "Your session expired"):
@@ -387,7 +384,7 @@ css = c.get("/webapp/style.css").content
 assert css == open(os.path.join(
     ROOT, "code/webapp/style.css"), "rb").read(), \
     "no CSS change in 229 — served bytes must equal local"
-print("9. served assets ?v=249 + markers OK")
+print("9. served assets ?v=247 + markers OK")
 
 print("PHASE 229 OK (media token out of URLs, PIN bound to pin_hash, "
       "initData 1h)")

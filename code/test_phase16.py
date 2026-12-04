@@ -143,7 +143,7 @@ with TestClient(app) as c:
     assert r.status_code == 401, r.status_code
     mtok = c.post("/auth", json={
         "initData": AMY["X-Init-Data"]}).json()["media_token"]
-    r = c.get("/media/SOME_FILE_ID", headers={"X-Media-Token": mtok})
+    r = c.get("/media/SOME_FILE_ID?mt=" + mtok)
     assert r.status_code == 200, r.status_code
     assert r.content == b"abcde", r.content
     assert r.headers["content-type"] == "image/jpeg"

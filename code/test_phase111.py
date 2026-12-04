@@ -8,7 +8,7 @@ Telegram through the proxy. The grid already lazy-loads; the
 
 Fix: media_proxy now sends `Cache-Control: private, max-age=3600,
 immutable` on every /media response. A file_id's bytes never change,
-and the signed media token already bounds access to 1 hour (see
+and the signed ?mt= token already bounds access to 1 hour (see
 _media_token: exp = now + 3600), so a 1-hour private cache is
 safe — repeat visits serve images from the browser cache.
 
@@ -70,7 +70,7 @@ with TestClient(app) as c:
     # The media gate still works: no token -> 401, bogus token -> 401.
     r = c.get("/media/somefileid")
     assert r.status_code == 401, r.status_code
-    r = c.get("/media/somefileid", headers={"X-Media-Token": "bogus"})
+    r = c.get("/media/somefileid?mt=bogus")
     assert r.status_code == 401, r.status_code
     print("media gate 401 OK")
 
@@ -83,8 +83,8 @@ with TestClient(app) as c:
     assert "#app-scroll.sheet-open" in css, "Phase 108 lock gone"
     print("Phase 108/109/110 markers OK")
 
-    for asset in ("style.css?v=249", "app.js?v=249", "games.js?v=249"):
+    for asset in ("style.css?v=247", "app.js?v=247", "games.js?v=247"):
         assert asset in html, asset
-    print("asset version ?v=249 OK")
+    print("asset version ?v=247 OK")
 
 print("PHASE 111 OK")
