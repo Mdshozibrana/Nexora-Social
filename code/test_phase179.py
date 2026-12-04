@@ -482,7 +482,7 @@ try:
     assert _media_visible(s, 1792, "file179photo") is True
 finally:
     s.close()
-r = c.get(f"/media/file179bob?mt={_media_token(1791)}")
+r = c.get("/media/file179bob", headers={"X-Media-Token": _media_token(1791)})
 assert r.status_code == 404, r.text
 assert mute(ALICE, 1792) is False
 s = db()
@@ -683,10 +683,10 @@ assert r.status_code == 200, r.text
 print("12. M4 rate buckets 429 with Retry-After, restore works OK")
 
 # 13. Client markers, version, routes, backup tables, health.
-assert HTML.count("?v=247") == 5, HTML.count("?v=247")
+assert HTML.count("?v=249") == 5, HTML.count("?v=249")
 assert "?v=17" + "8" not in HTML
-assert "/?v=247" in BOT and "/?v=17" + "8" not in BOT
-assert "app.js?v=247" in HTML and "style.css?v=247" in HTML
+assert "/?v=249" in BOT and "/?v=17" + "8" not in BOT
+assert "app.js?v=249" in HTML and "style.css?v=249" in HTML
 paths = set()
 for route in app.routes:
     paths.add(route.path)
@@ -699,7 +699,7 @@ assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 r = c.get("/health")
 assert r.status_code == 200, r.text
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 247, h
+assert h["version"] == 249, h
 print("13. version + routes + backup + health OK")
 
 print("PHASE 179 OK")

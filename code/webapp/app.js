@@ -34,10 +34,10 @@ let me = null;
 // refreshes it while open (refreshMediaToken) so long sessions
 // keep their images.
 // Phase 229 (audit #19): the token used to ride in the URL
-// (?mt=) and landed in Render access logs — it never appears
+// and landed in Render access logs — it never appears
 // in a URL now. Fetch callers send it as X-Media-Token; tag
-// loads ride the cookie. ?mt= stays accepted server-side for
-// one deploy as a fallback for old cached clients.
+// loads ride the cookie. Phase 249: the one-deploy server-side
+// fallback is gone — a token in the URL is ignored.
 let mediaToken = "";
 // Phase 229: unique cache-buster per media rebuild — the URL no
 // longer changes when the token refreshes, and re-assigning an
@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=247"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=247")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=249"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=249")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=247"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=247")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=249"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=249")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -11053,7 +11053,7 @@ async function loadBackupStatus() {
   }
 }
 
-// Phase 141: weekly auto-backup — toggle + last auto-backup line
+// Phase 141: daily auto-backup — toggle + last auto-backup line
 // on the admin Backup card. Reads GET /admin/auto-backup.
 async function loadAutoBackup() {
   const line = $("auto-backup-line");
@@ -11064,7 +11064,7 @@ async function loadAutoBackup() {
     const fmt = iso => iso ? new Date(iso).toLocaleString() : null;
     const last = fmt(s.last_auto_backup_at);
     const next = fmt(s.next_due_at);
-    line.textContent = "Auto-backup: " + (s.enabled ? "on (weekly)" : "off") +
+    line.textContent = "Auto-backup: " + (s.enabled ? "on (daily)" : "off") +
       " · Last auto-backup: " + (last || "never") +
       (s.enabled && next ? " · Next: " + next : "");
     tog.checked = !!s.enabled;

@@ -175,7 +175,7 @@ def slow_stream(results, idx, started_evt):
         # raises a cross-loop RuntimeError. Requests work fine
         # without the lifespan (as in test_phase189).
         tc = TestClient(app, raise_server_exceptions=False)
-        with tc.stream("GET", "/media/SLOW?mt=" + TOKEN) as r:
+        with tc.stream("GET", "/media/SLOW", headers={"X-Media-Token": TOKEN}) as r:
                 assert r.status_code == 200, r.text
                 it = r.iter_bytes()
                 first = next(it)
@@ -206,7 +206,7 @@ assert co == 0, f"pool checked out during streams: {co} (old code " \
 # Wedge assertion: a third request must succeed while the streams
 # are still running — on the old code it waits pool_timeout=2s for
 # a connection and answers 500.
-r = c.get("/media/FAST?mt=" + TOKEN)
+r = c.get("/media/FAST", headers={"X-Media-Token": TOKEN})
 assert r.status_code == 200, r.text
 assert r.content == b"F1F2", r.content
 for t in threads:
@@ -274,10 +274,10 @@ for f in ("webapp/app.js", "webapp/games.js"):
                        capture_output=True, text=True,
                        cwd=os.path.join(ROOT, "code"))
     assert r.returncode == 0, (f, r.stderr)
-assert HTML.count("?v=247") == 5, HTML.count("?v=247")
-assert "app.js?v=247" in HTML and "games.js?v=247" in HTML
+assert HTML.count("?v=249") == 5, HTML.count("?v=249")
+assert "app.js?v=249" in HTML and "games.js?v=249" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=247"' in BOT
-assert h["version"] == 247, h["version"]
-print("version ?v=247 + routes 184 + backup 52 OK")
+assert 'menu_url.rstrip("/") + "/?v=249"' in BOT
+assert h["version"] == 249, h["version"]
+print("version ?v=249 + routes 184 + backup 52 OK")
 print("PHASE 191 ALL OK")

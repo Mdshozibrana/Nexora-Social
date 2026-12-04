@@ -2972,15 +2972,15 @@ async def _scheduled_posts_loop():
 
 
 # ---------------------------------------------------------------------------
-# Phase 141: weekly auto-backup — the full-site backup (Phase 107)
-# sends itself to the owner's Telegram chat once a week, so the
-# site is never more than 7 days from a restorable copy even if
-# nobody remembers to take one by hand. An asyncio task wakes
-# every hour and sends only when >= 7 days passed since the last
+# Phase 141 (Phase 249: daily now): daily auto-backup — the full-site
+# backup (Phase 107) sends itself to the owner's Telegram chat once
+# a day, so the site is never more than 1 day from a restorable copy
+# even if nobody remembers to take one by hand. An asyncio task wakes
+# every hour and sends only when >= 1 day passed since the last
 # successful auto send. The toggle + last-run timestamp live in
 # app_settings (keys auto_backup_enabled / auto_backup_last_run),
 # so they ride the normal backup and survive restarts — no new
-# table, backup stays at 41 tables. The auto send never touches
+# table, backup stays at 60 tables. The auto send never touches
 # the manual backup rate limit ("backup" 10/h): it is a separate
 # path. A failed send is logged (server_error + audit
 # auto_backup_failed) and retried on the next hourly check —
@@ -2989,7 +2989,7 @@ async def _scheduled_posts_loop():
 # ~10 minutes late (the keepalive ping keeps it warm).
 # ---------------------------------------------------------------------------
 _AUTO_BACKUP_INTERVAL_S = 3600
-_AUTO_BACKUP_PERIOD = timedelta(days=7)
+_AUTO_BACKUP_PERIOD = timedelta(days=1)
 
 
 def _set_app_setting(db, key, value):
@@ -3024,7 +3024,7 @@ def _last_manual_backup_at(db):
     the audit log, or None. Phase 180 (audit M12): a manual
     backup taken minutes before a deploy must not trigger an
     auto-backup ~1 h later — the manual copy already covers
-    the week."""
+    the day."""
     row = db.query(models.AdminAuditLog).filter(
         models.AdminAuditLog.action.in_(
             ("backup_download", "backup_send"))).order_by(
@@ -3108,7 +3108,7 @@ def _restore_auto_backup_stamp(prev):
     """Sync (runs in a thread): put auto_backup_last_run back to
     its previous value (or delete the key when there was none)
     after a failed build or send, so the next hourly check
-    retries instead of waiting 7 days."""
+    retries instead of waiting 1 day."""
     with system_session() as db:
         row = db.get(models.AppSetting, "auto_backup_last_run")
         if prev is None:
@@ -3152,7 +3152,7 @@ async def _maybe_auto_backup(send_fn=None):
     try:
         sent = await send(
             owner_tid, fname, data,
-            caption="\U0001f4be Nexora weekly auto-backup — every user, "
+            caption="\U0001f4be Nexora daily auto-backup — every user, "
                     "post, comment, like, follow, design and message. "
                     "Keep this file safe: anyone holding it holds the "
                     "whole database.")
@@ -3165,7 +3165,7 @@ async def _maybe_auto_backup(send_fn=None):
 
 
 async def _auto_backup_loop():
-    """Wake every hour and send the weekly backup when due."""
+    """Wake every hour and send the daily backup when due."""
     while True:
         try:
             await asyncio.sleep(_AUTO_BACKUP_INTERVAL_S)
@@ -10434,7 +10434,7 @@ def admin_backup_status(admin: models.User = Depends(admin_user),
     the audit log — the newest backup_download / backup_send /
     auto_backup_send entry (kind download, send or auto) and the
     newest backup_restore entry. Phase 181 (audit M8): a working
-    weekly auto-backup counts as a backup, so the panel stops
+    daily auto-backup counts as a backup, so the panel stops
     warning ">7 days — take one now" when only auto-backups ran.
     Each is null when no such entry exists yet. No new table."""
     last_backup = db.query(models.AdminAuditLog) \
@@ -10489,7 +10489,7 @@ def admin_auto_backup_status(admin: models.User = Depends(admin_user),
 def admin_auto_backup_set(body: AutoBackupIn,
                           admin: models.User = Depends(admin_user),
                           db: Session = Depends(get_db)):
-    """Phase 141: flip the weekly auto-backup on/off (admin-only).
+    """Phase 141: flip the daily auto-backup on/off (admin-only).
     The setting lives in app_settings, so it rides the normal
     backup and survives restarts."""
     _enforce_rate("admin_mutation", f"a{admin.telegram_id}")
@@ -10559,15 +10559,14 @@ async def media_proxy(file_id: str, request: Request):
         raise HTTPException(503, "Media unavailable until the bot is live")
     # Phase 164 (P1): the token is bound to one member and one hour,
     # and it honours revocation — a leaked token dies with the session.
-    # Phase 229 (audit #19): the token no longer rides in the URL
-    # (?mt= put valid 1-hour tokens in Render access logs). It
+    # Phase 229 (audit #19): the token never rides in the URL
+    # (a token in the URL would land in Render access logs). It
     # arrives as an X-Media-Token header (fetch callers) or the
     # nx_mt cookie /auth sets (img/video/audio tags cannot send
-    # headers). ?mt= stays accepted for exactly one deploy as a
-    # fallback for old cached clients, then it goes.
+    # headers). Phase 249: the one-deploy query-param fallback
+    # is gone — a token in the URL is ignored, not accepted.
     _mt = (request.headers.get("x-media-token")
-           or request.cookies.get("nx_mt")
-           or request.query_params.get("mt", "") or "")
+           or request.cookies.get("nx_mt") or "")
     checked = _media_token_ok(_mt)
     if checked is None:
         raise HTTPException(401, "Media token missing or expired")
