@@ -3890,3 +3890,80 @@ Test: test_phase245.py (5 sections: versions/routes/backup/health/size + sprite 
 ### Phase 247 — verification follow-up (Dec 4, 2026)
 
 - Full regression: round 1 DONE pass=237 total=240 (only test_phase224 + test_phase225 + test_phase244 failed — all three the same cause: the 247 sweep bumped the harness DESCRIPTIONS to ?v=247 and the "old version absent" split literals to ?v=246, but left the count REGEXES at /\?v=246/g, so each check demanded 5x/4x ?v=246 AND zero ?v=246 at once; fixed by ~/workspace/nexora_designs/phase247_fix_harness_versions.py — regexes 246 -> 247, descriptions corrected to the consistent 247 wording, split literals kept; all 3 re-verified standalone 3/3). Resume run (only the 3 failed suites + smoke, .ok cache kept): DONE pass=240 total=240, 0 failures (observed Dec 4 ~11:15 Dhaka). test_phase247 PASS, test_smoke PASS.
+
+### Phase 249 — Dec 4 security-audit fixes (?v=249)
+
+- Scope: owner order Dec 4, 22:37 ("Koro") — fix the gaps from the Dec 4 read-only audit of the @praveen.ftw Instagram "MAKE NO MISTAKES" 16-point checklist (`~/workspace/nexora_designs/security_audit_2026-12-04.md`: 13 PASS / 2 Partial / 1 FAIL). RLS is NOT in this phase (separate enablement step, still blocked). Phase 248 (Earn page) untouched, still awaiting Monetag's written reply.
+- Built (patch ~/workspace/nexora_designs/phase249_patch.py, idempotent): (1) auto-backup weekly -> daily (`_AUTO_BACKUP_PERIOD` 7 days -> 1 day; every "weekly" string -> "daily" in main.py comments/caption, index.html label, app.js status line; the admin ">7 days no backup" alarm deliberately left at 7 days — it is a broken-backup alarm, not the interval); (2) `code/webapp/vendor/maplibre/` deleted (2 files, unreferenced since Phase 246 removed the 3D map; museum_items table + model untouched — dropping it breaks backup restores); (3) server-side `?mt=` media-token fallback removed (`media_proxy` now reads the token from the X-Media-Token header or the `nx_mt` cookie only; `?mt=` count is 0 in main.py and app.js). ?v=249 in shell/bot/vendors; app.js 577,119 B (under the 590,000 ceiling); node OK.
+- Test: test_phase249.py + harness (18 checks) passes standalone, including the negative control pinned to commit a4a0942 (asserts FAIL A1/B1/C1/D1 on pre-249 files). Targeted 27/27 green (16, 28, 111, 141, 147, 148, 149, 164, 170, 179, 181, 186, 189, 191, 201, 202, 214, 224, 225, 229, 242, 243, 244, 245, 246, 247, 249). Sweep re-pinned ?v=247->249 in 178 test files; test_phase141 re-pinned to daily; test_phase229's harness re-pinned (fallback now 401, carriers header-then-cookie, ?mt= count 0); all ?mt= callers in 111/16/164/170/179/181/186/189/191/202/28 switched to the header. Sweep miss fixed by hand: the 247 harness's E3 still pinned `/?v=247` (the sweep's verify doesn't catch the slash form) — now ?v=249. Zero `v=247` remains anywhere in tests/harnesses.
+
+### Phase 249 — verification follow-up (Dec 5, 2026)
+
+- Full regression: launched Dec 4 ~23:08 Dhaka; the runner died twice to VM restarts (first ~00:04, then the watchdog's relaunch died again ~00:19) and was relaunched from the .ok cache each time; DONE pass=241 total=241, 0 failures (observed Dec 5 ~01:05 Dhaka). test_phase249 PASS, test_smoke PASS. Two findings flagged out of scope: test_phase229's negative control was broken on HEAD a4a0942 (used `git show HEAD:`, so the neg "failed to fail" — fixed by pinning the neg to the Phase 228 commit 4110137); test_phase230–244 negative controls pass vacuously (their harnesses read a file not in the neg file list → node crashes with ENOENT → returncode != 0 → neg "passes" without running checks; verified for 230) — left untouched, worth a follow-up pass.
+
+### Phase 250 — Dec 5 outage fix + Phase 249 re-ship (?v=250)
+
+- Scope: owner order Dec 5 (after the 249 live deploy failed). TWO
+  things at once: (1) fix the outage that 500ed the live service on
+  EVERY route since the Dec 5 01:06 deploy; (2) re-ship the three
+  Phase 249 fixes (daily auto-backup, MapLibre vendor files deleted,
+  ?mt= fallback removed) that were rolled back at 02:37.
+- ROOT CAUSE (verified Dec 5 ~09:03 from the Render dashboard logs
+  + local venv — NOT app code): requirements.txt did not list
+  opentelemetry at all, so Render's pip floated it to
+  opentelemetry-api 1.46.0. FastAPI 0.162.0's built-in native
+  telemetry (fastapi/telemetry/_asgi.py:332) calls _logs.get_logger()
+  with 3 positional args; 1.46.0's get_logger takes only 1 ->
+  TypeError on every request -> Starlette 500. That is why the 249
+  redeploy (668a2eb) AND the 247 rollback (4b9aba7) both still 500ed
+  — the same floating dep was installed every time. Dashboard also
+  confirmed: service NOT suspended, not out of credit, deploys
+  succeeded; rollback 4b9aba7 is live. The fix is one pin:
+  opentelemetry-api==1.45.2 in requirements.txt (the local venv
+  version, whose get_logger signature accepts the call). Pin ONLY
+  opentelemetry-api — the SDK is not installed locally and the app
+  does not need it. ?v=250 in shell/bot/vendors; app.js 577,119 B
+  (under the 590,000 ceiling); node OK.
+- Proof (fresh venv, NOT code/venv — it already had 1.45.2):
+  /tmp/phase250_venv built from the pinned requirements.txt
+  installs opentelemetry-api==1.45.2 + fastapi 0.162.0; TestClient
+  smoke (/tmp/phase250_smoke.py) serves /health 200
+  {"ok": true, "app": "Nexora Social"} + /webapp/ 200. (Note: the
+  smoke needs the proxy env vars unset — run.sh already unsets
+  them for every suite; a bare TestClient run inherits them and
+  httpx fails parsing the proxy URL.)
+- Test: test_phase250.py + harness (14 checks) pass standalone,
+  including the negative control pinned to the rollback commit
+  4b9aba7 (asserts FAIL A1/B2/B3/C1 on pre-250 files) and a
+  replication of the EXACT FastAPI telemetry call
+  (_logs.get_logger("fastapi", version, provider,
+  schema_url="https://opentelemetry.io/schemas/1.44.0")). Targeted
+  41/41 green (test_smoke + 16, 28, 111, 130, 141, 147, 148, 149,
+  164, 165, 166, 167, 170, 179, 181, 186, 188, 189, 191, 201, 202,
+  214, 224, 225, 227, 229, 230, 231, 236, 237, 238, 239, 242, 243,
+  244, 245, 246, 247, 249, 250; log
+  ~/workspace/nexora_designs/phase250_targeted.log).
+- Sweep notes: the 249->250 sweep (phase250_sweep.py) re-pinned all
+  test files + harnesses; two gaps found and fixed by hand
+  (phase250_fix_harness.py): (a) the sweep never covered the
+  bot-menu-URL form /?v=NNN inside a longer string — the 247 and
+  249 harnesses' D3/E3 checks still asserted ?v=249 and would have
+  failed on the 250 tree; (b) the sweep is NOT idempotent for
+  old-absent literals — a second run bumped pass-2's "?v=249"
+  old-absent counts to 250, making the 249 harness D1/D2
+  self-contradictory (5x ?v=250 AND 0x ?v=250); fixed back by hand
+  and a re-run guard added to the sweep. Also fixed the plain
+  split-neg form test_phase249.py:204 ("/?v=24" + "8" -> "9"),
+  which the sweep's escaped patterns never matched.
+- Secondary finding (NOT the cause, no change made): the deploy log
+  shows a telegram.error.Conflict at 02:39:09 — two bot instances
+  polling during the deploy overlap. Bot polling is untouched in
+  this phase.
+
+### Phase 250 — verification follow-up (Dec 5, 2026)
+
+- Full regression: launched Dec 5 ~09:29 Dhaka after the targeted
+  41/41; requirements.txt changed, so the staleness rule cleared
+  all .ok and ran a FULL pass; DONE pass=242 total=242, 0 failures
+  (observed Dec 5 ~10:54 Dhaka). test_phase249 PASS, test_phase250
+  PASS, test_smoke PASS. 242 = 241 test_phase files + test_smoke.

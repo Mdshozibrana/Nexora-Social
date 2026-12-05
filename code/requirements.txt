@@ -12,6 +12,11 @@ imageio-ffmpeg==0.7.0
 Pillow==13.0.0
 pillow-heif==1.8.1
 qrcode==8.2
+# Phase 250: pin opentelemetry-api — 1.46.0 breaks FastAPI 0.162.0's
+# native telemetry (fastapi/telemetry/_asgi.py calls _logs.get_logger()
+# with 3 positional args; 1.46.0's get_logger takes only 1) and 500s
+# every request on a fresh Render install. Do NOT let it float.
+opentelemetry-api==1.45.2
 # Phase 164: TOTP second factor + backup encryption.
 pyotp==2.12.1
 cryptography==50.0.2

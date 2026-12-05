@@ -1,11 +1,11 @@
-"""Phase-141 tests: weekly auto-backup to admin Telegram.
+"""Phase-141 tests: daily auto-backup to admin Telegram.
 
 Covers: GET /admin/auto-backup (admin-only status: enabled,
 last_auto_backup_at, next_due_at; non-admin 403, unauth 401);
 POST /admin/auto-backup toggle on/off (admin only, audit-logged);
-due logic (never run -> due; 8 days ago -> due; 6 days ago ->
+due logic (never run -> due; 2 days ago -> due; just now ->
 not due; disabled -> never due); a due run builds the full
-backup (42 tables, same _backup_payload as Phase 107) and sends
+backup (60 tables, same _backup_payload as Phase 107) and sends
 it to the owner (ADMIN_IDS[0]) as a document, writes the audit
 event auto_backup_send and stamps auto_backup_last_run; a second
 immediate run is not due; a failed send (False, or raising)
@@ -13,12 +13,12 @@ logs a server_error security event + audit auto_backup_failed,
 leaves last_run unchanged, and retries fine on the next check;
 the auto run does NOT consume the manual backup 10/h budget
 (10 manual downloads still succeed, the 11th hits 429);
-backup-status reports last_auto_backup_at; ?v=247 x5;
+backup-status reports last_auto_backup_at; ?v=250 x5;
 auto-backup client markers + Phase 123-140 markers intact.
 
 Survey note: settings live in the AppSetting key-value table
 (keys auto_backup_enabled / auto_backup_last_run) — no new
-table, backup stays at 42 tables. The owner is ADMIN_IDS[0].
+table, backup stays at 60 tables. The owner is ADMIN_IDS[0].
 """
 import asyncio, hashlib, hmac, json, os, sqlite3, time, urllib.parse
 from datetime import datetime, timedelta
@@ -126,23 +126,23 @@ with TestClient(app) as c:
     # 3. Due logic, straight from the helpers.
     with SessionLocal() as db:
         assert main_mod._auto_backup_due(db) is True  # never run
-    set_last_run(8)
+    set_last_run(2)
     with SessionLocal() as db:
         assert main_mod._auto_backup_due(db) is True
-    set_last_run(6)
+    set_last_run(0)
     with SessionLocal() as db:
         assert main_mod._auto_backup_due(db) is False
         assert main_mod._auto_backup_next_due(db) > datetime.utcnow()
     with SessionLocal() as db:
         main_mod._set_app_setting(db, "auto_backup_enabled", "0")
         db.commit()
-    set_last_run(8)
+    set_last_run(2)
     with SessionLocal() as db:
         assert main_mod._auto_backup_due(db) is False  # disabled: never due
     with SessionLocal() as db:
         main_mod._set_app_setting(db, "auto_backup_enabled", "1")
         db.commit()
-    print("due logic OK (never / 8d / 6d / disabled)")
+    print("due logic OK (never / 2d / 0d / disabled)")
 
     # 4. A due run sends the full backup to the owner.
     sent_docs = []
@@ -151,7 +151,7 @@ with TestClient(app) as c:
         sent_docs.append((chat_id, filename, data, caption))
         return True
 
-    set_last_run(8)
+    set_last_run(2)
     ok = asyncio.run(main_mod._maybe_auto_backup(send_fn=fake_send))
     assert ok is True, ok
     assert len(sent_docs) == 1, len(sent_docs)
@@ -180,7 +180,7 @@ with TestClient(app) as c:
     print("due run sends full backup to owner OK")
 
     # 5. A failed send logs, leaves last_run alone, retries fine.
-    set_last_run(8)
+    set_last_run(2)
     before = get_setting("auto_backup_last_run")
 
     async def failing_send(chat_id, filename, data, caption=""):
@@ -224,14 +224,14 @@ with TestClient(app) as c:
 
     # 8. Client markers + asset version.
     html = open("webapp/index.html").read()
-    assert html.count("?v=247") == 5, html.count("?v=247")
+    assert html.count("?v=250") == 5, html.count("?v=250")
     assert "?v=14" + "0" not in html
     js = open("webapp/app.js").read()
     for m in ("loadAutoBackup", "auto-backup-toggle", "auto-backup-line",
               "/admin/auto-backup", "Auto-backup"):
         assert m in js, m
     for m in ("auto-backup-toggle", "auto-backup-line",
-              "Weekly auto-backup", "auto-backup-row"):
+              "Daily auto-backup", "auto-backup-row"):
         assert m in html, m
     main_src = open("app/main.py").read()
     for m in ("_auto_backup_loop", "_maybe_auto_backup",
@@ -256,6 +256,6 @@ with TestClient(app) as c:
               "search-tag-follow", "hashtag-card", "hashtag-row",
               "followedTags", "/me/hashtags", "/feed/hashtags"):
         assert m in js, m
-    print("client markers + ?v=247 OK")
+    print("client markers + ?v=250 OK")
 
 print("ALL PHASE 141 CHECKS PASSED")

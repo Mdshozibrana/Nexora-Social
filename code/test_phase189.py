@@ -234,10 +234,10 @@ r = c.post("/auth", json={"initData": make_init_data(
 assert r.status_code == 200, r.text
 token = r.json()["media_token"]
 assert token
-r = c.get("/media/DESIGN_GOOD?mt=" + token)
+r = c.get("/media/DESIGN_GOOD", headers={"X-Media-Token": token})
 assert r.status_code == 200, r.text
 assert r.content == b"abcde", r.content
-r = c.get("/media/DESIGN_DEAD?mt=" + token)
+r = c.get("/media/DESIGN_DEAD", headers={"X-Media-Token": token})
 assert r.status_code == 404, r.status_code
 print("media proxy OK (live design file streams, dead file 404s)")
 
@@ -256,20 +256,20 @@ assert len(body["dead"]) == 1, body
 print("designs health OK (live ok, dead reported with getFile 404)")
 
 # --- 7. Client markers, version, routes, backup --------------------
-assert "app.js?v=247" in HTML
+assert "app.js?v=250" in HTML
 assert ("?v=18" + "9") not in HTML
-assert "style.css?v=247" in HTML
-assert "games.js?v=247" in HTML
+assert "style.css?v=250" in HTML
+assert "games.js?v=250" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 209, len(paths)
 assert "/admin/designs/health" in paths
 assert "/designs" in paths
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 247, h
+assert h["version"] == 250, h
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 60, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("client + version + routes + backup OK (184 routes, 52 tables, ?v=247)")
+print("client + version + routes + backup OK (184 routes, 52 tables, ?v=250)")
 
 print("PHASE 189 OK")

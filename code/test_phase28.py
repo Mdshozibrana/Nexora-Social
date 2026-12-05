@@ -91,13 +91,13 @@ with TestClient(app) as c:
     # --- media token gate (H2) ---
     r = c.get("/media/SOME_FILE")
     assert r.status_code == 401, r.status_code
-    r = c.get("/media/SOME_FILE?mt=garbage.token.here")
+    r = c.get("/media/SOME_FILE", headers={"X-Media-Token": "garbage.token.here"})
     assert r.status_code == 401, r.status_code
     mtok = c.post("/auth", json={
         "initData": MEMBER["X-Init-Data"]}).json()["media_token"]
     assert mtok
     try:
-        r = c.get("/media/SOME_FILE?mt=" + mtok)
+        r = c.get("/media/SOME_FILE", headers={"X-Media-Token": mtok})
         assert r.status_code != 401, r.status_code
     except Exception:
         pass  # token accepted; the failure is the (absent) Telegram

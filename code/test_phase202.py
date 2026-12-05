@@ -262,13 +262,13 @@ token = _media_token(2021)
 assert token
 
 # Full size, no w: the original bytes, untouched.
-r = c.get("/media/DESIGN_GOOD?mt=" + token)
+r = c.get("/media/DESIGN_GOOD", headers={"X-Media-Token": token})
 assert r.status_code == 200, r.text
 assert r.content == ORIG_JPEG, len(r.content)
 assert r.headers["content-type"] == "image/jpeg"
 
 # Thumb: a real 480px JPEG, smaller than the original, cached.
-r = c.get("/media/DESIGN_GOOD?mt=" + token + "&w=480")
+r = c.get("/media/DESIGN_GOOD?w=480", headers={"X-Media-Token": token})
 assert r.status_code == 200, r.text
 assert r.headers["content-type"] == "image/jpeg"
 assert r.headers["cache-control"] == "private, max-age=3600, immutable"
@@ -282,20 +282,20 @@ print(f"thumbnail OK (1200x800 -> {thumb.size}, "
 
 # Invalid w values fall back to the original stream.
 for bad in ("abc", "50", "99999", "0", "-480"):
-    r = c.get("/media/DESIGN_GOOD?mt=" + token + "&w=" + bad)
+    r = c.get("/media/DESIGN_GOOD?w=" + bad, headers={"X-Media-Token": token})
     assert r.status_code == 200 and r.content == ORIG_JPEG, bad
 print("invalid w OK (falls back to original)")
 
 # Range requests ignore w (video seeking path).
-r = c.get("/media/DESIGN_GOOD?mt=" + token + "&w=480",
-          headers={"Range": "bytes=0-99"})
+r = c.get("/media/DESIGN_GOOD?w=480",
+          headers={"Range": "bytes=0-99", "X-Media-Token": token})
 assert r.status_code == 200 and r.content == ORIG_JPEG, r.status_code
 print("Range + w OK (thumb skipped, original streamed)")
 
 # Undecodable upstream falls back to the original bytes.
 STREAM_BODY["data"] = b"not-an-image"
 try:
-    r = c.get("/media/DESIGN_GOOD?mt=" + token + "&w=480")
+    r = c.get("/media/DESIGN_GOOD?w=480", headers={"X-Media-Token": token})
     assert r.status_code == 200 and r.content == b"not-an-image", r.text
 finally:
     STREAM_BODY["data"] = ORIG_JPEG
@@ -304,21 +304,21 @@ print("non-image fallback OK (original bytes, no crash)")
 # Auth + visibility still enforced on the thumb path.
 r = c.get("/media/DESIGN_GOOD?w=480")
 assert r.status_code == 401, r.status_code
-r = c.get("/media/DESIGN_DEAD?mt=" + token + "&w=480")
+r = c.get("/media/DESIGN_DEAD?w=480", headers={"X-Media-Token": token})
 assert r.status_code == 404, r.status_code
 print("thumb auth OK (401 without token, 404 for dead file)")
 
 # --- 6. Version, routes, backup ------------------------------------
-assert "app.js?v=247" in HTML
+assert "app.js?v=250" in HTML
 assert ("?v=20" + "4") not in HTML
-assert "style.css?v=247" in HTML
-assert "games.js?v=247" in HTML
+assert "style.css?v=250" in HTML
+assert "games.js?v=250" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 209, len(paths)
 assert "/media/{file_id}" in paths
 assert "/designs" in paths
-assert _health_version() == 247, _health_version()
+assert _health_version() == 250, _health_version()
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("version + routes + backup OK (191 routes, 55 tables, ?v=247)")
+print("version + routes + backup OK (191 routes, 55 tables, ?v=250)")
 
 print("PHASE 202 OK")

@@ -205,7 +205,7 @@ with TestClient(app) as c:
     tok_carol = token_for(c, CAROL)
 
     def get_media(tok, fid):
-        return c.get("/media/" + fid + ("?mt=" + tok if tok else ""))
+        return c.get("/media/" + fid, headers={"X-Media-Token": tok} if tok else {})
 
     # --- P1: the token is user-bound, 1 hour, revocation-aware ---
     uid, iat, exp, _sig = decode_token(tok_amy)
@@ -472,9 +472,9 @@ with TestClient(app) as c:
 
     # --- neighbours + version + routes ---
     html = c.get("/webapp/").text
-    assert html.count("?v=247") == 5, html.count("?v=247")
+    assert html.count("?v=250") == 5, html.count("?v=250")
     assert "?v=16" + "3" not in html
-    assert "app.js?v=247" in html and "style.css?v=247" in html
+    assert "app.js?v=250" in html and "style.css?v=250" in html
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
                    "refreshMediaToken", "bloodDistance", "photo_file_id",
@@ -493,7 +493,7 @@ with TestClient(app) as c:
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 247, h
-    print("neighbours + version + routes OK (166 routes, ?v=247)")
+    assert h["version"] == 250, h
+    print("neighbours + version + routes OK (166 routes, ?v=250)")
 
 print("PHASE 164 OK")
