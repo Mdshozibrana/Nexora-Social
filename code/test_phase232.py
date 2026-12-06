@@ -19,7 +19,7 @@ in 219/221) for the wide / searchbar / earn-rate buttons — with
 :not(.danger-btn) so the red delete button survives.
 UNCHANGED (guarded here): the Phase 194 glassy TOTP gate (byte-
 identical region vs commit 2d6104a); the 15 sections' CONTENT and
-ORDER; all admin behaviour, routes 209, backup 60 tables; the 4 games.
+ORDER; all admin behaviour, routes 210, backup 60 tables; the 4 games.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -97,17 +97,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=252, routes 209, backup 60, health 232. --------
-assert HTML.count("?v=252") == 5, HTML.count("?v=252")
-assert ("?v=25" + "1") not in HTML
-assert JS.count("?v=252") == 4, JS.count("?v=252")
-assert ("?v=25" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=252"' in BOT
-assert _health_version() == 252, _health_version()
+# --- 1. Version pins: ?v=253, routes 210, backup 60, health 232. --------
+assert HTML.count("?v=253") == 5, HTML.count("?v=253")
+assert ("?v=25" + "2") not in HTML
+assert JS.count("?v=253") == 4, JS.count("?v=253")
+assert ("?v=25" + "2") not in JS
+assert 'menu_url.rstrip("/") + "/?v=253"' in BOT
+assert _health_version() == 253, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 209, len(paths)
+assert len(paths) == 210, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=252, routes 209, backup 60, health 232 OK")
+print("1. version ?v=253, routes 210, backup 60, health 232 OK")
 
 # --- 2. Shell: hero plain, nav 24 icon buttons in order, headers plain,
 # sprite 45 incl. the 5 new admin symbols. --------------------------------
@@ -298,7 +298,7 @@ for h in (ALICE, BOB, ADMIN):
     r = c.post("/auth", json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 252, r.text
+assert r.status_code == 200 and r.json()["version"] == 253, r.text
 r = c.get("/admin/stats", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert r.json()["users"] == 4, r.json()  # Alice + Bob + Admin + seeded official (id 1)
@@ -337,8 +337,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=252") == 5, html.count("?v=252")
-assert ("?v=25" + "1") not in html
+assert html.count("?v=253") == 5, html.count("?v=253")
+assert ("?v=25" + "2") not in html
 assert '<div class="obs-greet">Admin panel</div>' in html
 served_js = c.get("/webapp/app.js").text
 for marker in ('["Country", u.country || "Unknown"],',

@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=252"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=252")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=253"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=253")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=252"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=252")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=253"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=253")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12589,10 +12589,12 @@ async function deleteMember(tid, name) {
 }
 
 // --------------------------------------- Phase 120: Verify by Username --
-// Control Panel section: the admin types a @username, sees the
-// member's card, and grants or removes the blue tick on the spot.
-// A grant/revoke that changes nothing is a no-op on the server.
-let vbuUser = null;
+// Control Panel section: the admin types a @username or a name,
+// sees the matching member card(s), and grants or removes the blue
+// tick on the spot. A grant/revoke that changes nothing is a no-op
+// on the server. Phase 253: the search carries a 30 s timeout (the
+// old call had none, so a slow server left "Searching…" stuck) and
+// matches display names too, not just @username.
 function wireVbu() {
   const go = $("vbu-go");
   if (!go || go.dataset.wired) return;
@@ -12604,29 +12606,8 @@ function wireVbu() {
   });
 }
 
-async function searchVbu() {
-  const q = $("vbu-q"), box = $("vbu-result"), st = $("vbu-status");
-  if (!q || !box) return;
-  const name = (q.value || "").trim();
-  if (!name) {
-    if (st) st.textContent = "Type a @username first.";
-    return;
-  }
-  vbuUser = null;
-  box.innerHTML = "";
-  if (st) st.textContent = "Searching\u2026";
-  let u;
-  try {
-    u = await api("/admin/users/by-username/" +
-                  encodeURIComponent(name.replace(/^@/, "")));
-  } catch (e) {
-    if (st) st.textContent = "";
-    box.innerHTML = '<p class="hint">No member with that username — '
-      + "check the spelling and try again.</p>";
-    return;
-  }
-  vbuUser = u;
-  if (st) st.textContent = "";
+const VBU_TIMEOUT_MS = 30000;
+function vbuCard(u) {
   const row = document.createElement("div");
   row.className = "card admin-row";
   row.appendChild(avatarEl(u.first_name, u.telegram_id,
@@ -12647,30 +12628,64 @@ async function searchVbu() {
   if (u.is_verified) {
     btn.className = "danger-btn";
     btn.textContent = "Remove blue tick";
-    btn.onclick = () => applyVbu("revoke");
+    btn.onclick = () => applyVbu("revoke", u);
   } else {
     btn.textContent = "Give blue tick";
-    btn.onclick = () => applyVbu("grant");
+    btn.onclick = () => applyVbu("grant", u);
   }
   row.appendChild(btn);
-  box.appendChild(row);
+  return row;
 }
 
-async function applyVbu(action) {
+async function searchVbu(keepStatus) {
+  const q = $("vbu-q"), box = $("vbu-result"), st = $("vbu-status");
+  if (!q || !box) return;
+  const name = (q.value || "").trim();
+  if (!name) {
+    if (st) st.textContent = "Type a name or @username first.";
+    return;
+  }
+  box.innerHTML = "";
+  if (st && !keepStatus) st.textContent = "Searching\u2026";
+  let data;
+  try {
+    data = await api("/admin/users/search?q=" +
+                     encodeURIComponent(name.replace(/^@/, "")),
+                     { timeoutMs: VBU_TIMEOUT_MS });
+  } catch (e) {
+    if (e && e.name === "AbortError") {
+      if (st && !keepStatus) st.textContent = "Server is waking up — try again.";
+    } else {
+      if (st && !keepStatus) st.textContent = "Could not search — try again.";
+    }
+    return;
+  }
+  const users = (data && data.users) || [];
+  if (!users.length) {
+    if (st && !keepStatus) st.textContent = "";
+    box.innerHTML = '<p class="hint">No member with that username or name — '
+      + "check the spelling and try again.</p>";
+    return;
+  }
+  if (st && !keepStatus) st.textContent = "";
+  users.forEach(u => box.appendChild(vbuCard(u)));
+}
+
+async function applyVbu(action, u) {
   const st = $("vbu-status");
-  if (!vbuUser) return;
+  if (!u) return;
   if (!confirm(action === "grant"
-      ? "Give the blue tick to @" + vbuUser.username + "?"
-      : "Remove the blue tick from @" + vbuUser.username + "?")) return;
+      ? "Give the blue tick to @" + u.username + "?"
+      : "Remove the blue tick from @" + u.username + "?")) return;
   try {
     const r = await api("/admin/verify-by-username", { method: "POST",
-      body: JSON.stringify({ username: vbuUser.username,
+      body: JSON.stringify({ username: u.username,
                              action }) });
     if (st) st.textContent = r.changed
       ? (r.is_verified ? "Blue tick granted \u2713."
                        : "Blue tick removed.")
       : "Already " + (r.is_verified ? "verified." : "not verified.");
-    searchVbu();
+    searchVbu(true);
   } catch (e) { if (st) st.textContent = "Could not change verification."; }
 }
 

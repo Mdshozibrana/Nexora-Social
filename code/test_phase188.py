@@ -186,17 +186,17 @@ assert "  settings: [" in JS, "mascot settings-view tips gone"
 print("sidebar move OK (Me button gone, sidebar entry in ACCOUNT)")
 
 # --- 5. Version + routes + backup pins -------------------------------
-assert HTML.count("?v=252") == 5, HTML.count("?v=252")
+assert HTML.count("?v=253") == 5, HTML.count("?v=253")
 assert "?v=18" + "9" not in HTML
-assert "app.js?v=252" in HTML and "games.js?v=252" in HTML
-assert 'menu_url.rstrip("/") + "/?v=252"' in BOT
+assert "app.js?v=253" in HTML and "games.js?v=253" in HTML
+assert 'menu_url.rstrip("/") + "/?v=253"' in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 209, len(paths)
+assert len(paths) == 210, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 with TestClient(app) as cx:
     r = cx.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 252, h["version"]
-print("version ?v=252 + routes 183 + backup 52 OK")
+    assert h["version"] == 253, h["version"]
+print("version ?v=253 + routes 183 + backup 52 OK")
 print("PHASE 188 OK")

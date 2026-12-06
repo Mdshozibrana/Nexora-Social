@@ -9,7 +9,7 @@ wore a fixed-blue outline; .notif-ic was fixed cream; .notif-dot was
 title weight 700. New: ic-reply symbol (sprite 39 -> 40). Blood /
 Skills keep their emoji by the owner's Phase 220 carve-out.
 UNCHANGED (guarded here): deep-link inputs (Phase 206), types and
-delivery, routes 209, backup 60 tables.
+delivery, routes 210, backup 60 tables.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -87,17 +87,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 
-# --- 1. Version pins: ?v=252, routes 209, backup 60, health 231. --------
-assert HTML.count("?v=252") == 5, HTML.count("?v=252")
-assert ("?v=25" + "1") not in HTML
-assert JS.count("?v=252") == 4, JS.count("?v=252")
-assert ("?v=25" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=252"' in BOT
-assert _health_version() == 252, _health_version()
+# --- 1. Version pins: ?v=253, routes 210, backup 60, health 231. --------
+assert HTML.count("?v=253") == 5, HTML.count("?v=253")
+assert ("?v=25" + "2") not in HTML
+assert JS.count("?v=253") == 4, JS.count("?v=253")
+assert ("?v=25" + "2") not in JS
+assert 'menu_url.rstrip("/") + "/?v=253"' in BOT
+assert _health_version() == 253, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 209, len(paths)
+assert len(paths) == 210, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=252, routes 209, backup 60, health 231 OK")
+print("1. version ?v=253, routes 210, backup 60, health 231 OK")
 
 # --- 2. Shell copy + sprite (ic-reply added, 39 -> 40). ------------------
 assert '<h2 class="view-title">Notifications</h2>' in HTML
@@ -222,8 +222,8 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=252") == 5, html.count("?v=252")
-assert ("?v=25" + "1") not in html
+assert html.count("?v=253") == 5, html.count("?v=253")
+assert ("?v=25" + "2") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("const NOTIF_EMOJI =", 'ic.innerHTML = icon(NOTIF_ICONS[n.type] || "bell")',
                "t.textContent = n.text;", "Phase 231: notification type"):

@@ -8094,6 +8094,37 @@ def admin_users(q: str = "", limit: Optional[int] = None, managed: int = 0,
     return {"users": users, "total": total, "next_offset": nxt}
 
 
+# Phase 253: this literal route MUST stay above
+# /admin/users/{telegram_id} — FastAPI matches routes in
+# registration order, and "search" would otherwise be parsed
+# as a telegram_id (422).
+@app.get("/admin/users/search")
+def admin_users_search(q: str = "", admin: models.User = Depends(admin_user),
+                       db: Session = Depends(get_db)):
+    """Control Panel -> Verify by Username (Phase 253): search by
+    @username (exact, case-insensitive — first when present) or by
+    display name (partial, case-insensitive substring on first_name).
+    Returns up to 10 member cards in the by-username shape; an empty
+    list when nothing matches. The old exact lookup stays untouched."""
+    name = _normalize_username(q)
+    if not name:
+        raise HTTPException(400, "Type a name or @username first")
+    users = []
+    exact = db.query(models.User).filter(
+        func.lower(models.User.username) == name).first()
+    if exact is not None:
+        users.append(exact)
+    seen = {u.telegram_id for u in users}
+    hits = db.query(models.User).filter(
+        func.lower(models.User.first_name).contains(name)).order_by(
+        models.User.first_name, models.User.telegram_id).limit(10).all()
+    for h in hits:
+        if h.telegram_id not in seen:
+            users.append(h)
+            seen.add(h.telegram_id)
+    return {"users": [_vbu_card(db, u) for u in users[:10]]}
+
+
 @app.get("/admin/users/{telegram_id}")
 def admin_user_detail(telegram_id: int,
                       admin: models.User = Depends(admin_user),
@@ -9809,6 +9840,20 @@ def _set_user_verified(db, admin, user, verified):
            target_id=user.telegram_id)
 
 
+def _vbu_card(db, u):
+    """Verify-by-Username card shape (Phase 120, reused by the Phase
+    253 name search): photo, name, tick status, followers, posts."""
+    return {
+        "telegram_id": u.telegram_id, "first_name": u.first_name,
+        "username": u.username, "photo_file_id": u.photo_file_id,
+        "is_verified": bool(u.is_verified),
+        "followers": _followers_count(db, u.telegram_id),
+        "posts": db.query(models.Post).filter_by(
+            user_id=u.telegram_id, is_deleted=False).filter(
+            models.Post.type != "repost").count(),
+    }
+
+
 @app.get("/admin/users/by-username/{username}")
 def admin_user_by_username(username: str,
                            admin: models.User = Depends(admin_user),
@@ -9823,15 +9868,7 @@ def admin_user_by_username(username: str,
         func.lower(models.User.username) == name).first()
     if u is None:
         raise HTTPException(404, "No member with that username")
-    return {
-        "telegram_id": u.telegram_id, "first_name": u.first_name,
-        "username": u.username, "photo_file_id": u.photo_file_id,
-        "is_verified": bool(u.is_verified),
-        "followers": _followers_count(db, u.telegram_id),
-        "posts": db.query(models.Post).filter_by(
-            user_id=u.telegram_id, is_deleted=False).filter(
-            models.Post.type != "repost").count(),
-    }
+    return _vbu_card(db, u)
 
 
 class VerifyByUsernameIn(BaseModel):

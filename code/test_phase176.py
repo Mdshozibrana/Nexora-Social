@@ -206,14 +206,14 @@ print("7. share-link OK")
 # 8. Client markers, version, routes, backup tables.
 assert "Copy public link" in JS, "missing Copy public link row"
 assert "share-link" in JS, "missing share-link call"
-assert HTML.count("?v=252") == 5, HTML.count("?v=252")
+assert HTML.count("?v=253") == 5, HTML.count("?v=253")
 assert "?v=17" + "5" not in HTML
-assert "/?v=252" in BOT and "/?v=17" + "5" not in BOT
+assert "/?v=253" in BOT and "/?v=17" + "5" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
 # 2 new unique paths this phase.
-assert len(paths) == 209, len(paths)
+assert len(paths) == 210, len(paths)
 for want in ("/p/{post_id}", "/posts/{post_id}/share-link"):
     assert want in paths, want
 r = c.get("/admin/backup", headers=ADMIN)
