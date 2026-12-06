@@ -127,8 +127,17 @@ class FakeAsyncClient:
     async def send(self, req, stream=False):
         return FakeStreamResp()
 
+    async def post(self, url, json=None):
+        # Phase 251: /auth now sends the welcome-DM push via
+        # notify.send_message (client.post) — answer it as sent.
+        return FakeSendResp()
+
     async def aclose(self):
         pass
+
+
+class FakeSendResp:
+    status_code = 200
 
 
 httpx.AsyncClient = FakeAsyncClient
@@ -309,16 +318,16 @@ assert r.status_code == 404, r.status_code
 print("thumb auth OK (401 without token, 404 for dead file)")
 
 # --- 6. Version, routes, backup ------------------------------------
-assert "app.js?v=250" in HTML
+assert "app.js?v=251" in HTML
 assert ("?v=20" + "4") not in HTML
-assert "style.css?v=250" in HTML
-assert "games.js?v=250" in HTML
+assert "style.css?v=251" in HTML
+assert "games.js?v=251" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 209, len(paths)
 assert "/media/{file_id}" in paths
 assert "/designs" in paths
-assert _health_version() == 250, _health_version()
+assert _health_version() == 251, _health_version()
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("version + routes + backup OK (191 routes, 55 tables, ?v=250)")
+print("version + routes + backup OK (191 routes, 55 tables, ?v=251)")
 
 print("PHASE 202 OK")

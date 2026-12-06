@@ -3967,3 +3967,44 @@ Test: test_phase245.py (5 sections: versions/routes/backup/health/size + sprite 
   all .ok and ran a FULL pass; DONE pass=242 total=242, 0 failures
   (observed Dec 5 ~10:54 Dhaka). test_phase249 PASS, test_phase250
   PASS, test_smoke PASS. 242 = 241 test_phase files + test_smoke.
+
+## Phase 251 — Welcome DM from Nexora Social Official to every new user (Dec 6, 2026)
+
+Owner order Dec 6, 05:50 Dhaka: "নতুন ইউজার আসলে নতুন ইউজারের ইনবক্সে Nexora Social অফিসিয়াল পেজ থেকে তার Nexora ইনবক্সে Welcome মেসেজ যাবে ইংলিশে।" Owner confirmed the restated model Dec 6, 05:53 Dhaka by tapping "ঠিক আছে, বানাও".
+
+CONFIRMED MODEL (build exactly this):
+- TRIGGER: a new member's account is created for the first time (first login / first registration). The hook lives in `get_or_create_user`'s new-user branch (`app/users.py`) — the single creation point for REAL Telegram users — so it fires on EVERY first-touch path (`POST /auth`, bot `/start`, any other caller) and exactly once, in the same transaction as the user row. The managed-account creation path (`main.py` ~8169, admin-created fake accounts) never calls `get_or_create_user`, so those get NO welcome DM.
+- ACTION: the server creates ONE `Message(sender_id=1 [Nexora Social Official, verified], recipient_id=<new user>, text=<exact text below>)` + a `notify.record` row (so it appears in the recipient's Messages list with the bot push "Nexora Social sent you a message"). The Telegram push goes out at the `/auth` and `/start` call sites, where `is_new` is known — mirrors `POST /messages/{uid}` ("messages" toggle + 20/h cap apply; a single welcome message is within them).
+- EXACT TEXT (English, verbatim — never change a word): "Welcome to Nexora Social! We're glad you're here. Share your first post, explore the feed, and follow people you like. If you need help, open Settings → Help & Support. Enjoy!"
+- SENDER SHOWN AS: Nexora Social (Official) with the verified tick in the DM thread list and thread (via `_brief_user` "verified").
+- GUARDS: exactly once per user (new-user branch only, never on later logins); NO backfill for users created before this phase; never to the official account itself (id 1); never to managed/admin-created accounts.
+- NOT IN SCOPE: the removed Nexora Inbox (Phases 167–169, a posting page — this feature is DMs, a different surface; not rebuilt, still removed); no settings toggle (owner did not ask for one); no client change (the DM rides the existing Messages UI).
+
+IMPLEMENTATION (`~/workspace/nexora_designs/phase251_patch.py`, idempotent; `grep -c '<redacted>'` = 0; AST OK):
+- `app/users.py`: `WELCOME_DM_TEXT` constant (exact approved text) + `send_welcome_dm(db, user)` (creates the Message from the official + `notify.record`); called in `get_or_create_user`'s new-user branch after `_follow_official(db, user)`; returns early when `user.telegram_id == OFFICIAL_ID`.
+- `app/main.py` `/auth`: Telegram push after the act-as block — `if is_new and user.telegram_id != OFFICIAL_ID: await notify.notify_user(db, user.telegram_id, "message", "💬 Nexora Social sent you a message")`.
+- `app/bot.py` `start_handler`: same push inside the try block (after photo sync); import extended to `from.config import OFFICIAL_ID, settings`.
+- Version bump by the patch: index.html 5x ?v=250→251, bot.py menu URL 1x /?v=250→251, app.js vendor URLs 4x ?v=250→251. No new table (Message already exists); no migration; RLS untouched; Earn page (248) untouched; bot polling untouched.
+- RLS NOTE: the welcome insert runs with the session bound to the new user; RLS policies are NOT enabled on production (blocked Phase 186 state), so nothing enforces it today — when `messages` policies ARE written, they must permit the official account's welcome DM (sender 1), or the insert must run with admin context.
+
+TESTS: `code/test_phase251.py` + harness `~/workspace/nexora_designs/phase251_proof.js` (17 checks: A1–A6 welcome-DM core, B1–B3 push call sites, C1–C5 versions/sprite/size, D1–D3 Inbox stays removed). Asserts: a newly created user gets EXACTLY ONE welcome DM from sender 1 with the exact text (thread list + thread + DB rows + notification row); a second login creates NO second DM; a pre-existing user (row created before the phase) gets none; a managed account gets none; `get_or_create_user` direct (the bot /start path) creates it; the official itself never gets one. Negative control pinned to 62b81e8 (must FAIL on pre-251 files — verified: A1/A3/B1/C1 fail there).
+- Targeted 16/16 green (251, 20, 36, 95, 138, 139, 144, 170, 173, 183, 201, 206, 231, 238, 250, smoke) after baseline fixes — see below. Log `~/workspace/nexora_designs/phase251_targeted.log`.
+- Full regression: THREE rounds. Round 1 launched Dec 6 ~06:07 Dhaka, staleness clear → full pass; killed by a VM/service restart at test_phase231 (216 .ok, 6 fails: 5, 16, 44, 130, 224, 225 — all already fixed in the files by then). Round 2 relaunched ~07:xx, staleness clear → full pass; DONE pass=242 total=243, sole failure test_phase5 (NotificationLog count — fixed during round 2, after test_phase5 had already executed). Round 3 relaunched after the test_phase5 fix; staleness clear → full pass; DONE pass=243 total=243, 0 failures (observed Dec 6). 243 = 242 test_phase files + test_smoke.
+
+BASELINE FIXES (the welcome DM is an intentional behaviour change — every fresh /auth now creates one DM + one notification + one push, so suites pinning message/notification/push counts were re-pinned to the real new behaviour, never weakened; `~/workspace/nexora_designs/phase251_fix_baselines.py`):
+- test_phase20 §B: Ayesha's unread baseline 0→1 (welcome notification); like/comment/follow unread 3→4, types gain trailing "message"; self-like unread 3→4; Chitra's share unread 1→2.
+- test_phase36: Alice's /messages/unread 1→2; conversation list 1→2 (Bob first, Official second, verified + welcome text); after opening Bob's thread unread is 1 (welcome remains), opening the Official thread clears it to 0; block guard: after blocking Bob her only conversation is the Official welcome thread.
+- test_phase144 §7: Alice's message-notification baseline 1→2, so dm one 1→2, dm two (gated off) 1→2, dm three 2→3.
+- test_phase183 L11: Eve's /messages/unread 1→2; after blocking Frank 0→1 (welcome remains — still proves Frank's message is excluded, 2→1).
+- test_phase238 §5: Bob's conversation list 1→2 (Alice first, Official second, verified + welcome text).
+- test_phase5: SENT baseline — the two welcome pushes verified then cleared (like/comment/follow counts stay exact); NotificationLog for Alice 3→4 (+1 welcome push).
+- test_phase130: health tables messages 1→2 (the warm-up /admin/health call provisions admin 999 via get_or_create_user, so 999 gets a welcome DM).
+- FakeAsyncClient fakes in 8 suites (16, 164, 181, 189, 191, 202, 229, 249) lacked a `post` method — /auth's welcome push crashed them (`AttributeError: 'FakeAsyncClient' object has no attribute 'post'`); added `post` returning a 200-status `FakeSendResp`.
+
+SWEEP LESSONS (251 sweep, `~/workspace/nexora_designs/phase251_sweep.py`, old=250 new=251; verify OK after hand fixes):
+- The idempotency guard tripped on ITSELF at first run: it scanned every file in the designs dir, including the sweep script, which names the guarded pattern in its own pass-2 replaces. Fixed: the guard now scans only the files the sweep processes (test_phase*.py in code/, *.js in designs/).
+- The guarded `== 250` regex (Phase 241 guard refuses a leading =/!/</>) still corrupted THREE real values — it only guards against `===`/`!==`/comparisons, not non-version values: the ad rate 250 BDT in test_phase44 (`rate_per_1000 == 250` → 251) and the points balance 250 x2 in test_phase124 (`balance == 250` → 251). All three reverted to 250 by hand. Future sweeps must audit EVERY `== NNN` hit by hand — the guard is not enough.
+- Harness count REGEXES again left at the old version (the Phase 247 gap): the sweep bumped descriptions + split-neg literals but not `/\?v=250/g` in phase224_admin_proof.js (check 19), phase225_design_like_proof.js (checks 18–19) and phase244_design_react_proof.js (fixed by hand before 244 executed; 224/225 failed round 1, passed round 2). The 224 check name also still said "no ?v=246 left" — corrected to ?v=250. The sweep's verify only checks ?v literals, never count regexes — grep them directly after every sweep.
+- Stale harness names fixed by hand: phase247_legal_proof.js E6 + phase249_proof.js B3/header ("?v=249" names, assertions already checked ?v=251).
+
+LIVE VERIFICATION: (filled in after the push — shell 5x ?v=251 0x ?v=250, served app.js + style.css md5 == commit, node OK, NEW /health 200, OLD 503.) The welcome DM itself cannot be live-tested with a real new user from the sandbox — the test-suite proof + live serving check is the verification.

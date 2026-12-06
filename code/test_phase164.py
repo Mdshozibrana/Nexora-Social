@@ -145,8 +145,17 @@ class FakeAsyncClient:
             return Fake404Resp()
         return FakeStreamResp()
 
+    async def post(self, url, json=None):
+        # Phase 251: /auth now sends the welcome-DM push via
+        # notify.send_message (client.post) — answer it as sent.
+        return FakeSendResp()
+
     async def aclose(self):
         pass
+
+
+class FakeSendResp:
+    status_code = 200
 
 
 httpx.AsyncClient = FakeAsyncClient
@@ -472,9 +481,9 @@ with TestClient(app) as c:
 
     # --- neighbours + version + routes ---
     html = c.get("/webapp/").text
-    assert html.count("?v=250") == 5, html.count("?v=250")
+    assert html.count("?v=251") == 5, html.count("?v=251")
     assert "?v=16" + "3" not in html
-    assert "app.js?v=250" in html and "style.css?v=250" in html
+    assert "app.js?v=251" in html and "style.css?v=251" in html
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
                    "refreshMediaToken", "bloodDistance", "photo_file_id",
@@ -493,7 +502,7 @@ with TestClient(app) as c:
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 250, h
-    print("neighbours + version + routes OK (166 routes, ?v=250)")
+    assert h["version"] == 251, h
+    print("neighbours + version + routes OK (166 routes, ?v=251)")
 
 print("PHASE 164 OK")

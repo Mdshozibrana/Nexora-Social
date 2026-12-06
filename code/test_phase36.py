@@ -74,10 +74,17 @@ with TestClient(app) as c:
     r = c.post("/messages/880", headers=B, json={"text": "hi Alice"})
     assert r.status_code == 200 and r.json()["mine"] is True, r.text
     r = c.get("/messages/unread", headers=A)
-    assert r.json() == {"count": 1}, r.json()
+    # Phase 251: Alice's welcome DM from Nexora Social Official is
+    # unread too, so the count is 2 (welcome + "hi Alice").
+    assert r.json() == {"count": 2}, r.json()
     r = c.get("/messages", headers=A)
     convs = r.json()["conversations"]
-    assert len(convs) == 1 and convs[0]["user"]["telegram_id"] == 881, convs
+    # Phase 251: Alice has TWO conversations — Bob (newest) and the
+    # Official welcome thread (verified tick, exact welcome text).
+    assert len(convs) == 2 and convs[0]["user"]["telegram_id"] == 881, convs
+    assert convs[1]["user"]["telegram_id"] == 1, convs
+    assert convs[1]["user"]["verified"] is True, convs
+    assert convs[1]["last"]["text"].startswith("Welcome to Nexora Social!"), convs
     assert convs[0]["unread"] == 1 and convs[0]["last"]["text"] == "hi Alice"
     # the recipient got a bell notification of type "message"
     notes = c.get("/me/notifications?limit=10",
@@ -86,6 +93,15 @@ with TestClient(app) as c:
     r = c.get("/messages/881", headers=A)
     msgs = r.json()["messages"]
     assert len(msgs) == 1 and msgs[0]["mine"] is False, msgs
+    # Phase 251: opening Bob's thread clears only his message — the
+    # welcome DM from the Official is still unread (count 1). Opening
+    # the Official thread clears it too, and the pill goes to 0.
+    assert c.get("/messages/unread", headers=A).json() == {"count": 1}
+    r = c.get("/messages/1", headers=A)
+    assert r.status_code == 200, r.text
+    assert len(r.json()["messages"]) == 1, r.json()
+    assert r.json()["messages"][0]["text"].startswith(
+        "Welcome to Nexora Social!"), r.json()
     assert c.get("/messages/unread", headers=A).json() == {"count": 0}
     r = c.post("/messages/881", headers=A, json={"text": "hello Bob"})
     assert r.status_code == 200, r.text
@@ -104,7 +120,12 @@ with TestClient(app) as c:
     r = c.post("/messages/880", headers=B, json={"text": "blocked?"})
     assert r.status_code == 403, r.status_code
     r = c.get("/messages", headers=A)
-    assert r.json()["conversations"] == [], r.json()
+    # Phase 251: blocking Bob hides his thread — Alice's only remaining
+    # conversation is the Official welcome thread.
+    convs = r.json()["conversations"]
+    assert len(convs) == 1 and convs[0]["user"]["telegram_id"] == 1, r.json()
+    assert convs[0]["last"]["text"].startswith(
+        "Welcome to Nexora Social!"), convs
     c.post("/users/881/block", headers=A)  # unblock
     r = c.post("/messages/880", headers=B, json={"text": "back again"})
     assert r.status_code == 200, r.text

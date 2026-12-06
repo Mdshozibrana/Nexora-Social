@@ -1119,6 +1119,14 @@ async def auth(body: AuthIn, request: Request,
         # current_user) — re-bind to the resolved member.
         set_rls_context_for(user.telegram_id)
         apply_rls_context(db)
+    # Phase 251 (owner): the welcome DM row was created with the
+    # account (see users.send_welcome_dm); the Telegram push goes
+    # out here, once, at first registration. act-as forced
+    # is_new False above, so an admin acting as a managed user
+    # never triggers it.
+    if is_new and user.telegram_id != OFFICIAL_ID:
+        await notify.notify_user(db, user.telegram_id, "message",
+                                 "💬 Nexora Social sent you a message")
     # Phase 19: Telegram never reveals a member's country, so it is
     # approximated ONCE from the sign-in IP (only the name is stored).
     if not user.country:

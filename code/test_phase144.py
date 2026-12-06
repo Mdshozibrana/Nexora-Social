@@ -34,7 +34,7 @@ Covers:
   loadSettings with all six sections, notification toggle rows,
   themeCard/dataCard reuse, wallet form ids, neighbouring
   markers intact; backup still 42 tables (one TEXT column, no
-  new table); ?v=250 x5, no older shell version; source guard (no BOOLEAN
+  new table); ?v=251 x5, no older shell version; source guard (no BOOLEAN
   DEFAULT 0 anywhere in the new code).
 """
 import hashlib, hmac, json, os, re, time, urllib.parse
@@ -288,17 +288,22 @@ with TestClient(app) as c:
     r = c.post("/messages/111", headers=BOB,
                json={"text": "phase 144 dm one"})
     assert r.status_code == 200, r.text
-    assert notif_count(111, "message") == 1
+    # Phase 251: the baseline is 1 (the welcome-DM
+    # notification), so each DM adds one on top of it.
+    assert notif_count(111, "message") == 2
     set_prefs(c, ALICE, messages=False)
     r = c.post("/messages/111", headers=BOB,
                json={"text": "phase 144 dm two"})
     assert r.status_code == 200, r.text
-    assert notif_count(111, "message") == 1
+    # Phase 251: the baseline is 1 (the welcome-DM
+    # notification), so each DM adds one on top of it.
+    assert notif_count(111, "message") == 2
     set_prefs(c, ALICE, messages=True)
     r = c.post("/messages/111", headers=BOB,
                json={"text": "phase 144 dm three"})
     assert r.status_code == 200, r.text
-    assert notif_count(111, "message") == 2
+    # Phase 251: +1 — the welcome-DM notification.
+    assert notif_count(111, "message") == 3
     print("DM gating OK")
 
     # 8. System gating (direct record) + broadcast with system off.
@@ -383,7 +388,7 @@ with TestClient(app) as c:
     HTML = open("webapp/index.html").read()
     JS = open("webapp/app.js").read()
     CSS = open("webapp/style.css").read()
-    assert HTML.count("?v=250") == 5, HTML.count("?v=250")
+    assert HTML.count("?v=251") == 5, HTML.count("?v=251")
     assert "?v=14" + "3" not in HTML
     for m in ("view-settings", "settings-box", "Settings</h2>",
               'data-go="settings"', "Settings</span>"):
@@ -413,7 +418,7 @@ with TestClient(app) as c:
               "tab-hashtags", "loadAutoBackup", "openStoryViewers",
               "themeCard", "dataCard", "rainCard", "loadMe"):
         assert m in JS, m
-    print("client markers + ?v=250 OK")
+    print("client markers + ?v=251 OK")
 
     # 10b. SCOPE UPDATE (owner 2026-11-18 23:39): Me keeps only
     # name, photo, bio, cover and posts — nothing else renders there.

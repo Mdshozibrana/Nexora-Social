@@ -47,6 +47,13 @@ HB = {"X-Init-Data": BOB}
 with TestClient(app) as c:
     c.post("/auth", json={"initData": ALICE})
     c.post("/auth", json={"initData": BOB})
+    # Phase 251: each fresh /auth sends one welcome-DM push from Nexora
+    # Social Official — verify them, then reset the baseline so the
+    # like/comment/follow counts below stay exact.
+    assert len(SENT) == 2 and all(
+        t == "💬 Nexora Social sent you a message" for _, t in SENT), SENT
+    assert {u for u, _ in SENT} == {111, 222}, SENT
+    SENT.clear()
 
     r = c.post("/admin/ban", headers=HB, json={"telegram_id": 111})
     assert r.status_code == 403, r.status_code
@@ -70,7 +77,9 @@ with TestClient(app) as c:
 
     db = SessionLocal()
     logs = db.query(models.NotificationLog).filter_by(user_id=111).count()
-    assert logs == 3, logs
+    # Phase 251: 4, not 3 — the like/comment/follow pushes plus the
+    # welcome-DM push Alice got at her /auth.
+    assert logs == 4, logs
     db.close()
 
     saved_cap = notify_mod.MAX_PER_HOUR

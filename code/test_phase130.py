@@ -141,9 +141,9 @@ def test_source_guards():
 
 
 def test_client_markers():
-    assert HTML.count("?v=250") == 5, HTML.count("?v=250")
+    assert HTML.count("?v=251") == 5, HTML.count("?v=251")
     assert "?v=129" not in HTML
-    assert "app.js?v=250" in HTML and "style.css?v=250" in HTML
+    assert "app.js?v=251" in HTML and "style.css?v=251" in HTML
     for marker in ("loadHealth", "fmtUptime", "fmtBytes",
                    "/admin/health", "loadHealth()"):
         assert marker in JS, marker
@@ -158,7 +158,7 @@ def test_client_markers():
                    "decidePayout", "markPayoutPaid", "loadSecurityLog",
                    "loadAdminBrowse", "adminBrowse"):
         assert marker in JS, marker
-    print("client markers OK (?v=250, health UI, 123-129 intact)")
+    print("client markers OK (?v=251, health UI, 123-129 intact)")
 
 
 def test_health_values(c):
@@ -166,7 +166,7 @@ def test_health_values(c):
     # Version: the first ?v=NN in the deployed index.html on disk.
     import re as _re
     m = _re.search(r"\?v=(\d+)", HTML)
-    assert m and h["version"] == int(m.group(1)) == 250, h["version"]
+    assert m and h["version"] == int(m.group(1)) == 251, h["version"]
     # Commit: no RENDER_GIT_COMMIT in the test env -> null; if one
     # ever appears it must be a 7-char hex short SHA.
     commit = h["commit"]
@@ -181,10 +181,12 @@ def test_health_values(c):
     # Row counts. The warm-up /admin/health call (HA) provisions the
     # admin (999) + the official account (1) + its welcome post, and
     # the welcome post earns +10 points — hence users 5 (not 3),
-    # posts 4 (not 3) and points_ledger 2 (not 1).
+    # posts 4 (not 3) and points_ledger 2 (not 1). Phase 251: the
+    # same warm-up creates admin 999 via get_or_create_user, so 999
+    # also gets one welcome DM — hence messages 2 (not 1).
     assert h["tables"] == {
         "users": 5, "posts": 4, "designs": 2, "comments": 1,
-        "likes": 1, "points_ledger": 2, "messages": 1,
+        "likes": 1, "points_ledger": 2, "messages": 2,
         "security_events": 3, "payout_requests": 0,
     }, h["tables"]
     # Only the recent server_error counts; the old one and the

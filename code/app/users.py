@@ -8,6 +8,39 @@ WELCOME_POST = (
     "daily tasks, and grow with the community. #nexora"
 )
 
+# Phase 251 (owner, confirmed Dec 6): every genuinely new member
+# gets one welcome DM from the official account at first
+# registration. The text is verbatim as the owner approved it —
+# do not change a word.
+WELCOME_DM_TEXT = (
+    "Welcome to Nexora Social! We're glad you're here. Share your first "
+    "post, explore the feed, and follow people you like. If you need "
+    "help, open Settings → Help & Support. Enjoy!"
+)
+
+
+def send_welcome_dm(db, user):
+    """Create the one welcome DM from the official account to a new
+    member, plus the in-app notification row (mirrors POST
+    /messages/{uid} minus the Telegram push — the push is async
+    and goes out at the /auth and /start call sites, where
+    is_new is known). Exactly once by construction: only called
+    from get_or_create_user's new-user branch, never for
+    existing users, managed accounts (admin-created, never
+    through here) or the official account itself. No backfill —
+    members created before this phase never get it."""
+    if user.telegram_id == OFFICIAL_ID:
+        return
+    official = ensure_official(db)
+    db.add(models.Message(sender_id=official.telegram_id,
+                          recipient_id=user.telegram_id,
+                          text=WELCOME_DM_TEXT))
+    db.commit()
+    from . import notify
+    notify.record(db, user.telegram_id, "message",
+                  actor_id=official.telegram_id,
+                  text="Nexora Social sent you a message")
+
 
 def ensure_official(db):
     """The platform's official account (owner request, Oct 31): a system
@@ -80,4 +113,5 @@ def get_or_create_user(db, tg_user: dict, referrer_id=None):
         db.add(models.Referral(referrer_id=user.referrer_id, new_user_id=uid))
         db.commit()
     _follow_official(db, user)
+    send_welcome_dm(db, user)
     return user, True

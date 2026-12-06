@@ -119,7 +119,7 @@ assert not os.path.exists("webapp/assets/mascot-head.webp")
 wrap = HTML[HTML.index('id="mascot-wrap"'):]
 wrap = wrap[:wrap.index("</div>\n</div>") + len("</div>\n</div>")]
 assert "<img" not in wrap
-assert "vendor/three/three.min.js?v=250" in HTML
+assert "vendor/three/three.min.js?v=251" in HTML
 three = open("webapp/vendor/three/three.min.js").read()
 assert len(three) > 500 * 1024, len(three)
 assert "WebGLRenderer" in three and "REVISION" in three
@@ -298,7 +298,7 @@ assert "museum" not in JS.lower() and "museum" not in HTML.lower()
 print("neighbours OK (Blood, Nearby, composer, glassbar, feed photos)")
 
 # 10. Version.
-assert HTML.count("?v=250") == 5, HTML.count("?v=250")
+assert HTML.count("?v=251") == 5, HTML.count("?v=251")
 assert "?v=15" + "5" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=250"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=251"' in BOT
 print("PHASE 156 OK")

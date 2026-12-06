@@ -123,7 +123,11 @@ with TestClient(app) as c:
                json={"type": "text", "caption": "Ayesha's post"})
     post_id = r.json()["id"]
     r = c.get("/me/notifications", headers=A)
-    assert r.json()["unread_count"] == 0, r.json()
+    # Phase 251: a fresh user arrives with ONE unread welcome-DM
+    # notification from Nexora Social Official — it is the only row.
+    assert r.json()["unread_count"] == 1, r.json()
+    assert r.json()["notifications"][0]["type"] == "message", r.json()
+    assert r.json()["notifications"][0]["actor_name"] == "Nexora Social", r.json()
 
     c.post(f"/posts/{post_id}/like", headers=B)
     c.post(f"/posts/{post_id}/comments", headers=B,
@@ -131,9 +135,10 @@ with TestClient(app) as c:
     c.post("/users/601/follow", headers=B)
     r = c.get("/me/notifications", headers=A)
     d = r.json()
-    assert d["unread_count"] == 3, d
+    # Phase 251: +1 for the welcome-DM notification (oldest row).
+    assert d["unread_count"] == 4, d
     types = [n["type"] for n in d["notifications"]]
-    assert types == ["follow", "comment", "like"], types
+    assert types == ["follow", "comment", "like", "message"], types
     like_row = d["notifications"][2]
     assert like_row["actor_name"] == "Bilal", like_row
     assert like_row["actor_id"] == 602 and like_row["post_id"] == post_id
@@ -142,12 +147,15 @@ with TestClient(app) as c:
     # self-actions never notify
     c.post(f"/posts/{post_id}/like", headers=A)
     r = c.get("/me/notifications", headers=A)
-    assert r.json()["unread_count"] == 3, r.json()
+    # Phase 251: still 4 — the self-like adds nothing, the welcome
+    # notification is already counted.
+    assert r.json()["unread_count"] == 4, r.json()
 
     # share: B sends A's post to C -> C is notified
     c.post(f"/posts/{post_id}/share", headers=B, json={"to_user_id": 603})
     r = c.get("/me/notifications", headers=C)
-    assert r.json()["unread_count"] == 1, r.json()
+    # Phase 251: Chitra also arrived with a welcome-DM notification.
+    assert r.json()["unread_count"] == 2, r.json()
     assert r.json()["notifications"][0]["type"] == "share"
     assert r.json()["notifications"][0]["actor_id"] == 602
 

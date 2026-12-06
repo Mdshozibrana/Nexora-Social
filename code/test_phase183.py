@@ -370,11 +370,15 @@ print("L13 blocked actor hidden + Settings independent OK")
 r = c.post("/messages/1835", json={"text": "hi Eve"}, headers=FRANK)
 assert r.status_code == 200, r.text
 r = c.get("/messages/unread", headers=EVE)
-assert r.json() == {"count": 1}, r.json()
+# Phase 251: Eve's welcome DM from Nexora Social Official is unread
+# too, so the count is 2 (welcome + "hi Eve").
+assert r.json() == {"count": 2}, r.json()
 r = c.post("/users/1836/block", headers=EVE)
 assert r.status_code == 200, r.text
 r = c.get("/messages/unread", headers=EVE)
-assert r.json() == {"count": 0}, r.json()
+# Phase 251: after the block only the welcome DM remains unread —
+# Frank's message is still excluded (2 -> 1), which is the point.
+assert r.json() == {"count": 1}, r.json()
 print("L11 unread excludes blocked OK")
 
 # --- L12: thread cursor pagination ------------------------------------------
@@ -562,10 +566,10 @@ settings.GEMINI_API_KEY = ""
 print("L14 banned-word prompt + history roles OK")
 
 # --- version, routes, backup --------------------------------------------------
-assert HTML.count("?v=250") == 5, HTML.count("?v=250")
+assert HTML.count("?v=251") == 5, HTML.count("?v=251")
 assert "?v=18" + "2" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=250" in BOT and "/?v=18" + "2" not in BOT
+assert "/?v=251" in BOT and "/?v=18" + "2" not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 209, len(paths)
 assert "/assistant/reply" not in paths
@@ -576,7 +580,7 @@ assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 60, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 r = c.get("/admin/health", headers=ADMIN)
-assert r.json()["version"] == 250, r.json()
+assert r.json()["version"] == 251, r.json()
 print("version + routes 181 + backup 52 OK")
 
 print("PHASE 183 OK")

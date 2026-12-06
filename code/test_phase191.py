@@ -119,8 +119,17 @@ class FakeAsyncClient:
     async def send(self, req, stream=False):
         return FakeStreamResp(slow=("slow" in req[1]))
 
+    async def post(self, url, json=None):
+        # Phase 251: /auth now sends the welcome-DM push via
+        # notify.send_message (client.post) — answer it as sent.
+        return FakeSendResp()
+
     async def aclose(self):
         pass
+
+
+class FakeSendResp:
+    status_code = 200
 
 
 httpx.AsyncClient = FakeAsyncClient
@@ -274,10 +283,10 @@ for f in ("webapp/app.js", "webapp/games.js"):
                        capture_output=True, text=True,
                        cwd=os.path.join(ROOT, "code"))
     assert r.returncode == 0, (f, r.stderr)
-assert HTML.count("?v=250") == 5, HTML.count("?v=250")
-assert "app.js?v=250" in HTML and "games.js?v=250" in HTML
+assert HTML.count("?v=251") == 5, HTML.count("?v=251")
+assert "app.js?v=251" in HTML and "games.js?v=251" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=250"' in BOT
-assert h["version"] == 250, h["version"]
-print("version ?v=250 + routes 184 + backup 52 OK")
+assert 'menu_url.rstrip("/") + "/?v=251"' in BOT
+assert h["version"] == 251, h["version"]
+print("version ?v=251 + routes 184 + backup 52 OK")
 print("PHASE 191 ALL OK")

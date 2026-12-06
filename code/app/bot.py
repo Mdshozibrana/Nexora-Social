@@ -20,7 +20,7 @@ import tempfile
 from . import moderation
 from . import notify
 from . import models
-from .config import settings
+from .config import OFFICIAL_ID, settings
 from .db import SessionLocal, clear_rls_context, set_rls_context_for
 from .services import (BANNED_WORD_MESSAGE, banned_word_in,
                       register_post, sync_mentions)
@@ -67,6 +67,13 @@ async def start_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if fid:
                 user.photo_file_id = fid
                 db.commit()
+        # Phase 251 (owner): the welcome DM row was created with
+        # the account (see users.send_welcome_dm); the Telegram
+        # push goes out here, once, at first registration — only
+        # the first touch (this /start or /auth) sees is_new True.
+        if is_new and user.telegram_id != OFFICIAL_ID:
+            await notify.notify_user(db, user.telegram_id, "message",
+                                     "💬 Nexora Social sent you a message")
     finally:
         db.close()
         clear_rls_context()
@@ -527,7 +534,7 @@ async def start_bot(app: Application):
             # shell version.
             menu_url = settings.WEBAPP_URL
             if "?" not in menu_url:
-                menu_url = menu_url.rstrip("/") + "/?v=250"
+                menu_url = menu_url.rstrip("/") + "/?v=251"
             await app.bot.set_chat_menu_button(
                 menu_button=MenuButtonWebApp(
                     text="Open App",

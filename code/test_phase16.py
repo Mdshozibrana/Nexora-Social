@@ -100,8 +100,17 @@ class FakeAsyncClient:
             return Fake404Resp()
         return FakeStreamResp()
 
+    async def post(self, url, json=None):
+        # Phase 251: /auth now sends the welcome-DM push via
+        # notify.send_message (client.post) — answer it as sent.
+        return FakeSendResp()
+
     async def aclose(self):
         pass
+
+
+class FakeSendResp:
+    status_code = 200
 
 
 httpx.AsyncClient = FakeAsyncClient
