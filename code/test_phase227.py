@@ -187,21 +187,21 @@ DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 with TestClient(app) as c:
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=251") == 5, html.count("?v=251")
-    assert ("?v=25" + "0") not in html
-    assert "app.js?v=251" in html and "games.js?v=251" in html
-    assert "style.css?v=251" in html
+    assert html.count("?v=252") == 5, html.count("?v=252")
+    assert ("?v=25" + "1") not in html
+    assert "app.js?v=252" in html and "games.js?v=252" in html
+    assert "style.css?v=252" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=251") == 4, js.count("?v=251")
-    assert ("?v=25" + "0") not in js
+    assert js.count("?v=252") == 4, js.count("?v=252")
+    assert ("?v=25" + "1") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=251"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=252"' in BOT
     assert ("/?v=22" + "9") not in BOT
     assert html.count('<symbol id="ic-') == 60, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 209, len(paths)
     assert len(main_mod._BACKUP_TABLES) == 60, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 251, main_mod._health_version()
+    assert main_mod._health_version() == 252, main_mod._health_version()
     # Text-only, server side: the voice routes are gone (Phase 183).
     assert "/assistant/reply" not in paths
     assert "/assistant/speak" not in paths
@@ -222,7 +222,7 @@ with TestClient(app) as c:
     print(h.stdout)
     assert h.returncode == 0, h.stdout + h.stderr
     # Negative control: the harness must FAIL on the pre-227 files
-    # (pinned to 2f6d205, "?v=25" + "0") — the checks are discriminating.
+    # (pinned to 2f6d205, "?v=25" + "1") — the checks are discriminating.
     tmp = tempfile.mkdtemp()
     for _rel in ("code/webapp/app.js", "code/webapp/style.css",
                  "code/webapp/index.html"):

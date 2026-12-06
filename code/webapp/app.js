@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=251"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=251")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=252"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=252")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=251"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=251")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=252"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=252")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2652,6 +2652,38 @@ async function loadSuggestedInto(slot) {
   } catch (e) { if (slot.isConnected) slot.remove(); }
 }
 
+
+// Phase 252 (owner, confirmed Dec 6): after a successful follow /
+// follow-request in the Suggested card, the followed person's card
+// slides away to the left and the next suggested user comes
+// forward, so the owner can follow one after another without
+// scrolling by hand. A failed follow leaves the card in place;
+// following the last person removes the whole card (same as the
+// X dismiss).
+const SUGGEST_LEAVE_MS = 220;
+function suggestAdvance(scroll, person) {
+  const next = person.nextElementSibling;
+  const card = (typeof scroll.closest === "function")
+    ? scroll.closest(".suggest-card") : null;
+  person.classList.add("suggest-leaving");
+  setTimeout(() => {
+    if (!person.isConnected) return;
+    person.remove();
+    const left = (typeof scroll.querySelectorAll === "function")
+      ? scroll.querySelectorAll(".suggest-person").length : 0;
+    if (left === 0) {
+      suggestDismissed = true;
+      if (card) card.remove();
+      return;
+    }
+    const target = (next && next.isConnected) ? next : null;
+    if (target && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ behavior: "smooth", inline: "start",
+                              block: "nearest" });
+    }
+  }, SUGGEST_LEAVE_MS);
+}
+
 function suggestCard(users) {
   const el = document.createElement("section");
   el.className = "suggest-card blob";
@@ -2728,6 +2760,7 @@ function suggestCard(users) {
           paint();
           setStatus("Follow request to " + u.first_name + " cancelled.");
         } else {
+          const wasOn = following || requested;
           const r = await api("/users/" + u.telegram_id + "/follow",
                               { method: "POST" });
           following = !!r.following;
@@ -2736,6 +2769,11 @@ function suggestCard(users) {
           setStatus(r.requested ? "Follow request sent to " + u.first_name + "."
                     : following ? "Following " + u.first_name + "."
                     : "Unfollowed " + u.first_name + ".");
+          // Phase 252: a fresh follow / request slides this card
+          // away and brings the next suggestion forward. An
+          // unfollow (r says neither) leaves the card in place.
+          if ((following || requested) && !wasOn)
+            suggestAdvance(scroll, person);
         }
       } catch (e) { setStatus("Could not update follow."); }
       fBtn.disabled = false;

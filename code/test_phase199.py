@@ -414,11 +414,11 @@ assert '(currentTab === "portfolio" ? "Portfolio" : "Profile") + " ▾"' in JS
 assert "pf-cover" in CSS and ".pf-work-grid" in CSS
 assert ".pf-dd-menu" in CSS and ".pf-edit-row" in CSS
 assert ".pf-work-card" in CSS and ".pf-picker" in CSS
-assert HTML.count("?v=251") == 5, HTML.count("?v=251")
+assert HTML.count("?v=252") == 5, HTML.count("?v=252")
 assert "?v=20" + "0" not in HTML
-assert "app.js?v=251" in HTML and "games.js?v=251" in HTML
+assert "app.js?v=252" in HTML and "games.js?v=252" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=251" in BOT and "/?v=19" + "8" not in BOT
+assert "/?v=252" in BOT and "/?v=19" + "8" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)

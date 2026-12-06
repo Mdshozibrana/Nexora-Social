@@ -104,17 +104,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=251, routes 209, backup 60, health 233. --------
-assert HTML.count("?v=251") == 5, HTML.count("?v=251")
-assert ("?v=25" + "0") not in HTML
-assert JS.count("?v=251") == 4, JS.count("?v=251")
-assert ("?v=25" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=251"' in BOT
-assert _health_version() == 251, _health_version()
+# --- 1. Version pins: ?v=252, routes 209, backup 60, health 233. --------
+assert HTML.count("?v=252") == 5, HTML.count("?v=252")
+assert ("?v=25" + "1") not in HTML
+assert JS.count("?v=252") == 4, JS.count("?v=252")
+assert ("?v=25" + "1") not in JS
+assert 'menu_url.rstrip("/") + "/?v=252"' in BOT
+assert _health_version() == 252, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 209, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=251, routes 209, backup 60, health 233 OK")
+print("1. version ?v=252, routes 209, backup 60, health 233 OK")
 
 # --- 2. Shell: plain Settings title, sprite 52 incl. 7 new symbols. -----
 SETTINGS = HTML[HTML.index('id="view-settings"'):]
@@ -336,7 +336,7 @@ r = c.get("/me/wallet", headers=ALICE)
 assert r.status_code == 200, r.text
 assert set(r.json()) == {"wallet_network", "wallet_address"}, r.json()
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 251, r.text
+assert r.status_code == 200 and r.json()["version"] == 252, r.text
 print("5. behaviour: notif prefs, PIN status, theme, wallet endpoints OK")
 
 # --- 6. Node harness: positive + negative control. -------------------------
@@ -368,8 +368,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=251") == 5, html.count("?v=251")
-assert ("?v=25" + "0") not in html
+assert html.count("?v=252") == 5, html.count("?v=252")
+assert ("?v=25" + "1") not in html
 assert '<h2 class="view-title">Settings</h2>' in html
 served_js = c.get("/webapp/app.js").text
 for marker in ('settingsHubRow("user", "Profile"',
