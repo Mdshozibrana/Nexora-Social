@@ -28,6 +28,12 @@ class Settings:
     # Empty = she runs on the built-in guide brain and the phone's
     # own speech voice. Secret: env only, never sent to clients.
     GEMINI_API_KEY: str = os.environ.get("GEMINI_API_KEY", "")
+    # Phase 256: YouTube Shorts (trending) on the Videos page.
+    # One free YouTube Data API v3 key (Google Cloud Console).
+    # Empty = the Shorts section shows the honest "unavailable"
+    # line; no key value is ever hardcoded or sent to clients.
+    YOUTUBE_API_KEY: str = os.environ.get("YOUTUBE_API_KEY", "")
+
     # Phase 28 (security hardening):
     # MODERATOR_IDS — a least-privilege tier below ADMIN_IDS: reports,
     # comment/post moderation and bans only (no points, verify grants,

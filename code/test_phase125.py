@@ -44,10 +44,10 @@ with TestClient(app) as c:
     r = c.get("/health")
     assert r.status_code == 200, r.text
 
-# 1. Asset version bumped to ?v=255 (x5), ?v=124 gone from the shell.
-assert HTML.count("?v=255") == 5, HTML.count("?v=255")
+# 1. Asset version bumped to ?v=256 (x5), ?v=124 gone from the shell.
+assert HTML.count("?v=256") == 5, HTML.count("?v=256")
 assert "?v=124" not in HTML
-assert "app.js?v=255" in HTML and "style.css?v=255" in HTML
+assert "app.js?v=256" in HTML and "style.css?v=256" in HTML
 
 # 2. The fix: topScroller helper picks the open view's scroller.
 assert 'const topScroller = () => current() === "videos"' in JS
@@ -81,7 +81,7 @@ assert "height: 100dvh" in CSS
 assert "#view-videos" in CSS and "overflow-y: auto" in CSS
 assert "reelObserver" in JS and "threshold: 0.6" in JS
 assert 'id="video-list"' in HTML
-assert 'if (name === "videos") { loadVideos(true); maybeShowAd(); }' in JS
+assert 'if (name === "videos") { loadVideos(true); loadYouTubeShorts(); maybeShowAd(); }' in JS  # Phase 256: Shorts loader joins the videos branch
 
 # 6. Earlier reels stay in the DOM: loadVideos only clears the list
 #    on reset; paging appends. (Nothing above may scroll back to.)

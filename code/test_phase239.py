@@ -8,7 +8,7 @@ padding 4 10; msg/act padding 7; form padding/margin 10;
 profile badge base 999 pill + 800; donor card gap 6; top/bottom
 gap 10; loc hint padding 10; donor Message button speech emoji;
 h2 default bold on the Blood title.
-1. Versions ?v=255, routes 210, backup 60, health 255, size ceiling.
+1. Versions ?v=256, routes 211, backup 60, health 256, size ceiling.
 2. Shell: Blood title/tabs keep the drop, Requests + loc-hint are
    icons, sprite 60 (no new symbols).
 3. Client JS: Message button is an icon, drop + Fulfilled +
@@ -19,7 +19,7 @@ h2 default bold on the Blood title.
 7. Served assets carry the Blood strings.
 UNCHANGED (guarded here): Blood behaviour (opt-in only, no
 phones, no precise location, distance only, DM-only contact,
-tick behaviour, once-per-session location prompt), routes 210,
+tick behaviour, once-per-session location prompt), routes 211,
 backup 60 tables, English-only state (237).
 Plain script (run.sh runs it directly).
 """
@@ -105,21 +105,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=255, routes 210, backup 60, health 255. --------
-assert HTML.count("?v=255") == 5, HTML.count("?v=255")
-assert ("?v=25" + "4") not in HTML
-assert JS.count("?v=255") == 4, JS.count("?v=255")
-assert ("?v=25" + "4") not in JS
-assert 'menu_url.rstrip("/") + "/?v=255"' in BOT
+# --- 1. Version pins: ?v=256, routes 211, backup 60, health 256. --------
+assert HTML.count("?v=256") == 5, HTML.count("?v=256")
+assert ("?v=25" + "5") not in HTML
+assert JS.count("?v=256") == 4, JS.count("?v=256")
+assert ("?v=25" + "5") not in JS
+assert 'menu_url.rstrip("/") + "/?v=256"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=255" in HTML
-assert "style.css?v=255" in HTML
-assert _health_version() == 255, _health_version()
+assert "games.js?v=256" in HTML
+assert "style.css?v=256" in HTML
+assert _health_version() == 256, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 210, len(paths)
+assert len(paths) == 211, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 590000, len(JS)
-print("1. version ?v=255, routes 210, backup 60, health 255, size OK")
+print("1. version ?v=256, routes 211, backup 60, health 256, size OK")
 
 # --- 2. Shell: Blood title keeps the drop, Requests + loc-hint are icons. --
 assert '<h2 class="view-title">🩸 Blood</h2>' in HTML
@@ -258,8 +258,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Blood strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=255") == 5, html.count("?v=255")
-assert ("?v=25" + "4") not in html
+assert html.count("?v=256") == 5, html.count("?v=256")
+assert ("?v=25" + "5") not in html
 assert '<h2 class="view-title">🩸 Blood</h2>' in html
 assert "📣 Requests" not in html
 assert '<use href="#ic-megaphone"/></svg> Requests</button>' in html

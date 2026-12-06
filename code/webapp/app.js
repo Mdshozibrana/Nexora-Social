@@ -478,7 +478,7 @@ function showView(name, viaBack) {
   if (name === "settings") loadSettings();
   if (name === "messages") loadMessages();
   if (name !== "chat") stopChatPoll();
-  if (name === "videos") { loadVideos(true); maybeShowAd(); }
+  if (name === "videos") { loadVideos(true); loadYouTubeShorts(); maybeShowAd(); }
   if (name === "leaderboard") loadRanks();
   if (name === "designs") loadDesigns(true);
   if (name === "trending") loadTrending();
@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=255"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=255")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=256"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=256")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=255"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=255")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=256"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=256")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -3942,6 +3942,76 @@ async function loadVideos(reset) {
     $("video-more").hidden = !vCursor;
     $("video-empty").hidden = data.posts.length > 0 || !reset;
   } catch (e) { setStatus("Could not load videos."); }
+}
+
+// Phase 256: trending YouTube Shorts on the Videos page.
+let ytShortsBusy = false;
+function ytDur(s) {
+  s = Math.max(0, Math.round(s || 0));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+function ytViews(v) {
+  const n = Number(v) || 0;
+  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M views";
+  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K views";
+  return n + " views";
+}
+function ytShortCard(s) {
+  const d = document.createElement("div");
+  d.className = "yt-card";
+  const im = document.createElement("img");
+  im.src = s.thumb || "";
+  im.alt = "";
+  im.loading = "lazy";
+  const meta = document.createElement("div");
+  meta.className = "yt-meta";
+  const t = document.createElement("b");
+  t.textContent = s.title || "";
+  const c = document.createElement("span");
+  c.textContent = (s.channel || "") + (s.views ? " · " + ytViews(s.views) : "");
+  meta.append(t, c);
+  const dur = document.createElement("span");
+  dur.className = "yt-dur";
+  dur.textContent = ytDur(s.duration_s);
+  d.append(im, meta, dur);
+  d.onclick = () => playYouTubeShort(s.id, s.title);
+  return d;
+}
+function playYouTubeShort(id, title) {
+  // Phase 256: official YouTube iframe embed, privacy-enhanced
+  // mode. Only a real 11-char video id ever reaches the iframe;
+  // the player shows YouTube's own branding on tap — that
+  // attribution is the point, never hidden.
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id || "")) return;
+  const p = $("yt-shorts-player");
+  if (!p) return;
+  p.hidden = false;
+  const fr = document.createElement("iframe");
+  fr.src = "https://www.youtube-nocookie.com/embed/" + id + "?rel=0";
+  fr.title = title || "YouTube Short";
+  fr.setAttribute("frameborder", "0");
+  fr.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");
+  fr.setAttribute("allowfullscreen", "");
+  p.innerHTML = "";
+  p.appendChild(fr);
+}
+async function loadYouTubeShorts() {
+  const row = $("yt-shorts-row");
+  if (!row || ytShortsBusy) return;
+  ytShortsBusy = true;
+  try {
+    const data = await api("/videos/youtube-shorts");
+    const list = (data && data.available && data.shorts) || [];
+    if (!list.length) {
+      if (!row.children.length) $("yt-shorts-empty").hidden = false;
+      return;
+    }
+    $("yt-shorts-empty").hidden = true;
+    row.innerHTML = "";
+    list.forEach(s => row.appendChild(ytShortCard(s)));
+  } catch (e) {
+    if (!row.children.length) $("yt-shorts-empty").hidden = false;
+  } finally { ytShortsBusy = false; }
 }
 
 function setVTab(next) {

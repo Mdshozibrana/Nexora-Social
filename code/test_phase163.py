@@ -261,14 +261,14 @@ with TestClient(app) as c:
     assert len(r.json()["tables"]) == 60, len(r.json()["tables"])
     print("backup: 44 tables OK")
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 210, len(paths)
+assert len(paths) == 211, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 10. Version.
-assert HTML.count("?v=255") == 5, HTML.count("?v=255")
+assert HTML.count("?v=256") == 5, HTML.count("?v=256")
 assert "?v=16" + "2" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=255"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=256"' in BOT
 assert "Phase 163" in CSS and "Phase 163" in JS and "Phase 163" in MAIN
-print("version OK (?v=255 x10, no old-version literals)")
+print("version OK (?v=256 x10, no old-version literals)")
 
 print("PHASE 163 OK")

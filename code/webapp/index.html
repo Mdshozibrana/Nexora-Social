@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=255">
-<link rel="preload" as="script" href="app.js?v=255">
+<link rel="stylesheet" href="style.css?v=256">
+<link rel="preload" as="script" href="app.js?v=256">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -236,6 +236,13 @@
   <p id="video-empty" class="empty" hidden>No videos yet. Send a video to the
   bot with a caption to post the first one!</p>
   <button id="video-more" class="wide" hidden>Load more</button>
+  <section id="yt-shorts" class="card yt-shorts">
+    <h3 class="yt-shorts-title">YouTube Shorts</h3>
+    <p class="hint">Trending Shorts from YouTube — tap a card to watch it in the YouTube player.</p>
+    <div id="yt-shorts-player" class="yt-player" hidden></div>
+    <div id="yt-shorts-row" class="yt-row"></div>
+    <p id="yt-shorts-empty" class="empty" hidden>Shorts unavailable right now.</p>
+  </section>
 </section>
 
 <section id="view-trending" hidden>
@@ -1087,9 +1094,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=255"></script>
+<script src="vendor/three/three.min.js?v=256"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=255"></script>
-<script src="games.js?v=255"></script>
+<script src="app.js?v=256"></script>
+<script src="games.js?v=256"></script>
 </body>
 </html>

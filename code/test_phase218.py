@@ -246,7 +246,7 @@ print("5. TOTP gate untouched OK")
 
 # --- 6. Served assets: version + markers. -------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=255") == 5, html.count("?v=255")
+assert html.count("?v=256") == 5, html.count("?v=256")
 assert "?v=21" + "7" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("deriveTheme", "THEME_PALETTES", "totpGateAdmin",
@@ -258,7 +258,7 @@ for marker in ("Phase 218 — Admin Dashboard, themed", ".pin-doorbrand",
     assert marker in served_css, marker
 assert "#0D0D17" not in served_css and "#8B5CF6" not in served_css, \
     "Obsidian literals in served CSS"
-print("6. served assets ?v=255 + markers OK")
+print("6. served assets ?v=256 + markers OK")
 
 # --- 7. Server guards unchanged. -----------------------------------------
 r = c.get("/me/notification-prefs", headers=ALICE)
@@ -276,20 +276,20 @@ assert "Phase 218" not in GAMES and "totp" not in GAMES.lower()
 print("8. games untouched (4 kept games) OK")
 
 # --- 9. Version pins + routes + backup + health. --------------------------
-assert HTML.count("?v=255") == 5, HTML.count("?v=255")
+assert HTML.count("?v=256") == 5, HTML.count("?v=256")
 assert "?v=21" + "7" not in HTML, "shell still on the previous version"
-assert "app.js?v=255" in HTML and "games.js?v=255" in HTML
-assert "style.css?v=255" in HTML
-assert 'menu_url.rstrip("/") + "/?v=255"' in BOT
+assert "app.js?v=256" in HTML and "games.js?v=256" in HTML
+assert "style.css?v=256" in HTML
+assert 'menu_url.rstrip("/") + "/?v=256"' in BOT
 assert ("/?v=21" + "7") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 210, len(paths)
+assert len(paths) == 211, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 255, _health_version()
+assert _health_version() == 256, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.text
 assert r.json().get("ok") is True, r.text
-print("9. version ?v=255, routes 210, backup 60, health 232 OK")
+print("9. version ?v=256, routes 211, backup 60, health 232 OK")
 
 # --- 10. Contact sheet exists. --------------------------------------------
 sheet = os.path.join(DESIGNS, "phase218_admin.html")

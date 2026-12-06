@@ -1182,6 +1182,86 @@ async def auth(body: AuthIn, request: Request,
     }
 
 
+_YT_SHORTS_TTL = 3600  # trending changes slowly; cache one hour.
+_YT_SHORTS_CACHE = {"at": 0.0, "data": None}
+
+
+def _yt_duration_seconds(iso):
+    """Phase 256: ISO 8601 duration (PT45S / PT2M30S / PT1H2M3S)
+    -> seconds. Unparseable -> None (the item is skipped)."""
+    import re as _re
+    m = _re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", iso or "")
+    if not m:
+        return None
+    if not any(m.groups()):
+        return None
+    h, mn, s = (int(x) if x else 0 for x in m.groups())
+    return h * 3600 + mn * 60 + s
+
+
+async def _fetch_youtube_shorts():
+    """Phase 256: trending Shorts via the YouTube Data API v3
+    (videos.list, chart=mostPopular, regionCode=BD), filtered to
+    short-form (<=180 s), cached for _YT_SHORTS_TTL. No key, an
+    upstream error, or an empty list all answer available=false —
+    the client shows the honest "unavailable" line, never fake
+    content. Never scrapes YouTube."""
+    if not settings.YOUTUBE_API_KEY:
+        return {"available": False, "shorts": []}
+    now = time.time()
+    if (_YT_SHORTS_CACHE["data"] is not None
+            and now - _YT_SHORTS_CACHE["at"] < _YT_SHORTS_TTL):
+        return _YT_SHORTS_CACHE["data"]
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            r = await client.get(
+                "https://www.googleapis.com/youtube/v3/videos",
+                params={"part": "snippet,contentDetails,statistics",
+                        "chart": "mostPopular", "regionCode": "BD",
+                        "maxResults": 25,
+                        "key": settings.YOUTUBE_API_KEY})
+        if r.status_code != 200:
+            return {"available": False, "shorts": []}
+        items = r.json().get("items") or []
+    except httpx.HTTPError:
+        return {"available": False, "shorts": []}
+    shorts = []
+    for it in items:
+        dur = _yt_duration_seconds(
+            (it.get("contentDetails") or {}).get("duration") or "")
+        if dur is None or dur > 180:
+            continue
+        sn = it.get("snippet") or {}
+        thumbs = sn.get("thumbnails") or {}
+        med = thumbs.get("medium") or thumbs.get("default") or {}
+        shorts.append({
+            "id": it.get("id") or "",
+            "title": sn.get("title") or "",
+            "channel": sn.get("channelTitle") or "",
+            "thumb": med.get("url") or "",
+            "duration_s": dur,
+            "views": (it.get("statistics") or {}).get("viewCount") or "0",
+        })
+        if len(shorts) >= 12:
+            break
+    out = {"available": True, "shorts": shorts}
+    _YT_SHORTS_CACHE["at"] = now
+    _YT_SHORTS_CACHE["data"] = out
+    return out
+
+
+@app.get("/videos/youtube-shorts")
+async def youtube_shorts(user: models.User = Depends(current_user),
+                         db: Session = Depends(get_db)):
+    """Phase 256: trending YouTube Shorts for the Videos page.
+    Same "feed" read budget as /feed; the upstream call is cached
+    server-side, so one member's tab-open cannot fan out to
+    Google. The label "YouTube Shorts" stays on the section — the
+    Shorts are never presented as Nexora's own content."""
+    _enforce_rate("feed", f"u{user.telegram_id}")
+    return await _fetch_youtube_shorts()
+
+
 @app.get("/feed")
 def feed(tab: str = "explore", type: str = "", cursor: int = 0,
          user: models.User = Depends(current_user), db: Session = Depends(get_db)):

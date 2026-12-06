@@ -1,0 +1,331 @@
+"""Phase-256 tests: a labeled "YouTube Shorts" section on the Videos
+page, showing TRENDING Shorts from the YouTube Data API v3.
+
+CONFIRMED MODEL (owner, Dec 6, ~20:32 "বানাও ইউটিউবের ওটা" +
+~20:42 "ট্রেন্ডিং Shorts দেখাবে"): a labeled "YouTube Shorts"
+section on the Videos page, below the member videos, in Nexora's
+cream + sky-blue quiet chrome (unslop A), clearly separate from the
+user's own videos. Source: YouTube Data API v3 videos.list,
+chart=mostPopular, regionCode=BD, filtered to short-form (<=180 s),
+cached 1 h server-side. Playback via the official YouTube iframe
+embed (youtube-nocookie.com). NO attempt to hide YouTube branding —
+the player reveals itself on tap and YouTube's terms require
+attribution; the Shorts are never presented as Nexora's own
+content. API key: none on file — the server reads YOUTUBE_API_KEY
+from the environment; no key / upstream error -> available=false
+and the section shows the honest "Shorts unavailable right now"
+line. Never scrapes YouTube, never fakes Shorts data.
+1. Versions ?v=256, routes 211, backup 60, health 256, size
+   ceiling, sprite 60.
+2. Server + client markers.
+3. Server behaviour: no key -> available false; key + stubbed
+   upstream -> filtered + mapped + available true; second call
+   served from cache (one upstream call); upstream error ->
+   available false; no auth -> 401; duration parser units.
+4. Node harness: positive (real loadVideos + loadYouTubeShorts in
+   a vm, stub DOM) + card tap loads the YouTube player.
+5. Node harness fails on pre-256 files (pinned to ea676196).
+6. Served assets carry the markers.
+UNCHANGED (guarded here): routes 211, backup 60; the photo 202
+path (255); the video 202 path (27); the 251 welcome DM; the 252
+suggest auto-scroll; the 253 Verify By Name fix; the 254 Messages
+redesign; user videos load exactly as before.
+Plain script (run.sh runs it directly).
+"""
+import asyncio
+import hashlib
+import hmac
+import json
+import os
+import subprocess
+import time
+import urllib.parse
+
+os.environ["BOT_TOKEN"] = "123456789:AAE" + "x" * 32
+os.environ["BOT_USERNAME"] = "NexoraSocial_bot"
+os.environ["DATABASE_URL"] = "sqlite:///./test_phase256.db"
+os.environ["ADMIN_IDS"] = "777"
+os.environ["MODERATOR_IDS"] = "888"
+os.environ["GEMINI_API_KEY"] = ""
+
+# Phase 193 pattern: a kept sqlite accumulates rows across regressions —
+# start from a clean file every run.
+if os.path.exists("test_phase256.db"):
+    os.remove("test_phase256.db")
+
+import app.bot as bot_mod  # noqa: E402
+
+
+async def _no_poll(app):
+    return None
+
+
+bot_mod.start_bot = _no_poll
+
+from app.config import settings  # noqa: E402
+from app import models  # noqa: E402
+import app.main as main_mod  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from app.main import app, _BACKUP_TABLES, _health_version  # noqa: E402
+
+ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
+DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
+HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
+BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
+MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
+c = TestClient(app)
+
+
+def make_init_data(user, auth_date=None):
+    params = {"auth_date": str(auth_date or int(time.time())),
+              "user": json.dumps(user)}
+    data_check = "\n".join(f"{k}={v}" for k, v in sorted(params.items()))
+    secret = hmac.new(b"WebAppData", os.environ["BOT_TOKEN"].encode(),
+                      hashlib.sha256).digest()
+    params["hash"] = hmac.new(secret, data_check.encode(),
+                              hashlib.sha256).hexdigest()
+    return urllib.parse.urlencode(params)
+
+
+def H(uid, name):
+    return {"X-Init-Data": make_init_data({"id": uid, "first_name": name})}
+
+
+MEMBER = H(601, "Ayesha")
+
+# --- fakes: the YouTube upstream is stubbed, never called for real. ---
+YT_CALLS = []
+YT_MODE = {"mode": "ok"}
+
+
+class FakeYTResp:
+    def __init__(self, status, body):
+        self.status_code = status
+        self._body = body
+
+    def json(self):
+        return self._body
+
+
+def _yt_item(vid, title, channel, dur):
+    return {"id": vid,
+            "snippet": {"title": title, "channelTitle": channel,
+                        "thumbnails": {"medium": {"url":
+                            "https://i.ytimg.com/vi/" + vid +
+                            "/mqdefault.jpg"}}},
+            "contentDetails": {"duration": dur},
+            "statistics": {"viewCount": "1234567"}}
+
+
+class FakeYTClient:
+    def __init__(self, *a, **k):
+        pass
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *a):
+        return False
+
+    async def post(self, url, **k):
+        # The app also uses httpx for the Bot API (welcome DM push at
+        # /auth); a fake success keeps those paths working.
+        return FakeYTResp(200, {"ok": True})
+
+    async def get(self, url, params=None):
+        YT_CALLS.append((url, dict(params or {})))
+        if YT_MODE["mode"] == "error":
+            return FakeYTResp(500, {})
+        items = [
+            _yt_item("AAA111AAA11", "Short one", "Chan A", "PT45S"),
+            _yt_item("BBB222BBB22", "Short two", "Chan B", "PT2M30S"),
+            _yt_item("CCC333CCC33", "Too long", "Chan C", "PT3M1S"),
+            {"id": "DDD444DDD44",
+             "snippet": {"title": "No duration", "channelTitle": "Chan D",
+                         "thumbnails": {"medium": {"url":
+                             "https://i.ytimg.com/vi/DDD444DDD44/mqdefault.jpg"}}},
+             "contentDetails": {},
+             "statistics": {"viewCount": "7"}},
+            _yt_item("EEE555EEE55", "Ten seconds", "Chan E", "PT10S"),
+        ]
+        return FakeYTResp(200, {"items": items})
+
+
+main_mod.httpx.AsyncClient = FakeYTClient
+
+
+def reset_cache():
+    main_mod._YT_SHORTS_CACHE["at"] = 0.0
+    main_mod._YT_SHORTS_CACHE["data"] = None
+
+
+# --- 1. Version pins: ?v=256, routes 211, backup 60, health 256. --------
+assert HTML.count("?v=256") == 5, HTML.count("?v=256")
+assert ("?v=25" + "5") not in HTML
+assert JS.count("?v=256") == 4, JS.count("?v=256")
+assert ("?v=25" + "5") not in JS
+assert 'menu_url.rstrip("/") + "/?v=256"' in BOT
+assert ("/?v=25" + "5") not in BOT
+assert "games.js?v=256" in HTML
+assert "style.css?v=256" in HTML
+assert _health_version() == 256, _health_version()
+paths = {r.path for r in app.routes}
+assert len(paths) == 211, len(paths)
+assert "/videos/youtube-shorts" in paths, paths
+assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
+assert len(JS) < 590000, len(JS)
+assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
+print("1. version ?v=256, routes 211, backup 60, health 256, sprite 60 OK")
+
+# --- 2. Server + client markers. ------------------------------------------
+for bit in ("YOUTUBE_API_KEY",
+            "async def _fetch_youtube_shorts(",
+            "def _yt_duration_seconds(",
+            '@app.get("/videos/youtube-shorts")',
+            "chart=mostPopular", "regionCode=BD",
+            "_YT_SHORTS_TTL = 3600"):
+    assert bit in MAIN, bit
+assert 'YOUTUBE_API_KEY: str = os.environ.get("YOUTUBE_API_KEY", "")' in open(
+    os.path.join(ROOT, "code/app/config.py")).read()
+for bit in ("loadYouTubeShorts", "playYouTubeShort", "ytShortCard",
+            "youtube-nocookie.com/embed/", "YouTube Shorts",
+            "/videos/youtube-shorts",
+            'loadVideos(true); loadYouTubeShorts(); maybeShowAd();'):
+    assert bit in JS, bit
+for bit in ('id="yt-shorts"', 'id="yt-shorts-row"',
+            'id="yt-shorts-player"', 'id="yt-shorts-empty"',
+            "YouTube Shorts", "Shorts unavailable right now."):
+    assert bit in HTML, bit
+for bit in (".yt-shorts", ".yt-row", ".yt-card", ".yt-meta",
+            ".yt-dur", ".yt-player"):
+    assert bit in CSS, bit
+print("2. markers (server fetch + endpoint + client loader/player) OK")
+
+# --- 3. Server behaviour. --------------------------------------------------
+with TestClient(app) as tc:
+    tc.post("/auth", json={"initData": MEMBER["X-Init-Data"]})
+
+    # 3a. No key -> honest unavailable, no upstream call.
+    settings.YOUTUBE_API_KEY = ""
+    reset_cache()
+    YT_CALLS.clear()
+    r = tc.get("/videos/youtube-shorts", headers=MEMBER)
+    assert r.status_code == 200, r.text
+    assert r.json() == {"available": False, "shorts": []}, r.json()
+    assert YT_CALLS == [], YT_CALLS
+    print("3a. no key -> available false, no upstream call OK")
+
+    # 3b. Key + stubbed upstream -> filtered (<=180 s) + mapped.
+    settings.YOUTUBE_API_KEY = "test-key"
+    reset_cache()
+    YT_CALLS.clear()
+    r = tc.get("/videos/youtube-shorts", headers=MEMBER)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["available"] is True, body
+    assert [s["id"] for s in body["shorts"]] == [
+        "AAA111AAA11", "BBB222BBB22", "EEE555EEE55"], body
+    assert body["shorts"][0] == {
+        "id": "AAA111AAA11", "title": "Short one", "channel": "Chan A",
+        "thumb": "https://i.ytimg.com/vi/AAA111AAA11/mqdefault.jpg",
+        "duration_s": 45, "views": "1234567"}, body["shorts"][0]
+    assert body["shorts"][1]["duration_s"] == 150, body
+    assert body["shorts"][2]["duration_s"] == 10, body
+    assert len(YT_CALLS) == 1, YT_CALLS
+    url, params = YT_CALLS[0]
+    assert url == "https://www.googleapis.com/youtube/v3/videos", url
+    assert params["chart"] == "mostPopular", params
+    assert params["regionCode"] == "BD", params
+    assert params["maxResults"] == 25, params
+    assert params["key"] == "test-key", params
+    assert "snippet" in params["part"], params
+    print("3b. keyed fetch filters + maps + params OK")
+
+    # 3c. Second call served from cache (no second upstream call).
+    r = tc.get("/videos/youtube-shorts", headers=MEMBER)
+    assert r.status_code == 200, r.text
+    assert r.json() == body, r.json()
+    assert len(YT_CALLS) == 1, YT_CALLS
+    print("3c. cache serves the second call OK")
+
+    # 3d. Upstream error -> honest unavailable, no fake content.
+    YT_MODE["mode"] = "error"
+    reset_cache()
+    YT_CALLS.clear()
+    r = tc.get("/videos/youtube-shorts", headers=MEMBER)
+    assert r.status_code == 200, r.text
+    assert r.json() == {"available": False, "shorts": []}, r.json()
+    YT_MODE["mode"] = "ok"
+    print("3d. upstream error -> available false OK")
+
+    # 3e. No auth -> 401.
+    reset_cache()
+    r = tc.get("/videos/youtube-shorts")
+    assert r.status_code == 401, r.status_code
+    print("3e. no auth -> 401 OK")
+
+    settings.YOUTUBE_API_KEY = ""
+
+# --- 3f. Duration parser units. --------------------------------------------
+f = main_mod._yt_duration_seconds
+assert f("PT45S") == 45
+assert f("PT2M30S") == 150
+assert f("PT1H2M3S") == 3723
+assert f("PT10S") == 10
+assert f("") is None
+assert f("garbage") is None
+assert f("PT") is None
+assert f(None) is None
+print("3f. duration parser units OK")
+
+# --- 4. Node harness: positive + negative control. -------------------------
+r = subprocess.run(
+    ["node", os.path.join(DESIGNS, "phase256_proof.js"),
+     os.path.join(ROOT, "code/webapp/app.js"),
+     os.path.join(ROOT, "code/webapp/style.css"),
+     os.path.join(ROOT, "code/webapp/index.html")],
+    capture_output=True, text=True, cwd=ROOT, timeout=120)
+assert r.returncode == 0, "harness must pass on current files:\n" + r.stdout
+assert "DONE failures=0" in r.stdout, r.stdout
+print("4a. node harness passes on current files OK")
+
+neg = os.path.join(DESIGNS, "phase256_neg")
+for rel in ("code/webapp/app.js", "code/webapp/style.css",
+            "code/webapp/index.html", "code/app/bot.py"):
+    os.makedirs(os.path.join(neg, os.path.dirname(rel)), exist_ok=True)
+    # NOTE: the pre-256 tree is pinned to ea676196 — HEAD will carry
+    # the 256 fix after this phase commits, so a HEAD: reconstruction
+    # would BE the 256 files and the harness would pass on them.
+    # Same durable shape as 245/246/247/249/250/251/252/253/254/255.
+    blob = subprocess.run(["git", "show", f"ea676196:{rel}"],
+                          capture_output=True, check=True, cwd=ROOT)
+    open(os.path.join(neg, rel), "wb").write(blob.stdout)
+r = subprocess.run(
+    ["node", os.path.join(DESIGNS, "phase256_proof.js"),
+     os.path.join(neg, "code/webapp/app.js"),
+     os.path.join(neg, "code/webapp/style.css"),
+     os.path.join(neg, "code/webapp/index.html")],
+    capture_output=True, text=True, cwd=ROOT, timeout=120)
+assert r.returncode != 0, "harness must FAIL on pre-256 files:\n" + r.stdout
+assert "DONE failures=0" not in r.stdout, r.stdout
+assert "FAIL A0. loadYouTubeShorts exists" in r.stdout, r.stdout
+assert "FAIL D1. Shorts markers in JS" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=256, 0x ?v=255" in r.stdout, r.stdout
+print("4b. node harness fails on pre-256 files OK (reproduction proven)")
+
+# --- 5. Served assets carry the markers. ------------------------------------
+html = c.get("/webapp/").text
+assert html.count("?v=256") == 5, html.count("?v=256")
+assert ("?v=25" + "5") not in html
+assert 'id="yt-shorts"' in html
+assert "YouTube Shorts" in html
+served_js = c.get("/webapp/app.js").text
+assert served_js.count("?v=256") == 4, served_js.count("?v=256")
+assert ("?v=25" + "5") not in served_js
+assert "loadYouTubeShorts" in served_js
+assert "youtube-nocookie.com/embed/" in served_js
+print("5. served shell + app.js carry the markers OK")
+
+print("PHASE 256 OK")
