@@ -93,7 +93,7 @@ CP_TARGETS = ("cp-sec-overview", "cp-sec-site", "cp-sec-backup",
 
 def test_obsidian_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=254") == 5, html.count("?v=254")
+    assert html.count("?v=255") == 5, html.count("?v=255")
     assert "?v=120" not in html
     # Phase 232: the eyebrow, greeting, accent span and subtitle are
     # gone — the hero title is plain "Admin panel" and the dial

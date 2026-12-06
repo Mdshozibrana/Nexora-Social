@@ -33,6 +33,37 @@ async def _fake_upload(chat_id, filename, data, content_type):
 
 tgupload.upload_media = _fake_upload
 
+# Phase 255: photo jobs are collected + drained — photos answer
+# 202 now and post from the background job. The job's DM is faked
+# (no Telegram network in this suite).
+from app import notify
+
+SENT28 = []
+
+async def _fake_send28(chat_id, text):
+    SENT28.append((chat_id, text))
+    return True
+
+notify.send_message = _fake_send28
+
+import asyncio
+import app.main as main_mod
+
+JOBS28 = []
+def _collect_job28(coro):
+    JOBS28.append(coro)
+main_mod._schedule_video_job = _collect_job28
+_DRAIN28 = None
+def _drain28():
+    global _DRAIN28
+    jobs, JOBS28[:] = JOBS28[:], []
+    if not jobs:
+        return
+    if _DRAIN28 is None or _DRAIN28.is_closed():
+        _DRAIN28 = asyncio.new_event_loop()
+    asyncio.set_event_loop(_DRAIN28)
+    _DRAIN28.run_until_complete(asyncio.gather(*jobs))
+
 from fastapi.testclient import TestClient
 from app.main import app
 from app import ratelimit
@@ -121,9 +152,15 @@ with TestClient(app) as c:
                data={"caption": "real header"},
                files={"file": ("ok.jpg", b"\xff\xd8\xff\xe0jpegbytes",
                                "image/jpeg")})
-    assert r.status_code == 200, r.text
-    post_id = r.json()["id"]
-    assert r.json()["media_file_id"] == "FID28"
+    # Phase 255: photos answer 202; the background job posts.
+    assert r.status_code == 202, r.text
+    assert r.json()["kind"] == "photo", r.json()
+    _drain28()
+    feed = c.get("/feed", headers=MEMBER).json()["posts"]
+    mine = [p for p in feed if p["caption"] == "real header"]
+    assert len(mine) == 1, mine
+    post_id = mine[0]["id"]
+    assert mine[0]["media_file_id"] == "FID28", mine
     print("upload signature + capped size OK")
 
     # --- input length caps (H6) ---

@@ -81,6 +81,24 @@ OFFICIAL = H(999, "Owner", act_as=1)
 MEMBER = H(850, "Mina")
 GHOST = H(851, "Ghost")
 
+# Phase 255: photo jobs are collected + drained — photos answer
+# 202 now and post from the background job (video jobs run the
+# same way; case 5 still calls _finish_video_post directly).
+JOBS32 = []
+def _collect_job32(coro):
+    JOBS32.append(coro)
+main_mod._schedule_video_job = _collect_job32
+_DRAIN32 = None
+def _drain32():
+    global _DRAIN32
+    jobs, JOBS32[:] = JOBS32[:], []
+    if not jobs:
+        return
+    if _DRAIN32 is None or _DRAIN32.is_closed():
+        _DRAIN32 = asyncio.new_event_loop()
+    asyncio.set_event_loop(_DRAIN32)
+    _DRAIN32.run_until_complete(asyncio.gather(*jobs))
+
 with TestClient(app) as c:
     for h in (OWNER, MEMBER, GHOST):
         c.post("/auth", json={"initData": h["X-Init-Data"]})
@@ -88,19 +106,25 @@ with TestClient(app) as c:
     # 1) A normal member's upload goes via her own chat (unchanged).
     r = c.post("/posts/upload", headers=MEMBER, files={"file": PNG},
                data={"caption": "member photo"})
-    assert r.status_code == 200, r.text
+    assert r.status_code == 202, r.text
+    _drain32()
     assert SENT_CHATS[-1] == 850, SENT_CHATS
-    assert r.json()["author_id"] == 850, r.json()
+    feed = c.get("/feed", headers=MEMBER).json()["posts"]
+    mine = [p for p in feed if p["caption"] == "member photo"]
+    assert len(mine) == 1 and mine[0]["author_id"] == 850, mine
     print("member upload unchanged OK")
 
     # 2) THE FIX: acting as Official — the send travels via the
     # owner's real chat (999), the post belongs to Official (1).
     r = c.post("/posts/upload", headers=OFFICIAL, files={"file": PNG},
                data={"caption": "official photo"})
-    assert r.status_code == 200, r.text
+    assert r.status_code == 202, r.text
+    _drain32()
     assert SENT_CHATS[-1] == 999, SENT_CHATS
-    assert r.json()["author_id"] == 1, r.json()
-    assert r.json()["media_file_id"] == "fid_via_999", r.json()
+    feed = c.get("/feed", headers=MEMBER).json()["posts"]
+    mine = [p for p in feed if p["caption"] == "official photo"]
+    assert len(mine) == 1 and mine[0]["author_id"] == 1, mine
+    assert mine[0]["media_file_id"] == "fid_via_999", mine
     print("official photo post via owner chat OK")
 
     # 3) Designs: since Phase 34 they are posted ONLY from the
@@ -118,8 +142,12 @@ with TestClient(app) as c:
     # friendly Start message (behaviour preserved).
     r = c.post("/posts/upload", headers=GHOST, files={"file": PNG},
                data={"caption": "ghost photo"})
-    assert r.status_code == 400, r.status_code
-    assert "press Start" in r.json()["detail"], r.json()
+    assert r.status_code == 202, r.text
+    _drain32()
+    assert DMS and DMS[-1][0] == 851, DMS
+    assert "press Start" in DMS[-1][1], DMS
+    feed = c.get("/feed", headers=MEMBER).json()["posts"]
+    assert not [p for p in feed if p["caption"] == "ghost photo"], feed
     print("not-started member message preserved OK")
 
     # 5) Background video path: author stays Official, the send

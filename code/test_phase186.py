@@ -21,8 +21,8 @@ DB session + role-script table audit + _migrate() permission tolerance.
    (anonymous + identified), and the admin endpoints all still work,
    including a post created and then read after several commits in
    the same flow (the case the after_begin listener exists for).
-5. Version + routes + backup pins: shell ?v=254 (x10), bot menu
-   /?v=254, ?v=185 gone from the shell, 183 routes, 52 backup
+5. Version + routes + backup pins: shell ?v=255 (x10), bot menu
+   /?v=255, ?v=185 gone from the shell, 183 routes, 52 backup
    tables, /admin/health version 186.
 The live-Postgres proof (policy matrix, write enforcement, identity
 surviving COMMIT, app boot under the app role) is NOT in this file —
@@ -194,11 +194,14 @@ print("1b. _is_permission_error OK (sqlstate + pgcode + wording)")
 # main.py: no bare SessionLocal() left at all.
 assert "SessionLocal()" not in MAIN_SRC, "bare SessionLocal in main.py"
 assert "SessionLocal" not in MAIN_SRC, "SessionLocal name in main.py"
-# The 9 converted sites, by enclosing function.
+# The 10 converted sites, by enclosing function.
+# Phase 255: _finish_photo_post is the twin of _finish_video_post
+# and binds its own rls_session the same way (RLS H4).
 MAIN_FUNCS = {
     "_maintenance_on_db": "system_session",
     "log_security_event": "system_session",
     "_finish_video_post": "rls_session",
+    "_finish_photo_post": "rls_session",
     "_run_scheduled_sweep": "system_session",
     "_build_auto_backup": "system_session",
     "_record_auto_backup": "system_session",
@@ -221,7 +224,7 @@ for fname, helper in MAIN_FUNCS.items():
     assert helper + "(" in span, (fname, helper)
 assert MAIN_SRC.count("system_session()") == 8, \
     MAIN_SRC.count("system_session()")
-assert MAIN_SRC.count("rls_session(") == 1, MAIN_SRC.count("rls_session(")
+assert MAIN_SRC.count("rls_session(") == 2, MAIN_SRC.count("rls_session(")
 # Request paths bind the identity before the first RLS-filtered query.
 for fname in ("current_user", "auth", "media_proxy",
               "public_post_page"):
@@ -352,7 +355,7 @@ assert r.status_code == 401, (r.status_code, r.text)
 # Admin endpoints still work under the bound admin identity.
 r = c.get("/admin/health", headers=ADMIN)
 assert r.status_code == 200, r.text
-assert r.json()["version"] == 254, r.json()
+assert r.json()["version"] == 255, r.json()
 r = c.get("/admin/dashboard", headers=ADMIN)
 assert r.status_code == 200, r.text
 print("4. behavioural checks OK (auth, posts, feed, DMs, /p/ anon + "
@@ -360,9 +363,9 @@ print("4. behavioural checks OK (auth, posts, feed, DMs, /p/ anon + "
 
 
 # --- 5. Version + routes + backup pins ----------------------------------
-assert HTML.count("?v=254") == 5, HTML.count("?v=254")
+assert HTML.count("?v=255") == 5, HTML.count("?v=255")
 assert "?v=18" + "5" not in HTML
-assert "/?v=254" in BOT and "/?v=18" + "5" not in BOT
+assert "/?v=255" in BOT and "/?v=18" + "5" not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 210, len(paths)
 r = c.get("/admin/backup", headers=ADMIN)
@@ -370,7 +373,7 @@ assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 60, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 r = c.get("/admin/health", headers=ADMIN)
-assert r.json()["version"] == 254, r.json()
-print("5. version ?v=254 + routes 183 + backup 52 OK")
+assert r.json()["version"] == 255, r.json()
+print("5. version ?v=255 + routes 183 + backup 52 OK")
 
 print("PHASE 186 OK")

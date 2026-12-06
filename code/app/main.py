@@ -2268,6 +2268,65 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
                 pass
 
 
+async def _finish_photo_post(author_id, send_chat_id, src_path,
+                             filename, content_type, caption, screen=True):
+    """Phase 255: the photo twin of _finish_video_post. The upload
+    request only receives the bytes and answers 202; screening +
+    Telegram send + post creation run here, in a background job, so
+    the Telegram WebView never holds a long upload request open
+    (the Phase 27 video bug, now for photos — the owner hit
+    xhr.onerror with the file already uploaded)."""
+    try:
+        with open(src_path, "rb") as f:
+            data = f.read()
+        # Phase 81: screen the exact bytes that would be posted.
+        if screen and moderation.active():
+            verdict = await asyncio.to_thread(
+                moderation.classify_image, data, content_type)
+            if verdict != "clean":
+                sec_log.warning(
+                    "photo screened out (%s) for user %s",
+                    verdict, author_id)
+                log_security_event(None, "screen_reject",
+                                   actor_id=author_id, detail=
+                                   f"photo screened out ({verdict})")
+                await notify.send_message(
+                    send_chat_id,
+                    moderation.block_message("photo", verdict))
+                return
+        _, file_id, _thumb = await tgupload.upload_media(
+            send_chat_id, filename, data, content_type)
+        # Phase 186 (RLS H4): the background job runs outside any
+        # request, so it binds its own session to the acting member
+        # — register_post inserts into posts (RLS-filtered).
+        with rls_session(author_id) as db:
+            user = db.get(models.User, author_id)
+            if user is not None and not user.is_banned:
+                post, _, _ = register_post(db, user, "photo", file_id,
+                                           caption)
+                notify.record(db, author_id, "post_live",
+                              post_id=post.id,
+                              text="Your photo is now live on "
+                                   "Nexora Social")
+        await notify.send_message(
+            send_chat_id, "✅ Your photo is now live on Nexora Social!")
+    except tgupload.TelegramUploadError as e:
+        msg = ("Open @NexoraSocial_bot once and press Start, then try "
+               "uploading your photo again"
+               if e.kind == "not_started" else
+               "Your photo could not be posted — please try again")
+        await notify.send_message(send_chat_id, "⚠️ " + msg)
+    except Exception:
+        await notify.send_message(
+            send_chat_id,
+            "⚠️ Your photo could not be posted — please try again")
+    finally:
+        try:
+            os.unlink(src_path)
+        except OSError:
+            pass
+
+
 # Phase 81: design uploads (admin-only, owner-trusted) opt out of
 # media screening through this context flag; the upload helper's
 # signature stays exactly as it was so callers are untouched.
@@ -2275,11 +2334,13 @@ _upload_screen = contextvars.ContextVar("nexora_upload_screen",
                                          default=True)
 
 
-async def _telegram_upload_or_400(user, file: UploadFile, caption=""):
+async def _telegram_upload_or_400(user, file: UploadFile, caption="",
+                      defer_photo=False):
     """Validate an uploaded file and push it to Telegram; returns
     (kind, file_id) — or ("processing", None) for a video that needs
-    transcoding, which then finishes as a background job (the caller
-    answers 202). Errors are user-facing HTTPExceptions.
+    transcoding, or a photo when defer_photo is set, which then
+    finishes as a background job (the caller answers 202). Errors
+    are user-facing HTTPExceptions.
 
     Phase 19: videos no longer die on the old "MP4 only, max 20 MB"
     rule — real phone clips are bigger and often .mov/.webm. A small
@@ -2334,6 +2395,22 @@ async def _telegram_upload_or_400(user, file: UploadFile, caption=""):
                          "a JPG or PNG version of it")
             filename = filename.rsplit(".", 1)[0] + ".jpg"
             content_type = "image/jpeg"
+        if defer_photo:
+            # Phase 255: answer 202 the moment the bytes arrive —
+            # screening + Telegram send run as a background job, so
+            # the WebView never holds this request open (the Phase 27
+            # video bug, now for photos). Album staging
+            # (/posts/upload-media) keeps the old synchronous path:
+            # it needs the file_id back right away.
+            with tempfile.NamedTemporaryFile(delete=False,
+                                            suffix=".photo") as f:
+                f.write(data)
+                src = f.name
+            _schedule_video_job(_finish_photo_post(
+                user.telegram_id, _send_chat_id(user), src,
+                filename, content_type, caption,
+                _upload_screen.get()))
+            return "processing", None
         # Phase 81: screen the exact bytes that would be posted
         # (designs skip this — admin-only, owner-trusted uploads).
         if _upload_screen.get() and moderation.active():
@@ -2437,19 +2514,29 @@ async def upload_post(caption: str = Form(""),
                       db: Session = Depends(get_db)):
     """Post a photo/video picked inside the app. The file is sent to
     Telegram (as the bot) to obtain its file_id, then the post is created
-    exactly like a bot-submitted media post. Videos are accepted
-    with 202 instead: the post (and a bot message to the member)
-    follow when the background job finishes."""
+    exactly like a bot-submitted media post. Photos and videos are
+    accepted with 202 instead: the post (and a bot message to the
+    member) follow when the background job finishes."""
     hit = _dedupe_get(user.telegram_id, x_upload_id)
     if hit:
         return JSONResponse(status_code=hit[0], content=hit[1])
     _enforce_rate("upload", f"u{user.telegram_id}")
     kind, file_id = await _telegram_upload_or_400(
-        user, file, caption.strip()[:2000])
+        user, file, caption.strip()[:2000], defer_photo=True)
     if kind == "processing":
-        body = {"status": "processing",
-                "detail": "Video received — it will appear in Videos "
-                          "shortly, and the bot will message you"}
+        # Phase 255: photos take the same 202 background path videos
+        # have had since Phase 27 — kind tells the client which
+        # "received" wording to show.
+        photo = tgupload.classify(file.content_type or "",
+                                  file.filename or "") == "photo"
+        if photo:
+            body = {"status": "processing", "kind": "photo",
+                    "detail": "Photo received — it will appear in the "
+                              "Feed shortly, and the bot will message you"}
+        else:
+            body = {"status": "processing",
+                    "detail": "Video received — it will appear in Videos "
+                              "shortly, and the bot will message you"}
         _dedupe_put(user.telegram_id, x_upload_id, 202, body)
         return JSONResponse(status_code=202, content=body)
     post, _, _ = register_post(db, user, kind, file_id,

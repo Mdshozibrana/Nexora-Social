@@ -43,11 +43,11 @@ padding 2/6, search white wash, foot margin-top 14 + padding
 10/8/4, foot name weight over 600; mascot button shadow, bubble
 radius 14 + padding 10/30/10/12 + heavy shadow. New symbol
 ic-log-out — sprite 60 -> 61.
-1. Versions ?v=254, routes 210, backup 60, health 254, size ceiling.
+1. Versions ?v=255, routes 210, backup 60, health 255, size ceiling.
 2. Shell: sidebar items are line icons, Blood/Skills stay, sprite 60.
 3. Client JS: composer statuses plain, attach chip + reelCard +
    Tip / Insights / follow-list titles are icons, mascot tips plain,
-   vendor URLs ?v=254.
+   vendor URLs ?v=255.
 4. CSS 243 block: no wash/pills/heavy weights, key rules; old
    Phase 143/150/221 rules byte-identical; kept items stay.
 5. Live composer probe: draft save/list/delete + schedule
@@ -153,21 +153,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=254, routes 210, backup 60, health 254. --------
-assert HTML.count("?v=254") == 5, HTML.count("?v=254")
-assert ("?v=25" + "3") not in HTML
-assert JS.count("?v=254") == 4, JS.count("?v=254")
-assert ("?v=25" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=254"' in BOT
+# --- 1. Version pins: ?v=255, routes 210, backup 60, health 255. --------
+assert HTML.count("?v=255") == 5, HTML.count("?v=255")
+assert ("?v=25" + "4") not in HTML
+assert JS.count("?v=255") == 4, JS.count("?v=255")
+assert ("?v=25" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=255"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=254" in HTML
-assert "style.css?v=254" in HTML
-assert _health_version() == 254, _health_version()
+assert "games.js?v=255" in HTML
+assert "style.css?v=255" in HTML
+assert _health_version() == 255, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 210, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 590000, len(JS)
-print("1. version ?v=254, routes 210, backup 60, health 254, size OK")
+print("1. version ?v=255, routes 210, backup 60, health 255, size OK")
 
 # --- 2. Shell: sidebar items are line icons, sprite 60. ------------------
 _gb = HTML[HTML.index('<aside id="glassbar">'):HTML.index("</aside>", HTML.index('<aside id="glassbar">'))]
@@ -227,9 +227,13 @@ assert 'composerStatus("Pick a time at least 5 minutes from now");' in JS
 assert '". See Scheduled in Settings.");' in JS
 assert 'composerStatus("A poll needs a question and at least 2 options");' in JS
 assert 'composerStatus("Posted without the poll — polls only go with text posts");' in JS
-assert 'lab.textContent = "Processing video…";' in JS
-assert 'setStatus("Video received! It\'s being processed — the bot " +' in JS
-assert 'composerStatus("Video received — the bot will message " +' in JS
+# Phase 255: the 202 branch now serves photos too — one ternary
+# picks the photo or the video wording (video wording unchanged).
+assert 'const isPhoto = res.kind === "photo";' in JS
+assert 'lab.textContent = isPhoto ? "Processing photo…" : "Processing video…";' in JS
+assert ': "Video received! It\'s being processed — the bot will message you when it\'s live in Videos.");' in JS
+assert ': "Video received — the bot will message you when it\'s live in Videos.");' in JS
+assert '? "Photo received! It\'s being processed — the bot will message you when it\'s live in the Feed."' in JS
 for _old in ('composerStatus("Write something or attach a photo/video first 📷");',
              'composerStatus("Write something first, then save it as a draft 💾");',
              'composerStatus("Draft saved ✓ — find it under 📝 My drafts in ⚙️ Settings.");',
@@ -304,10 +308,10 @@ assert '    "The rail on the right is for liking and commenting — tap ❤️ o
 assert '"Tap 🤝 Connect on a card — the member is notified and a DM opens to arrange the swap.",' in JS
 # Vendor URLs ride the new version (4: Leaflet x2, Mapillary x2);
 # vendor loading itself is untouched (214).
-for _u in ("vendor/leaflet/leaflet.js?v=254",
-           "vendor/leaflet/leaflet.css?v=254",
-           "vendor/mapillary/mapillary.js?v=254",
-           "vendor/mapillary/mapillary.css?v=254"):
+for _u in ("vendor/leaflet/leaflet.js?v=255",
+           "vendor/leaflet/leaflet.css?v=255",
+           "vendor/mapillary/mapillary.js?v=255",
+           "vendor/mapillary/mapillary.css?v=255"):
     assert _u in JS, _u
 print("3. client statuses plain, chips/rails/sheets are icons OK")
 
@@ -476,8 +480,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the composer strings. -------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=254") == 5, html.count("?v=254")
-assert ("?v=25" + "3") not in html
+assert html.count("?v=255") == 5, html.count("?v=255")
+assert ("?v=25" + "4") not in html
 assert '<use href="#ic-log-out"/></svg></span><span class="gb-label">Log out</span></button>' in html
 assert '<use href="#ic-search"/></svg></span><span class="gb-label">Search pages</span></button>' in html
 assert '<span class="gb-ic">🔍</span>' not in html
@@ -494,7 +498,7 @@ for marker in ('    likeBtn.innerHTML = icon("heart");',
                '  title.innerHTML = kind === "followers" ? icon("users") + " Followers"',
                'composerStatus("Write something first, then save it as a draft");',
                'composerStatus("Draft saved ✓ — find it under My drafts in Settings.");',
-               "vendor/mapillary/mapillary.js?v=254"):
+               "vendor/mapillary/mapillary.js?v=255"):
     assert marker in served_js, marker
 for gone in ('    likeBtn.textContent = p.liked ? "❤️" : "🤍";',
              '  cBtn.textContent = "💬";',

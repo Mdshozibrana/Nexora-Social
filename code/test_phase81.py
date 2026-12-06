@@ -103,6 +103,23 @@ assert moderation.block_message("photo", "adult").startswith("🚫")
 assert "graphic" in moderation.block_message("video", "gore")
 print("parsing OK")
 
+# Phase 255: photo jobs are collected + drained — photos answer
+# 202 now and post from the background job.
+JOBS81 = []
+def _collect_job81(coro):
+    JOBS81.append(coro)
+main_mod._schedule_video_job = _collect_job81
+_DRAIN81 = None
+def _drain81():
+    global _DRAIN81
+    jobs, JOBS81[:] = JOBS81[:], []
+    if not jobs:
+        return
+    if _DRAIN81 is None or _DRAIN81.is_closed():
+        _DRAIN81 = asyncio.new_event_loop()
+    asyncio.set_event_loop(_DRAIN81)
+    _DRAIN81.run_until_complete(asyncio.gather(*jobs))
+
 with TestClient(app) as c:
     # warm-up: creates the member and triggers the one-time
     # welcome-post seeding, so the counts below are stable
@@ -116,7 +133,8 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=H(555, "Member"),
                files={"file": ("a.jpg", JPEG, "image/jpeg")},
                data={"caption": "hello"})
-    assert r.status_code == 200, r.text
+    assert r.status_code == 202, r.text
+    _drain81()
     assert post_count() == n0 + 1
     print("inactive OK")
 
@@ -131,14 +149,18 @@ with TestClient(app) as c:
         r = c.post("/posts/upload", headers=H(555, "Member"),
                    files={"file": ("a.jpg", JPEG, "image/jpeg")},
                    data={"caption": "bad"})
-        assert r.status_code == 400, (verdict, r.text)
-        assert word in r.json()["detail"], r.json()
+        # Phase 255: the request answers 202; the background job
+        # screens and DMs the rejection reason — no post is created.
+        assert r.status_code == 202, (verdict, r.text)
+        _drain81()
+        assert any(word in text for _, text in SENT), (verdict, SENT)
         assert post_count() == n0, verdict
     VERDICT["v"] = "clean"
     r = c.post("/posts/upload", headers=H(555, "Member"),
                files={"file": ("a.jpg", JPEG, "image/jpeg")},
                data={"caption": "fine"})
-    assert r.status_code == 200, r.text
+    assert r.status_code == 202, r.text
+    _drain81()
     print("photo upload screening OK")
 
     # --- 4. JSON endpoint: file_id is fetched and screened --------

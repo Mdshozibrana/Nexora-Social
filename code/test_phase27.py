@@ -43,7 +43,22 @@ JOBS = []
 
 def capture_job(coro):
     JOBS.append(coro)
-    coro.close()
+
+import asyncio
+
+_DRAIN_LOOP = None
+
+def drain_jobs():
+    # Phase 255: photo jobs are drained deterministically (Phase 19
+    # pattern) — the request only answers 202 now.
+    global _DRAIN_LOOP
+    jobs, JOBS[:] = JOBS[:], []
+    if not jobs:
+        return
+    if _DRAIN_LOOP is None or _DRAIN_LOOP.is_closed():
+        _DRAIN_LOOP = asyncio.new_event_loop()
+    asyncio.set_event_loop(_DRAIN_LOOP)
+    _DRAIN_LOOP.run_until_complete(asyncio.gather(*jobs))
 
 main_mod._schedule_video_job = capture_job
 
@@ -80,23 +95,38 @@ with TestClient(app) as c:
     c.post("/auth", json={"initData": H(777, "Owner")["X-Init-Data"]})
 
     # --- photo dedupe: same upload id replays, never duplicates ----------------
+    # Phase 255: photos take the 202 background path now — the
+    # request answers at once and the job posts.
     h1 = H(601, "Ayesha", upload_id="up-photo-1")
     r1 = c.post("/posts/upload", headers=h1, files={"file": PNG},
                 data={"caption": "dedupe me"})
+    assert r1.status_code == 202, r1.text
+    assert r1.json()["status"] == "processing", r1.json()
+    assert r1.json()["kind"] == "photo", r1.json()
+    assert len(JOBS) == 1, JOBS
     r2 = c.post("/posts/upload", headers=h1, files={"file": PNG},
                 data={"caption": "dedupe me"})
-    assert r1.status_code == 200 and r2.status_code == 200, \
-        (r1.text, r2.text)
-    assert r1.json()["id"] == r2.json()["id"], (r1.json(), r2.json())
+    assert r2.status_code == 202, r2.text
+    assert r2.json() == r1.json(), (r2.json(), r1.json())
+    assert len(JOBS) == 1, "retry must not schedule a second job"
+    drain_jobs()
     r = c.get("/feed", headers=MEMBER)
     mine = [p for p in r.json()["posts"]
             if p["caption"] == "dedupe me"]
     assert len(mine) == 1, mine
+    first_id = mine[0]["id"]
     # a different id is a genuinely new post
     h2 = H(601, "Ayesha", upload_id="up-photo-2")
     r3 = c.post("/posts/upload", headers=h2, files={"file": PNG},
                 data={"caption": "dedupe me"})
-    assert r3.json()["id"] != r1.json()["id"], r3.json()
+    assert r3.status_code == 202, r3.text
+    drain_jobs()
+    r = c.get("/feed", headers=MEMBER)
+    mine = [p for p in r.json()["posts"]
+            if p["caption"] == "dedupe me"]
+    assert len(mine) == 2, mine
+    assert len({p["id"] for p in mine}) == 2, mine
+    assert first_id in {p["id"] for p in mine}, mine
     print("photo upload dedupe OK")
 
     # --- video: always the 202 background path, deduped too ---------------------
@@ -133,4 +163,6 @@ with TestClient(app) as c:
         assert marker in js, marker
     print("frontend wiring OK")
 
+for _j in JOBS:
+    _j.close()
 print("PHASE 27 ALL OK")

@@ -40,8 +40,27 @@ tgupload.upload_media = fake_upload
 
 # Phase 27: videos are scheduled as background jobs; swallow them
 # in this suite (the fake clip bytes are not a real video).
+# Phase 255: photo jobs are collected + drained instead — photos
+# answer 202 now and post from the background job.
+import asyncio as _asyncio
 import app.main as _main_mod
-_main_mod._schedule_video_job = lambda coro: coro.close()
+_JOBS16 = []
+def _collect_job16(coro):
+    if coro.cr_code.co_name == "_finish_photo_post":
+        _JOBS16.append(coro)
+    else:
+        coro.close()
+_main_mod._schedule_video_job = _collect_job16
+_DRAIN16 = None
+def _drain16():
+    global _DRAIN16
+    jobs, _JOBS16[:] = _JOBS16[:], []
+    if not jobs:
+        return
+    if _DRAIN16 is None or _DRAIN16.is_closed():
+        _DRAIN16 = _asyncio.new_event_loop()
+    _asyncio.set_event_loop(_DRAIN16)
+    _DRAIN16.run_until_complete(_asyncio.gather(*jobs))
 
 
 class FakeGetFileResp:
@@ -163,10 +182,15 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=AMY, data={"caption": "hello #sun"},
                files={"file": ("pic.jpg", b"\xff\xd8\xff\xe0jpegbytes",
                                "image/jpeg")})
-    assert r.status_code == 200, r.text
-    post = r.json()
+    assert r.status_code == 202, r.text
+    assert r.json()["status"] == "processing", r.json()
+    assert r.json()["kind"] == "photo", r.json()
+    _drain16()
+    feed = c.get("/feed", headers=AMY).json()["posts"]
+    mine = [p for p in feed if p["caption"] == "hello #sun"]
+    assert len(mine) == 1, mine
+    post = mine[0]
     assert post["type"] == "photo" and post["media_file_id"] == FAKE_ID, post
-    assert post["caption"] == "hello #sun"
     after = c.post("/auth", json={"initData": AMY["X-Init-Data"]}).json()["points"]
     assert after == before + 10, (before, after)
     print("photo upload post + points OK")
@@ -193,7 +217,13 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=AMY, data={"caption": "x"},
                files={"file": ("p.jpg", b"\xff\xd8\xff\xe0" + b"\x00" * 16,
                                "image/jpeg")})
-    assert r.status_code == 400 and "Start" in r.json()["detail"], r.text
+    # Phase 255: the Telegram send now happens in the background job,
+    # so the request answers 202 and the member hears "press Start"
+    # from the bot instead of a 400 — and no post is created.
+    assert r.status_code == 202, r.text
+    _drain16()
+    feed = c.get("/feed", headers=AMY).json()["posts"]
+    assert not [p for p in feed if p["caption"] == "x"], feed
     STATE["mode"] = "ok"
     print("upload validation + friendly errors OK")
 

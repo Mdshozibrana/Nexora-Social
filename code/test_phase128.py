@@ -103,6 +103,23 @@ JS = open(os.path.join(BASE, "webapp", "app.js")).read()
 SRC = open(os.path.join(BASE, "app", "main.py")).read()
 MODELS_SRC = open(os.path.join(BASE, "app", "models.py")).read()
 
+# Phase 255: photo jobs are collected + drained — photos answer
+# 202 now and post from the background job.
+JOBS128 = []
+def _collect_job128(coro):
+    JOBS128.append(coro)
+main_mod._schedule_video_job = _collect_job128
+_DRAIN128 = None
+def _drain128():
+    global _DRAIN128
+    jobs, JOBS128[:] = JOBS128[:], []
+    if not jobs:
+        return
+    if _DRAIN128 is None or _DRAIN128.is_closed():
+        _DRAIN128 = asyncio.new_event_loop()
+    asyncio.set_event_loop(_DRAIN128)
+    _DRAIN128.run_until_complete(asyncio.gather(*jobs))
+
 with TestClient(app) as c:
     r = c.get("/health")
     assert r.status_code == 200, r.text
@@ -139,7 +156,10 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=H(UID["A"], "A"),
                files={"file": ("a.jpg", JPEG, "image/jpeg")},
                data={"caption": "bad"})
-    assert r.status_code == 400, r.text
+    # Phase 255: the request answers 202; the background job
+    # screens and logs the screen_reject event.
+    assert r.status_code == 202, r.text
+    _drain128()
     ev = sec_events("screen_reject")
     assert len(ev) == 1, ev
     assert ev[0][1] == UID["A"] and "adult" in ev[0][2], ev
@@ -153,7 +173,8 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=H(UID["A"], "A"),
                files={"file": ("a.jpg", JPEG, "image/jpeg")},
                data={"caption": "fine"})
-    assert r.status_code == 200, r.text
+    assert r.status_code == 202, r.text
+    _drain128()
     assert len(sec_events("screen_reject")) == 2
     print("screen_reject: upload + JSON endpoint, clean posts none OK")
 
@@ -286,9 +307,9 @@ with TestClient(app) as c:
     print("backup restore round-trip: security rows back identical OK")
 
     # ------------------------------------------------------------- client --
-    assert HTML.count("?v=254") == 5, HTML.count("?v=254")
+    assert HTML.count("?v=255") == 5, HTML.count("?v=255")
     assert "?v=127" not in HTML
-    assert "app.js?v=254" in HTML and "style.css?v=254" in HTML
+    assert "app.js?v=255" in HTML and "style.css?v=255" in HTML
     for marker in ("loadSecurityLog", "renderSecLog", "secKind",
                    "secEntries", "/admin/security-log"):
         assert marker in JS, marker
@@ -302,6 +323,6 @@ with TestClient(app) as c:
                    "loadPayoutBox", "loadPayoutList", "loadPayouts",
                    "decidePayout", "markPayoutPaid"):
         assert marker in JS, marker
-    print("client: ?v=254 + security markers + 123-127 markers OK")
+    print("client: ?v=255 + security markers + 123-127 markers OK")
 
 print("ALL PHASE-128 CHECKS PASSED")
