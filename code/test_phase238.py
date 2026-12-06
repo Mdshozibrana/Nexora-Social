@@ -15,7 +15,7 @@ emoji buttons (gradient pills via .chat-bar button) -> quiet icon
 buttons; mic toggle record-dot/mic emoji -> ic-mic (new symbol,
 sprite 57 -> 58); story-posted status camera emoji -> plain text;
 mascot tip still described the preview as camera emoji + "Photo".
-1. Versions ?v=253, routes 210, backup 60, health 253, size ceiling.
+1. Versions ?v=254, routes 210, backup 60, health 254, size ceiling.
 2. Shell: plain Messages title, line-icon buttons, sprite 60.
 3. Client JS: plain previews, mic toggle is an icon, recording +
    story statuses plain, reactions + play glyphs kept.
@@ -110,24 +110,26 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=253, routes 210, backup 60, health 253. --------
-assert HTML.count("?v=253") == 5, HTML.count("?v=253")
-assert ("?v=25" + "2") not in HTML
-assert JS.count("?v=253") == 4, JS.count("?v=253")
-assert ("?v=25" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=253"' in BOT
+# --- 1. Version pins: ?v=254, routes 210, backup 60, health 254. --------
+assert HTML.count("?v=254") == 5, HTML.count("?v=254")
+assert ("?v=25" + "3") not in HTML
+assert JS.count("?v=254") == 4, JS.count("?v=254")
+assert ("?v=25" + "3") not in JS
+assert 'menu_url.rstrip("/") + "/?v=254"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=253" in HTML
-assert "style.css?v=253" in HTML
-assert _health_version() == 253, _health_version()
+assert "games.js?v=254" in HTML
+assert "style.css?v=254" in HTML
+assert _health_version() == 254, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 210, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 590000, len(JS)
-print("1. version ?v=253, routes 210, backup 60, health 253, size OK")
+print("1. version ?v=254, routes 210, backup 60, health 254, size OK")
 
 # --- 2. Shell: plain Messages title, line-icon buttons, sprite 60. ------
-assert '<h2 class="view-title">Messages</h2>' in HTML
+# Phase 254: the Messages title is now the big hero title (same
+# .view-title, plus the hero size class) — re-pinned, not weakened.
+assert '<h2 class="view-title msg-hero-title">Messages</h2>' in HTML
 assert "💬 Messages" not in HTML
 assert "No messages yet — say hello!</p>" in HTML
 assert "say hello! 👋" not in HTML
@@ -269,9 +271,9 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the DM strings. --------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=253") == 5, html.count("?v=253")
-assert ("?v=25" + "2") not in html
-assert '<h2 class="view-title">Messages</h2>' in html
+assert html.count("?v=254") == 5, html.count("?v=254")
+assert ("?v=25" + "3") not in html
+assert '<h2 class="view-title msg-hero-title">Messages</h2>' in html
 assert "💬 Messages" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ('icon("mic")', '"Voice message"', '"Photo"',

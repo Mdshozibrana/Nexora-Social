@@ -4534,6 +4534,31 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 #view-chat .chat-bar #chat-send svg.ic { width: 16px; height: 16px; }
 
 /* ================================================================
+   Phase 254 — Messages list redesign (owner screenshot, Dec 6).
+   Big hero header (viewer's cover photo, plain theme surface
+   when none) + unread subtitle, search pill, All/Unread pills,
+   chat rows. Nexora cream + sky-blue, quiet chrome — the
+   screenshot's dark background and green badge do NOT come
+   over; no Meta AI. Thread view (#view-chat) untouched.
+   ================================================================ */
+#view-messages .msg-hero { position: relative; overflow: hidden; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; min-height: 132px; padding: 20px 16px 16px; margin: 4px 0 12px; border-radius: 12px; background: var(--t-card, #FFFBFC); border: 1px solid var(--t-line, rgba(58, 46, 51, .12)); }
+#view-messages .msg-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#view-messages .msg-hero-text { position: relative; z-index: 1; min-width: 0; }
+#view-messages .msg-hero-title { font-size: 28px; font-weight: 600; margin: 0; }
+#view-messages .msg-hero-photo .msg-hero-title { color: #fff; text-shadow: 0 1px 8px rgba(20, 30, 40, .45); }
+#view-messages .msg-hero-sub { margin: 4px 0 0; font-size: 14px; color: var(--ink-dim, #8A6D7B); }
+#view-messages .msg-hero-photo .msg-hero-sub { color: rgba(255, 255, 255, .92); text-shadow: 0 1px 6px rgba(20, 30, 40, .45); }
+#view-messages .msg-new-btn { position: relative; z-index: 1; flex: none; width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--t-acctext, #2F7FBF); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
+#view-messages .msg-search { margin: 0 0 12px; }
+#view-messages .msg-search input { width: 100%; box-sizing: border-box; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--t-line, rgba(58, 46, 51, .12)); background: var(--t-card, #FFFBFC); color: var(--ink, #3A2E33); font-size: 15px; }
+#view-messages .msg-filters { display: flex; gap: 8px; margin: 0 0 12px; }
+#view-messages .msg-pill { padding: 8px 16px; border-radius: 12px; border: 1px solid var(--t-line, rgba(58, 46, 51, .12)); background: var(--t-card, #FFFBFC); color: var(--ink, #3A2E33); font-size: 14px; font-weight: 600; cursor: pointer; }
+#view-messages .msg-pill-on { background: var(--t-acctext, #2F7FBF); border-color: var(--t-acctext, #2F7FBF); color: #fff; }
+#view-messages .msg-sheet { margin: 16px 0 0; padding: 12px; border-radius: 12px; background: var(--t-card, #FFFBFC); border: 1px solid var(--t-line, rgba(58, 46, 51, .12)); }
+#view-messages .msg-sheet-head { display: flex; align-items: center; justify-content: space-between; }
+#view-messages .msg-sheet-head .msg-sec { margin: 4px 2px 8px; }
+
+/* ================================================================
    Phase 239 — Blood unslop (variant A, quiet chrome).
    Audit (Blood screens only — view-blood, donor + request
    cards, loc hint, profile badge, Settings opt-in row):

@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=253"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=253")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=254"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=254")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=253"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=253")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=254"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=254")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12942,9 +12942,21 @@ async function refreshMsgBadge() {
 $("hero-msg").onclick = () => showView("messages");
 
 function loadMessages() {
+  // Phase 254: fresh list state on every open — filter back to All,
+  // search cleared, the People sheet closed.
+  msgFilter = "all";
+  msgQuery = "";
+  const q = $("msg-search");
+  if (q) q.value = "";
+  document.querySelectorAll("#msg-filters .msg-pill").forEach(p =>
+    p.classList.toggle("msg-pill-on", p.dataset.filter === "all"));
+  const sheet = $("msg-people-sheet");
+  if (sheet) sheet.hidden = true;
   loadStories();
   loadConversations();
   loadPeople();
+  wireMsgList();
+  loadMsgCover();
 }
 
 function personRow(u, subText, onClick) {
@@ -12977,30 +12989,142 @@ async function loadConversations() {
   box.innerHTML = "";
   try {
     const r = await api("/messages");
-    $("conv-empty").hidden = r.conversations.length > 0;
-    r.conversations.forEach(cv => {
-      const row = personRow(cv.user,
-        (cv.last.mine ? "You: " : "") +
-          (cv.last.text ||
-            (cv.last.media_type === "voice" ? "Voice message"
-              : cv.last.media_file_id ? "Photo" : "")),
-        () => openChat(cv.user.telegram_id));
-      const right = document.createElement("div");
-      right.className = "conv-right";
-      const tm = document.createElement("div");
-      tm.className = "admin-sub";
-      tm.textContent = relTime(cv.last.created_at);
-      right.appendChild(tm);
-      if (cv.unread) {
-        const pill = document.createElement("span");
-        pill.className = "conv-unread";
-        pill.textContent = cv.unread;
-        right.appendChild(pill);
-      }
-      row.appendChild(right);
-      box.appendChild(row);
-    });
+    msgConvs = r.conversations || [];
+    updateMsgUnread();
+    renderConversations();
   } catch (e) { box.textContent = "Could not load chats."; }
+}
+
+// --------------------------------------- Phase 254: Messages list redesign --
+// The list follows the owner's Dec 6 screenshot (big header + unread
+// subtitle, search pill, All/Unread pills, chat rows) in Nexora's own
+// cream + sky-blue theme — no dark background, no green badge, no
+// Meta AI. Row building still goes through personRow(); the thread
+// view (#view-chat) and the DMs backend are untouched.
+let msgConvs = [];
+let msgFilter = "all";
+let msgQuery = "";
+
+function wireMsgList() {
+  const q = $("msg-search");
+  if (q && !q.dataset.wired) {
+    q.dataset.wired = "1";
+    q.addEventListener("input", () => {
+      msgQuery = q.value.trim().toLowerCase();
+      renderConversations();
+    });
+  }
+  const pills = document.querySelectorAll("#msg-filters .msg-pill");
+  pills.forEach(p => {
+    if (p.dataset.wired) return;
+    p.dataset.wired = "1";
+    p.onclick = () => {
+      msgFilter = p.dataset.filter;
+      pills.forEach(x => x.classList.toggle("msg-pill-on", x === p));
+      renderConversations();
+    };
+  });
+  const nb = $("msg-new");
+  if (nb && !nb.dataset.wired) {
+    nb.dataset.wired = "1";
+    nb.onclick = () => {
+      const s = $("msg-people-sheet");
+      if (s) { s.hidden = false; s.scrollIntoView(); }
+    };
+  }
+  const cb = $("msg-people-close");
+  if (cb && !cb.dataset.wired) {
+    cb.dataset.wired = "1";
+    cb.onclick = () => {
+      const s = $("msg-people-sheet");
+      if (s) s.hidden = true;
+    };
+  }
+}
+
+// Phase 254: the hero shows the viewer's own cover photo when set;
+// otherwise it stays a plain theme surface. /auth carries no
+// cover_file_id, so the own profile is fetched (fails silently).
+async function loadMsgCover() {
+  const hero = $("msg-hero");
+  if (!hero || !me) return;
+  try {
+    const u = await api("/users/" + me.telegram_id);
+    let im = hero.querySelector("img.msg-hero-img");
+    if (u.cover_file_id) {
+      if (!im) {
+        im = document.createElement("img");
+        im.className = "msg-hero-img";
+        im.alt = "";
+        hero.prepend(im);
+      }
+      im.src = mediaUrl(u.cover_file_id);
+      hero.classList.add("msg-hero-photo");
+    } else if (im) {
+      im.remove();
+      hero.classList.remove("msg-hero-photo");
+    }
+  } catch (e) { /* plain theme surface on failure */ }
+}
+
+function updateMsgUnread() {
+  const unread = msgConvs.filter(cv => cv.unread);
+  const total = unread.reduce((n, cv) => n + (cv.unread || 0), 0);
+  const sub = $("msg-unread-sub");
+  if (sub) {
+    if (!total) { sub.hidden = true; sub.textContent = ""; }
+    else {
+      sub.hidden = false;
+      sub.textContent = total === 1
+        ? "1 unread from " + unread[0].user.first_name
+        : total + " unread messages";
+    }
+  }
+  const cnt = $("msg-unread-count");
+  if (cnt) {
+    cnt.hidden = !unread.length;
+    cnt.textContent = unread.length;
+  }
+}
+
+function renderConversations() {
+  const box = $("conv-list");
+  if (!box) return;
+  box.innerHTML = "";
+  const q = msgQuery;
+  const list = msgConvs.filter(cv => {
+    if (msgFilter === "unread" && !cv.unread) return false;
+    if (!q) return true;
+    const name = (cv.user.first_name || "").toLowerCase();
+    const un = (cv.user.username || "").toLowerCase();
+    const last = ((cv.last && cv.last.text) || "").toLowerCase();
+    return name.includes(q) || un.includes(q) || last.includes(q);
+  });
+  $("conv-empty").hidden = msgConvs.length > 0;
+  const nomatch = $("conv-nomatch");
+  if (nomatch) nomatch.hidden = !(msgConvs.length > 0 && !list.length);
+  list.forEach(cv => {
+    const row = personRow(cv.user,
+      (cv.last.mine ? "You: " : "") +
+        (cv.last.text ||
+          (cv.last.media_type === "voice" ? "Voice message"
+            : cv.last.media_file_id ? "Photo" : "")),
+      () => openChat(cv.user.telegram_id));
+    const right = document.createElement("div");
+    right.className = "conv-right";
+    const tm = document.createElement("div");
+    tm.className = "admin-sub";
+    tm.textContent = relTime(cv.last.created_at);
+    right.appendChild(tm);
+    if (cv.unread) {
+      const pill = document.createElement("span");
+      pill.className = "conv-unread";
+      pill.textContent = cv.unread;
+      right.appendChild(pill);
+    }
+    row.appendChild(right);
+    box.appendChild(row);
+  });
 }
 
 async function loadPeople() {
