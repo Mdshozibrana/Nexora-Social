@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=257">
-<link rel="preload" as="script" href="app.js?v=257">
+<link rel="stylesheet" href="style.css?v=258">
+<link rel="preload" as="script" href="app.js?v=258">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -329,6 +329,27 @@
   </div>
   <p class="habit-foot">Habits are private by default. No points — the streak is the reward.</p>
   <p id="habit-empty" class="empty" hidden></p>
+</section>
+
+<!-- Phase 258: Services marketplace — book testing, bug hunting, UI/UX feedback or a promotion; pay upfront in Stars or TON. -->
+<section id="view-services" hidden>
+  <h2 class="view-title">Services</h2>
+  <p class="hint">Book testing and feedback from Nexora members — or a sponsored post in the feed. Payment is upfront; the admin approves once payment has landed.</p>
+  <main id="svc-list"></main>
+  <div id="svc-form" class="card svc-form" hidden>
+    <h3 id="svc-form-title" class="view-subtitle">Book a service</h3>
+    <p id="svc-form-price" class="svc-price"></p>
+    <div id="svc-fields"></div>
+    <div class="svc-pay-row" id="svc-pay-row">
+      <button id="svc-pay-stars" class="svc-pay-btn active" type="button">Pay with Stars</button>
+      <button id="svc-pay-ton" class="svc-pay-btn" type="button">Pay with TON</button>
+    </div>
+    <button id="svc-submit" class="btn wide" type="button">Book &amp; pay</button>
+    <div id="svc-pay-box" hidden></div>
+  </div>
+  <h3 class="view-subtitle">My requests</h3>
+  <main id="svc-mine"></main>
+  <p id="svc-empty" class="empty" hidden>No service requests yet.</p>
 </section>
 
 <section id="view-saved" hidden>
@@ -691,6 +712,9 @@
   <h3 class="admin-sec" id="cp-sec-payouts">Payout requests</h3>
   <div id="admin-payouts"></div>
 
+  <h3 class="admin-sec" id="cp-sec-services">Service requests</h3>
+  <div id="admin-services"></div>
+
   <h3 class="admin-sec" id="cp-sec-dash">Dashboard</h3>
   <div id="dash-tiles" class="admin-stats"></div>
   <div class="card dash-card">
@@ -991,6 +1015,7 @@
   <button class="gb-item" data-go="blood"><span class="gb-ic">🩸</span><span class="gb-label">Blood</span></button>
   <button class="gb-item" data-go="skills"><span class="gb-ic">🤝</span><span class="gb-label">Skills</span></button>
   <button class="gb-item" data-go="habits"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span><span class="gb-label">Habits</span></button>
+  <button class="gb-item" data-go="services"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg></span><span class="gb-label">Services</span></button>
   <div class="gb-sec">LIBRARY</div>
   <button class="gb-item" data-go="messages"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-message-circle"/></svg></span><span class="gb-label">Messages</span><span id="gb-msg-badge" class="gb-badge" hidden></span></button>
   <button class="gb-item" data-go="notifications"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg></span><span class="gb-label">Notifications</span><span id="gb-bell-badge" class="gb-badge" hidden></span></button>
@@ -1087,9 +1112,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=257"></script>
+<script src="vendor/three/three.min.js?v=258"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=257"></script>
-<script src="games.js?v=257"></script>
+<script src="app.js?v=258"></script>
+<script src="games.js?v=258"></script>
 </body>
 </html>

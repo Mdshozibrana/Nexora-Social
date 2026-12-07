@@ -21,8 +21,8 @@ DB session + role-script table audit + _migrate() permission tolerance.
    (anonymous + identified), and the admin endpoints all still work,
    including a post created and then read after several commits in
    the same flow (the case the after_begin listener exists for).
-5. Version + routes + backup pins: shell ?v=257 (x10), bot menu
-   /?v=257, ?v=185 gone from the shell, 183 routes, 52 backup
+5. Version + routes + backup pins: shell ?v=258 (x10), bot menu
+   /?v=258, ?v=185 gone from the shell, 183 routes, 52 backup
    tables, /admin/health version 186.
 The live-Postgres proof (policy matrix, write enforcement, identity
 surviving COMMIT, app boot under the app role) is NOT in this file —
@@ -237,17 +237,18 @@ for fname in ("current_user", "auth", "media_proxy",
 assert DB_SRC.count("    db = SessionLocal()") == 2, \
     DB_SRC.count("    db = SessionLocal()")
 assert "after_begin" in DB_SRC and "SET LOCAL" in DB_SRC
-# bot.py: 6 sites, each binds before opening and clears at close.
-assert BOT.count("db = SessionLocal()") == 6, BOT.count("db = SessionLocal()")
-assert BOT.count("set_rls_context_for(") == 6
-assert BOT.count("clear_rls_context()") == 6
+# bot.py: 7 sites, each binds before opening and clears at close.
+assert BOT.count("db = SessionLocal()") == 7, BOT.count("db = SessionLocal()")
+assert BOT.count("set_rls_context_for(") == 7
+assert BOT.count("clear_rls_context()") == 7
 for fname in ("start_handler", "_save_media_post", "_media_group_flush",
-              "photo_handler", "successful_payment_handler"):
+              "photo_handler", "successful_payment_handler",
+              "_record_service_payment"):
     span = _func_span(BOT, fname)
     assert "set_rls_context_for(" in span, fname
     assert "clear_rls_context()" in span, fname
     assert "db = SessionLocal()" in span, fname
-print("2. static session-path audit OK (main 0 bare, bot 6 bound, "
+print("2. static session-path audit OK (main 0 bare, bot 7 bound, "
       "request paths bound)")
 
 
@@ -262,7 +263,7 @@ granted = {t.strip() for t in m.group(1).replace("\n", " ").split(",")
 model_tables = set(re.findall(r'__tablename__ = "([a-z_]+)"',
                               open(os.path.join(
                                   ROOT, "code/app/models.py")).read()))
-assert len(model_tables) == 60, len(model_tables)
+assert len(model_tables) == 61, len(model_tables)
 assert granted == model_tables, (
     sorted(model_tables - granted), sorted(granted - model_tables))
 assert granted == {name for name, _ in _BACKUP_TABLES}
@@ -271,7 +272,7 @@ for t in ("highlight_stories", "mentions", "mutes", "post_media",
           "saved_collection_posts", "saved_collections",
           "story_highlights", "task_follow_events"):
     assert t in granted, t
-print("3. role-script GRANT list OK (60 tables == models == backup)")
+print("3. role-script GRANT list OK (61 tables == models == backup)")
 
 
 # --- 4. Behavioural: wiring changes nothing observable ------------------
@@ -355,7 +356,7 @@ assert r.status_code == 401, (r.status_code, r.text)
 # Admin endpoints still work under the bound admin identity.
 r = c.get("/admin/health", headers=ADMIN)
 assert r.status_code == 200, r.text
-assert r.json()["version"] == 257, r.json()
+assert r.json()["version"] == 258, r.json()
 r = c.get("/admin/dashboard", headers=ADMIN)
 assert r.status_code == 200, r.text
 print("4. behavioural checks OK (auth, posts, feed, DMs, /p/ anon + "
@@ -363,17 +364,17 @@ print("4. behavioural checks OK (auth, posts, feed, DMs, /p/ anon + "
 
 
 # --- 5. Version + routes + backup pins ----------------------------------
-assert HTML.count("?v=257") == 5, HTML.count("?v=257")
+assert HTML.count("?v=258") == 5, HTML.count("?v=258")
 assert "?v=18" + "5" not in HTML
-assert "/?v=257" in BOT and "/?v=18" + "5" not in BOT
+assert "/?v=258" in BOT and "/?v=18" + "5" not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 211, len(paths)
+assert len(paths) == 221, len(paths)
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
-assert len(r.json()["tables"]) == 60, len(r.json()["tables"])
-assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
+assert len(r.json()["tables"]) == 61, len(r.json()["tables"])
+assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
 r = c.get("/admin/health", headers=ADMIN)
-assert r.json()["version"] == 257, r.json()
-print("5. version ?v=257 + routes 183 + backup 52 OK")
+assert r.json()["version"] == 258, r.json()
+print("5. version ?v=258 + routes 183 + backup 52 OK")
 
 print("PHASE 186 OK")

@@ -102,7 +102,7 @@ with TestClient(app) as c:
                    '"skills", "inbox"]', "  inbox: [",
                    "Write in the box at the top"):
         assert marker not in JS, marker
-    assert '"settings", "blood", "skills", "habits"].forEach(v => {' in JS, \
+    assert '"settings", "blood", "skills", "habits", "services"].forEach(v => {' in JS, \
         "showView list must end at skills now"
     print("client removal OK (no Inbox strings, view, box, tips)")
 
@@ -180,18 +180,18 @@ with TestClient(app) as c:
     print("neighbours OK (composer, sidebar, mascot, startapp)")
 
     # 7. Version + routes + backup.
-    assert HTML.count("?v=257") == 5, HTML.count("?v=257")
+    assert HTML.count("?v=258") == 5, HTML.count("?v=258")
     assert "?v=16" + "8" not in HTML
-    assert "app.js?v=257" in HTML and "style.css?v=257" in HTML
-    assert 'menu_url.rstrip("/") + "/?v=257"' in BOT
+    assert "app.js?v=258" in HTML and "style.css?v=258" in HTML
+    assert 'menu_url.rstrip("/") + "/?v=258"' in BOT
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 211, len(paths)
+    assert len(paths) == 221, len(paths)
     assert "/inbox-posts" not in paths and "/posts" in paths, paths
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 257, h
+    assert h["version"] == 258, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 60, len(r.json()["tables"])
-    print("version + routes + backup OK (174 routes, 48 tables, ?v=257)")
+    assert len(r.json()["tables"]) == 61, len(r.json()["tables"])
+    print("version + routes + backup OK (174 routes, 48 tables, ?v=258)")
 
 print("PHASE 169 OK")

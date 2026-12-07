@@ -68,7 +68,7 @@ CSP hosts; backup still 42 tables; no token committed; node
 harness runs the real SV helpers with stubs (lookup shape,
 bbox fallback, nearest pick, attribution, token-missing,
 no-imagery, WebGL-static fallback, viewer success, viewer
-failure, close teardown); ?v=257 x9, no old-version literals; neighbouring
+failure, close teardown); ?v=258 x9, no old-version literals; neighbouring
 markers intact.
 """
 CSS = open("webapp/style.css").read()
@@ -94,8 +94,8 @@ assert HTML.index('id="streetview"') < HTML.index('id="nearby-list"')
 # Phase 214: MapillaryJS loads on demand, not from the shell.
 assert 'vendor/mapillary/mapillary.js' not in HTML
 assert 'vendor/mapillary/mapillary.css' not in HTML
-assert 'loadVendor("vendor/mapillary/mapillary.js?v=257")' in JS
-assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=257")' in JS
+assert 'loadVendor("vendor/mapillary/mapillary.js?v=258")' in JS
+assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=258")' in JS
 assert 'View on Mapillary' in HTML
 print("Street View overlay markup OK")
 
@@ -136,7 +136,7 @@ for m in (".sv-overlay", ".sv-overlay[hidden]", ".sv-viewer[hidden]",
 print("Street View style OK")
 
 # 4. Menu-button URL versioning (bot.py, start_bot only).
-assert 'menu_url.rstrip("/") + "/?v=257"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=258"' in BOT
 assert "web_app=WebAppInfo(url=menu_url)" in BOT
 assert BOT.count("WebAppInfo(url=settings.WEBAPP_URL)") == 1
 print("menu-button URL versioning OK")
@@ -175,7 +175,7 @@ with TestClient(app) as c:
     # 7. Backup still 42 tables (no schema change).
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 60, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 61, len(r.json()["tables"])
     print("backup: 42 tables OK")
 
 # 8. No Mapillary token value committed anywhere (the client
@@ -430,7 +430,7 @@ assert r.returncode == 0, r.stderr or r.stdout
 print("node harness: 149 helpers OK")
 
 # 10. Client markers + asset version.
-assert HTML.count("?v=257") == 5, HTML.count("?v=257")
+assert HTML.count("?v=258") == 5, HTML.count("?v=258")
 assert "?v=14" + "8" not in HTML
 for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "loadProfilePosts", "openProfile", "loadMe",
@@ -452,6 +452,6 @@ for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "nbOpenPersonPopup", "nbWirePopupEl",
           "nbMePinHTML"):
     assert m in JS, m
-print("client markers + ?v=257 OK")
+print("client markers + ?v=258 OK")
 
 print("PHASE-149 TESTS PASSED")

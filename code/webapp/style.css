@@ -5023,3 +5023,17 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .yt-channel { display: block; font-size: 12px; color: rgba(255,255,255,.75); margin-top: 2px; }
 .yt-reel .yt-dur { position: absolute; top: 56px; right: 12px; z-index: 2; background: rgba(0,0,0,.65); color: #fff; font-size: 11px; padding: 1px 6px; border-radius: 8px; }
 
+
+/* ---------- Phase 258 — Services marketplace ------------------------
+   Sidebar Services page: service cards, fixed-price pill, step
+   form, payment box, my-request rows; admin rows reuse .admin-row. */
+.svc-card { margin-bottom: 10px; }
+.svc-card b { font-size: 15px; font-weight: 600; }
+.svc-price { display: inline-block; background: #E8F3FB; color: #1F5E8C; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 12px; margin: 6px 0; }
+.svc-form { margin-top: 12px; }
+.svc-form h3 { margin: 0 0 6px; }
+.svc-pay-row { display: flex; gap: 8px; margin: 10px 0; }
+.svc-pay-btn { flex: 1; padding: 10px; border: 1px solid #D8E2EA; border-radius: 12px; background: #fff; font-weight: 600; cursor: pointer; }
+.svc-pay-btn.active { background: #2E7FB8; color: #fff; border-color: #2E7FB8; }
+.svc-wallet { font-family: monospace; font-size: 12px; word-break: break-all; background: #F2F6F9; padding: 8px; border-radius: 12px; margin: 8px 0; }
+.svc-row { margin-bottom: 10px; }

@@ -314,7 +314,7 @@ assert "function habitStreakText(h)" in JS
 assert "async function openHabitCalendar(h)" in JS
 assert "async function renderHabitCalendar()" in JS
 assert 'if (name === "habits") loadHabits();' in JS
-assert '"settings", "blood", "skills", "habits"].forEach(v => {' in JS
+assert '"settings", "blood", "skills", "habits", "services"].forEach(v => {' in JS
 assert '"admin", "chat", "assistant", "settings", "blood", "skills",' in JS
 assert 'habits: [' in JS and "one missed day resets it" in JS
 assert 'id="view-habits"' in HTML
@@ -332,19 +332,19 @@ assert "habit" in CSS.lower()
 print("8. client markers OK (page, router, sidebar, tips, no points call)")
 
 # --- 9. Version pins + routes + backup + health + role script. -----------
-assert HTML.count("?v=257") == 5, HTML.count("?v=257")
-assert "?v=25" + "6" not in HTML
-assert "app.js?v=257" in HTML and "games.js?v=257" in HTML
-assert "style.css?v=257" in HTML
-assert 'menu_url.rstrip("/") + "/?v=257"' in BOT
+assert HTML.count("?v=258") == 5, HTML.count("?v=258")
+assert "?v=25" + "7" not in HTML
+assert "app.js?v=258" in HTML and "games.js?v=258" in HTML
+assert "style.css?v=258" in HTML
+assert 'menu_url.rstrip("/") + "/?v=258"' in BOT
 assert ("/?v=22" + "9") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 211, len(paths)
-assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-assert _health_version() == 257, _health_version()
+assert len(paths) == 221, len(paths)
+assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
+assert _health_version() == 258, _health_version()
 models_src = open(os.path.join(ROOT, "code/app/models.py")).read()
 model_tables = set(re.findall(r'__tablename__ = "([a-z_]+)"', models_src))
-assert len(model_tables) == 60, len(model_tables)
+assert len(model_tables) == 61, len(model_tables)
 role_sql = open(os.path.join(
     ROOT, "code/migrations/phase164_rls_role.sql")).read()
 assert "habit_ticks, habits" in role_sql
@@ -354,7 +354,7 @@ granted = {t.strip() for t in re.search(
 assert granted == model_tables, (
     sorted(model_tables - granted), sorted(granted - model_tables))
 assert granted == {name for name, _ in _BACKUP_TABLES}
-print("9. version ?v=257, routes 211, backup 60, health 230, role OK")
+print("9. version ?v=258, routes 221, backup 61, health 230, role OK")
 
 # --- 10. Node harness: positive + negative control. ------------------------
 r = subprocess.run(
@@ -385,14 +385,14 @@ print("10. harness OK (positive + negative control)")
 
 # --- 11. Served assets carry the feature. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=257") == 5, html.count("?v=257")
-assert ("?v=25" + "6") not in html
+assert html.count("?v=258") == 5, html.count("?v=258")
+assert ("?v=25" + "7") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("async function loadHabits()",
                "function habitStreakText(h)",
                "async function openHabitCalendar(h)",
                'if (name === "habits") loadHabits();',
-               '"settings", "blood", "skills", "habits"].forEach(v => {'):
+               '"settings", "blood", "skills", "habits", "services"].forEach(v => {'):
     assert marker in served_js, marker
 print("11. served shell + app.js carry the Phase 230 feature OK")
 

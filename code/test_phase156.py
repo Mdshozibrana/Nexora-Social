@@ -119,7 +119,7 @@ assert not os.path.exists("webapp/assets/mascot-head.webp")
 wrap = HTML[HTML.index('id="mascot-wrap"'):]
 wrap = wrap[:wrap.index("</div>\n</div>") + len("</div>\n</div>")]
 assert "<img" not in wrap
-assert "vendor/three/three.min.js?v=257" in HTML
+assert "vendor/three/three.min.js?v=258" in HTML
 three = open("webapp/vendor/three/three.min.js").read()
 assert len(three) > 500 * 1024, len(three)
 assert "WebGLRenderer" in three and "REVISION" in three
@@ -281,9 +281,9 @@ with TestClient(app) as c:
     # backup still 43 tables.
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 60, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 61, len(r.json()["tables"])
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 211, len(paths)
+    assert len(paths) == 221, len(paths)
     assert not any("mascot" in p for p in paths), paths
     print("routes 158 + backup 43 tables OK (no new endpoints, no schema change)")
 
@@ -298,7 +298,7 @@ assert "museum" not in JS.lower() and "museum" not in HTML.lower()
 print("neighbours OK (Blood, Nearby, composer, glassbar, feed photos)")
 
 # 10. Version.
-assert HTML.count("?v=257") == 5, HTML.count("?v=257")
+assert HTML.count("?v=258") == 5, HTML.count("?v=258")
 assert "?v=15" + "5" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=257"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=258"' in BOT
 print("PHASE 156 OK")

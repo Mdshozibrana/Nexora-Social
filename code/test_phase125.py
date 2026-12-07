@@ -44,10 +44,10 @@ with TestClient(app) as c:
     r = c.get("/health")
     assert r.status_code == 200, r.text
 
-# 1. Asset version bumped to ?v=257 (x5), ?v=124 gone from the shell.
-assert HTML.count("?v=257") == 5, HTML.count("?v=257")
+# 1. Asset version bumped to ?v=258 (x5), ?v=124 gone from the shell.
+assert HTML.count("?v=258") == 5, HTML.count("?v=258")
 assert "?v=124" not in HTML
-assert "app.js?v=257" in HTML and "style.css?v=257" in HTML
+assert "app.js?v=258" in HTML and "style.css?v=258" in HTML
 
 # 2. The fix: topScroller helper picks the open view's scroller.
 assert 'const topScroller = () => current() === "videos"' in JS

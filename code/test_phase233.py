@@ -26,7 +26,7 @@ strips (the product), the skeleton pulse, the press scale.
 UNCHANGED (guarded here): the 10 notification toggles' behaviour,
 the Theme shade picker, the App PIN set/change/forgot flow (Phase
 210), the Portfolio toggle, Help & Support actions, all Settings
-endpoints, routes 211, backup 60 tables; the 4 games.
+endpoints, routes 221, backup 61 tables; the 4 games.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -104,17 +104,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=257, routes 211, backup 60, health 233. --------
-assert HTML.count("?v=257") == 5, HTML.count("?v=257")
-assert ("?v=25" + "6") not in HTML
-assert JS.count("?v=257") == 4, JS.count("?v=257")
-assert ("?v=25" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=257"' in BOT
-assert _health_version() == 257, _health_version()
+# --- 1. Version pins: ?v=258, routes 221, backup 61, health 233. --------
+assert HTML.count("?v=258") == 5, HTML.count("?v=258")
+assert ("?v=25" + "7") not in HTML
+assert JS.count("?v=258") == 4, JS.count("?v=258")
+assert ("?v=25" + "7") not in JS
+assert 'menu_url.rstrip("/") + "/?v=258"' in BOT
+assert _health_version() == 258, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 211, len(paths)
-assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=257, routes 211, backup 60, health 233 OK")
+assert len(paths) == 221, len(paths)
+assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
+print("1. version ?v=258, routes 221, backup 61, health 233 OK")
 
 # --- 2. Shell: plain Settings title, sprite 52 incl. 7 new symbols. -----
 SETTINGS = HTML[HTML.index('id="view-settings"'):]
@@ -336,7 +336,7 @@ r = c.get("/me/wallet", headers=ALICE)
 assert r.status_code == 200, r.text
 assert set(r.json()) == {"wallet_network", "wallet_address"}, r.json()
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 257, r.text
+assert r.status_code == 200 and r.json()["version"] == 258, r.text
 print("5. behaviour: notif prefs, PIN status, theme, wallet endpoints OK")
 
 # --- 6. Node harness: positive + negative control. -------------------------
@@ -368,8 +368,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=257") == 5, html.count("?v=257")
-assert ("?v=25" + "6") not in html
+assert html.count("?v=258") == 5, html.count("?v=258")
+assert ("?v=25" + "7") not in html
 assert '<h2 class="view-title">Settings</h2>' in html
 served_js = c.get("/webapp/app.js").text
 for marker in ('settingsHubRow("user", "Profile"',

@@ -285,7 +285,7 @@ with TestClient(app) as c:
     assert b["format"] == "nexora-backup" and b["version"] == 1
     from app.main import _BACKUP_TABLES  # noqa: E402
     assert set(b["tables"]) == {n for n, _ in _BACKUP_TABLES}
-    assert len(b["tables"]) == 60, len(b["tables"])
+    assert len(b["tables"]) == 61, len(b["tables"])
     assert "security_events" in b["tables"]
     assert len(b["tables"]["security_events"]) == 1000, \
         len(b["tables"]["security_events"])
@@ -307,9 +307,9 @@ with TestClient(app) as c:
     print("backup restore round-trip: security rows back identical OK")
 
     # ------------------------------------------------------------- client --
-    assert HTML.count("?v=257") == 5, HTML.count("?v=257")
+    assert HTML.count("?v=258") == 5, HTML.count("?v=258")
     assert "?v=127" not in HTML
-    assert "app.js?v=257" in HTML and "style.css?v=257" in HTML
+    assert "app.js?v=258" in HTML and "style.css?v=258" in HTML
     for marker in ("loadSecurityLog", "renderSecLog", "secKind",
                    "secEntries", "/admin/security-log"):
         assert marker in JS, marker
@@ -323,6 +323,6 @@ with TestClient(app) as c:
                    "loadPayoutBox", "loadPayoutList", "loadPayouts",
                    "decidePayout", "markPayoutPaid"):
         assert marker in JS, marker
-    print("client: ?v=257 + security markers + 123-127 markers OK")
+    print("client: ?v=258 + security markers + 123-127 markers OK")
 
 print("ALL PHASE-128 CHECKS PASSED")

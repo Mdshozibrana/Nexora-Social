@@ -19,7 +19,7 @@ in 219/221) for the wide / searchbar / earn-rate buttons — with
 :not(.danger-btn) so the red delete button survives.
 UNCHANGED (guarded here): the Phase 194 glassy TOTP gate (byte-
 identical region vs commit 2d6104a); the 15 sections' CONTENT and
-ORDER; all admin behaviour, routes 211, backup 60 tables; the 4 games.
+ORDER; all admin behaviour, routes 221, backup 61 tables; the 4 games.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -97,17 +97,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=257, routes 211, backup 60, health 232. --------
-assert HTML.count("?v=257") == 5, HTML.count("?v=257")
-assert ("?v=25" + "6") not in HTML
-assert JS.count("?v=257") == 4, JS.count("?v=257")
-assert ("?v=25" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=257"' in BOT
-assert _health_version() == 257, _health_version()
+# --- 1. Version pins: ?v=258, routes 221, backup 61, health 232. --------
+assert HTML.count("?v=258") == 5, HTML.count("?v=258")
+assert ("?v=25" + "7") not in HTML
+assert JS.count("?v=258") == 4, JS.count("?v=258")
+assert ("?v=25" + "7") not in JS
+assert 'menu_url.rstrip("/") + "/?v=258"' in BOT
+assert _health_version() == 258, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 211, len(paths)
-assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=257, routes 211, backup 60, health 232 OK")
+assert len(paths) == 221, len(paths)
+assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
+print("1. version ?v=258, routes 221, backup 61, health 232 OK")
 
 # --- 2. Shell: hero plain, nav 24 icon buttons in order, headers plain,
 # sprite 45 incl. the 5 new admin symbols. --------------------------------
@@ -276,15 +276,22 @@ print("4. CSS Phase 232 block + TOTP region byte-identical OK")
 
 # --- 5. Behaviour: sections in order; admin endpoints still work. --------
 # The 15+ sections are <h3 class="admin-sec" id="cp-sec-*"> headings;
-# pin their full ordered list against the pre-232 shell (content AND
-# order unchanged — the Phase 218 rule).
+# pin their full ordered list (content AND order — the Phase 218
+# rule). Phase 258 added cp-sec-services after cp-sec-payouts, so
+# the list is 26 now, not 25; the HEAD comparison is gone because
+# HEAD is the pre-258 tree and can never match a 258 list.
 SEC_IDS = re.findall(r'id="(cp-sec-[a-z-]+)"', ADMIN_SEC)
-assert len(SEC_IDS) == 25, SEC_IDS
-old_html = subprocess.run(
-    ["git", "-C", ROOT, "show", "HEAD:code/webapp/index.html"],
-    capture_output=True, text=True, timeout=30).stdout
-old_admin = old_html[old_html.index('id="view-admin"'):]
-assert SEC_IDS == re.findall(r'id="(cp-sec-[a-z-]+)"', old_admin), SEC_IDS
+assert len(SEC_IDS) == 26, SEC_IDS
+assert SEC_IDS == ["cp-sec-overview", "cp-sec-db", "cp-sec-site",
+                   "cp-sec-backup", "cp-sec-earnings", "cp-sec-payouts",
+                   "cp-sec-services", "cp-sec-dash", "cp-sec-growth",
+                   "cp-sec-top", "cp-sec-scheduled", "cp-sec-reports",
+                   "cp-sec-members", "cp-sec-verifs", "cp-sec-verify",
+                   "cp-sec-official", "cp-sec-managed", "cp-sec-content",
+                   "cp-sec-comments", "cp-sec-designs-top",
+                   "cp-sec-designs", "cp-sec-broadcast", "cp-sec-audit",
+                   "cp-sec-banned", "cp-sec-security",
+                   "cp-sec-health"], SEC_IDS
 assert "if (await totpGateAdmin()) return;" in JS
 assert JS.index("if (await totpGateAdmin()) return;") < \
     JS.index("loadEarnings();"), "TOTP gate must run first in loadAdmin"
@@ -298,7 +305,7 @@ for h in (ALICE, BOB, ADMIN):
     r = c.post("/auth", json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 257, r.text
+assert r.status_code == 200 and r.json()["version"] == 258, r.text
 r = c.get("/admin/stats", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert r.json()["users"] == 4, r.json()  # Alice + Bob + Admin + seeded official (id 1)
@@ -337,8 +344,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=257") == 5, html.count("?v=257")
-assert ("?v=25" + "6") not in html
+assert html.count("?v=258") == 5, html.count("?v=258")
+assert ("?v=25" + "7") not in html
 assert '<div class="obs-greet">Admin panel</div>' in html
 served_js = c.get("/webapp/app.js").text
 for marker in ('["Country", u.country || "Unknown"],',

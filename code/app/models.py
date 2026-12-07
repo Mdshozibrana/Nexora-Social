@@ -798,6 +798,50 @@ class Tip(Base):
 
 
 
+class ServiceRequest(Base):
+    """Phase 258: a paid service booking — app/site testing,
+    Play Store 14 testers, bug hunting, UI/UX feedback, or a
+    promotion contact. Payment is UPFRONT (Stars invoice via
+    the bot, or TON to Nexora's receiving wallet); the admin
+    approves only once payment has landed. Amounts are fixed
+    per service — the client never sets them, the server
+    prices from the catalog. Refund on reject: NOT decided
+    by the owner yet — a rejected request stays rejected
+    with no refund path (open point, see PRD)."""
+    __tablename__ = "service_requests"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"),
+                     index=True, nullable=False)
+    service = Column(String(32), nullable=False)
+    # app_test | play_testers | bug_hunt | uiux | promotion
+    tier = Column(String(32), nullable=True)
+    # promotion only: standard | pinned7
+    details = Column(Text, default="")
+    # JSON: {url, notes} or {promo_text, promo_link}
+    pay_method = Column(String(16), nullable=False)
+    # stars | ton
+    amount_stars = Column(Integer, nullable=False)
+    amount_ton = Column(Float, nullable=False)
+    status = Column(String(24), default="awaiting_payment",
+                    nullable=False)
+    # awaiting_payment | paid | tx_unverified | approved |
+    # rejected | published
+    ton_tx_hash = Column(String(256), nullable=True)
+    ton_verified_by = Column(String(16), nullable=True)
+    # server | admin — who confirmed the TON payment
+    telegram_payment_charge_id = Column(String(128), nullable=True,
+                                        unique=True, index=True)
+    tester_pay = Column(String(64), nullable=True)
+    tester_duration_days = Column(Integer, nullable=True)
+    tester_count = Column(Integer, nullable=True)
+    tester_ids = Column(Text, default="[]", nullable=False)
+    # JSON list of telegram_ids, set by the admin
+    published_post_id = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    decided_at = Column(DateTime, nullable=True)
+    decided_by = Column(BigInteger, nullable=True)
+
+
 class ScheduledPost(Base):
     """Phase 135: a post waiting for its time — text plus an
     optional already-uploaded media reference, and the UTC time it

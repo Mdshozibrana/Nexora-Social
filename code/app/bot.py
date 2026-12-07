@@ -447,14 +447,76 @@ def _parse_tip_payload(payload):
             "amount": amount}
 
 
+def _parse_svc_payload(payload):
+    """Phase 258: svc:<request_id>:<amount_stars> — a Stars
+    payment for a service booking. None when the payload is
+    not one of ours (or the amount is out of range)."""
+    try:
+        kind, rid, amount = payload.split(":")
+        if kind != "svc":
+            return None
+        rid, amount = int(rid), int(amount)
+    except (ValueError, AttributeError):
+        return None
+    if rid <= 0 or not 1 <= amount <= 10000:
+        return None
+    return {"request_id": rid, "amount": amount}
+
+
 async def precheckout_handler(update: Update,
                               context: ContextTypes.DEFAULT_TYPE):
     """Phase 133: accept only our own tip invoices — every other
-    pre-checkout is refused, so a forged payload pays nothing."""
+    pre-checkout is refused, so a forged payload pays nothing.
+    Phase 258: service invoices (svc:<request>:<amount>) are
+    accepted the same way."""
     q = update.pre_checkout_query
-    ok = _parse_tip_payload(q.invoice_payload or "") is not None
+    payload = q.invoice_payload or ""
+    ok = (_parse_tip_payload(payload) is not None
+          or _parse_svc_payload(payload) is not None)
     await q.answer(ok=ok, error_message=None if ok else
                    "This invoice is not a Nexora tip.")
+
+
+async def _record_service_payment(update, svc, sp):
+    """Phase 258: a Stars payment for a service booking landed —
+    mark the request paid. Idempotent on
+    telegram_payment_charge_id; the payer and amount must match
+    the request, or it is ignored. The admin still approves
+    separately — payment landing never approves a request."""
+    payer = update.effective_user
+    if payer is None:
+        return
+    # Phase 186 (RLS H4): bind the session to the acting member before the first query — the after_begin listener applies it to every transaction this session opens.
+    set_rls_context_for(payer.id)
+    db = SessionLocal()
+    try:
+        charge = sp.telegram_payment_charge_id
+        if charge:
+            existing = db.query(models.ServiceRequest).filter_by(
+                telegram_payment_charge_id=charge).first()
+            if existing is not None:
+                return
+        req = db.get(models.ServiceRequest, svc["request_id"])
+        if req is None:
+            return
+        if req.user_id != payer.id:
+            return
+        if req.pay_method != "stars":
+            return
+        if req.amount_stars != svc["amount"]:
+            return
+        if req.status != "awaiting_payment":
+            return
+        req.status = "paid"
+        req.telegram_payment_charge_id = charge
+        db.commit()
+        text = (f"⭐ Payment received for your service request "
+                f"#{req.id} — the admin will review it.")
+        await notify.notify_user(db, req.user_id, "service", text)
+        notify.record(db, req.user_id, "service", text=text)
+    finally:
+        db.close()
+        clear_rls_context()
 
 
 async def successful_payment_handler(update: Update,
@@ -465,6 +527,12 @@ async def successful_payment_handler(update: Update,
     payer must match the invoice payload, or it is ignored."""
     sp = update.message.successful_payment
     if sp is None:
+        return
+    # Phase 258: a Stars payment for a service booking — mark
+    # the request paid (the admin still approves separately).
+    svc = _parse_svc_payload(sp.invoice_payload or "")
+    if svc is not None:
+        await _record_service_payment(update, svc, sp)
         return
     parsed = _parse_tip_payload(sp.invoice_payload or "")
     if parsed is None:
@@ -534,7 +602,7 @@ async def start_bot(app: Application):
             # shell version.
             menu_url = settings.WEBAPP_URL
             if "?" not in menu_url:
-                menu_url = menu_url.rstrip("/") + "/?v=257"
+                menu_url = menu_url.rstrip("/") + "/?v=258"
             await app.bot.set_chat_menu_button(
                 menu_button=MenuButtonWebApp(
                     text="Open App",

@@ -345,21 +345,21 @@ for marker in ("albumItems", "albumFrame", "carousel-track",
                "composerFiles", "renderRichText", "loadSkills",
                "loadBlood", "MASCOT_TIPS_BY_VIEW", "totp-card"):
     assert marker in js, marker
-assert "app.js?v=257" in HTML
+assert "app.js?v=258" in HTML
 assert ("?v=17" + "0") not in HTML
-assert "style.css?v=257" in HTML
+assert "style.css?v=258" in HTML
 assert ".carousel-track" in CSS
 assert "#pv-prev" in CSS
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 211, len(paths)
+assert len(paths) == 221, len(paths)
 assert "/posts/upload-media" in paths
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 257, h
+assert h["version"] == 258, h
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
-assert len(r.json()["tables"]) == 60, len(r.json()["tables"])
+assert len(r.json()["tables"]) == 61, len(r.json()["tables"])
 assert "post_media" in r.json()["tables"]
-assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("client + version + routes + backup OK (174 routes, 48 tables, ?v=257)")
+assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
+print("client + version + routes + backup OK (174 routes, 48 tables, ?v=258)")
 
 print("PHASE 171 OK")

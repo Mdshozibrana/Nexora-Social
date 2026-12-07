@@ -457,7 +457,7 @@ function showView(name, viaBack) {
                    games: "nav-games",
                    game: "nav-games", tasks: "nav-tasks",
                    leaderboard: "nav-ranks", profile: "nav-me" };
-  ["feed", "videos", "designs", "search", "tasks", "leaderboard", "profile", "saved", "shared", "games", "game", "admin", "notifications", "messages", "chat", "assistant", "nearby", "qr", "trending", "settings", "blood", "skills", "habits"].forEach(v => {
+  ["feed", "videos", "designs", "search", "tasks", "leaderboard", "profile", "saved", "shared", "games", "game", "admin", "notifications", "messages", "chat", "assistant", "nearby", "qr", "trending", "settings", "blood", "skills", "habits", "services"].forEach(v => {
     $("view-" + v).hidden = v !== name;
   });
   // Phase 21: only tab views move the highlight. Views without a tab
@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=257"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=257")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=258"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=258")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=257"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=257")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=258"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=258")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9333,7 +9333,7 @@ function syncSidebarActive() {
     "leaderboard", "profile", "saved", "shared", "games", "game",
     "nearby", "messages", "notifications", "qr", "trending",
     "admin", "chat", "assistant", "settings", "blood", "skills",
-    "habits"]
+    "habits", "services"]
     .find(v => !$("view-" + v).hidden) || "feed";
   // Phase 184 (audit L22): "chat" has no sidebar entry of its
   // own — it opens from Messages — so Messages stays highlighted
@@ -10150,6 +10150,7 @@ $("design-more").onclick = () => loadDesigns(false);
     profile: () => { if (profileId) openProfile(profileId);
                      else if (me) openProfile(me.telegram_id); },
     admin: () => loadAdmin(),
+    services: () => loadServices(),
   };
   let startY = null, pull = 0, busy = false;
   const THRESH = 70;
@@ -11026,6 +11027,8 @@ function paintAdminAttention(s) {
       iconName: "shield", target: "cp-sec-verifs" },
     { n: s.pending_payouts || 0, label: "Payouts",
       iconName: "coins", target: "cp-sec-payouts" },
+    { n: s.pending_services || 0, label: "Services",
+      iconName: "tag", target: "cp-sec-services" },
   ];
   items.forEach(it => {
     const b = document.createElement("button");
@@ -12050,6 +12053,508 @@ function wireTotpCard(ts) {
   view.prepend(card);
 }
 
+// ------------------------------------------- Phase 258: Services ----
+// Sidebar Services page — book app/site testing, Play Store 14
+// testers, bug hunting, UI/UX feedback, or a promotion. Payment
+// is upfront, Stars or TON; the amount is fixed per service and
+// shown, never typed by the buyer. Stars: the app asks the bot
+// to send an XTR invoice into the buyer's bot chat (Phase 133
+// rail); the request turns paid only once the payment lands.
+// TON: the buyer sends the exact amount to Nexora's wallet and
+// pastes the tx hash; the server checks it, or the admin does.
+let svcCatalog = null;
+let svcPicked = null;
+let svcPayMethod = "stars";
+
+async function loadServices() {
+  const list = $("svc-list");
+  const mine = $("svc-mine");
+  const empty = $("svc-empty");
+  if (!list) return;
+  svcBindPayButtons();
+  try {
+    const cat = await api("/services");
+    svcCatalog = cat;
+    list.innerHTML = "";
+    ["app_test", "play_testers", "bug_hunt", "uiux"].forEach(key => {
+      const s = cat.services[key];
+      if (s) list.appendChild(svcCard(key, s, null));
+    });
+    // Promotion is the "Contact for promotion" option: one card
+    // per tier, so the buyer picks the tier on the card itself.
+    const promo = cat.services.promotion;
+    if (promo) {
+      Object.keys(promo.tiers || {}).forEach(tk => {
+        list.appendChild(svcCard("promotion", promo, tk));
+      });
+    }
+    loadSvcMine();
+  } catch (e) {
+    list.innerHTML = "";
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.textContent = "Could not load services.";
+    list.appendChild(p);
+  }
+}
+
+function svcCard(key, s, tierKey) {
+  const t = tierKey ? s.tiers[tierKey] : s;
+  const card = document.createElement("div");
+  card.className = "card svc-card";
+  const title = document.createElement("b");
+  title.textContent = tierKey ? t.name : s.name;
+  const blurb = document.createElement("p");
+  blurb.className = "hint";
+  blurb.textContent = t.blurb || s.blurb || "";
+  const price = document.createElement("div");
+  price.className = "svc-price";
+  price.textContent = t.stars + " Stars · " + t.ton + " TON · ~$" + t.usd;
+  const btn = document.createElement("button");
+  btn.className = "btn wide";
+  btn.type = "button";
+  btn.textContent = "Book this";
+  btn.onclick = () => svcPick(key, tierKey, t);
+  card.append(title, blurb, price, btn);
+  return card;
+}
+
+function svcPick(key, tierKey, t) {
+  svcPicked = { service: key, tier: tierKey || null, price: t };
+  const form = $("svc-form");
+  const title = $("svc-form-title");
+  const priceEl = $("svc-form-price");
+  const fields = $("svc-fields");
+  const payBox = $("svc-pay-box");
+  if (!form || !title || !priceEl || !fields) return;
+  title.textContent = "Book: " + t.name;
+  priceEl.textContent = "Fixed price: " + t.stars + " Stars · " +
+    t.ton + " TON · ~$" + t.usd + " — the amount is set, not typed.";
+  fields.innerHTML = "";
+  payBox.hidden = true;
+  payBox.innerHTML = "";
+  svcPayMethod = "stars";
+  svcSyncPayButtons();
+  // Step 2 fields: a link for test services, post text + link
+  // for a promotion.
+  if (key === "promotion") {
+    fields.appendChild(svcField("svc-f-text", "textarea",
+      "Post text — what the sponsored post should say"));
+    fields.appendChild(svcField("svc-f-link", "text",
+      "Link (optional) — where the post should point"));
+  } else {
+    fields.appendChild(svcField("svc-f-url", "text",
+      "App or site link — Play Store link for 14 testers"));
+    fields.appendChild(svcField("svc-f-notes", "textarea",
+      "Notes (optional) — what to check, devices, focus areas"));
+  }
+  form.hidden = false;
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function svcField(id, kind, ph) {
+  let el;
+  if (kind === "textarea") {
+    el = document.createElement("textarea");
+    el.rows = 3;
+  } else {
+    el = document.createElement("input");
+    el.type = "text";
+  }
+  el.id = id;
+  el.maxLength = 2000;
+  el.placeholder = ph;
+  return el;
+}
+
+function svcSyncPayButtons() {
+  const s = $("svc-pay-stars"), t = $("svc-pay-ton");
+  if (s) s.classList.toggle("active", svcPayMethod === "stars");
+  if (t) t.classList.toggle("active", svcPayMethod === "ton");
+}
+
+// Bound when the Services page opens (not at script load): the
+// Phase 164 slice extractors (165/166/194) run this block under a
+// stub DOM with no svc-* elements, so unguarded top-level bindings
+// crashed their harnesses with $("svc-pay-stars") null.
+function svcBindPayButtons() {
+  const ps = $("svc-pay-stars"), pt = $("svc-pay-ton"), sb = $("svc-submit");
+  if (ps) ps.onclick = () => { svcPayMethod = "stars"; svcSyncPayButtons(); };
+  if (pt) pt.onclick = () => { svcPayMethod = "ton"; svcSyncPayButtons(); };
+  if (sb) sb.onclick = () => svcSubmitRequest();
+}
+
+async function svcSubmitRequest() {
+  if (!svcPicked) { setStatus("Pick a service first."); return; }
+  const details = {};
+  if (svcPicked.service === "promotion") {
+    details.promo_text = ($("svc-f-text") || {}).value || "";
+    details.promo_link = ($("svc-f-link") || {}).value || "";
+  } else {
+    details.url = ($("svc-f-url") || {}).value || "";
+    details.notes = ($("svc-f-notes") || {}).value || "";
+  }
+  const btn = $("svc-submit");
+  if (btn) { btn.disabled = true; btn.textContent = "Booking…"; }
+  try {
+    const r = await api("/services/request", { method: "POST",
+      body: JSON.stringify({ service: svcPicked.service,
+        tier: svcPicked.tier, pay_method: svcPayMethod,
+        details }) });
+    setStatus("Request booked — now pay to finish it.");
+    svcShowPay(r);
+    loadSvcMine();
+  } catch (e) {
+    setStatus(e.message || "Could not book that service.");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Book & pay"; }
+  }
+}
+
+function svcShowPay(r) {
+  const box = $("svc-pay-box");
+  if (!box) return;
+  box.hidden = false;
+  box.innerHTML = "";
+  const title = document.createElement("b");
+  title.textContent = "Pay for request #" + r.id;
+  box.appendChild(title);
+  if (r.pay_method === "stars") {
+    const note = document.createElement("p");
+    note.className = "hint";
+    note.textContent = "Pay " + r.amount_stars + " Stars in your bot "
+      + "chat — the invoice arrives there. The request turns paid "
+      + "once the payment lands.";
+    const btn = document.createElement("button");
+    btn.className = "btn wide";
+    btn.type = "button";
+    btn.textContent = "Send Stars invoice";
+    btn.onclick = () => svcSendInvoice(r.id, btn);
+    box.append(note, btn);
+  } else {
+    const wallet = (svcCatalog && svcCatalog.wallet) || "";
+    const note = document.createElement("p");
+    note.className = "hint";
+    note.textContent = "Send exactly " + r.amount_ton + " TON to "
+      + "Nexora's wallet, then paste the transaction hash below.";
+    const addr = document.createElement("div");
+    addr.className = "svc-wallet";
+    addr.textContent = wallet;
+    const copy = document.createElement("button");
+    copy.className = "btn";
+    copy.type = "button";
+    copy.textContent = "Copy wallet address";
+    copy.onclick = () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(wallet);
+      setStatus("Wallet address copied.");
+    };
+    const hash = document.createElement("input");
+    hash.id = "svc-ton-hash";
+    hash.type = "text";
+    hash.maxLength = 256;
+    hash.placeholder = "TON transaction hash";
+    const btn = document.createElement("button");
+    btn.className = "btn wide";
+    btn.type = "button";
+    btn.textContent = "Submit transaction";
+    btn.onclick = () => svcSubmitTon(r.id, btn);
+    box.append(note, addr, copy, hash, btn);
+  }
+}
+
+async function svcSendInvoice(id, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+  try {
+    await api("/services/" + id + "/invoice",
+              { method: "POST", body: "{}" });
+    setStatus("Invoice sent — pay in the bot chat.");
+    svcPollPaid(id, 0);
+  } catch (e) {
+    setStatus(e.message || "Could not send the invoice.");
+    if (btn) {
+      btn.disabled = false; btn.textContent = "Send Stars invoice";
+    }
+  }
+}
+
+async function svcPollPaid(id, n) {
+  // ~2 minutes, then stop quietly — the request turns paid
+  // whenever the payment lands, and My requests shows it.
+  if (n >= 24) return;
+  await new Promise(r => setTimeout(r, 5000));
+  try {
+    const mine = await api("/me/services");
+    const row = (mine.requests || []).find(x => x.id === id);
+    if (row && row.status === "paid") {
+      setStatus("Payment received — the admin will review it.");
+      loadSvcMine();
+      return;
+    }
+  } catch (e) {}
+  svcPollPaid(id, n + 1);
+}
+
+async function svcSubmitTon(id, btn) {
+  const hash = (($("svc-ton-hash") || {}).value || "").trim();
+  if (!hash) {
+    setStatus("Paste the TON transaction hash first."); return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = "Checking…"; }
+  try {
+    const r = await api("/services/" + id + "/ton-tx",
+      { method: "POST", body: JSON.stringify({ tx_hash: hash }) });
+    if (r.ton_note) setStatus(r.ton_note);
+    else if (r.status === "paid") {
+      setStatus("TON payment confirmed — the admin will review it.");
+    }
+    loadSvcMine();
+  } catch (e) {
+    setStatus(e.message || "Could not check that transaction.");
+  } finally {
+    if (btn) {
+      btn.disabled = false; btn.textContent = "Submit transaction";
+    }
+  }
+}
+
+async function loadSvcMine() {
+  const mine = $("svc-mine");
+  const empty = $("svc-empty");
+  if (!mine) return;
+  try {
+    const r = await api("/me/services");
+    mine.innerHTML = "";
+    if (!r.requests.length) {
+      if (empty) empty.hidden = false;
+      return;
+    }
+    if (empty) empty.hidden = true;
+    r.requests.forEach(q => mine.appendChild(svcMineRow(q)));
+  } catch (e) { if (empty) empty.hidden = false; }
+}
+
+function svcMineRow(q) {
+  const row = document.createElement("div");
+  row.className = "card svc-row";
+  const t = document.createElement("b");
+  t.textContent = svcName(q) + " · " + q.status.toUpperCase();
+  const s = document.createElement("div");
+  s.className = "hint";
+  s.textContent = q.amount_stars + " Stars · " + q.amount_ton + " TON" +
+    (q.pay_method === "ton" && q.ton_tx_hash
+      ? " · tx " + q.ton_tx_hash.slice(0, 12) + "…" : "") +
+    (q.tester_count ? " · " + q.tester_count + " testers" : "") +
+    (q.published_post_id ? " · post #" + q.published_post_id : "");
+  row.append(t, s);
+  if (q.status === "awaiting_payment" || q.status === "tx_unverified") {
+    const pay = document.createElement("button");
+    pay.className = "btn";
+    pay.type = "button";
+    pay.textContent = "Pay";
+    pay.onclick = () => {
+      svcPicked = { service: q.service, tier: q.tier,
+        price: { stars: q.amount_stars, ton: q.amount_ton, usd: 0 } };
+      const form = $("svc-form");
+      const title = $("svc-form-title");
+      const priceEl = $("svc-form-price");
+      if (title) title.textContent = "Pay: " + svcName(q);
+      if (priceEl) priceEl.textContent = "Fixed price: " +
+        q.amount_stars + " Stars · " + q.amount_ton + " TON.";
+      if (form) form.hidden = false;
+      svcShowPay(q);
+    };
+    row.appendChild(pay);
+  }
+  return row;
+}
+
+function svcName(q) {
+  const cat = svcCatalog && svcCatalog.services;
+  if (cat && cat[q.service]) {
+    if (q.service === "promotion" && q.tier &&
+        cat.promotion.tiers[q.tier]) {
+      return cat.promotion.tiers[q.tier].name;
+    }
+    return cat[q.service].name;
+  }
+  return q.service;
+}
+
+async function loadServicesAdmin() {
+  const box = $("admin-services");
+  if (!box) return;
+  box.innerHTML = "";
+  try {
+    const r = await api("/admin/services");
+    if (!r.requests.length) {
+      box.innerHTML = '<p class="hint">No service requests yet.</p>';
+      return;
+    }
+    r.requests.forEach(q => box.appendChild(svcAdminRow(q)));
+  } catch (e) {
+    box.textContent = "Could not load service requests.";
+  }
+}
+
+function svcAdminRow(q) {
+  const rowEl = document.createElement("div");
+  rowEl.className = "card admin-row";
+  const info = document.createElement("div");
+  info.className = "admin-info";
+  const t = document.createElement("div");
+  t.className = "admin-title";
+  t.textContent = (q.first_name || ("ID " + q.user_id)) +
+    (q.username ? " (@" + q.username + ")" : "") +
+    " — " + svcAdminName(q) + " · " + q.status.toUpperCase();
+  const s = document.createElement("div");
+  s.className = "admin-sub";
+  s.textContent = q.amount_stars + " Stars · " + q.amount_ton +
+    " TON via " + q.pay_method +
+    (q.details && q.details.url ? " · " + q.details.url : "") +
+    (q.details && q.details.promo_text
+      ? " · " + q.details.promo_text.slice(0, 80) : "") +
+    (q.ton_tx_hash ? " · tx " + q.ton_tx_hash.slice(0, 16) + "…" : "") +
+    (q.ton_verified_by ? " · TON checked by " + q.ton_verified_by : "") +
+    (q.tester_count
+      ? " · " + q.tester_count + " testers, " +
+        (q.tester_pay || "pay unset") : "") +
+    (q.published_post_id ? " · post #" + q.published_post_id : "") +
+    " · " + relTime(q.created_at);
+  info.append(t, s);
+  rowEl.appendChild(info);
+  if (q.status === "paid") {
+    const ok = document.createElement("button");
+    ok.textContent = "Approve";
+    ok.onclick = () => svcDecide(q.id, "approve");
+    const no = document.createElement("button");
+    no.className = "danger-btn";
+    no.textContent = "Reject";
+    no.onclick = () => svcDecide(q.id, "reject");
+    rowEl.append(ok, no);
+  } else if (q.status === "awaiting_payment") {
+    const hint = document.createElement("span");
+    hint.className = "hint";
+    hint.textContent = "Waiting for payment.";
+    rowEl.appendChild(hint);
+  } else if (q.status === "tx_unverified") {
+    const v = document.createElement("button");
+    v.textContent = "Mark TON verified";
+    v.onclick = () => svcTonVerify(q.id);
+    const no = document.createElement("button");
+    no.className = "danger-btn";
+    no.textContent = "Reject";
+    no.onclick = () => svcDecide(q.id, "reject");
+    rowEl.append(v, no);
+  }
+  if (q.status === "approved" && q.service !== "promotion") {
+    const pay = document.createElement("input");
+    pay.id = "svc-assign-pay-" + q.id;
+    pay.type = "text";
+    pay.placeholder = "Tester pay";
+    pay.style.width = "110px";
+    const dur = document.createElement("input");
+    dur.id = "svc-assign-dur-" + q.id;
+    dur.type = "number";
+    dur.placeholder = "Days";
+    dur.style.width = "70px";
+    const cnt = document.createElement("input");
+    cnt.id = "svc-assign-cnt-" + q.id;
+    cnt.type = "number";
+    cnt.placeholder = "Testers";
+    cnt.style.width = "80px";
+    const ids = document.createElement("input");
+    ids.id = "svc-assign-ids-" + q.id;
+    ids.type = "text";
+    ids.placeholder = "Tester IDs, comma-separated";
+    const asg = document.createElement("button");
+    asg.textContent = "Assign testers";
+    asg.onclick = () => svcAssign(q.id);
+    rowEl.append(pay, dur, cnt, ids, asg);
+  }
+  if (q.status === "approved" && q.service === "promotion") {
+    const pid = document.createElement("input");
+    pid.id = "svc-pub-post-" + q.id;
+    pid.type = "number";
+    pid.placeholder = "Published post ID";
+    pid.style.width = "140px";
+    const pub = document.createElement("button");
+    pub.textContent = "Mark published";
+    pub.onclick = () => svcPublish(q.id);
+    rowEl.append(pid, pub);
+  }
+  return rowEl;
+}
+
+function svcAdminName(q) {
+  if (q.service === "promotion" && q.tier === "pinned7") {
+    return "Promotion · Pinned 7-day";
+  }
+  if (q.service === "promotion") return "Promotion · Standard";
+  return { app_test: "App / site testing",
+    play_testers: "Play Store 14 testers",
+    bug_hunt: "Bug hunting",
+    uiux: "UI/UX feedback" }[q.service] || q.service;
+}
+
+async function svcDecide(id, action) {
+  try {
+    await api("/admin/services/" + id + "/decide",
+      { method: "POST", body: JSON.stringify({ action }) });
+    setStatus(action === "approve" ? "Service request approved."
+                                   : "Service request rejected.");
+    loadServicesAdmin();
+  } catch (e) {
+    setStatus(e.message || "Could not decide that request.");
+  }
+}
+
+async function svcTonVerify(id) {
+  try {
+    await api("/admin/services/" + id + "/ton-verify",
+      { method: "POST", body: "{}" });
+    setStatus("TON payment marked verified.");
+    loadServicesAdmin();
+  } catch (e) {
+    setStatus(e.message || "Could not verify that payment.");
+  }
+}
+
+async function svcAssign(id) {
+  try {
+    const ids = (($("svc-assign-ids-" + id) || {}).value || "")
+      .split(",").map(x => x.trim()).filter(Boolean);
+    const pay = (($("svc-assign-pay-" + id) || {}).value || "").trim();
+    const dur = parseInt(
+      (($("svc-assign-dur-" + id) || {}).value || ""), 10) || 0;
+    const cnt = parseInt(
+      (($("svc-assign-cnt-" + id) || {}).value || ""), 10) || 0;
+    await api("/admin/services/" + id + "/assign",
+      { method: "POST",
+        body: JSON.stringify({ tester_ids: ids, pay,
+          duration_days: dur, count: cnt }) });
+    setStatus("Testers assigned.");
+    loadServicesAdmin();
+  } catch (e) {
+    setStatus(e.message || "Could not assign testers.");
+  }
+}
+
+async function svcPublish(id) {
+  try {
+    const pid = parseInt(
+      (($("svc-pub-post-" + id) || {}).value || ""), 10) || 0;
+    if (!pid) {
+      setStatus("Enter the published post ID first."); return;
+    }
+    await api("/admin/services/" + id + "/publish",
+      { method: "POST", body: JSON.stringify({ post_id: pid }) });
+    setStatus("Promotion marked as published.");
+    loadServicesAdmin();
+  } catch (e) {
+    setStatus(e.message || "Could not mark that promotion published.");
+  }
+}
+
 async function loadAdmin() {
 // Phase 127: admin payout queue — approve (set amount), reject,
 // and mark paid with the transaction reference.
@@ -12153,6 +12658,7 @@ async function markPayoutPaid(id) {
   refreshAdminMembers();
   loadVerifications();
   loadPayouts();
+  loadServicesAdmin();
   loadManaged();
   loadAdminComments();
   prefillOfficial();
@@ -14240,6 +14746,11 @@ const MASCOT_TIPS_BY_VIEW = {
     "Tick a habit the day you do it — the streak counts consecutive days, and one missed day resets it.",
     "Habits are private by default — flip 'Show on profile' on a habit to share its streak.",
     "Tap a habit's Calendar to see the whole month of ticks.",
+  ],
+  services: [
+    "Book a service from the catalog — app/site testing, Play Store 14 testers, bug hunting, or UI/UX feedback.",
+    "You pay first, in Stars or TON — the amount is fixed per service, and the admin approves after the payment lands.",
+    "Want a sponsored post? Pick a promotion tier on this page — standard, or pinned for 7 days.",
   ],
 };
 let mascotTipIdx = 0;

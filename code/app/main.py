@@ -2,6 +2,7 @@
 referrals, points, search, reports, media proxy, and the Mini App host.
 Only the PRD section-8 admin endpoints remain for a later phase."""
 import asyncio
+import base64
 import contextvars
 from decimal import Decimal, InvalidOperation
 import heapq
@@ -373,6 +374,13 @@ async def webapp_no_cache(request, call_next):
 # NOT set (SAMEORIGIN/DENY would break the app inside Telegram).
 _CSP = (
     "default-src 'self'; "
+    # Phase 258 (257 bugfix, owner phone check 14:00 Dec 7): the
+    # interleaved YouTube Shorts embed in the Videos page was blocked
+    # with net::ERR_BLOCKED_BY_CSP — with no frame-src, frames fell
+    # back to default-src 'self'. Both hosts are allowed: the
+    # nocookie embed origin, plus youtube.com in case the player
+    # redirects there. Nothing else in the CSP changes.
+    "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; "
     "script-src 'self' https://telegram.org https://sad.adsgram.ai; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob: https:; "
@@ -7745,6 +7753,459 @@ def moderator_user(user: models.User = Depends(current_user),
     return user
 
 
+# ---------------------------------------------------------------------------
+# Phase 258: Services marketplace — book app/site testing, Play
+# Store 14 testers, bug hunting, UI/UX feedback, or a promotion,
+# from the sidebar. Payment is UPFRONT (owner decision Dec 7):
+# Stars via a bot XTR invoice (Phase 133 rail — the app asks
+# the bot, the member pays in the bot chat, a row is marked paid
+# ONLY once the payment lands), or TON to Nexora's receiving
+# wallet (the payer submits the tx hash; the server checks it
+# against the public TON API and the admin can also attest it
+# after checking TONScan). Amounts are FIXED per service — the
+# client never sends an amount; the server prices from the
+# catalog. The admin approves only when payment has landed, and
+# rejects when it has not arrived. Requests live in the Admin
+# Panel. Refund on reject: NOT decided by the owner — rejected
+# requests simply stay rejected (open point, see PRD).
+# ---------------------------------------------------------------------------
+
+# Nexora's TON receiving wallet (owner-provided Dec 7 ~09:14).
+# Receiving address only — no key or seed exists anywhere here.
+NEXORA_TON_WALLET = "UQB9biwIr_ihR9sdiFO7RigtJToPumCAyoNTzZjrEfGofWOo"
+TON_NANOS = 1_000_000_000
+
+SERVICE_CATALOG = {
+    "app_test": {"name": "App / site testing", "stars": 750,
+                 "ton": 12, "usd": 10,
+                 "blurb": "One tester checks your app or site and "
+                          "reports problems with screenshots."},
+    "play_testers": {"name": "Play Store 14 testers", "stars": 2300,
+                     "ton": 37, "usd": 30,
+                     "blurb": "14 testers opted in for 14 days, so "
+                              "your app meets the Play Store closed-"
+                              "testing rule (12 testers, 14 days)."},
+    "bug_hunt": {"name": "Bug hunting", "stars": 1150,
+                 "ton": 19, "usd": 15,
+                 "blurb": "A tester hunts bugs in your app or site "
+                          "and sends a report with repro steps."},
+    "uiux": {"name": "UI/UX feedback", "stars": 1500,
+             "ton": 25, "usd": 20,
+             "blurb": "First-impression notes and usability "
+                      "suggestions for your app or site."},
+    "promotion": {"name": "Promotion", "stars": 0, "ton": 0,
+                  "usd": 0,
+                  "blurb": "A sponsored post in the Nexora feed. "
+                           "Pick a tier below.",
+                  "tiers": {
+                      "standard": {"name": "Standard sponsored post",
+                                   "stars": 30, "ton": 0.5, "usd": 0.40,
+                                   "blurb": "One sponsored post, 24 hours "
+                                            "in the feed."},
+                      "pinned7": {"name": "Pinned 7-day featured",
+                                  "stars": 304, "ton": 5, "usd": 3.95,
+                                  "blurb": "Pinned at the top of the feed "
+                                           "for 7 days."},
+                  }},
+}
+
+
+def _service_price(service, tier=None):
+    """Fixed price for a service (+tier) from the catalog — the
+    client never sets an amount. None for an unknown service or
+    a promotion without a tier."""
+    item = SERVICE_CATALOG.get(service)
+    if item is None:
+        return None
+    if service == "promotion":
+        t = (item.get("tiers") or {}).get(tier or "")
+        if t is None:
+            return None
+        return {"stars": t["stars"], "ton": t["ton"],
+                "usd": t["usd"]}
+    return {"stars": item["stars"], "ton": item["ton"],
+            "usd": item["usd"]}
+
+
+def _service_dict(r, user=None):
+    try:
+        details = json.loads(r.details or "{}")
+    except (ValueError, TypeError):
+        details = {}
+    try:
+        tester_ids = json.loads(r.tester_ids or "[]")
+    except (ValueError, TypeError):
+        tester_ids = []
+    return {
+        "id": r.id,
+        "user_id": r.user_id,
+        "first_name": user.first_name if user else None,
+        "username": user.username if user else None,
+        "service": r.service,
+        "tier": r.tier,
+        "details": details,
+        "pay_method": r.pay_method,
+        "amount_stars": r.amount_stars,
+        "amount_ton": r.amount_ton,
+        "status": r.status,
+        "ton_tx_hash": r.ton_tx_hash,
+        "ton_verified_by": r.ton_verified_by,
+        "tester_pay": r.tester_pay,
+        "tester_duration_days": r.tester_duration_days,
+        "tester_count": r.tester_count,
+        "tester_ids": tester_ids,
+        "published_post_id": r.published_post_id,
+        "created_at": r.created_at.isoformat()
+            if r.created_at else None,
+        "decided_at": r.decided_at.isoformat()
+            if r.decided_at else None,
+        "decided_by": r.decided_by,
+    }
+
+
+@app.get("/services")
+def service_catalog(user: models.User = Depends(current_user)):
+    return {"wallet": NEXORA_TON_WALLET,
+            "services": SERVICE_CATALOG}
+
+
+class ServiceRequestIn(BaseModel):
+    service: str = ""
+    tier: Optional[str] = None
+    pay_method: str = ""
+    details: Optional[dict] = None
+
+
+@app.post("/services/request")
+def create_service_request(body: ServiceRequestIn,
+                           user: models.User = Depends(current_user),
+                           db: Session = Depends(get_db)):
+    _enforce_rate("service", str(user.telegram_id))
+    service = (body.service or "").strip()
+    tier = (body.tier or "").strip() or None
+    price = _service_price(service, tier)
+    if price is None:
+        raise HTTPException(400, "Unknown service")
+    if service == "promotion" and not tier:
+        raise HTTPException(400, "Pick a promotion tier")
+    pay_method = (body.pay_method or "").strip()
+    if pay_method not in ("stars", "ton"):
+        raise HTTPException(400, "Pick Stars or TON")
+    details = body.details or {}
+    if not isinstance(details, dict):
+        raise HTTPException(400, "Details must be an object")
+    if service == "promotion":
+        if not (details.get("promo_text") or "").strip():
+            raise HTTPException(400, "Write the post text first")
+    else:
+        if not (details.get("url") or "").strip():
+            raise HTTPException(400, "Add the app or site link first")
+    req = models.ServiceRequest(
+        user_id=user.telegram_id, service=service, tier=tier,
+        details=json.dumps(details, ensure_ascii=False)[:2000],
+        pay_method=pay_method, amount_stars=price["stars"],
+        amount_ton=price["ton"], status="awaiting_payment")
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    return _service_dict(req, user)
+
+
+def _svc_payload(req_id, amount):
+    """Phase 258: svc:<request_id>:<amount_stars>."""
+    return f"svc:{req_id}:{amount}"
+
+
+@app.post("/services/{req_id}/invoice")
+async def service_invoice(req_id: int,
+                          user: models.User = Depends(current_user),
+                          db: Session = Depends(get_db)):
+    _enforce_rate("service", str(user.telegram_id))
+    req = db.get(models.ServiceRequest, req_id)
+    if req is None or req.user_id != user.telegram_id:
+        raise HTTPException(404, "Unknown service request")
+    if req.pay_method != "stars":
+        raise HTTPException(
+            400, "This request pays in TON, not Stars")
+    if req.status != "awaiting_payment":
+        raise HTTPException(
+            400, "This request is already paid or closed")
+    if _bot_app is None:
+        raise HTTPException(
+            503, "Invoices are unavailable right now")
+    item = SERVICE_CATALOG[req.service]
+    name = item["name"]
+    if req.service == "promotion":
+        name = item["tiers"][req.tier]["name"]
+    payload = _svc_payload(req.id, req.amount_stars)
+    try:
+        await _bot_app.bot.send_invoice(
+            chat_id=user.telegram_id,
+            title=f"Service: {name}",
+            description=(f"Pay {req.amount_stars} Telegram Stars for "
+                         f"{name} on Nexora Social."),
+            payload=payload, currency="XTR",
+            prices=[LabeledPrice("Service", req.amount_stars)])
+    except Exception:
+        raise HTTPException(
+            503, "Could not send the invoice — try again")
+    return {"invoice": True, "amount_stars": req.amount_stars,
+            "bot_username": settings.BOT_USERNAME}
+
+
+def _ton_hash_b64(tx_hash):
+    """Normalize a TON tx hash to the base64 form toncenter
+    returns: a 64-hex-char hash becomes base64; anything else
+    passes through unchanged. None when it is not a hash."""
+    h = (tx_hash or "").strip()
+    if not h:
+        return None
+    if len(h) == 64:
+        try:
+            return base64.b64encode(bytes.fromhex(h)).decode()
+        except ValueError:
+            return None
+    return h
+
+
+async def _verify_ton_tx(tx_hash, expected_ton):
+    """Read-only check against the public TON API: does a
+    transaction with this hash exist, sent TO Nexora's wallet,
+    for at least the expected amount? True = verified, False =
+    looked up and not found, None = the lookup itself failed
+    (network) — the admin then checks TONScan by hand."""
+    h64 = _ton_hash_b64(tx_hash)
+    if h64 is None:
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=10) as cl:
+            r = await cl.get(
+                "https://toncenter.com/api/v2/getTransactions",
+                params={"address": NEXORA_TON_WALLET, "limit": 20})
+            if r.status_code != 200:
+                return None
+            txs = r.json().get("result") or []
+    except Exception:
+        return None
+    want = int(expected_ton * TON_NANOS)
+    for tx in txs:
+        tid = (tx.get("transaction_id") or {}).get("hash") or ""
+        if tid != h64:
+            continue
+        msg = tx.get("in_msg") or {}
+        if (msg.get("destination") or "") != NEXORA_TON_WALLET:
+            continue
+        try:
+            value = int(msg.get("value") or 0)
+        except (TypeError, ValueError):
+            continue
+        return value >= want
+    return False
+
+
+class ServiceTonTxIn(BaseModel):
+    tx_hash: str = ""
+
+
+@app.post("/services/{req_id}/ton-tx")
+async def service_ton_tx(req_id: int, body: ServiceTonTxIn,
+                         user: models.User = Depends(current_user),
+                         db: Session = Depends(get_db)):
+    _enforce_rate("service", str(user.telegram_id))
+    req = db.get(models.ServiceRequest, req_id)
+    if req is None or req.user_id != user.telegram_id:
+        raise HTTPException(404, "Unknown service request")
+    if req.pay_method != "ton":
+        raise HTTPException(
+            400, "This request pays in Stars, not TON")
+    if req.status not in ("awaiting_payment", "tx_unverified"):
+        raise HTTPException(
+            400, "This request is already paid or closed")
+    tx_hash = (body.tx_hash or "").strip()
+    if not tx_hash or len(tx_hash) > 256:
+        raise HTTPException(
+            400, "Paste the TON transaction hash first")
+    req.ton_tx_hash = tx_hash
+    ok = await _verify_ton_tx(tx_hash, req.amount_ton)
+    if ok is True:
+        req.status = "paid"
+        req.ton_verified_by = "server"
+        note = None
+    elif ok is False:
+        req.status = "tx_unverified"
+        note = ("Transaction not found — check the hash, or wait a "
+                "minute and try again.")
+    else:
+        req.status = "tx_unverified"
+        note = ("Could not check the transaction right now — the "
+                "admin will check it by hand.")
+    db.commit()
+    db.refresh(req)
+    out = _service_dict(req, user)
+    if note:
+        out["ton_note"] = note
+    return out
+
+
+@app.get("/me/services")
+def my_services(user: models.User = Depends(current_user),
+                db: Session = Depends(get_db)):
+    rows = db.query(models.ServiceRequest).filter_by(
+        user_id=user.telegram_id).order_by(
+        models.ServiceRequest.id.desc()).limit(50).all()
+    return {"requests": [_service_dict(r, user) for r in rows]}
+
+
+@app.get("/admin/services")
+def admin_services(status: str = "",
+                   admin: models.User = Depends(admin_user),
+                   db: Session = Depends(get_db)):
+    q = db.query(models.ServiceRequest).order_by(
+        models.ServiceRequest.id.desc())
+    if status:
+        q = q.filter_by(status=status)
+    rows = q.limit(100).all()
+    out = []
+    for r in rows:
+        u = db.get(models.User, r.user_id)
+        out.append(_service_dict(r, u))
+    return {"requests": out}
+
+
+class ServiceDecideIn(BaseModel):
+    action: str = ""
+
+
+@app.post("/admin/services/{req_id}/decide")
+def decide_service(req_id: int, body: ServiceDecideIn,
+                   admin: models.User = Depends(admin_user),
+                   db: Session = Depends(get_db)):
+    req = db.get(models.ServiceRequest, req_id)
+    if req is None:
+        raise HTTPException(404, "Unknown service request")
+    action = (body.action or "").strip()
+    if action not in ("approve", "reject"):
+        raise HTTPException(400, "Action must be approve or reject")
+    if req.status == "approved":
+        raise HTTPException(400, "This request is already approved")
+    if req.status == "rejected":
+        raise HTTPException(400, "This request is already rejected")
+    if action == "approve" and req.status != "paid":
+        raise HTTPException(
+            400, "Payment has not landed yet — approve only once "
+                 "the Stars payment or TON transaction is confirmed")
+    req.status = "approved" if action == "approve" else "rejected"
+    req.decided_at = datetime.utcnow()
+    req.decided_by = admin.telegram_id
+    db.commit()
+    db.refresh(req)
+    u = db.get(models.User, req.user_id)
+    item = SERVICE_CATALOG[req.service]
+    name = item["name"]
+    if req.service == "promotion":
+        name = item["tiers"][req.tier]["name"]
+    text = (f"Your {name} request was "
+            f"{'approved' if action == 'approve' else 'rejected'}.")
+    # In-app notification row (sync, like the Phase 231 pattern);
+    # the Admin Panel list is the record of the decision.
+    notify.record(db, req.user_id, "service", text=text)
+    return _service_dict(req, u)
+
+
+class ServiceTonVerifyIn(BaseModel):
+    tx_hash: Optional[str] = None
+
+
+@app.post("/admin/services/{req_id}/ton-verify")
+def admin_ton_verify(req_id: int, body: ServiceTonVerifyIn,
+                     admin: models.User = Depends(admin_user),
+                     db: Session = Depends(get_db)):
+    req = db.get(models.ServiceRequest, req_id)
+    if req is None:
+        raise HTTPException(404, "Unknown service request")
+    if req.pay_method != "ton":
+        raise HTTPException(
+            400, "This request pays in Stars, not TON")
+    if req.status not in ("awaiting_payment", "tx_unverified"):
+        raise HTTPException(
+            400, "This request is already paid or closed")
+    h = (body.tx_hash or "").strip()
+    if h:
+        req.ton_tx_hash = h
+    if not req.ton_tx_hash:
+        raise HTTPException(400, "No transaction hash to verify")
+    req.status = "paid"
+    req.ton_verified_by = "admin"
+    db.commit()
+    db.refresh(req)
+    u = db.get(models.User, req.user_id)
+    return _service_dict(req, u)
+
+
+class ServiceAssignIn(BaseModel):
+    tester_ids: Optional[list] = None
+    pay: str = ""
+    duration_days: int = 0
+    count: int = 0
+
+
+@app.post("/admin/services/{req_id}/assign")
+def assign_service_testers(req_id: int, body: ServiceAssignIn,
+                           admin: models.User = Depends(admin_user),
+                           db: Session = Depends(get_db)):
+    req = db.get(models.ServiceRequest, req_id)
+    if req is None:
+        raise HTTPException(404, "Unknown service request")
+    if req.service == "promotion":
+        raise HTTPException(
+            400, "Promotions have no testers to assign")
+    if req.status != "approved":
+        raise HTTPException(
+            400, "Approve the request before assigning testers")
+    ids = []
+    for t in (body.tester_ids or [])[:50]:
+        try:
+            ids.append(int(t))
+        except (TypeError, ValueError):
+            continue
+    req.tester_ids = json.dumps(ids)
+    req.tester_pay = (body.pay or "").strip()[:64] or None
+    req.tester_duration_days = body.duration_days or None
+    req.tester_count = body.count or None
+    db.commit()
+    db.refresh(req)
+    u = db.get(models.User, req.user_id)
+    return _service_dict(req, u)
+
+
+class ServicePublishIn(BaseModel):
+    post_id: int = 0
+
+
+@app.post("/admin/services/{req_id}/publish")
+def publish_service_promo(req_id: int, body: ServicePublishIn,
+                          admin: models.User = Depends(admin_user),
+                          db: Session = Depends(get_db)):
+    req = db.get(models.ServiceRequest, req_id)
+    if req is None:
+        raise HTTPException(404, "Unknown service request")
+    if req.service != "promotion":
+        raise HTTPException(
+            400, "Only promotion requests are published")
+    if req.status != "approved":
+        raise HTTPException(
+            400, "Approve the promotion before publishing it")
+    post = db.get(models.Post, body.post_id or 0)
+    if post is None or post.is_deleted:
+        raise HTTPException(404, "Unknown post")
+    req.published_post_id = post.id
+    req.status = "published"
+    db.commit()
+    db.refresh(req)
+    u = db.get(models.User, req.user_id)
+    return _service_dict(req, u)
+
+
 class TotpVerifyIn(BaseModel):
     code: str = Field(default="", max_length=16)
 
@@ -8053,6 +8514,11 @@ def admin_stats(admin: models.User = Depends(admin_user),
         # Phase 127: pending payout requests, for the nav badge.
         "pending_payouts": db.query(models.PayoutRequest)
             .filter_by(status="pending").count(),
+        # Phase 258: service requests awaiting an admin decision
+        # (payment landed, or a TON tx the server could not verify).
+        "pending_services": db.query(models.ServiceRequest)
+            .filter(models.ServiceRequest.status.in_(
+                ["paid", "tx_unverified"])).count(),
     }
 
 
@@ -10258,6 +10724,8 @@ _BACKUP_TABLES = [
     # Phase 230: personal habit tracker — habits + daily ticks.
     ("habits", models.Habit),
     ("habit_ticks", models.HabitTick),
+    # Phase 258: Services marketplace bookings.
+    ("service_requests", models.ServiceRequest),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
 _BACKUP_MAX_BYTES = 50 * 1024 * 1024

@@ -9,7 +9,7 @@ wore a fixed-blue outline; .notif-ic was fixed cream; .notif-dot was
 title weight 700. New: ic-reply symbol (sprite 39 -> 40). Blood /
 Skills keep their emoji by the owner's Phase 220 carve-out.
 UNCHANGED (guarded here): deep-link inputs (Phase 206), types and
-delivery, routes 211, backup 60 tables.
+delivery, routes 221, backup 61 tables.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -87,17 +87,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 
-# --- 1. Version pins: ?v=257, routes 211, backup 60, health 231. --------
-assert HTML.count("?v=257") == 5, HTML.count("?v=257")
-assert ("?v=25" + "6") not in HTML
-assert JS.count("?v=257") == 4, JS.count("?v=257")
-assert ("?v=25" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=257"' in BOT
-assert _health_version() == 257, _health_version()
+# --- 1. Version pins: ?v=258, routes 221, backup 61, health 231. --------
+assert HTML.count("?v=258") == 5, HTML.count("?v=258")
+assert ("?v=25" + "7") not in HTML
+assert JS.count("?v=258") == 4, JS.count("?v=258")
+assert ("?v=25" + "7") not in JS
+assert 'menu_url.rstrip("/") + "/?v=258"' in BOT
+assert _health_version() == 258, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 211, len(paths)
-assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
-print("1. version ?v=257, routes 211, backup 60, health 231 OK")
+assert len(paths) == 221, len(paths)
+assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
+print("1. version ?v=258, routes 221, backup 61, health 231 OK")
 
 # --- 2. Shell copy + sprite (ic-reply added, 39 -> 40). ------------------
 assert '<h2 class="view-title">Notifications</h2>' in HTML
@@ -222,8 +222,8 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=257") == 5, html.count("?v=257")
-assert ("?v=25" + "6") not in html
+assert html.count("?v=258") == 5, html.count("?v=258")
+assert ("?v=25" + "7") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("const NOTIF_EMOJI =", 'ic.innerHTML = icon(NOTIF_ICONS[n.type] || "bell")',
                "t.textContent = n.text;", "Phase 231: notification type"):
