@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=259"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=259")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=261"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=261")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=259"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=259")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=261"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=261")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2822,7 +2822,7 @@ const reelObserver = new IntersectionObserver(entries => {
 
 // Phase 257: interleaved YouTube Shorts autoplay like member reels
 // (muted, as they snap into view). The iframe mounts only while its
-// card is on screen — never all 12 at once — and is removed when
+// card is on screen — never all 25 at once — and is removed when
 // scrolled away, so at most one Short plays at a time.
 const ytObserver = new IntersectionObserver(entries => {
   entries.forEach(en => {
@@ -3999,8 +3999,9 @@ async function loadVideos(reset) {
 // Phase 257: trending YouTube Shorts INTERLEAVED with the member
 // videos (owner, Dec 7 ~05:47 — 1 Short after every 1 member video;
 // member videos are few, so Shorts show often). The separate bottom
-// section is gone. Fetch + 1 h server cache are unchanged (256);
-// the Shorts are full-screen reels here, labeled "YouTube Shorts"
+// section is gone. Fetch is the 261 source (funny Indian comedy
+// Shorts, IN); 1 h server cache unchanged; the Shorts are
+// full-screen reels here, labeled "YouTube Shorts"
 // so they are never mistaken for a member's video.
 let ytShortsList = [];
 let ytShortsIdx = 0;
@@ -4023,7 +4024,7 @@ function nextYtShort() {
 }
 function appendRemainingYtShorts() {
   // Member feed exhausted: show the Shorts not yet interleaved, in
-  // order, so all 12 can appear.
+  // order, so all 25 can appear.
   if (!ytShortsList.length) return;
   const rest = ytShortsList.slice(Math.min(ytShortsIdx, ytShortsList.length));
   rest.forEach(s => {

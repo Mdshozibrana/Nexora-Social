@@ -1196,6 +1196,9 @@ async def auth(body: AuthIn, request: Request,
 
 _YT_SHORTS_TTL = 3600  # trending changes slowly; cache one hour.
 _YT_SHORTS_CACHE = {"at": 0.0, "data": None}
+_YT_SHORTS_MAX = 25  # Phase 261: pool up from 12.
+_YT_SHORTS_MIN_PRIMARY = 10  # Phase 261: fall back below this.
+_YT_SEARCH_Q = "funny Indian comedy shorts"  # Phase 261.
 
 
 def _yt_duration_seconds(iso):
@@ -1211,32 +1214,9 @@ def _yt_duration_seconds(iso):
     return h * 3600 + mn * 60 + s
 
 
-async def _fetch_youtube_shorts():
-    """Phase 256: trending Shorts via the YouTube Data API v3
-    (videos.list, chart=mostPopular, regionCode=BD), filtered to
-    short-form (<=180 s), cached for _YT_SHORTS_TTL. No key, an
-    upstream error, or an empty list all answer available=false —
-    the client shows the honest "unavailable" line, never fake
-    content. Never scrapes YouTube."""
-    if not settings.YOUTUBE_API_KEY:
-        return {"available": False, "shorts": []}
-    now = time.time()
-    if (_YT_SHORTS_CACHE["data"] is not None
-            and now - _YT_SHORTS_CACHE["at"] < _YT_SHORTS_TTL):
-        return _YT_SHORTS_CACHE["data"]
-    try:
-        async with httpx.AsyncClient(timeout=10) as client:
-            r = await client.get(
-                "https://www.googleapis.com/youtube/v3/videos",
-                params={"part": "snippet,contentDetails,statistics",
-                        "chart": "mostPopular", "regionCode": "BD",
-                        "maxResults": 25,
-                        "key": settings.YOUTUBE_API_KEY})
-        if r.status_code != 200:
-            return {"available": False, "shorts": []}
-        items = r.json().get("items") or []
-    except httpx.HTTPError:
-        return {"available": False, "shorts": []}
+def _yt_map_items(items):
+    """Phase 256/261: map raw videos.list items to Shorts dicts,
+    skipping unparseable or >180 s durations. Order preserved."""
     shorts = []
     for it in items:
         dur = _yt_duration_seconds(
@@ -1254,9 +1234,85 @@ async def _fetch_youtube_shorts():
             "duration_s": dur,
             "views": (it.get("statistics") or {}).get("viewCount") or "0",
         })
-        if len(shorts) >= 12:
-            break
-    out = {"available": True, "shorts": shorts}
+    return shorts
+
+
+async def _yt_shorts_from_ids(client, ids):
+    """Phase 261: videos.list for the given ids, mapped + filtered
+    to short-form (<=180 s), capped at _YT_SHORTS_MAX."""
+    if not ids:
+        return []
+    r = await client.get(
+        "https://www.googleapis.com/youtube/v3/videos",
+        params={"part": "snippet,contentDetails,statistics",
+                "id": ",".join(ids[:50]),
+                "maxResults": 50,
+                "key": settings.YOUTUBE_API_KEY})
+    if r.status_code != 200:
+        return []
+    return _yt_map_items(r.json().get("items") or [])[:_YT_SHORTS_MAX]
+
+
+async def _fetch_youtube_shorts():
+    """Phase 261: funny Indian comedy Shorts via the YouTube Data
+    API v3. Primary: search.list q="funny Indian comedy shorts",
+    type=video, videoDuration=short, regionCode=IN, maxResults=50,
+    order=viewCount. search returns snippet only, so a videos.list
+    call fetches contentDetails.duration + statistics for those
+    ids. Fallback when the primary yields fewer than 10 usable
+    Shorts (or errors): videos.list chart=mostPopular,
+    regionCode=IN, videoCategoryId=23 (Comedy), maxResults=50.
+    Filtered to short-form (<=180 s), kept to 25, cached for
+    _YT_SHORTS_TTL. No key, an upstream error, or an empty list
+    all answer available=false — the client shows the honest
+    "unavailable" line, never fake content. Never scrapes YouTube.
+    """
+    if not settings.YOUTUBE_API_KEY:
+        return {"available": False, "shorts": []}
+    now = time.time()
+    if (_YT_SHORTS_CACHE["data"] is not None
+            and now - _YT_SHORTS_CACHE["at"] < _YT_SHORTS_TTL):
+        return _YT_SHORTS_CACHE["data"]
+    shorts = []
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            # Primary: search for funny Indian comedy Shorts.
+            r = await client.get(
+                "https://www.googleapis.com/youtube/v3/search",
+                params={"part": "snippet",
+                        "q": _YT_SEARCH_Q, "type": "video",
+                        "videoDuration": "short", "regionCode": "IN",
+                        "maxResults": 50, "order": "viewCount",
+                        "key": settings.YOUTUBE_API_KEY})
+            if r.status_code == 200:
+                ids = []
+                for it in r.json().get("items") or []:
+                    vid = (it.get("id") or {}).get("videoId") or ""
+                    if vid and vid not in ids:
+                        ids.append(vid)
+                shorts = await _yt_shorts_from_ids(client, ids)
+            # Fallback: trending Indian comedy, when the primary
+            # yields too few usable Shorts (or errored).
+            if len(shorts) < _YT_SHORTS_MIN_PRIMARY:
+                r2 = await client.get(
+                    "https://www.googleapis.com/youtube/v3/videos",
+                    params={"part": "snippet,contentDetails,statistics",
+                            "chart": "mostPopular", "regionCode": "IN",
+                            "videoCategoryId": "23", "maxResults": 50,
+                            "key": settings.YOUTUBE_API_KEY})
+                if r2.status_code == 200:
+                    have = {s["id"] for s in shorts}
+                    for s in _yt_map_items(r2.json().get("items") or []):
+                        if s["id"] not in have:
+                            shorts.append(s)
+                            have.add(s["id"])
+                        if len(shorts) >= _YT_SHORTS_MAX:
+                            break
+    except httpx.HTTPError:
+        return {"available": False, "shorts": []}
+    if not shorts:
+        return {"available": False, "shorts": []}
+    out = {"available": True, "shorts": shorts[:_YT_SHORTS_MAX]}
     _YT_SHORTS_CACHE["at"] = now
     _YT_SHORTS_CACHE["data"] = out
     return out

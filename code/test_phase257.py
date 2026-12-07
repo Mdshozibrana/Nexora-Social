@@ -7,7 +7,7 @@ CONFIRMED MODEL (owner, Dec 7, ~05:43 proposal + ~05:47 "বানাও তব�
 1 Short after EVERY 1 member video (alternating member, Short,
 member, Short...), because member videos are few. When the member
 feed is exhausted, the Shorts not yet shown are appended in
-sequence, so all 12 can appear. Both Explore and Following tabs
+sequence, so all 25 can appear. Both Explore and Following tabs
 (loadVideos is the single path). Shorts autoplay MUTED as they snap
 into view, exactly like member reels (same IntersectionObserver
 root #view-videos, threshold 0.6); the YouTube iframe mounts
@@ -16,11 +16,11 @@ scrolled away — at most one Short plays at a time. Embed: official
 youtube-nocookie iframe, autoplay=1&mute=1, enablejsapi=1 (corner
 sound toggle via postMessage). Every Short card carries a visible
 "YouTube Shorts" badge so it is never mistaken for a member's
-video. The separate bottom section is GONE. Fetch is unchanged
-(256): /videos/youtube-shorts, mostPopular BD, <=180 s, first 12,
-1 h server cache. No key / upstream error -> no Shorts interleaved,
+video. The separate bottom section is GONE. Fetch is the 261 source:
+/videos/youtube-shorts, funny Indian comedy Shorts (IN), <=180 s,
+first 25, 1 h server cache. No key / upstream error -> no Shorts interleaved,
 member videos unaffected. Never scrapes YouTube, never fakes data.
-1. Versions ?v=259, routes 221, backup 61, health 259, size
+1. Versions ?v=261, routes 221, backup 61, health 261, size
    ceiling, sprite 60.
 2. Server + client markers (interleave present, section gone).
 3. Server behaviour: the 256 fetch survives (no key -> available
@@ -102,8 +102,57 @@ def H(uid, name):
 MEMBER = H(601, "Ayesha")
 
 # --- fakes: the YouTube upstream is stubbed, never called for real. ---
+# Phase 261: the fetch calls search.list first (snippet only), then
+# videos.list for the ids it returned; the fallback is a second
+# videos.list (chart=mostPopular, IN comedy). The fake routes by URL
+# and by YT_MODE: ok | few | search-error | error.
 YT_CALLS = []
 YT_MODE = {"mode": "ok"}
+
+SEARCH_OK = ["AAA111AAA11", "BBB222BBB22", "CCC333CCC33",
+             "DDD444DDD44", "EEE555EEE55", "FFF666FFF66",
+             "GGG777GGG77", "HHH888HHH88", "III999III99",
+             "JJJ000JJJ00", "KKK111KKK11", "LLL222LLL22"]
+SEARCH_FEW = ["AAA111AAA11", "BBB222BBB22", "CCC333CCC33"]
+VIDEOS_OK = {
+    "AAA111AAA11": ("Short one", "Chan A", "PT45S"),
+    "BBB222BBB22": ("Short two", "Chan B", "PT30S"),
+    "CCC333CCC33": ("Short three", "Chan C", "PT1M"),
+    "DDD444DDD44": ("Short four", "Chan D", "PT1M30S"),
+    "EEE555EEE55": ("Short five", "Chan E", "PT2M"),
+    "FFF666FFF66": ("Short six", "Chan F", "PT2M30S"),
+    "GGG777GGG77": ("Short seven", "Chan G", "PT10S"),
+    "HHH888HHH88": ("Short eight", "Chan H", "PT20S"),
+    "III999III99": ("Short nine", "Chan I", "PT3M"),
+    "JJJ000JJJ00": ("Short ten", "Chan J", "PT59S"),
+    "KKK111KKK11": ("Too long", "Chan K", "PT3M1S"),
+    "LLL222LLL22": ("No duration", "Chan L", None),
+}
+def _yt_item(vid, title, channel, dur):
+    return {"id": vid,
+            "snippet": {"title": title, "channelTitle": channel,
+                        "thumbnails": {"medium": {"url":
+                            "https://i.ytimg.com/vi/" + vid +
+                            "/mqdefault.jpg"}}},
+            "contentDetails": {"duration": dur},
+            "statistics": {"viewCount": "1234567"}}
+
+
+def _yt_search_item(vid, title, channel):
+    return {"id": {"kind": "youtube#video", "videoId": vid},
+            "snippet": {"title": title, "channelTitle": channel,
+                        "thumbnails": {"medium": {"url":
+                            "https://i.ytimg.com/vi/" + vid +
+                            "/mqdefault.jpg"}}}}
+
+
+TRENDING = [
+    _yt_item("MMM333MMM33", "Trend one", "Chan M", "PT1M"),
+    _yt_item("NNN444NNN44", "Trend two", "Chan N", "PT1M30S"),
+    _yt_item("OOO555OOO55", "Trend long", "Chan O", "PT5M"),
+    _yt_item("PPP666PPP66", "Trend three", "Chan P", "PT15S"),
+    _yt_item("QQQ777QQQ77", "Trend four", "Chan Q", "PT2M"),
+]
 
 
 class FakeYTResp:
@@ -113,16 +162,6 @@ class FakeYTResp:
 
     def json(self):
         return self._body
-
-
-def _yt_item(vid, title, channel, dur):
-    return {"id": vid,
-            "snippet": {"title": title, "channelTitle": channel,
-                        "thumbnails": {"medium": {"url":
-                            "https://i.ytimg.com/vi/" + vid +
-                            "/mqdefault.jpg"}}},
-            "contentDetails": {"duration": dur},
-            "statistics": {"viewCount": "1234567"}}
 
 
 class FakeYTClient:
@@ -142,22 +181,37 @@ class FakeYTClient:
 
     async def get(self, url, params=None):
         YT_CALLS.append((url, dict(params or {})))
-        if YT_MODE["mode"] == "error":
+        mode = YT_MODE["mode"]
+        if mode == "error":
             return FakeYTResp(500, {})
-        items = [
-            _yt_item("AAA111AAA11", "Short one", "Chan A", "PT45S"),
-            _yt_item("BBB222BBB22", "Short two", "Chan B", "PT2M30S"),
-            _yt_item("CCC333CCC33", "Too long", "Chan C", "PT3M1S"),
-            {"id": "DDD444DDD44",
-             "snippet": {"title": "No duration", "channelTitle": "Chan D",
-                         "thumbnails": {"medium": {"url":
-                             "https://i.ytimg.com/vi/DDD444DDD44/mqdefault.jpg"}}},
-             "contentDetails": {},
-             "statistics": {"viewCount": "7"}},
-            _yt_item("EEE555EEE55", "Ten seconds", "Chan E", "PT10S"),
-        ]
+        if "search" in url:
+            if mode == "search-error":
+                return FakeYTResp(500, {})
+            ids = SEARCH_FEW if mode == "few" else SEARCH_OK
+            return FakeYTResp(200, {"items": [
+                _yt_search_item(v, "Search " + v[:3], "Chan " + v[:1])
+                for v in ids]})
+        # videos.list: trending chart vs id lookup.
+        if (params or {}).get("chart") == "mostPopular":
+            return FakeYTResp(200, {"items": TRENDING})
+        want = ((params or {}).get("id") or "").split(",")
+        items = []
+        for vid in want:
+            if vid not in VIDEOS_OK:
+                continue
+            title, channel, dur = VIDEOS_OK[vid]
+            if dur is None:
+                items.append({"id": vid,
+                              "snippet": {"title": title,
+                                          "channelTitle": channel,
+                                          "thumbnails": {"medium": {"url":
+                                              "https://i.ytimg.com/vi/" + vid +
+                                              "/mqdefault.jpg"}}},
+                              "contentDetails": {},
+                              "statistics": {"viewCount": "1234567"}})
+            else:
+                items.append(_yt_item(vid, title, channel, dur))
         return FakeYTResp(200, {"items": items})
-
 
 main_mod.httpx.AsyncClient = FakeYTClient
 
@@ -167,31 +221,33 @@ def reset_cache():
     main_mod._YT_SHORTS_CACHE["data"] = None
 
 
-# --- 1. Version pins: ?v=259, routes 221, backup 61, health 259. --------
-assert HTML.count("?v=259") == 5, HTML.count("?v=259")
-assert ("?v=25" + "8") not in HTML
-assert JS.count("?v=259") == 4, JS.count("?v=259")
-assert ("?v=25" + "8") not in JS
-assert 'menu_url.rstrip("/") + "/?v=259"' in BOT
-assert ("/?v=25" + "8") not in BOT
-assert "games.js?v=259" in HTML
-assert "style.css?v=259" in HTML
-assert _health_version() == 259, _health_version()
+# --- 1. Version pins: ?v=261, routes 221, backup 61, health 261. --------
+assert HTML.count("?v=261") == 5, HTML.count("?v=261")
+assert ("?v=25" + "9") not in HTML
+assert JS.count("?v=261") == 4, JS.count("?v=261")
+assert ("?v=25" + "9") not in JS
+assert 'menu_url.rstrip("/") + "/?v=261"' in BOT
+assert ("/?v=25" + "9") not in BOT
+assert "games.js?v=261" in HTML
+assert "style.css?v=261" in HTML
+assert _health_version() == 261, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 221, len(paths)
 assert "/videos/youtube-shorts" in paths, paths
 assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
 assert len(JS) < 615000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=259, routes 221, backup 61, health 259, sprite 60 OK")
+print("1. version ?v=261, routes 221, backup 61, health 261, sprite 60 OK")
 
 # --- 2. Server + client markers. ------------------------------------------
-# The 256 fetch is untouched.
+# The 261 fetch source (search + fallback).
 for bit in ("YOUTUBE_API_KEY",
             "async def _fetch_youtube_shorts(",
             "def _yt_duration_seconds(",
             '@app.get("/videos/youtube-shorts")',
-            "chart=mostPopular", "regionCode=BD",
+            "chart=mostPopular", "regionCode=IN",
+            "funny Indian comedy shorts", "videoDuration",
+            "videoCategoryId", "_YT_SHORTS_MAX = 25",
             "_YT_SHORTS_TTL = 3600"):
     assert bit in MAIN, bit
 assert 'YOUTUBE_API_KEY: str = os.environ.get("YOUTUBE_API_KEY", "")' in open(
@@ -238,7 +294,8 @@ with TestClient(app) as tc:
     assert YT_CALLS == [], YT_CALLS
     print("3a. no key -> available false, no upstream call OK")
 
-    # 3b. Key + stubbed upstream -> filtered (<=180 s) + mapped.
+    # 3b. Key + stubbed upstream: search -> videos.list, filtered
+    # (<=180 s) + mapped, pool 10 (the boundary: no fallback at 10).
     settings.YOUTUBE_API_KEY = "test-key"
     reset_cache()
     YT_CALLS.clear()
@@ -247,28 +304,42 @@ with TestClient(app) as tc:
     body = r.json()
     assert body["available"] is True, body
     assert [s["id"] for s in body["shorts"]] == [
-        "AAA111AAA11", "BBB222BBB22", "EEE555EEE55"], body
+        "AAA111AAA11", "BBB222BBB22", "CCC333CCC33", "DDD444DDD44",
+        "EEE555EEE55", "FFF666FFF66", "GGG777GGG77", "HHH888HHH88",
+        "III999III99", "JJJ000JJJ00"], body
     assert body["shorts"][0] == {
         "id": "AAA111AAA11", "title": "Short one", "channel": "Chan A",
         "thumb": "https://i.ytimg.com/vi/AAA111AAA11/mqdefault.jpg",
         "duration_s": 45, "views": "1234567"}, body["shorts"][0]
-    assert len(YT_CALLS) == 1, YT_CALLS
+    assert body["shorts"][1]["duration_s"] == 30, body
+    assert body["shorts"][9]["duration_s"] == 59, body
+    assert len(YT_CALLS) == 2, YT_CALLS
     url, params = YT_CALLS[0]
-    assert url == "https://www.googleapis.com/youtube/v3/videos", url
-    assert params["chart"] == "mostPopular", params
-    assert params["regionCode"] == "BD", params
-    assert params["maxResults"] == 25, params
+    assert url == "https://www.googleapis.com/youtube/v3/search", url
+    assert params["part"] == "snippet", params
+    assert params["q"] == "funny Indian comedy shorts", params
+    assert params["type"] == "video", params
+    assert params["videoDuration"] == "short", params
+    assert params["regionCode"] == "IN", params
+    assert params["maxResults"] == 50, params
+    assert params["order"] == "viewCount", params
     assert params["key"] == "test-key", params
-    print("3b. keyed fetch filters + maps + params OK")
+    url, params = YT_CALLS[1]
+    assert url == "https://www.googleapis.com/youtube/v3/videos", url
+    assert "contentDetails" in params["part"], params
+    assert params["id"] == ",".join(SEARCH_OK), params
+    assert params["maxResults"] == 50, params
+    assert params["key"] == "test-key", params
+    print("3b. search + videos.list filters + maps + params OK")
 
     # 3c. Second call served from cache (no second upstream call).
     r = tc.get("/videos/youtube-shorts", headers=MEMBER)
     assert r.status_code == 200, r.text
     assert r.json() == body, r.json()
-    assert len(YT_CALLS) == 1, YT_CALLS
+    assert len(YT_CALLS) == 2, YT_CALLS
     print("3c. cache serves the second call OK")
 
-    # 3d. Upstream error -> honest unavailable, no fake content.
+    # 3d. Upstream error on every call -> honest unavailable.
     YT_MODE["mode"] = "error"
     reset_cache()
     YT_CALLS.clear()
@@ -277,6 +348,46 @@ with TestClient(app) as tc:
     assert r.json() == {"available": False, "shorts": []}, r.json()
     YT_MODE["mode"] = "ok"
     print("3d. upstream error -> available false OK")
+
+    # 3d2. Primary yields 3 usable (<10) -> trending-IN-comedy
+    # fallback runs and tops the pool up to 7, primary first.
+    YT_MODE["mode"] = "few"
+    reset_cache()
+    YT_CALLS.clear()
+    r = tc.get("/videos/youtube-shorts", headers=MEMBER)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["available"] is True, body
+    assert [s["id"] for s in body["shorts"]] == [
+        "AAA111AAA11", "BBB222BBB22", "CCC333CCC33",
+        "MMM333MMM33", "NNN444NNN44", "PPP666PPP66",
+        "QQQ777QQQ77"], body
+    assert len(YT_CALLS) == 3, YT_CALLS
+    url, params = YT_CALLS[2]
+    assert url == "https://www.googleapis.com/youtube/v3/videos", url
+    assert params["chart"] == "mostPopular", params
+    assert params["regionCode"] == "IN", params
+    assert params["videoCategoryId"] == "23", params
+    assert params["maxResults"] == 50, params
+    YT_MODE["mode"] = "ok"
+    print("3d2. few primary -> trending fallback tops up OK")
+
+    # 3d3. Search itself errors -> fallback still serves trending.
+    YT_MODE["mode"] = "search-error"
+    reset_cache()
+    YT_CALLS.clear()
+    r = tc.get("/videos/youtube-shorts", headers=MEMBER)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["available"] is True, body
+    assert [s["id"] for s in body["shorts"]] == [
+        "MMM333MMM33", "NNN444NNN44", "PPP666PPP66",
+        "QQQ777QQQ77"], body
+    assert len(YT_CALLS) == 2, YT_CALLS
+    assert YT_CALLS[0][0].endswith("/search"), YT_CALLS
+    assert YT_CALLS[1][1].get("chart") == "mostPopular", YT_CALLS
+    YT_MODE["mode"] = "ok"
+    print("3d3. search error -> fallback serves trending OK")
 
     # 3e. No auth -> 401.
     reset_cache()
@@ -331,18 +442,18 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL B1. 3 members + 3 Shorts interleave 1-for-1 in order" in r.stdout, r.stdout
 assert "FAIL D1. setTab videos branch calls loadVideos, no separate loader" in r.stdout, r.stdout
 assert "FAIL E1. interleave markers in JS" in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=259, 0x ?v=258" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=261, 0x ?v=259" in r.stdout, r.stdout
 print("4b. node harness fails on pre-257 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=259") == 5, html.count("?v=259")
-assert ("?v=25" + "8") not in html
+assert html.count("?v=261") == 5, html.count("?v=261")
+assert ("?v=25" + "9") not in html
 assert 'id="yt-shorts"' not in html
 assert 'id="video-list"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=259") == 4, served_js.count("?v=259")
-assert ("?v=25" + "8") not in served_js
+assert served_js.count("?v=261") == 4, served_js.count("?v=261")
+assert ("?v=25" + "9") not in served_js
 assert "ytReelCard" in served_js
 assert "YouTube Shorts" in served_js
 assert "youtube-nocookie.com/embed/" in served_js
