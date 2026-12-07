@@ -25,7 +25,7 @@ on the restated example):
 - SCOPE: client-only (app.js + style.css). No server change, no new
   endpoint, no new table. The follow API behaviour is untouched
   (guarded in section 3 below).
-1. Versions ?v=256, routes 211, backup 60, health 256, size
+1. Versions ?v=257, routes 211, backup 60, health 257, size
    ceiling, sprite 60.
 2. Client markers: suggestAdvance helper + SUGGEST_LEAVE_MS + hook
    in the follow success branch + CSS leaving rule; Phase 95
@@ -102,22 +102,22 @@ def H(uid, name):
     return {"X-Init-Data": make_init_data({"id": uid, "first_name": name})}
 
 
-# --- 1. Version pins: ?v=256, routes 211, backup 60, health 256. --------
-assert HTML.count("?v=256") == 5, HTML.count("?v=256")
-assert ("?v=25" + "5") not in HTML
-assert JS.count("?v=256") == 4, JS.count("?v=256")
-assert ("?v=25" + "5") not in JS
-assert 'menu_url.rstrip("/") + "/?v=256"' in BOT
-assert ("/?v=25" + "5") not in BOT
-assert "games.js?v=256" in HTML
-assert "style.css?v=256" in HTML
-assert _health_version() == 256, _health_version()
+# --- 1. Version pins: ?v=257, routes 211, backup 60, health 257. --------
+assert HTML.count("?v=257") == 5, HTML.count("?v=257")
+assert ("?v=25" + "6") not in HTML
+assert JS.count("?v=257") == 4, JS.count("?v=257")
+assert ("?v=25" + "6") not in JS
+assert 'menu_url.rstrip("/") + "/?v=257"' in BOT
+assert ("/?v=25" + "6") not in BOT
+assert "games.js?v=257" in HTML
+assert "style.css?v=257" in HTML
+assert _health_version() == 257, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 211, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 590000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=256, routes 211, backup 60, health 256, sprite 60 OK")
+print("1. version ?v=257, routes 211, backup 60, health 257, sprite 60 OK")
 
 # --- 2. Client markers: the advance helper + hook + leaving rule. --------
 assert "function suggestAdvance(scroll, person)" in JS
@@ -204,16 +204,16 @@ assert "FAIL B2c. followed card removed" in r.stdout, r.stdout
 assert "FAIL B8. following the last person removes the whole card" in r.stdout, r.stdout
 assert "FAIL C1. CSS leaving rule" in r.stdout, r.stdout
 assert "FAIL D1. hook in the follow success branch" in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=256" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=257" in r.stdout, r.stdout
 print("4b. node harness fails on pre-252 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. -------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=256") == 5, html.count("?v=256")
-assert ("?v=25" + "5") not in html
+assert html.count("?v=257") == 5, html.count("?v=257")
+assert ("?v=25" + "6") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=256") == 4, served_js.count("?v=256")
-assert ("?v=25" + "5") not in served_js
+assert served_js.count("?v=257") == 4, served_js.count("?v=257")
+assert ("?v=25" + "6") not in served_js
 assert "suggestAdvance" in served_js
 print("5. served shell + app.js carry the markers OK")
 

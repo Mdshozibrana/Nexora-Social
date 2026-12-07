@@ -109,13 +109,13 @@ print("negative control OK (harness fails on pre-patch app.js)")
 # --- 4. Shell: no map vendors, telegram after <body>, preload ------
 for vendor in ("vendor/mapillary/", "vendor/leaflet/"):
     assert vendor not in HTML, vendor
-assert "vendor/three/three.min.js?v=256" in HTML
+assert "vendor/three/three.min.js?v=257" in HTML
 assert HTML.count("telegram-web-app.js") == 1
 assert HTML.index("telegram-web-app.js") > HTML.index("<body>")
 assert HTML.index("telegram-web-app.js") < HTML.index(
-    '<script src="app.js?v=256">')
-assert '<link rel="preload" as="script" href="app.js?v=256">' in HTML
-assert HTML.count("?v=256") == 5, HTML.count("?v=256")
+    '<script src="app.js?v=257">')
+assert '<link rel="preload" as="script" href="app.js?v=257">' in HTML
+assert HTML.count("?v=257") == 5, HTML.count("?v=257")
 assert ("?v=21" + "3") not in HTML
 print("shell OK (no map vendors, telegram before app.js, preload, x5)")
 
@@ -124,10 +124,10 @@ assert "function loadVendor(src) {" in JS
 assert "function loadVendorCSS(href) {" in JS
 assert "const _vendorPromises = {};" in JS
 assert "maplibre" not in JS  # Phase 246: the 3D map is gone
-assert 'loadVendor("vendor/leaflet/leaflet.js?v=256")' in JS
-assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=256")' in JS
-assert 'loadVendor("vendor/mapillary/mapillary.js?v=256")' in JS
-assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=256")' in JS
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=257")' in JS
+assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=257")' in JS
+assert 'loadVendor("vendor/mapillary/mapillary.js?v=257")' in JS
+assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=257")' in JS
 assert "await svLib;" in JS
 nb = JS.index("function nbEnsureMap()")
 nb_block = JS[nb:nb + 2000]
@@ -158,7 +158,7 @@ print("gzip + cache headers intact")
 # (the "version" field lives on /admin/health, which needs admin
 # initData — the _health_version() pin reads the same first ?v=NN
 # from the served shell, which is what the sweep bumps.)
-assert _health_version() == 256, _health_version()
+assert _health_version() == 257, _health_version()
 assert c.get("/health").status_code == 200
 print("health version 214 OK")
 

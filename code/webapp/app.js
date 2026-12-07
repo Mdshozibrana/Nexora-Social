@@ -478,7 +478,7 @@ function showView(name, viaBack) {
   if (name === "settings") loadSettings();
   if (name === "messages") loadMessages();
   if (name !== "chat") stopChatPoll();
-  if (name === "videos") { loadVideos(true); loadYouTubeShorts(); maybeShowAd(); }
+  if (name === "videos") { loadVideos(true); maybeShowAd(); }
   if (name === "leaderboard") loadRanks();
   if (name === "designs") loadDesigns(true);
   if (name === "trending") loadTrending();
@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=256"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=256")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=257"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=257")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=256"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=256")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=257"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=257")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2820,6 +2820,35 @@ const reelObserver = new IntersectionObserver(entries => {
   });
 }, { root: document.getElementById("view-videos"), threshold: 0.6 });
 
+// Phase 257: interleaved YouTube Shorts autoplay like member reels
+// (muted, as they snap into view). The iframe mounts only while its
+// card is on screen — never all 12 at once — and is removed when
+// scrolled away, so at most one Short plays at a time.
+const ytObserver = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting) ytMountPlayer(en.target);
+    else ytUnmountPlayer(en.target);
+  });
+}, { root: document.getElementById("view-videos"), threshold: 0.6 });
+function ytMountPlayer(el) {
+  if (!el || !el._yt || el.querySelector("iframe")) return;
+  const id = el._yt.id || "";
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+  const fr = document.createElement("iframe");
+  fr.src = "https://www.youtube-nocookie.com/embed/" + id +
+    "?rel=0&autoplay=1&mute=" + (reelMuted ? "1" : "0") + "&enablejsapi=1";
+  fr.title = el._yt.title || "YouTube Short";
+  fr.setAttribute("frameborder", "0");
+  fr.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");
+  fr.setAttribute("allowfullscreen", "");
+  el.appendChild(fr);
+}
+function ytUnmountPlayer(el) {
+  if (!el) return;
+  const fr = el.querySelector("iframe");
+  if (fr) fr.remove();
+}
+
 function reelCard(p) {
   const el = document.createElement("section");
   el.className = "reel";
@@ -3924,28 +3953,85 @@ async function loadSaved(more) {
   }
 }
 
+let vLoadGen = 0; // Phase 257: a reset supersedes a pending interleave.
 async function loadVideos(reset) {
+  const gen = reset ? ++vLoadGen : vLoadGen;
   try {
     const url = "/feed?type=video&tab=" + vtab +
       (reset || !vCursor ? "" : "&cursor=" + vCursor);
     const data = await api(url);
     if (reset) {
-      $("video-list").querySelectorAll(".reel").forEach(r => reelObserver.unobserve(r));
+      $("video-list").querySelectorAll(".reel").forEach(r => { reelObserver.unobserve(r); ytObserver.unobserve(r); });
       $("video-list").innerHTML = "";
+      ytShortsIdx = 0;
+      ytShortsPromise = null;
     }
+    const memberCards = [];
     data.posts.forEach(p => {
       const card = reelCard(p);
       $("video-list").appendChild(card);
       reelObserver.observe(card);
+      memberCards.push(card);
     });
     vCursor = data.next_cursor;
     $("video-more").hidden = !vCursor;
     $("video-empty").hidden = data.posts.length > 0 || !reset;
+    // Phase 257: Shorts interleave once their fetch resolves —
+    // member videos never wait for them.
+    await loadYouTubeShorts();
+    if (gen !== vLoadGen) return;
+    memberCards.forEach(card => {
+      if (card.parent !== $("video-list")) return;
+      const s = nextYtShort();
+      if (!s) return;
+      const yc = ytReelCard(s);
+      const nx = card.nextSibling;
+      if (nx) $("video-list").insertBefore(yc, nx);
+      else $("video-list").appendChild(yc);
+      ytObserver.observe(yc);
+    });
+    if (!vCursor) appendRemainingYtShorts();
+    if (reset) $("video-empty").hidden = data.posts.length > 0 || ytShortsList.length > 0;
   } catch (e) { setStatus("Could not load videos."); }
 }
 
-// Phase 256: trending YouTube Shorts on the Videos page.
-let ytShortsBusy = false;
+// Phase 257: trending YouTube Shorts INTERLEAVED with the member
+// videos (owner, Dec 7 ~05:47 — 1 Short after every 1 member video;
+// member videos are few, so Shorts show often). The separate bottom
+// section is gone. Fetch + 1 h server cache are unchanged (256);
+// the Shorts are full-screen reels here, labeled "YouTube Shorts"
+// so they are never mistaken for a member's video.
+let ytShortsList = [];
+let ytShortsIdx = 0;
+let ytShortsPromise = null;
+async function loadYouTubeShorts() {
+  if (ytShortsPromise) return ytShortsPromise;
+  ytShortsPromise = (async () => {
+    try {
+      const data = await api("/videos/youtube-shorts");
+      ytShortsList = (data && data.available && data.shorts) || [];
+    } catch (e) { ytShortsList = []; }
+  })();
+  return ytShortsPromise;
+}
+function nextYtShort() {
+  if (!ytShortsList.length) return null;
+  const s = ytShortsList[ytShortsIdx % ytShortsList.length];
+  ytShortsIdx++;
+  return s;
+}
+function appendRemainingYtShorts() {
+  // Member feed exhausted: show the Shorts not yet interleaved, in
+  // order, so all 12 can appear.
+  if (!ytShortsList.length) return;
+  const rest = ytShortsList.slice(Math.min(ytShortsIdx, ytShortsList.length));
+  rest.forEach(s => {
+    const yc = ytReelCard(s);
+    $("video-list").appendChild(yc);
+    ytObserver.observe(yc);
+  });
+  ytShortsIdx = ytShortsList.length;
+}
 function ytDur(s) {
   s = Math.max(0, Math.round(s || 0));
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -3956,62 +4042,36 @@ function ytViews(v) {
   if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K views";
   return n + " views";
 }
-function ytShortCard(s) {
-  const d = document.createElement("div");
-  d.className = "yt-card";
+function ytReelCard(s) {
+  const el = document.createElement("section");
+  el.className = "reel yt-reel";
+  el._yt = s;
   const im = document.createElement("img");
+  im.className = "yt-reel-thumb";
   im.src = s.thumb || "";
   im.alt = "";
   im.loading = "lazy";
-  const meta = document.createElement("div");
-  meta.className = "yt-meta";
-  const t = document.createElement("b");
+  el.appendChild(im);
+  const shade = document.createElement("div");
+  shade.className = "reel-shade";
+  const badge = document.createElement("span");
+  badge.className = "yt-badge";
+  badge.textContent = "YouTube Shorts";
+  shade.appendChild(badge);
+  const t = document.createElement("p");
+  t.className = "reel-caption";
   t.textContent = s.title || "";
+  shade.appendChild(t);
   const c = document.createElement("span");
+  c.className = "yt-channel";
   c.textContent = (s.channel || "") + (s.views ? " · " + ytViews(s.views) : "");
-  meta.append(t, c);
+  shade.appendChild(c);
   const dur = document.createElement("span");
   dur.className = "yt-dur";
   dur.textContent = ytDur(s.duration_s);
-  d.append(im, meta, dur);
-  d.onclick = () => playYouTubeShort(s.id, s.title);
-  return d;
-}
-function playYouTubeShort(id, title) {
-  // Phase 256: official YouTube iframe embed, privacy-enhanced
-  // mode. Only a real 11-char video id ever reaches the iframe;
-  // the player shows YouTube's own branding on tap — that
-  // attribution is the point, never hidden.
-  if (!/^[A-Za-z0-9_-]{11}$/.test(id || "")) return;
-  const p = $("yt-shorts-player");
-  if (!p) return;
-  p.hidden = false;
-  const fr = document.createElement("iframe");
-  fr.src = "https://www.youtube-nocookie.com/embed/" + id + "?rel=0";
-  fr.title = title || "YouTube Short";
-  fr.setAttribute("frameborder", "0");
-  fr.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");
-  fr.setAttribute("allowfullscreen", "");
-  p.innerHTML = "";
-  p.appendChild(fr);
-}
-async function loadYouTubeShorts() {
-  const row = $("yt-shorts-row");
-  if (!row || ytShortsBusy) return;
-  ytShortsBusy = true;
-  try {
-    const data = await api("/videos/youtube-shorts");
-    const list = (data && data.available && data.shorts) || [];
-    if (!list.length) {
-      if (!row.children.length) $("yt-shorts-empty").hidden = false;
-      return;
-    }
-    $("yt-shorts-empty").hidden = true;
-    row.innerHTML = "";
-    list.forEach(s => row.appendChild(ytShortCard(s)));
-  } catch (e) {
-    if (!row.children.length) $("yt-shorts-empty").hidden = false;
-  } finally { ytShortsBusy = false; }
+  el.appendChild(dur);
+  el.appendChild(shade);
+  return el;
 }
 
 function setVTab(next) {
@@ -9002,6 +9062,12 @@ $("shared-back").onclick = () => { if (me) openProfile(me.telegram_id); };
 $("reel-sound").onclick = () => {
   reelMuted = !reelMuted;
   document.querySelectorAll("#video-list video").forEach(v => { v.muted = reelMuted; });
+  // Phase 257: a mounted YouTube Short hears the same toggle
+  // (enablejsapi=1 on the embed); a Short mounted later reads
+  // reelMuted from its URL instead.
+  document.querySelectorAll("#video-list .yt-reel iframe").forEach(fr => {
+    try { fr.contentWindow.postMessage(JSON.stringify({ event: "command", func: reelMuted ? "mute" : "unMute", args: "" }), "*"); } catch (e) {}
+  });
   $("reel-sound").textContent = reelMuted ? "🔇" : "🔊";
 };
 

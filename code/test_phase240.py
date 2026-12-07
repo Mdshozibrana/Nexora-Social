@@ -8,7 +8,7 @@ weight 700 + padding 3 9; teach/learn chips dead pastel tints;
 connect padding 7; settings-skill-row padding 10; h2 default bold
 on the Skills title; skillChip teach/learn emoji prefixes; kind
 filter Teach/Learn emoji labels.
-1. Versions ?v=256, routes 211, backup 60, health 256, size ceiling.
+1. Versions ?v=257, routes 211, backup 60, health 257, size ceiling.
 2. Shell: Skills title/Directory keep the handshake, Matches is
    an icon, sprite 60 (no new symbols).
 3. Client JS: skill chips + kind filters are icons, handshake kept.
@@ -105,21 +105,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=256, routes 211, backup 60, health 256. --------
-assert HTML.count("?v=256") == 5, HTML.count("?v=256")
-assert ("?v=25" + "5") not in HTML
-assert JS.count("?v=256") == 4, JS.count("?v=256")
-assert ("?v=25" + "5") not in JS
-assert 'menu_url.rstrip("/") + "/?v=256"' in BOT
+# --- 1. Version pins: ?v=257, routes 211, backup 60, health 257. --------
+assert HTML.count("?v=257") == 5, HTML.count("?v=257")
+assert ("?v=25" + "6") not in HTML
+assert JS.count("?v=257") == 4, JS.count("?v=257")
+assert ("?v=25" + "6") not in JS
+assert 'menu_url.rstrip("/") + "/?v=257"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=256" in HTML
-assert "style.css?v=256" in HTML
-assert _health_version() == 256, _health_version()
+assert "games.js?v=257" in HTML
+assert "style.css?v=257" in HTML
+assert _health_version() == 257, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 211, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 590000, len(JS)
-print("1. version ?v=256, routes 211, backup 60, health 256, size OK")
+print("1. version ?v=257, routes 211, backup 60, health 257, size OK")
 
 # --- 2. Shell: Skills title/Directory keep the handshake, Matches is an icon. --
 assert '<h2 class="view-title">🤝 Skills</h2>' in HTML
@@ -260,8 +260,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Skills strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=256") == 5, html.count("?v=256")
-assert ("?v=25" + "5") not in html
+assert html.count("?v=257") == 5, html.count("?v=257")
+assert ("?v=25" + "6") not in html
 assert '<h2 class="view-title">🤝 Skills</h2>' in html
 assert "✨ Matches for me" not in html
 assert '<use href="#ic-users"/></svg> Matches for me</button>' in html

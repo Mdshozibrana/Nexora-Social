@@ -1,31 +1,30 @@
-"""Phase-256 tests: a labeled "YouTube Shorts" section on the Videos
-page, showing TRENDING Shorts from the YouTube Data API v3.
-
-CONFIRMED MODEL (owner, Dec 6, ~20:32 "বানাও ইউটিউবের ওটা" +
-~20:42 "ট্রেন্ডিং Shorts দেখাবে"): a labeled "YouTube Shorts"
-section on the Videos page, below the member videos, in Nexora's
-cream + sky-blue quiet chrome (unslop A), clearly separate from the
-user's own videos. Source: YouTube Data API v3 videos.list,
-chart=mostPopular, regionCode=BD, filtered to short-form (<=180 s),
-cached 1 h server-side. Playback via the official YouTube iframe
-embed (youtube-nocookie.com). NO attempt to hide YouTube branding —
-the player reveals itself on tap and YouTube's terms require
-attribution; the Shorts are never presented as Nexora's own
-content. API key: none on file — the server reads YOUTUBE_API_KEY
-from the environment; no key / upstream error -> available=false
-and the section shows the honest "Shorts unavailable right now"
-line. Never scrapes YouTube, never fakes Shorts data.
-1. Versions ?v=256, routes 211, backup 60, health 256, size
+"""Phase-256 tests — CONVERTED by Phase 257 (owner order Dec 7, 2026:
+"বানাও তবে ৪ টা ভিডিওর পর না, যেহেতু ইউজার ভিডিও কম তাই বেশি
+বেশি দেখাবে"). Phase 256 built a SEPARATE bottom "YouTube Shorts"
+section on the Videos page; Phase 257 removes that section and
+interleaves the Shorts among the member videos instead, following
+the Phase 152 / 161 / 169 / 203 removal pattern: this suite proves
+the section is gone instead of being deleted.
+Gone: the #yt-shorts section (label + hint + player + row + empty
+line), ytShortCard, playYouTubeShort, the bottom-row rendering in
+loadYouTubeShorts, the old .yt-shorts/.yt-row/.yt-card/.yt-player
+CSS, and the setTab branch's separate loader call.
+RETAINED (the 256 fetch is unchanged by 257): YOUTUBE_API_KEY,
+_fetch_youtube_shorts, _yt_duration_seconds, GET
+/videos/youtube-shorts (mostPopular BD, <=180 s, first 12, 1 h
+cache), the no-key / error -> available=false behaviour, and the
+duration-parser units.
+1. Versions ?v=257, routes 211, backup 60, health 257, size
    ceiling, sprite 60.
-2. Server + client markers.
+2. Server + client markers (fetch kept, interleave present,
+   section gone).
 3. Server behaviour: no key -> available false; key + stubbed
    upstream -> filtered + mapped + available true; second call
    served from cache (one upstream call); upstream error ->
    available false; no auth -> 401; duration parser units.
-4. Node harness: positive (real loadVideos + loadYouTubeShorts in
-   a vm, stub DOM) + card tap loads the YouTube player.
-5. Node harness fails on pre-256 files (pinned to ea676196).
-6. Served assets carry the markers.
+4. Node harness: positive (the 257 interleave harness) + negative
+   control on pre-257 files (pinned to 06ce2ae4).
+5. Served assets carry the markers.
 UNCHANGED (guarded here): routes 211, backup 60; the photo 202
 path (255); the video 202 path (27); the 251 welcome DM; the 252
 suggest auto-scroll; the 253 Verify By Name fix; the 254 Messages
@@ -161,25 +160,26 @@ def reset_cache():
     main_mod._YT_SHORTS_CACHE["data"] = None
 
 
-# --- 1. Version pins: ?v=256, routes 211, backup 60, health 256. --------
-assert HTML.count("?v=256") == 5, HTML.count("?v=256")
-assert ("?v=25" + "5") not in HTML
-assert JS.count("?v=256") == 4, JS.count("?v=256")
-assert ("?v=25" + "5") not in JS
-assert 'menu_url.rstrip("/") + "/?v=256"' in BOT
-assert ("/?v=25" + "5") not in BOT
-assert "games.js?v=256" in HTML
-assert "style.css?v=256" in HTML
-assert _health_version() == 256, _health_version()
+# --- 1. Version pins: ?v=257, routes 211, backup 60, health 257. --------
+assert HTML.count("?v=257") == 5, HTML.count("?v=257")
+assert ("?v=25" + "6") not in HTML
+assert JS.count("?v=257") == 4, JS.count("?v=257")
+assert ("?v=25" + "6") not in JS
+assert 'menu_url.rstrip("/") + "/?v=257"' in BOT
+assert ("/?v=25" + "6") not in BOT
+assert "games.js?v=257" in HTML
+assert "style.css?v=257" in HTML
+assert _health_version() == 257, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 211, len(paths)
 assert "/videos/youtube-shorts" in paths, paths
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 590000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=256, routes 211, backup 60, health 256, sprite 60 OK")
+print("1. version ?v=257, routes 211, backup 60, health 257, sprite 60 OK")
 
 # --- 2. Server + client markers. ------------------------------------------
+# The 256 fetch is untouched.
 for bit in ("YOUTUBE_API_KEY",
             "async def _fetch_youtube_shorts(",
             "def _yt_duration_seconds(",
@@ -189,19 +189,27 @@ for bit in ("YOUTUBE_API_KEY",
     assert bit in MAIN, bit
 assert 'YOUTUBE_API_KEY: str = os.environ.get("YOUTUBE_API_KEY", "")' in open(
     os.path.join(ROOT, "code/app/config.py")).read()
-for bit in ("loadYouTubeShorts", "playYouTubeShort", "ytShortCard",
+# The 257 interleave replaced the bottom section.
+for bit in ("loadYouTubeShorts", "ytReelCard", "ytObserver",
+            "ytMountPlayer", "nextYtShort", "appendRemainingYtShorts",
             "youtube-nocookie.com/embed/", "YouTube Shorts",
             "/videos/youtube-shorts",
-            'loadVideos(true); loadYouTubeShorts(); maybeShowAd();'):
+            'loadVideos(true); maybeShowAd();'):
     assert bit in JS, bit
+# The bottom section is GONE: none of its ids/text/code survives.
 for bit in ('id="yt-shorts"', 'id="yt-shorts-row"',
             'id="yt-shorts-player"', 'id="yt-shorts-empty"',
-            "YouTube Shorts", "Shorts unavailable right now."):
-    assert bit in HTML, bit
-for bit in (".yt-shorts", ".yt-row", ".yt-card", ".yt-meta",
-            ".yt-dur", ".yt-player"):
+            "Shorts unavailable right now."):
+    assert bit not in HTML, bit
+    assert bit not in JS, bit
+for bit in ("ytShortCard", "playYouTubeShort"):
+    assert bit not in JS, bit
+for bit in (".yt-shorts", ".yt-row", ".yt-card", ".yt-player"):
+    assert bit not in CSS, bit
+for bit in (".yt-reel", ".yt-badge", ".yt-reel-thumb",
+            ".yt-reel iframe", ".yt-channel", ".yt-reel .yt-dur"):
     assert bit in CSS, bit
-print("2. markers (server fetch + endpoint + client loader/player) OK")
+print("2. markers (fetch kept + interleave present + section gone) OK")
 
 # --- 3. Server behaviour. --------------------------------------------------
 with TestClient(app) as tc:
@@ -282,7 +290,7 @@ print("3f. duration parser units OK")
 
 # --- 4. Node harness: positive + negative control. -------------------------
 r = subprocess.run(
-    ["node", os.path.join(DESIGNS, "phase256_proof.js"),
+    ["node", os.path.join(DESIGNS, "phase257_proof.js"),
      os.path.join(ROOT, "code/webapp/app.js"),
      os.path.join(ROOT, "code/webapp/style.css"),
      os.path.join(ROOT, "code/webapp/index.html")],
@@ -291,41 +299,43 @@ assert r.returncode == 0, "harness must pass on current files:\n" + r.stdout
 assert "DONE failures=0" in r.stdout, r.stdout
 print("4a. node harness passes on current files OK")
 
-neg = os.path.join(DESIGNS, "phase256_neg")
+neg = os.path.join(DESIGNS, "phase257_neg")
 for rel in ("code/webapp/app.js", "code/webapp/style.css",
             "code/webapp/index.html", "code/app/bot.py"):
     os.makedirs(os.path.join(neg, os.path.dirname(rel)), exist_ok=True)
-    # NOTE: the pre-256 tree is pinned to ea676196 — HEAD will carry
-    # the 256 fix after this phase commits, so a HEAD: reconstruction
-    # would BE the 256 files and the harness would pass on them.
-    # Same durable shape as 245/246/247/249/250/251/252/253/254/255.
-    blob = subprocess.run(["git", "show", f"ea676196:{rel}"],
+    # NOTE: the pre-257 tree is pinned to 06ce2ae4 — HEAD will carry
+    # the 257 fix after this phase commits, so a HEAD: reconstruction
+    # would BE the 257 files and the harness would pass on them.
+    # Same durable shape as 245/246/247/249/250/251/252/253/254/255/256.
+    blob = subprocess.run(["git", "show", f"06ce2ae4:{rel}"],
                           capture_output=True, check=True, cwd=ROOT)
     open(os.path.join(neg, rel), "wb").write(blob.stdout)
 r = subprocess.run(
-    ["node", os.path.join(DESIGNS, "phase256_proof.js"),
+    ["node", os.path.join(DESIGNS, "phase257_proof.js"),
      os.path.join(neg, "code/webapp/app.js"),
      os.path.join(neg, "code/webapp/style.css"),
      os.path.join(neg, "code/webapp/index.html")],
     capture_output=True, text=True, cwd=ROOT, timeout=120)
-assert r.returncode != 0, "harness must FAIL on pre-256 files:\n" + r.stdout
+assert r.returncode != 0, "harness must FAIL on pre-257 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL A0. loadYouTubeShorts exists" in r.stdout, r.stdout
-assert "FAIL D1. Shorts markers in JS" in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=256, 0x ?v=255" in r.stdout, r.stdout
-print("4b. node harness fails on pre-256 files OK (reproduction proven)")
+assert "FAIL B1. 3 members + 3 Shorts interleave 1-for-1 in order" in r.stdout, r.stdout
+assert "FAIL D1. setTab videos branch calls loadVideos, no separate loader" in r.stdout, r.stdout
+assert "FAIL E1. interleave markers in JS" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=257, 0x ?v=256" in r.stdout, r.stdout
+print("4b. node harness fails on pre-257 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=256") == 5, html.count("?v=256")
-assert ("?v=25" + "5") not in html
-assert 'id="yt-shorts"' in html
-assert "YouTube Shorts" in html
+assert html.count("?v=257") == 5, html.count("?v=257")
+assert ("?v=25" + "6") not in html
+assert 'id="yt-shorts"' not in html
+assert 'id="video-list"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=256") == 4, served_js.count("?v=256")
-assert ("?v=25" + "5") not in served_js
-assert "loadYouTubeShorts" in served_js
+assert served_js.count("?v=257") == 4, served_js.count("?v=257")
+assert ("?v=25" + "6") not in served_js
+assert "ytReelCard" in served_js
+assert "YouTube Shorts" in served_js
 assert "youtube-nocookie.com/embed/" in served_js
 print("5. served shell + app.js carry the markers OK")
 
-print("PHASE 256 OK")
+print("PHASE 256 CONVERTED BY 257 OK")

@@ -20,7 +20,7 @@ that POSTs to /me/consent (visible error on failure, never
 silent). No new backend behaviour beyond consent recording; no
 changes to gate logic, payouts, or any other feature.
 
-1. Versions ?v=256, routes 211, backup 60, health 256, size ceiling,
+1. Versions ?v=257, routes 211, backup 60, health 257, size ceiling,
    sprite 60 (legal rows reuse shield/check/file-text — no new symbol).
 2. Server: consent_at column + migration + rate bucket; GET/POST
    /me/consent flow (null -> recorded -> re-record updates);
@@ -28,7 +28,7 @@ changes to gate logic, payouts, or any other feature.
 3. Client JS: LEGAL hub group + rows in order, titles map,
    detail registration, LEGAL_DOCS wording verbatim, no drafter
    notes, no age word, English-only, consent button markers.
-4. Live probes: /health 200 + /webapp/ 200 with ?v=256 x5.
+4. Live probes: /health 200 + /webapp/ 200 with ?v=257 x5.
 5. Node harness: positive + negative control.
 6. Served assets carry the markers.
 UNCHANGED (guarded here): the Privacy settings row (private-account
@@ -113,22 +113,22 @@ ALICE = H(111, "Alice")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=256, routes 211, backup 60, health 256. --------
-assert HTML.count("?v=256") == 5, HTML.count("?v=256")
-assert ("?v=25" + "5") not in HTML
-assert JS.count("?v=256") == 4, JS.count("?v=256")
-assert ("?v=25" + "5") not in JS
-assert 'menu_url.rstrip("/") + "/?v=256"' in BOT
+# --- 1. Version pins: ?v=257, routes 211, backup 60, health 257. --------
+assert HTML.count("?v=257") == 5, HTML.count("?v=257")
+assert ("?v=25" + "6") not in HTML
+assert JS.count("?v=257") == 4, JS.count("?v=257")
+assert ("?v=25" + "6") not in JS
+assert 'menu_url.rstrip("/") + "/?v=257"' in BOT
 assert ("/?v=24" + "6") not in BOT
-assert "games.js?v=256" in HTML
-assert "style.css?v=256" in HTML
-assert _health_version() == 256, _health_version()
+assert "games.js?v=257" in HTML
+assert "style.css?v=257" in HTML
+assert _health_version() == 257, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 211, len(paths)
 assert len(_BACKUP_TABLES) == 60, len(_BACKUP_TABLES)
 assert len(JS) < 590000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=256, routes 211, backup 60, health 256, sprite 60 OK")
+print("1. version ?v=257, routes 211, backup 60, health 257, sprite 60 OK")
 
 # --- 2. Server: consent recording. ---------------------------------------
 assert RATE_LIMITS["consent"] == (120, 3600), RATE_LIMITS.get("consent")
@@ -214,8 +214,8 @@ r = c.get("/health")
 assert r.status_code == 200, r.status_code
 assert r.json()["ok"] is True, r.text
 html_live = c.get("/webapp/").text
-assert html_live.count("?v=256") == 5, html_live.count("?v=256")
-assert ("?v=25" + "5") not in html_live
+assert html_live.count("?v=257") == 5, html_live.count("?v=257")
+assert ("?v=25" + "6") not in html_live
 print("4. live /health + /webapp/ OK")
 
 # --- 5. Node harness: positive + negative control. ------------------------
@@ -250,13 +250,13 @@ assert "FAIL A1. LEGAL group exists after SUPPORT" in r.stdout, r.stdout
 assert "FAIL B1. LEGAL_DOCS parses" in r.stdout, r.stdout
 assert "FAIL C1. legal builders extracted + run" in r.stdout, r.stdout
 assert "FAIL D1. GET + POST /me/consent routes exist" in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=256, 0x ?v=246" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=257, 0x ?v=246" in r.stdout, r.stdout
 print("5b. node harness fails on pre-247 files OK (reproduction proven)")
 
 # --- 6. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=256") == 5, html.count("?v=256")
-assert ("?v=25" + "5") not in html
+assert html.count("?v=257") == 5, html.count("?v=257")
+assert ("?v=25" + "6") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("const LEGAL_DOCS = {",
                "function buildLegalDoc(key) {",
@@ -270,7 +270,7 @@ for marker in ("const LEGAL_DOCS = {",
     assert marker in served_js, marker
 for gone in ("Drafter notes",
              "maplibre",
-             "?v=25" + "5"):
+             "?v=25" + "6"):
     assert gone not in served_js, gone
 print("6. served shell + app.js carry the markers OK")
 
