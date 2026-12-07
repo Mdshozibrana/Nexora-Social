@@ -2729,6 +2729,7 @@ html[data-theme] .suggest-follow.on { background: var(--t-chip, #F3DCE7);
   box-shadow: var(--clay-shadow-sm); }
 #view-admin .admin-row { min-width: 0; }
 #view-admin .admin-row button { flex: none; }
+#view-admin .bc-card select.vbu-duration { flex: none; width: auto; max-width: 132px; }
 #view-admin > .hint, #view-admin .bc-card .hint,
 #view-admin .card:not(.totp-glass) .hint { color: var(--ink-dim); }
 #view-admin .admin-sub { color: var(--ink-dim); }

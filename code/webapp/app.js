@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=258"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=258")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=259"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=259")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=258"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=258")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=259"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=259")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2838,6 +2838,7 @@ function ytMountPlayer(el) {
   fr.src = "https://www.youtube-nocookie.com/embed/" + id +
     "?rel=0&autoplay=1&mute=" + (reelMuted ? "1" : "0") + "&enablejsapi=1";
   fr.title = el._yt.title || "YouTube Short";
+  fr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
   fr.setAttribute("frameborder", "0");
   fr.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");
   fr.setAttribute("allowfullscreen", "");
@@ -13254,6 +13255,21 @@ function wireVbu() {
 }
 
 const VBU_TIMEOUT_MS = 30000;
+// Phase 259: duration options for a time-limited blue tick
+// (owner-decided Dec 7). The key is what the server takes; the
+// label is what the admin sees. Default 30 days.
+const VBU_DURATIONS = [
+  ["7d", "7 days"], ["15d", "15 days"], ["30d", "30 days"],
+  ["2mo", "2 months"], ["3mo", "3 months"], ["6mo", "6 months"],
+  ["1y", "1 year"], ["lifetime", "Lifetime"],
+];
+function vbuUntilText(u) {
+  if (!u.is_verified) return "No blue tick";
+  if (!u.verified_until) return "Blue tick ON · Lifetime";
+  return "Blue tick ON · until " + new Date(u.verified_until)
+    .toLocaleDateString("en-GB",
+      { day: "numeric", month: "short", year: "numeric" });
+}
 function vbuCard(u) {
   const row = document.createElement("div");
   row.className = "card admin-row";
@@ -13268,7 +13284,7 @@ function vbuCard(u) {
   s.className = "admin-sub";
   s.textContent = (u.username ? "@" + u.username + " \u00b7 " : "") +
     u.followers + " followers \u00b7 " + u.posts + " posts \u00b7 " +
-    (u.is_verified ? "Blue tick ON" : "No blue tick");
+    vbuUntilText(u);
   info.append(t, s);
   row.appendChild(info);
   const btn = document.createElement("button");
@@ -13277,8 +13293,18 @@ function vbuCard(u) {
     btn.textContent = "Remove blue tick";
     btn.onclick = () => applyVbu("revoke", u);
   } else {
+    const sel = document.createElement("select");
+    sel.className = "vbu-duration";
+    sel.setAttribute("aria-label", "Blue tick duration");
+    VBU_DURATIONS.forEach(([v, label]) => {
+      const o = document.createElement("option");
+      o.value = v; o.textContent = label;
+      if (v === "30d") o.selected = true;
+      sel.appendChild(o);
+    });
+    row.appendChild(sel);
     btn.textContent = "Give blue tick";
-    btn.onclick = () => applyVbu("grant", u);
+    btn.onclick = () => applyVbu("grant", u, sel.value);
   }
   row.appendChild(btn);
   return row;
@@ -13318,18 +13344,24 @@ async function searchVbu(keepStatus) {
   users.forEach(u => box.appendChild(vbuCard(u)));
 }
 
-async function applyVbu(action, u) {
+async function applyVbu(action, u, duration) {
   const st = $("vbu-status");
   if (!u) return;
+  // Phase 259: the duration travels with a grant; a revoke
+  // ignores it. The label in the confirm is what the admin
+  // picked, so a mistap is visible before it lands.
+  const durLabel = (VBU_DURATIONS.find(d => d[0] === duration) || [])[1]
+    || "30 days";
   if (!confirm(action === "grant"
-      ? "Give the blue tick to @" + u.username + "?"
+      ? "Give the blue tick to @" + u.username + " for " + durLabel + "?"
       : "Remove the blue tick from @" + u.username + "?")) return;
   try {
+    const body = { username: u.username, action };
+    if (action === "grant") body.duration = duration || "30d";
     const r = await api("/admin/verify-by-username", { method: "POST",
-      body: JSON.stringify({ username: u.username,
-                             action }) });
+      body: JSON.stringify(body) });
     if (st) st.textContent = r.changed
-      ? (r.is_verified ? "Blue tick granted \u2713."
+      ? (r.is_verified ? "Blue tick granted for " + durLabel + " \u2713."
                        : "Blue tick removed.")
       : "Already " + (r.is_verified ? "verified." : "not verified.");
     searchVbu(true);

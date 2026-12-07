@@ -20,7 +20,7 @@ video. The separate bottom section is GONE. Fetch is unchanged
 (256): /videos/youtube-shorts, mostPopular BD, <=180 s, first 12,
 1 h server cache. No key / upstream error -> no Shorts interleaved,
 member videos unaffected. Never scrapes YouTube, never fakes data.
-1. Versions ?v=258, routes 221, backup 61, health 258, size
+1. Versions ?v=259, routes 221, backup 61, health 259, size
    ceiling, sprite 60.
 2. Server + client markers (interleave present, section gone).
 3. Server behaviour: the 256 fetch survives (no key -> available
@@ -167,23 +167,23 @@ def reset_cache():
     main_mod._YT_SHORTS_CACHE["data"] = None
 
 
-# --- 1. Version pins: ?v=258, routes 221, backup 61, health 258. --------
-assert HTML.count("?v=258") == 5, HTML.count("?v=258")
-assert ("?v=25" + "7") not in HTML
-assert JS.count("?v=258") == 4, JS.count("?v=258")
-assert ("?v=25" + "7") not in JS
-assert 'menu_url.rstrip("/") + "/?v=258"' in BOT
-assert ("/?v=25" + "7") not in BOT
-assert "games.js?v=258" in HTML
-assert "style.css?v=258" in HTML
-assert _health_version() == 258, _health_version()
+# --- 1. Version pins: ?v=259, routes 221, backup 61, health 259. --------
+assert HTML.count("?v=259") == 5, HTML.count("?v=259")
+assert ("?v=25" + "8") not in HTML
+assert JS.count("?v=259") == 4, JS.count("?v=259")
+assert ("?v=25" + "8") not in JS
+assert 'menu_url.rstrip("/") + "/?v=259"' in BOT
+assert ("/?v=25" + "8") not in BOT
+assert "games.js?v=259" in HTML
+assert "style.css?v=259" in HTML
+assert _health_version() == 259, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 221, len(paths)
 assert "/videos/youtube-shorts" in paths, paths
 assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
 assert len(JS) < 615000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=258, routes 221, backup 61, health 258, sprite 60 OK")
+print("1. version ?v=259, routes 221, backup 61, health 259, sprite 60 OK")
 
 # --- 2. Server + client markers. ------------------------------------------
 # The 256 fetch is untouched.
@@ -331,18 +331,18 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL B1. 3 members + 3 Shorts interleave 1-for-1 in order" in r.stdout, r.stdout
 assert "FAIL D1. setTab videos branch calls loadVideos, no separate loader" in r.stdout, r.stdout
 assert "FAIL E1. interleave markers in JS" in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=258, 0x ?v=257" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=259, 0x ?v=258" in r.stdout, r.stdout
 print("4b. node harness fails on pre-257 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=258") == 5, html.count("?v=258")
-assert ("?v=25" + "7") not in html
+assert html.count("?v=259") == 5, html.count("?v=259")
+assert ("?v=25" + "8") not in html
 assert 'id="yt-shorts"' not in html
 assert 'id="video-list"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=258") == 4, served_js.count("?v=258")
-assert ("?v=25" + "7") not in served_js
+assert served_js.count("?v=259") == 4, served_js.count("?v=259")
+assert ("?v=25" + "8") not in served_js
 assert "ytReelCard" in served_js
 assert "YouTube Shorts" in served_js
 assert "youtube-nocookie.com/embed/" in served_js

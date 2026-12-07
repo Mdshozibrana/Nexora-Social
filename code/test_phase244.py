@@ -27,7 +27,7 @@ Ruled OUT (proven in the harness, not assumed): the invisible
 on a design — backdrop is a sibling, the document click handler
 only hides the mascot tip) — it is left untouched on purpose.
 
-1. Versions ?v=258, routes 221, backup 61, health 258, size ceiling.
+1. Versions ?v=259, routes 221, backup 61, health 259, size ceiling.
 2. Client JS: capture-phase press-origin flag + swallow branches
    (gallery + strip), like guards intact, ds-like untouched;
    CSS: hit-zone + stacking rules intact, 244 marker block present.
@@ -124,21 +124,21 @@ ADMIN = H(777, "Admin")
 PNG = ("poster.png", b"\x89PNG\r\n\x1a\n fakeimg", "image/png")
 
 
-# --- 1. Version pins: ?v=258, routes 221, backup 61, health 258. --------
-assert HTML.count("?v=258") == 5, HTML.count("?v=258")
-assert ("?v=25" + "7") not in HTML
-assert JS.count("?v=258") == 4, JS.count("?v=258")
-assert ("?v=25" + "7") not in JS
-assert 'menu_url.rstrip("/") + "/?v=258"' in BOT
+# --- 1. Version pins: ?v=259, routes 221, backup 61, health 259. --------
+assert HTML.count("?v=259") == 5, HTML.count("?v=259")
+assert ("?v=25" + "8") not in HTML
+assert JS.count("?v=259") == 4, JS.count("?v=259")
+assert ("?v=25" + "8") not in JS
+assert 'menu_url.rstrip("/") + "/?v=259"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=258" in HTML
-assert "style.css?v=258" in HTML
-assert _health_version() == 258, _health_version()
+assert "games.js?v=259" in HTML
+assert "style.css?v=259" in HTML
+assert _health_version() == 259, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 221, len(paths)
 assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
 assert len(JS) < 615000, len(JS)
-print("1. version ?v=258, routes 221, backup 61, health 258, size OK")
+print("1. version ?v=259, routes 221, backup 61, health 259, size OK")
 
 # --- 2. Client JS: capture-phase press-origin guard. ----------------------
 assert "let designPressOnBtn = false;" in JS
@@ -255,14 +255,14 @@ print("4b. node harness fails on pre-244 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the fix markers. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=258") == 5, html.count("?v=258")
-assert ("?v=25" + "7") not in html
+assert html.count("?v=259") == 5, html.count("?v=259")
+assert ("?v=25" + "8") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("let designPressOnBtn = false;",
                'e.target.closest(".design-like, .design-retry")',
                'e.target.closest(".design-retry")',
                "if (designPressOnBtn) {",
-               "vendor/mapillary/mapillary.js?v=258"):
+               "vendor/mapillary/mapillary.js?v=259"):
     assert marker in served_js, marker
 for gone in ('el.addEventListener("pointerdown", () => { designPressed = d; });',
              'card.addEventListener("pointerdown", () => { designPressed = rel; });',

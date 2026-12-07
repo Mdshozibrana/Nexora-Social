@@ -3,6 +3,7 @@ referrals, points, search, reports, media proxy, and the Mini App host.
 Only the PRD section-8 admin endpoints remain for a later phase."""
 import asyncio
 import base64
+import calendar
 import contextvars
 from decimal import Decimal, InvalidOperation
 import heapq
@@ -120,7 +121,10 @@ def _migrate():
               "pin_locked_until": "TIMESTAMP",
               # Phase 247: consent tick-record (see the
               # User model) — one column, no new table.
-              "consent_at": "TIMESTAMP"}
+              "consent_at": "TIMESTAMP",
+              # Phase 259: time-limited blue tick expiry (NULL
+              # = permanent — earned tick / lifetime grant).
+              "verified_until": "TIMESTAMP"}
     with engine.begin() as conn:
         for name, ddl in wanted.items():
             if name not in existing:
@@ -430,7 +434,7 @@ async def security_middleware(request, call_next):
     response = await call_next(request)
     response.headers["Content-Security-Policy"] = _CSP
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "same-origin"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = \
         "camera=(), microphone=(), geolocation=()"
     response.headers["Strict-Transport-Security"] = \
@@ -1166,7 +1170,7 @@ async def auth(body: AuthIn, request: Request,
         "username": user.username,
         "bio": user.bio,
         "points": user.points_balance,
-        "is_verified": bool(user.is_verified),
+        "is_verified": _verified(user),
         "is_new": is_new,
         "photo_file_id": user.photo_file_id,
         "followers": followers,
@@ -1641,7 +1645,7 @@ def suggested_users(limit: int = 10, user: models.User = Depends(current_user),
             reason = ("Followed by " + mutual_name
                       if len(mutual_ids) == 1 else
                       f"Followed by {mutual_name} +{len(mutual_ids) - 1}")
-        elif cand.is_verified:
+        elif _verified(cand):
             reason = "Verified member"
         elif followers >= 10:
             reason = "Popular on Nexora"
@@ -1654,7 +1658,7 @@ def suggested_users(limit: int = 10, user: models.User = Depends(current_user),
             "first_name": cand.first_name,
             "username": cand.username,
             "bio": cand.bio or "",
-            "is_verified": bool(cand.is_verified),
+            "is_verified": _verified(cand),
             "is_official": cand.telegram_id == OFFICIAL_ID,
             "photo_file_id": cand.photo_file_id,
             "followers": followers,
@@ -1795,7 +1799,7 @@ def post_dict(db, p, liked=False, saved=False, views=None,
         "author_id": p.user_id,
         "author_name": author.first_name if author else "",
         "author_username": author.username if author else None,
-        "author_verified": bool(author and author.is_verified),
+        "author_verified": bool(author) and _verified(author),
         "author_photo": author.photo_file_id if author else None,
         "created_at": p.created_at.isoformat() if p.created_at else None,
     }
@@ -3906,7 +3910,7 @@ def _portfolio_out(db, viewer_id, pf):
         "first_name": owner.first_name if owner else "",
         "username": owner.username if owner else None,
         "photo_file_id": owner.photo_file_id if owner else None,
-        "is_verified": bool(owner and owner.is_verified),
+        "is_verified": bool(owner) and _verified(owner),
         "about": pf.about or "",
         "role": pf.role or "",
         "cover_file_id": pf.cover_file_id,
@@ -3954,7 +3958,7 @@ def get_my_portfolio(user: models.User = Depends(current_user),
                 "first_name": user.first_name,
                 "username": user.username,
                 "photo_file_id": user.photo_file_id,
-                "is_verified": bool(user.is_verified),
+                "is_verified": _verified(user),
                 "about": "", "role": "", "cover_file_id": None,
                 "enabled": False, "card_design": "jalilian-gold",
                 "card_phone": "", "card_email": "", "card_website": "",
@@ -4189,7 +4193,7 @@ def my_following(user: models.User = Depends(current_user),
         .order_by(models.User.first_name).limit(100).all()
     return {"users": [{
         "telegram_id": u.telegram_id, "first_name": u.first_name,
-        "username": u.username, "is_verified": bool(u.is_verified),
+        "username": u.username, "is_verified": _verified(u),
         "photo_file_id": u.photo_file_id,
     } for u in rows]}
 
@@ -4218,8 +4222,8 @@ def _follow_list_user(db, viewer_id, u):
     """One list member: avatar + name + follow state (whether the
     viewer follows them)."""
     return {"telegram_id": u.telegram_id, "first_name": u.first_name,
-            "username": u.username, "is_verified": bool(u.is_verified),
-            "verified": bool(u.is_verified),
+            "username": u.username, "is_verified": _verified(u),
+            "verified": _verified(u),
             "photo_file_id": u.photo_file_id,
             "following": db.query(models.Follow).filter_by(
                 follower_id=viewer_id,
@@ -4363,7 +4367,7 @@ def comment_dict(db, cm, reply_count=0, replies=None,
         "parent_id": getattr(cm, "parent_id", None),
         "author_name": author.first_name if author else "",
         "author_username": author.username if author else None,
-        "author_verified": bool(author and author.is_verified),
+        "author_verified": bool(author) and _verified(author),
         "author_photo": author.photo_file_id if author else None,
         "text": cm.text,
         "mentions": _comment_mention_list(db, cm),
@@ -4591,7 +4595,7 @@ def public_profile(telegram_id: int, user: models.User = Depends(current_user),
         "photo_file_id": target.photo_file_id,
         "cover_file_id": target.cover_file_id,
         "points": target.points_balance,
-        "is_verified": bool(target.is_verified),
+        "is_verified": _verified(target),
         "is_official": telegram_id == OFFICIAL_ID,
         "posts": posts,
         "followers": followers,
@@ -5139,7 +5143,7 @@ def _blood_donor_out(u, distance_km=None):
     (Phase 152); it is a rounded distance, never coordinates.
     Phase 154: photo_file_id lets the donor card render the real
     photo (avatarEl falls back to initials when it is None).
-    Phase 163: is_verified (same bool(u.is_verified) every
+    Phase 163: is_verified (same _verified(u) every
     other endpoint returns) lets the donor card show the
     blue tick."""
     row = {"telegram_id": u.telegram_id,
@@ -5148,7 +5152,7 @@ def _blood_donor_out(u, distance_km=None):
            "blood_group": u.blood_group,
            "country": u.country,
            "photo_file_id": u.photo_file_id,
-           "is_verified": bool(u.is_verified)}
+           "is_verified": _verified(u)}
     if distance_km is not None:
         row["distance_km"] = distance_km
     return row
@@ -6225,7 +6229,7 @@ def search(q: str = "", user: models.User = Depends(current_user),
         "users": [{
             "telegram_id": u.telegram_id, "first_name": u.first_name,
             "username": u.username, "bio": u.bio,
-            "is_verified": bool(u.is_verified),
+            "is_verified": _verified(u),
             "photo_file_id": u.photo_file_id,
         } for u in users],
         "posts": [],
@@ -6360,7 +6364,7 @@ def leaderboard(user: models.User = Depends(current_user),
         out.append({"rank": rank, "telegram_id": u.telegram_id,
                     "first_name": u.first_name, "username": u.username,
                     "points": pts,
-                    "is_verified": bool(u.is_verified),
+                    "is_verified": _verified(u),
                     "photo_file_id": u.photo_file_id})
     mine = next((r for r in out if r["telegram_id"] == user.telegram_id), None)
     if mine is None:
@@ -6376,7 +6380,7 @@ def leaderboard(user: models.User = Depends(current_user),
         mine = {"rank": higher + 1, "telegram_id": user.telegram_id,
                 "first_name": user.first_name, "username": user.username,
                 "points": my_points,
-                "is_verified": bool(user.is_verified),
+                "is_verified": _verified(user),
                 "photo_file_id": user.photo_file_id}
     return {"leaders": out, "me": mine}
 
@@ -6430,7 +6434,7 @@ def plane_leaderboard(user: models.User = Depends(current_user),
         out.append({"rank": rank, "telegram_id": u.telegram_id,
                     "first_name": u.first_name, "username": u.username,
                     "score": r.score,
-                    "is_verified": bool(u.is_verified),
+                    "is_verified": _verified(u),
                     "photo_file_id": u.photo_file_id})
     mine_row = db.query(models.GamePlaneScore).filter(
         models.GamePlaneScore.user_id == user.telegram_id).first()
@@ -6445,7 +6449,7 @@ def plane_leaderboard(user: models.User = Depends(current_user),
     higher = hq.count()
     me = {"rank": higher + 1, "telegram_id": user.telegram_id,
           "first_name": user.first_name, "username": user.username,
-          "score": my_score, "is_verified": bool(user.is_verified),
+          "score": my_score, "is_verified": _verified(user),
           "photo_file_id": user.photo_file_id}
     return {"leaders": out, "me": me}
 
@@ -6633,7 +6637,7 @@ def badges_for(db, user):
         "100-posts": posts >= 100,
         "500-followers": followers >= 500,
         "1000-followers": followers >= 1000,
-        "verified": bool(user.is_verified),
+        "verified": _verified(user),
         "tips-10": tips >= 10,
         "streak-30": streak >= 30,
         "pioneer": pioneer,
@@ -7458,10 +7462,10 @@ def my_verification(user: models.User = Depends(current_user),
         "referrals": referrals,
         "referrals_required": VERIFICATION_MIN_REFERRALS,
         "met": met,
-        "is_verified": bool(user.is_verified),
+        "is_verified": _verified(user),
         "pending": pending is not None,
         "last_status": latest.status if latest else None,
-        "can_apply": (not user.is_verified and pending is None
+        "can_apply": (not _verified(user) and pending is None
                       and bool(met)),
     }
 
@@ -7469,7 +7473,7 @@ def my_verification(user: models.User = Depends(current_user),
 @app.post("/me/verification/apply")
 def apply_verification(user: models.User = Depends(current_user),
                        db: Session = Depends(get_db)):
-    if user.is_verified:
+    if _verified(user):
         raise HTTPException(400, "Your account is already verified")
     followers, referrals, met = _verification_met(
         db, user.telegram_id)
@@ -7628,7 +7632,7 @@ def my_notifications(cursor: int = 0, limit: int = 30,
             "actor_name": actor.first_name if actor else None,
             "actor_username": actor.username if actor else None,
             "actor_photo": actor.photo_file_id if actor else None,
-            "actor_verified": bool(actor.is_verified) if actor else False,
+            "actor_verified": _verified(actor) if actor else False,
             "created_at": n.created_at.isoformat() if n.created_at else None,
         })
     return {"notifications": out, "unread_count": unread,
@@ -8578,7 +8582,7 @@ def admin_overview(admin: models.User = Depends(admin_user),
                       else "Member",
         "username": earn_names[uid].username if uid in earn_names else None,
         "earned": int(total),
-        "is_verified": bool(earn_names[uid].is_verified)
+        "is_verified": _verified(earn_names[uid])
                        if uid in earn_names else False,
     } for uid, total in earn_rows]
 
@@ -8651,7 +8655,7 @@ def admin_users(q: str = "", limit: Optional[int] = None, managed: int = 0,
         return {
             "telegram_id": u.telegram_id, "first_name": u.first_name,
             "username": u.username, "is_banned": bool(u.is_banned),
-            "is_verified": bool(u.is_verified), "points": u.points_balance,
+            "is_verified": _verified(u), "points": u.points_balance,
             "is_managed": bool(u.is_managed),
             "country": u.country, "language_code": u.language_code,
             "last_seen_at": u.last_seen_at.isoformat() if u.last_seen_at else None,
@@ -8699,7 +8703,9 @@ def admin_users(q: str = "", limit: Optional[int] = None, managed: int = 0,
     if managed:
         bquery = bquery.filter(models.User.is_managed.is_(True))
     if filter == "verified":
-        bquery = bquery.filter(models.User.is_verified.is_(True))
+        bquery = bquery.filter(models.User.is_verified.is_(True)).filter(
+            or_(models.User.verified_until.is_(None),
+                models.User.verified_until > datetime.utcnow()))
     elif filter == "banned":
         bquery = bquery.filter(models.User.is_banned.is_(True))
     total = bquery.count()
@@ -8780,7 +8786,7 @@ def admin_user_detail(telegram_id: int,
         "telegram_id": u.telegram_id, "first_name": u.first_name,
         "username": u.username, "bio": u.bio,
         "photo_file_id": u.photo_file_id,
-        "is_banned": bool(u.is_banned), "is_verified": bool(u.is_verified),
+        "is_banned": bool(u.is_banned), "is_verified": _verified(u),
         "is_managed": bool(u.is_managed),
         "country": u.country, "language_code": u.language_code,
         "created_at": u.created_at.isoformat() if u.created_at else None,
@@ -9015,7 +9021,9 @@ def _broadcast_targets(db, target):
     q = db.query(models.User).filter_by(is_banned=False) \
         .filter(models.User.telegram_id != OFFICIAL_ID)
     if target == "verified":
-        q = q.filter(models.User.is_verified.is_(True))
+        q = q.filter(models.User.is_verified.is_(True)).filter(
+            or_(models.User.verified_until.is_(None),
+                models.User.verified_until > datetime.utcnow()))
     elif target == "new_7d":
         q = q.filter(models.User.created_at >= now - timedelta(days=7))
     elif target == "inactive_30d":
@@ -9289,7 +9297,7 @@ def admin_verifications(admin: models.User = Depends(admin_user),
             "decided_at": r.decided_at.isoformat() if r.decided_at else None,
             "telegram_id": u.telegram_id, "first_name": u.first_name,
             "username": u.username, "photo_file_id": u.photo_file_id,
-            "is_verified": bool(u.is_verified),
+            "is_verified": _verified(u),
             "followers": _followers_count(db, u.telegram_id),
             "referrals": _qualified_referrals_count(db, u.telegram_id),
             "met": _verification_met(db, u.telegram_id)[2],
@@ -9318,6 +9326,10 @@ async def admin_verification_decide(
     req.decided_by = admin.telegram_id
     if body.approve and applicant is not None:
         applicant.is_verified = True
+        # Phase 259: an approved application is an EARNED tick —
+        # permanent. Clear any stale timed grant so the approval
+        # cannot be masked by an old expiry.
+        applicant.verified_until = None
     _audit(db, admin, "verification_decide",
            target_id=req.user_id,
            detail=f"request {req.id}: {req.status}")
@@ -9334,7 +9346,7 @@ async def admin_verification_decide(
         await notify.notify_user(db, applicant.telegram_id,
                                  "verification", "🛡️ Nexora Social\n" + text)
     return {"ok": True, "status": req.status,
-            "is_verified": bool(applicant.is_verified) if applicant else False}
+            "is_verified": _verified(applicant) if applicant else False}
 
 
 # ---------------------------------------------------------------------------
@@ -9478,7 +9490,7 @@ def admin_verify_toggle(telegram_id: int, body: VerifyToggleIn,
     _set_user_verified(db, admin, u, bool(body.verified))
     db.commit()
     return {"telegram_id": telegram_id,
-            "is_verified": bool(u.is_verified)}
+            "is_verified": _verified(u)}
 
 
 @app.post("/admin/users/{telegram_id}/profile")
@@ -10465,10 +10477,57 @@ def _normalize_username(raw) -> str:
     return name.strip().lower()
 
 
-def _set_user_verified(db, admin, user, verified):
+def _verified(user) -> bool:
+    """Effective blue tick (Phase 259): the flag AND, for a timed
+    grant, an unexpired verified_until. NULL means permanent
+    (earned tick, lifetime grant, official account, admin)."""
+    if user is None or not user.is_verified:
+        return False
+    until = user.verified_until
+    return until is None or until > datetime.utcnow()
+
+
+def _add_months(dt, months):
+    """Add calendar months with the stdlib only (no dateutil on
+    the server): 31 Jan + 1 month = 28 Feb (29 in a leap year),
+    never an overflow error."""
+    month = dt.month - 1 + months
+    year = dt.year + month // 12
+    month = month % 12 + 1
+    day = min(dt.day, calendar.monthrange(year, month)[1])
+    return dt.replace(year=year, month=month, day=day)
+
+
+# Phase 259: admin-grant durations (owner-decided Dec 7). The key
+# is what the client sends; the label is what the member is told.
+_VBU_DURATIONS = {
+    "7d": ("7 days", lambda now: now + timedelta(days=7)),
+    "15d": ("15 days", lambda now: now + timedelta(days=15)),
+    "30d": ("30 days", lambda now: now + timedelta(days=30)),
+    "2mo": ("2 months", lambda now: _add_months(now, 2)),
+    "3mo": ("3 months", lambda now: _add_months(now, 3)),
+    "6mo": ("6 months", lambda now: _add_months(now, 6)),
+    "1y": ("1 year", lambda now: _add_months(now, 12)),
+    "lifetime": ("Lifetime", lambda now: None),
+}
+
+
+def _vbu_until(duration, now=None):
+    """Resolve a duration key to its expiry (None = lifetime).
+    Raises ValueError on an unknown key — the endpoint turns it
+    into a 400, so a forged value can never grant a tick."""
+    if duration not in _VBU_DURATIONS:
+        raise ValueError(f"Unknown duration: {duration!r}")
+    return _VBU_DURATIONS[duration][1](now or datetime.utcnow())
+
+
+def _set_user_verified(db, admin, user, verified, until=None):
     """Shared grant/revoke core: flip the flag, audit the action.
-    Used by the member toggle and by Verify by Username alike."""
+    Used by the member toggle and by Verify by Username alike.
+    Phase 259: a timed grant also sets verified_until; a revoke
+    or a lifetime grant clears it (NULL = permanent)."""
     user.is_verified = bool(verified)
+    user.verified_until = until if verified else None
     _audit(db, admin, "verify_grant" if verified else "verify_revoke",
            target_id=user.telegram_id)
 
@@ -10479,7 +10538,9 @@ def _vbu_card(db, u):
     return {
         "telegram_id": u.telegram_id, "first_name": u.first_name,
         "username": u.username, "photo_file_id": u.photo_file_id,
-        "is_verified": bool(u.is_verified),
+        "is_verified": _verified(u),
+        "verified_until": (u.verified_until.isoformat()
+                           if u.verified_until else None),
         "followers": _followers_count(db, u.telegram_id),
         "posts": db.query(models.Post).filter_by(
             user_id=u.telegram_id, is_deleted=False).filter(
@@ -10507,6 +10568,9 @@ def admin_user_by_username(username: str,
 class VerifyByUsernameIn(BaseModel):
     username: str = Field(max_length=64)
     action: str = Field(max_length=16)
+    # Phase 259: time-limited grant duration (7d/15d/30d/2mo/3mo/
+    # 6mo/1y/lifetime). Old clients send nothing and get 30d.
+    duration: str = Field(default="30d", max_length=16)
 
 
 @app.post("/admin/verify-by-username")
@@ -10518,7 +10582,7 @@ async def admin_verify_by_username(body: VerifyByUsernameIn,
     nothing is a harmless no-op (changed: False) — no audit row, no
     notification. The official account (@nexora) can never change
     through here. A real change notifies the member, like the
-    verification-approval grant does."""
+    verification-approval grant does. Phase 259: a grant takes a duration (7d/15d/30d/2mo/3mo/6mo/1y/lifetime, default 30d); the tick expires automatically when it ends, and an earned (permanent) tick is never downgraded to a timed one."""
     _enforce_rate("admin_mutation", f"a{admin.telegram_id}")
     if body.action not in ("grant", "revoke"):
         raise HTTPException(400, "Action must be 'grant' or 'revoke'")
@@ -10532,15 +10596,38 @@ async def admin_verify_by_username(body: VerifyByUsernameIn,
     if u.telegram_id == OFFICIAL_ID:
         raise HTTPException(400, "The official account is always verified")
     verified = body.action == "grant"
-    if bool(u.is_verified) == verified:
+    until = None
+    label = None
+    if verified:
+        try:
+            until = _vbu_until(body.duration)
+        except ValueError:
+            raise HTTPException(
+                400, "Duration must be 7d, 15d, 30d, 2mo, 3mo, 6mo, "
+                     "1y or lifetime")
+        label = _VBU_DURATIONS[body.duration][0]
+    # Phase 259: the no-op compares EFFECTIVE status, so a grant
+    # to a member whose timed tick already expired re-grants,
+    # while a grant to a member whose tick is permanent (earned
+    # / lifetime) never downgrades it to a timed one. To change
+    # the duration of a live timed tick, remove it first, then
+    # grant again.
+    if _verified(u) == verified:
         return {"telegram_id": u.telegram_id, "username": u.username,
                 "first_name": u.first_name,
-                "is_verified": bool(u.is_verified), "changed": False}
-    _set_user_verified(db, admin, u, verified)
+                "is_verified": _verified(u),
+                "verified_until": (u.verified_until.isoformat()
+                                   if u.verified_until else None),
+                "changed": False}
+    _set_user_verified(db, admin, u, verified, until=until)
     db.commit()
     if verified:
-        text = ("The admin gave you the blue tick — it now shows "
-                "on your profile \u2713")
+        if label == "Lifetime":
+            text = ("The admin gave you the blue tick — it now shows "
+                    "on your profile \u2713")
+        else:
+            text = ("The admin gave you the blue tick for " + label +
+                    " — it now shows on your profile \u2713")
     else:
         text = "The admin removed the blue tick from your profile."
     notify.record(db, u.telegram_id, "verification",
@@ -10549,7 +10636,10 @@ async def admin_verify_by_username(body: VerifyByUsernameIn,
                              "verification", "\U0001f6e1\ufe0f Nexora Social\n" + text)
     return {"telegram_id": u.telegram_id, "username": u.username,
             "first_name": u.first_name,
-            "is_verified": bool(u.is_verified), "changed": True}
+            "is_verified": _verified(u),
+            "verified_until": (u.verified_until.isoformat()
+                               if u.verified_until else None),
+            "changed": True}
 
 
 def _export_payload(db: Session, user: models.User) -> dict:
@@ -10569,7 +10659,7 @@ def _export_payload(db: Session, user: models.User) -> dict:
             "telegram_id": me.telegram_id, "username": me.username,
             "first_name": me.first_name, "bio": me.bio,
             "points_balance": me.points_balance,
-            "is_verified": bool(me.is_verified),
+            "is_verified": _verified(me),
             "country": me.country, "language_code": me.language_code,
             "created_at": me.created_at.isoformat()
             if me.created_at else None,
@@ -11435,7 +11525,7 @@ STORY_TTL = timedelta(hours=24)
 
 def _brief_user(u):
     return {"telegram_id": u.telegram_id, "first_name": u.first_name,
-            "username": u.username, "verified": bool(u.is_verified),
+            "username": u.username, "verified": _verified(u),
             "photo_file_id": u.photo_file_id}
 
 
@@ -12724,7 +12814,7 @@ def nearby(user: models.User = Depends(current_user),
             "id": u.telegram_id,
             "name": u.first_name or "Member",
             "username": u.username or "",
-            "verified": bool(u.is_verified),
+            "verified": _verified(u),
             "photo_file_id": u.photo_file_id,
             "lat": round(dlat, 6), "lon": round(dlon, 6),
             "distance_m": int(round(

@@ -96,6 +96,9 @@ def get_or_create_user(db, tg_user: dict, referrer_id=None):
         # Admins (the owner) always carry the verified mark.
         if uid in settings.ADMIN_IDS and not user.is_verified:
             user.is_verified = True
+            # Phase 259: admins are permanently verified — a stale
+            # timed grant must not mask the mark.
+            user.verified_until = None
         db.commit()
         _follow_official(db, user)
         return user, False

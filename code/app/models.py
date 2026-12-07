@@ -23,6 +23,10 @@ class User(Base):
     referrer_id = Column(BigInteger, ForeignKey("users.telegram_id"), nullable=True)
     is_banned = Column(Boolean, default=False)
     is_verified = Column(Boolean, default=False)
+    # Phase 259: time-limited blue tick — when the admin grants
+    # a tick for a duration, this is when it ends. NULL means
+    # permanent (earned tick, lifetime grant, official, admin).
+    verified_until = Column(DateTime, nullable=True)
     # Phase 136: private account — only approved followers see
     # this member's posts (follow requests, not instant follows).
     is_private = Column(Boolean, default=False)

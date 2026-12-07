@@ -16,6 +16,7 @@ import json
 import os
 import time
 import urllib.parse
+from datetime import datetime, timezone
 
 os.environ["BOT_TOKEN"] = "123456789:AAE" + "x" * 32
 os.environ["BOT_USERNAME"] = "NexoraSocial_bot"
@@ -98,7 +99,7 @@ def is_verified(uid):
 
 def test_client_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=258") == 5, html.count("?v=258")
+    assert html.count("?v=259") == 5, html.count("?v=259")
     assert "?v=119" not in html
     for marker in ("cp-sec-verify", "vbu-q", "vbu-go", "vbu-result",
                    "vbu-status", "Verify by Username"):
@@ -116,7 +117,7 @@ def test_client_markers():
     assert "repost-banner" in js and "Replying to" in js
     css = open("webapp/style.css").read()
     assert "comment-replies" in css or "comment-reply-btn" in css
-    print("client markers OK (?v=258, verify-by-username section)")
+    print("client markers OK (?v=259, verify-by-username section)")
 
 
 def test_lookup_by_username():
@@ -149,9 +150,16 @@ def test_grant_revoke_flow():
     r = c.post("/admin/verify-by-username", headers=HA,
                json={"username": "alice_w", "action": "grant"})
     assert r.status_code == 200, r.text
-    assert r.json() == {"telegram_id": ALICE, "username": "alice_w",
-                        "first_name": "Alice", "is_verified": True,
-                        "changed": True}, r.json()
+    body = r.json()
+    assert body["telegram_id"] == ALICE and body["username"] == "alice_w" \
+        and body["first_name"] == "Alice" and body["is_verified"] is True \
+        and body["changed"] is True, body
+    # 259: a grant now stamps verified_until (30-day default) — ISO, ~30d out.
+    vu = datetime.fromisoformat(body["verified_until"])
+    if vu.tzinfo is None:
+        vu = vu.replace(tzinfo=timezone.utc)
+    delta = (vu - datetime.now(timezone.utc)).total_seconds()
+    assert 29 * 86400 <= delta <= 30 * 86400, body
     assert is_verified(ALICE) is True
     assert audit_count("verify_grant", ALICE) == 1
     assert notif_count(ALICE) == 1

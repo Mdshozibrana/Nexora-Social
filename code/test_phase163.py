@@ -6,7 +6,7 @@ verified flag, and the donor card rendered the name as plain
 text — no verifiedBadge() anywhere on the card. Phase 160's
 shared rule only covered sites that already rendered a tick.
 
-Covers: the payload gains is_verified (same bool(u.is_verified)
+Covers: the payload gains is_verified (same _verified(u)
 as every other endpoint); the donor-card name becomes the shared
 .vname line (long names shrink, floor 12px, tick hugs the name);
 request cards untouched; 360px geometry for the donor line;
@@ -124,9 +124,9 @@ print("node --check OK (games.js + app.js parse)")
 
 # 2. Server: the donor payload carries the verified flag, from
 # the same source of truth as every other endpoint.
-assert '"is_verified": bool(u.is_verified)' in DONOR, DONOR[:400]
+assert '"is_verified": _verified(u)' in DONOR, DONOR[:400]
 assert "Phase 163" in DONOR, "server marker missing"
-assert MAIN.count('"is_verified": bool(u.is_verified)') >= 1
+assert MAIN.count('"is_verified": _verified(u)') >= 1
 print("server marker OK (_blood_donor_out sends is_verified)")
 
 # 3. Client: the donor-card name is the shared .vname line.
@@ -265,10 +265,10 @@ assert len(paths) == 221, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 10. Version.
-assert HTML.count("?v=258") == 5, HTML.count("?v=258")
+assert HTML.count("?v=259") == 5, HTML.count("?v=259")
 assert "?v=16" + "2" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=258"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=259"' in BOT
 assert "Phase 163" in CSS and "Phase 163" in JS and "Phase 163" in MAIN
-print("version OK (?v=258 x10, no old-version literals)")
+print("version OK (?v=259 x10, no old-version literals)")
 
 print("PHASE 163 OK")
