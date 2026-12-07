@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=261"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=261")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=262"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=262")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=261"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=261")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=262"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=262")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -8131,6 +8131,137 @@ async function loadTasks() {
       box.appendChild(card);
     });
   } catch (e) { box.textContent = "Could not load tasks."; }
+}
+
+
+// --------------------------------------- Phase 260: Weekly Challenge ----
+// At the bottom of the Tasks page: 7 daily tasks + 1 weekly task.
+// Everyone who finishes ALL tasks wins a blue tick (1st: 3 months,
+// 2nd: 2 months, everyone else: 1 month). Rank is completion order.
+// The week is Monday 00:00 -> Sunday 23:59 in the member's own
+// timezone. Progress is counted server-side; the client only renders
+// it and reports 20s video watches (member reels only — a YouTube
+// Short's play time is not visible to the app, so Shorts do not count).
+let chTab = "week";
+let chState = null;
+const chWatched = new Set();
+let chWatchT = null;
+function chWatchStop() { if (chWatchT) { clearTimeout(chWatchT); chWatchT = null; } }
+function chWatchStart(el) {
+  chWatchStop();
+  const pid = el && el.dataset ? el.dataset.pid : null;
+  if (!pid || chWatched.has(pid)) return;
+  chWatchT = setTimeout(() => {
+    const v = el.querySelector("video");
+    if (v && v.paused) return;
+    chWatched.add(pid);
+    api("/me/challenge/watch", { method: "POST",
+      body: JSON.stringify({ post_id: Number(pid) }) }).catch(() => {});
+  }, 20000);
+}
+function chEl(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text != null) el.textContent = text;
+  return el;
+}
+function chTimeLeft(s) {
+  if (s <= 0) return "ending now";
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600),
+        m = Math.floor(s % 3600 / 60);
+  return d > 0 ? d + "d " + h + "h left" : h + "h " + m + "m left";
+}
+function chTaskRow(t) {
+  const card = chEl("div", "task-card");
+  const top = chEl("div", "task-top");
+  top.append(chEl("span", "task-icon", (t.done ? "\u2713 " : "") + t.icon),
+    chEl("span", "task-title", t.title));
+  const bar = chEl("div", "bar");
+  const fill = chEl("div");
+  fill.style.width = Math.round(100 * t.progress / t.target) + "%";
+  bar.appendChild(fill);
+  const meta = chEl("div", "task-meta");
+  meta.append(chEl("span", null, t.progress + " / " + t.target +
+    (t.done ? " \u00b7 Done" : "") + (t.note ? " \u00b7 " + t.note : "")));
+  card.append(top, bar, meta);
+  return card;
+}
+function chPersonRow(p) {
+  const row = chEl("div", "ch-leader");
+  row.append(chEl("span", "ch-rank", "#" + p.rank),
+    chEl("span", "ch-name", (p.first_name || "") +
+      (p.username ? " @" + p.username : "")),
+    chEl("span", "ch-tick", p.prize_months + "-month tick"));
+  return row;
+}
+function renderChallenge() {
+  const box = $("challenge-box");
+  if (!box || !chState) return;
+  box.innerHTML = "";
+  const s = chState;
+  const ban = chEl("div", "ch-banner");
+  ban.append(chEl("h3", null, "\uD83C\uDFC6 Weekly Challenge"),
+    chEl("p", null, "Finish all tasks — win a blue tick! 1st: 3 months \u00b7 2nd: 2 months \u00b7 Everyone else: 1 month"),
+    chEl("p", null, s.completed
+      ? "Completed! You ranked #" + s.rank + " — " + s.prize_months + "-month blue tick"
+      : "Day " + s.day_number + " of 7 \u00b7 Ends Sunday 11:59 PM \u00b7 " + chTimeLeft(s.seconds_left)));
+  box.appendChild(ban);
+  const tabs = chEl("div", "ch-tabs");
+  [["week", "This week"], ["history", "History"]].forEach(([k, label]) => {
+    const b = chEl("button", "ch-tab" + (chTab === k ? " on" : ""), label);
+    b.onclick = () => { chTab = k; renderChallenge(); };
+    tabs.appendChild(b);
+  });
+  box.appendChild(tabs);
+  if (chTab === "week") {
+    s.tasks.forEach(t => box.appendChild(chTaskRow(t)));
+    if (!s.completed && s.all_done) {
+      const b = chEl("button", "task-claim btn ch-complete", "Claim your blue tick");
+      b.onclick = async () => {
+        try {
+          const r = await api("/me/challenge/complete", { method: "POST" });
+          setStatus("Weekly Challenge complete! You ranked #" + r.rank +
+            " — " + r.prize_months + "-month blue tick.");
+          loadChallenge();
+        } catch (e) { setStatus("Could not claim the challenge prize."); }
+      };
+      box.appendChild(b);
+    }
+    if (s.leaders.length) {
+      box.appendChild(chEl("h3", "ch-sub", "This week's winners"));
+      s.leaders.forEach(p => box.appendChild(chPersonRow(p)));
+    }
+  } else {
+    if (!s.history.length) {
+      box.appendChild(chEl("p", "hint", "No past winners yet — finish this week's tasks to be the first."));
+    }
+    s.history.forEach(w => {
+      const wk = chEl("div", "ch-week");
+      wk.appendChild(chEl("h3", "ch-sub", "Week of " + w.week_key));
+      w.winners.forEach(p => {
+        const row = chEl("div", "ch-win");
+        const medal = p.rank === 1 ? "\uD83E\uDD47" : p.rank === 2 ? "\uD83E\uDD48" : p.rank === 3 ? "\uD83E\uDD49" : "#" + p.rank;
+        row.append(chEl("span", "ch-rank", medal),
+          chEl("span", "ch-name", (p.first_name || "") +
+            (p.username ? " @" + p.username : "")),
+          chEl("span", "ch-tick", p.prize_months + "-month tick"));
+        wk.appendChild(row);
+      });
+      box.appendChild(wk);
+    });
+  }
+}
+async function loadChallenge() {
+  const box = $("challenge-box");
+  if (!box) return;
+  try {
+    try {
+      await api("/me/timezone", { method: "POST",
+        body: JSON.stringify({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
+    } catch (e) {}
+    chState = await api("/me/challenge");
+    renderChallenge();
+  } catch (e) { box.innerHTML = ""; }
 }
 
 // ------------------------------------------- Phase 114: My QR --------

@@ -81,6 +81,11 @@ class User(Base):
     # tapped "I agree" on the Consent page (NULL until
     # they agree). One column, no new table.
     consent_at = Column(DateTime, nullable=True)
+    # Phase 260: Weekly Challenge week — the member's own
+    # timezone (device-reported, stored per account) so
+    # the Monday 00:00 -> Sunday 23:59 week ends at
+    # 11:59 PM where they live. NULL = Asia/Dhaka fallback.
+    timezone = Column(String(64), nullable=True)
     lat = Column(Float, nullable=True)
     lon = Column(Float, nullable=True)
     loc_at = Column(DateTime, nullable=True)
@@ -1006,3 +1011,35 @@ class HighlightStory(Base):
                       index=True, nullable=False)
     position = Column(Integer, default=0, nullable=False)
     __table_args__ = (UniqueConstraint("highlight_id", "story_id"),)
+
+
+class ChallengeCompletion(Base):
+    """Phase 260: one row per member per Weekly Challenge week —
+    the prize record. One prize per user per week at most
+    (unique user + week). Rank is completion order in that week."""
+    __tablename__ = "challenge_completions"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"), index=True)
+    week_key = Column(String(10), index=True)  # Monday date, member tz
+    completed_at = Column(DateTime, default=datetime.utcnow)
+    rank = Column(Integer, nullable=False)
+    prize_months = Column(Integer, nullable=False)  # 3 / 2 / 1
+    prize_until = Column(DateTime, nullable=True)  # None = already permanent
+    __table_args__ = (UniqueConstraint("user_id", "week_key"),)
+
+
+class ChallengeWatchEvent(Base):
+    """Phase 260: one row per member per video per day — a member
+    video watched 20 seconds or more. The client reports the
+    event only after 20s of real playback; the server counts
+    distinct (post, day) pairs in the week, so rewatching the
+    same video on another day counts again but never twice
+    in one day."""
+    __tablename__ = "challenge_watch_events"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"), index=True)
+    post_id = Column(Integer, ForeignKey("posts.id"), index=True)
+    day = Column(String(10))  # ISO date, member's own timezone
+    week_key = Column(String(10), index=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    __table_args__ = (UniqueConstraint("user_id", "post_id", "day"),)

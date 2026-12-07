@@ -683,23 +683,23 @@ assert r.status_code == 200, r.text
 print("12. M4 rate buckets 429 with Retry-After, restore works OK")
 
 # 13. Client markers, version, routes, backup tables, health.
-assert HTML.count("?v=261") == 5, HTML.count("?v=261")
+assert HTML.count("?v=262") == 5, HTML.count("?v=262")
 assert "?v=17" + "8" not in HTML
-assert "/?v=261" in BOT and "/?v=17" + "8" not in BOT
-assert "app.js?v=261" in HTML and "style.css?v=261" in HTML
+assert "/?v=262" in BOT and "/?v=17" + "8" not in BOT
+assert "app.js?v=262" in HTML and "style.css?v=262" in HTML
 paths = set()
 for route in app.routes:
     paths.add(route.path)
-assert len(paths) == 221, len(paths)
+assert len(paths) == 225, len(paths)
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 b = r.json()
-assert len(b["tables"]) == 61, len(b["tables"])
-assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
+assert len(b["tables"]) == 63, len(b["tables"])
+assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
 r = c.get("/health")
 assert r.status_code == 200, r.text
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 261, h
+assert h["version"] == 262, h
 print("13. version + routes + backup + health OK")
 
 print("PHASE 179 OK")

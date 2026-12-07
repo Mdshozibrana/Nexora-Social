@@ -5038,3 +5038,18 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .svc-pay-btn.active { background: #2E7FB8; color: #fff; border-color: #2E7FB8; }
 .svc-wallet { font-family: monospace; font-size: 12px; word-break: break-all; background: #F2F6F9; padding: 8px; border-radius: 12px; margin: 8px 0; }
 .svc-row { margin-bottom: 10px; }
+
+/* ---- Phase 260: Weekly Challenge (bottom of the Tasks page) ---- */
+.ch-banner { margin-top: 14px; padding: 12px; border: 1px solid #93c5fd; border-radius: 12px; background: #eff6ff; }
+.ch-banner h3 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.ch-banner p { margin: 2px 0; font-size: 13px; }
+.ch-tabs { display: flex; gap: 8px; margin-top: 12px; }
+.ch-tab { flex: 1; padding: 8px; border-radius: 12px; border: 1px solid #93c5fd; background: #fff; font-weight: 600; font-size: 14px; }
+.ch-tab.on { background: #dbeafe; }
+.ch-sub { margin: 14px 0 2px; font-size: 15px; font-weight: 600; }
+.ch-leader, .ch-win { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-top: 8px; border-radius: 12px; background: #fff; border: 1px solid #e5e7eb; }
+.ch-win { border-left: 3px solid #d97706; }
+.ch-rank { font-weight: 600; min-width: 28px; }
+.ch-name { flex: 1; font-weight: 600; }
+.ch-tick { font-size: 13px; color: #0369a1; background: #e0f2fe; padding: 3px 9px; border-radius: 12px; }
+.ch-complete { margin-top: 12px; width: 100%; }

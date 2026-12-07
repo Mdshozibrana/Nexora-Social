@@ -29,7 +29,7 @@ already returns unlocked + the 6 checks); NO silent hiding —
 failed fetch shows a visible error + working Retry in the
 detail, the hub row reads "Couldn't load", never blank.
 
-1. Versions ?v=261, routes 221, backup 61, health 261, size ceiling,
+1. Versions ?v=262, routes 225, backup 63, health 262, size ceiling,
    sprite 60 (trophy already in the sprite — no new symbol).
 2. Client JS: hub row, loader, renderer, link card, detail,
    payout hoist, no silent hide, English-only, repointed hints.
@@ -39,7 +39,7 @@ detail, the hub row reads "Couldn't load", never blank.
 5. Served assets carry the markers.
 UNCHANGED (guarded here): the six gate checks + payout flow;
 the verification card's optional-decoration catch; the wallet
-hint's meaning; sprite 60; routes 221, backup 61.
+hint's meaning; sprite 60; routes 225, backup 63.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -113,22 +113,22 @@ ALICE = H(111, "Alice")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=261, routes 221, backup 61, health 261. --------
-assert HTML.count("?v=261") == 5, HTML.count("?v=261")
-assert ("?v=25" + "9") not in HTML
-assert JS.count("?v=261") == 4, JS.count("?v=261")
-assert ("?v=25" + "9") not in JS
-assert 'menu_url.rstrip("/") + "/?v=261"' in BOT
+# --- 1. Version pins: ?v=262, routes 225, backup 63, health 262. --------
+assert HTML.count("?v=262") == 5, HTML.count("?v=262")
+assert ("?v=26" + "1") not in HTML
+assert JS.count("?v=262") == 4, JS.count("?v=262")
+assert ("?v=26" + "1") not in JS
+assert 'menu_url.rstrip("/") + "/?v=262"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=261" in HTML
-assert "style.css?v=261" in HTML
-assert _health_version() == 261, _health_version()
+assert "games.js?v=262" in HTML
+assert "style.css?v=262" in HTML
+assert _health_version() == 262, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 221, len(paths)
-assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
+assert len(paths) == 225, len(paths)
+assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
 assert len(JS) < 615000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=261, routes 221, backup 61, health 261, sprite 60 OK")
+print("1. version ?v=262, routes 225, backup 63, health 262, sprite 60 OK")
 
 # --- 2. Client JS: hub row, loader, renderer, link, detail, hoist. ------
 # Hub row (ACCOUNT group, after Payout wallet) with a live value.
@@ -260,8 +260,8 @@ print("4b. node harness fails on pre-245 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=261") == 5, html.count("?v=261")
-assert ("?v=25" + "9") not in html
+assert html.count("?v=262") == 5, html.count("?v=262")
+assert ("?v=26" + "1") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function mkEl(t, c, x) {",
                "async function loadMonetization(force) {",
@@ -269,7 +269,7 @@ for marker in ("function mkEl(t, c, x) {",
                "Monetization Criteria",
                "Couldn't load monetization — tap to retry.",
                "async function loadPayoutBox(card, mon) {",
-               "vendor/mapillary/mapillary.js?v=261"):
+               "vendor/mapillary/mapillary.js?v=262"):
     assert marker in served_js, marker
 for gone in ("maplibre",
              "mapillary.js?v=24" + "4",

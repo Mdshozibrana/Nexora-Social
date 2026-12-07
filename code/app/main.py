@@ -124,7 +124,10 @@ def _migrate():
               "consent_at": "TIMESTAMP",
               # Phase 259: time-limited blue tick expiry (NULL
               # = permanent — earned tick / lifetime grant).
-              "verified_until": "TIMESTAMP"}
+              "verified_until": "TIMESTAMP",
+              # Phase 260: member's own timezone for the
+              # Weekly Challenge week (NULL = Dhaka fallback).
+              "timezone": "VARCHAR(64)"}
     with engine.begin() as conn:
         for name, ddl in wanted.items():
             if name not in existing:
@@ -6767,6 +6770,334 @@ def claim_task(key: str, user: models.User = Depends(current_user),
     return {"ok": True, "points_awarded": task["points"],
             "balance": user.points_balance}
 
+# ---------------------------------------------------------------------------
+# Weekly Challenge (Phase 260, owner order Dec 7): a 7-day challenge at
+# the bottom of the Tasks page — 7 daily tasks + 1 weekly task.
+# Everyone who finishes ALL tasks wins a blue tick (1st: 3 months,
+# 2nd: 2 months, everyone else: 1 month). Rank is completion order
+# (server completion timestamp, UTC — fair across timezones). The week
+# is Monday 00:00 -> Sunday 23:59 in EACH member's own timezone
+# (device-reported, stored per account). All progress is counted
+# server-side from real events — never client-claimed. The $10 cash
+# prize was DROPPED by the owner (Dec 7 ~22:45) — tick only.
+# ---------------------------------------------------------------------------
+
+_CHALLENGE_TASKS = [
+    {"key": "follow50", "title": "Follow people", "icon": "\U0001f465",
+     "target": 50, "metric": "follows"},
+    {"key": "followers5", "title": "Get new followers", "icon": "\U0001f4c8",
+     "target": 5, "metric": "followers"},
+    {"key": "comment20", "title": "Comment on posts", "icon": "\U0001f4ac",
+     "target": 20, "metric": "comments"},
+    {"key": "like100", "title": "Like posts", "icon": "\u2764\ufe0f",
+     "target": 100, "metric": "likes"},
+    {"key": "watch30", "title": "Watch videos for 20 seconds or more",
+     "icon": "\u25b6\ufe0f", "target": 30, "metric": "watch",
+     "note": "Member videos only — YouTube Shorts do not count"},
+    {"key": "ads2", "title": "Watch rewarded ads", "icon": "\U0001f4fa",
+     "target": 2, "metric": "ads",
+     "note": "Auto-complete — no ads are live yet"},
+    {"key": "openapp1", "title": "Open the app", "icon": "\U0001f4f1",
+     "target": 1, "metric": "openapp"},
+    {"key": "refer5", "title": "Refer 5 friends who sign up", "icon": "\u2709\ufe0f",
+     "target": 5, "metric": "referrals"},
+]
+
+
+def _user_tz(user):
+    """Phase 260: the member's own timezone — stored per account,
+    Asia/Dhaka when never reported or invalid."""
+    name = (getattr(user, "timezone", None) or "").strip()
+    try:
+        return ZoneInfo(name) if name else _DHAKA_TZ
+    except Exception:
+        return _DHAKA_TZ
+
+
+def _challenge_week(user, now=None):
+    """Phase 260: this member's challenge week — Monday 00:00 ->
+    Sunday 23:59 in their own timezone. Returns (week_key,
+    week_start_utc, week_end_utc, day_number, seconds_left,
+    tz_name). created_at rows are naive UTC, so the bounds are
+    naive UTC too; the end is exclusive (Monday 00:00 next week)."""
+    tz = _user_tz(user)
+    now_local = (now or datetime.now(timezone.utc)).astimezone(tz)
+    monday = now_local.date() - timedelta(days=now_local.weekday())
+    start_local = datetime(monday.year, monday.month, monday.day, tzinfo=tz)
+    end_local = start_local + timedelta(days=7)
+    start_utc = start_local.astimezone(timezone.utc).replace(tzinfo=None)
+    end_utc = end_local.astimezone(timezone.utc).replace(tzinfo=None)
+    day_number = (now_local.date() - monday).days + 1
+    seconds_left = max(0, int((end_local - now_local).total_seconds()))
+    return (monday.isoformat(), start_utc, end_utc, day_number,
+            seconds_left, str(tz))
+
+
+def _challenge_progress(db, user, week_start, week_end):
+    """Phase 260: server-side counts for the 8 challenge tasks,
+    from real events in this member's week window. Anti-farm:
+    follows count DISTINCT targets (TaskFollowEvent survives
+    unfollow); likes count DISTINCT posts (unlike + re-like the
+    same post never counts twice); comments only on others'
+    posts; referrals count sign-ups only — NOT the monetization
+    gate's qualified/posted rule."""
+    uid = user.telegram_id
+    follows = db.query(models.TaskFollowEvent.target_id).filter(
+        models.TaskFollowEvent.user_id == uid,
+        models.TaskFollowEvent.created_at >= week_start,
+        models.TaskFollowEvent.created_at < week_end).distinct().count()
+    followers = db.query(models.Follow.follower_id).filter(
+        models.Follow.following_id == uid,
+        models.Follow.created_at >= week_start,
+        models.Follow.created_at < week_end).distinct().count()
+    comments = db.query(models.Comment).join(
+        models.Post, models.Comment.post_id == models.Post.id
+    ).filter(models.Comment.user_id == uid,
+             models.Comment.created_at >= week_start,
+             models.Comment.created_at < week_end,
+             models.Post.user_id != uid).count()
+    likes = db.query(models.Like.post_id).join(
+        models.Post, models.Like.post_id == models.Post.id
+    ).filter(models.Like.user_id == uid,
+             models.Like.created_at >= week_start,
+             models.Like.created_at < week_end,
+             models.Post.user_id != uid).distinct().count()
+    watch = db.query(models.ChallengeWatchEvent).filter(
+        models.ChallengeWatchEvent.user_id == uid,
+        models.ChallengeWatchEvent.created_at >= week_start,
+        models.ChallengeWatchEvent.created_at < week_end).count()
+    ads = 0
+    if ADS_PROVIDER_LIVE:
+        ads = db.query(models.AdEvent).filter(
+            models.AdEvent.user_id == uid,
+            models.AdEvent.created_at >= week_start,
+            models.AdEvent.created_at < week_end).count()
+    # "Open the app": last_seen_at is written on every authenticated
+    # request (at most once a minute), so a member in the app today
+    # is already recorded; reading the state is itself proof.
+    tz = _user_tz(user)
+    today_local = datetime.now(timezone.utc).astimezone(tz).date()
+    today_start = datetime(today_local.year, today_local.month,
+                           today_local.day, tzinfo=tz).astimezone(
+        timezone.utc).replace(tzinfo=None)
+    openapp = 1 if (user.last_seen_at
+                    and user.last_seen_at >= today_start) else 0
+    referrals = db.query(models.Referral).filter(
+        models.Referral.referrer_id == uid,
+        models.Referral.created_at >= week_start,
+        models.Referral.created_at < week_end).count()
+    return {"follows": follows, "followers": followers,
+            "comments": comments, "likes": likes, "watch": watch,
+            "ads": ads, "openapp": openapp, "referrals": referrals}
+
+
+def _challenge_leader_rows(db, rows):
+    out = []
+    for r in rows:
+        u = db.get(models.User, r.user_id)
+        if u is None:
+            continue
+        out.append({"telegram_id": r.user_id,
+                    "first_name": u.first_name or "",
+                    "username": u.username,
+                    "photo_file_id": u.photo_file_id,
+                    "rank": r.rank, "prize_months": r.prize_months,
+                    "completed_at": r.completed_at.isoformat()})
+    return out
+
+
+def _challenge_state(db, user):
+    week_key, ws, we, day_number, seconds_left, tz_name = \
+        _challenge_week(user)
+    counts = _challenge_progress(db, user, ws, we)
+    tasks = []
+    all_done = True
+    for t in _CHALLENGE_TASKS:
+        progress = counts[t["metric"]]
+        # Phase 260: while no ad provider is live the rewarded-ads
+        # task auto-shows complete and never blocks the challenge.
+        # Never fake ad views or earnings — the task is complete
+        # only because there is no ad to watch yet.
+        auto = t["metric"] == "ads" and not ADS_PROVIDER_LIVE
+        if auto:
+            progress = t["target"]
+        done = progress >= t["target"]
+        all_done = all_done and done
+        row = {"key": t["key"], "title": t["title"], "icon": t["icon"],
+               "target": t["target"],
+               "progress": min(progress, t["target"]),
+               "done": done, "auto_complete": auto}
+        if t.get("note"):
+            row["note"] = t["note"]
+        tasks.append(row)
+    comp = db.query(models.ChallengeCompletion).filter_by(
+        user_id=user.telegram_id, week_key=week_key).first()
+    leaders = (db.query(models.ChallengeCompletion)
+               .filter_by(week_key=week_key)
+               .order_by(models.ChallengeCompletion.completed_at,
+                         models.ChallengeCompletion.id).limit(50).all())
+    return {"week_key": week_key, "day_number": day_number,
+            "seconds_left": seconds_left, "timezone": tz_name,
+            "tasks": tasks, "all_done": all_done,
+            "completed": bool(comp),
+            "rank": comp.rank if comp else None,
+            "prize_months": comp.prize_months if comp else None,
+            "prize_until": (comp.prize_until.isoformat()
+                            if comp and comp.prize_until else None),
+            "leaders": _challenge_leader_rows(db, leaders)}
+
+
+def _challenge_history(db, week_key, limit_weeks=12):
+    """Phase 260: past weeks' winners, newest week first — the
+    History tab. Each week lists its winners in rank order with
+    the tick each won."""
+    rows = (db.query(models.ChallengeCompletion)
+            .filter(models.ChallengeCompletion.week_key < week_key)
+            .order_by(models.ChallengeCompletion.week_key.desc(),
+                      models.ChallengeCompletion.rank).all())
+    weeks = {}
+    order = []
+    for r in rows:
+        if r.week_key not in weeks:
+            if len(order) >= limit_weeks:
+                continue
+            weeks[r.week_key] = []
+            order.append(r.week_key)
+        weeks[r.week_key].append(r)
+    return [{"week_key": k,
+             "winners": _challenge_leader_rows(db, weeks[k])}
+            for k in order]
+
+
+class ChallengeWatchIn(BaseModel):
+    post_id: int = Field()
+
+
+class TimezoneIn(BaseModel):
+    timezone: str = Field(max_length=64)
+
+
+@app.get("/me/challenge")
+def my_challenge(user: models.User = Depends(current_user),
+                 db: Session = Depends(get_db)):
+    _enforce_rate("feed", f"u{user.telegram_id}")
+    state = _challenge_state(db, user)
+    state["history"] = _challenge_history(db, state["week_key"])
+    return state
+
+
+@app.post("/me/challenge/complete")
+async def complete_challenge(user: models.User = Depends(current_user),
+                             db: Session = Depends(get_db)):
+    """Phase 260: claim the Weekly Challenge prize — all 8 tasks
+    done, once per week. Rank is completion order; the prize is a
+    time-limited blue tick (1st 3 months, 2nd 2 months, rest 1
+    month) granted through the Phase 259 machinery. An earned
+    (permanent) tick is never downgraded; a live timed tick is
+    never shortened."""
+    _enforce_rate("challenge", f"u{user.telegram_id}")
+    state = _challenge_state(db, user)
+    if not state["all_done"]:
+        raise HTTPException(400, "Finish all tasks first")
+    if state["completed"]:
+        raise HTTPException(400, "Already completed this week")
+    week_key = state["week_key"]
+    now = datetime.utcnow()
+    try:
+        row = models.ChallengeCompletion(
+            user_id=user.telegram_id, week_key=week_key,
+            completed_at=now, rank=0, prize_months=1)
+        db.add(row)
+        db.flush()
+        earlier = db.query(models.ChallengeCompletion).filter(
+            models.ChallengeCompletion.week_key == week_key,
+            models.ChallengeCompletion.completed_at < now).count()
+        same_time = db.query(models.ChallengeCompletion).filter(
+            models.ChallengeCompletion.week_key == week_key,
+            models.ChallengeCompletion.completed_at == now,
+            models.ChallengeCompletion.id < row.id).count()
+        rank = earlier + same_time + 1
+        months = 3 if rank == 1 else (2 if rank == 2 else 1)
+        row.rank = rank
+        row.prize_months = months
+        # Grant the tick (259 machinery): permanent ticks stay
+        # permanent; a longer live tick is never shortened.
+        until = _add_months(now, months)
+        if _verified(user) and user.verified_until is None:
+            row.prize_until = None
+        elif (user.verified_until is not None
+              and user.verified_until > until):
+            row.prize_until = user.verified_until
+        else:
+            user.is_verified = True
+            user.verified_until = until
+            row.prize_until = until
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(400, "Already completed this week")
+    db.refresh(user)
+    if row.prize_until is None:
+        text = (f"You completed the Weekly Challenge! You ranked "
+                f"#{rank} — your blue tick is already permanent \u2713")
+    else:
+        text = (f"You completed the Weekly Challenge! You ranked "
+                f"#{rank} and won a {months}-month blue tick \u2713")
+    if user.telegram_id != OFFICIAL_ID:
+        notify.record(db, user.telegram_id, "challenge",
+                      actor_id=None, text=text)
+        await notify.notify_user(db, user.telegram_id, "challenge",
+                                 "\U0001f3c6 Nexora Social\n" + text)
+    return {"ok": True, "rank": rank, "prize_months": months,
+            "prize_until": (row.prize_until.isoformat()
+                            if row.prize_until else None)}
+
+
+@app.post("/me/challenge/watch")
+def challenge_watch(body: ChallengeWatchIn,
+                    user: models.User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    """Phase 260: the client reports a member video watched 20
+    seconds or more. One row per (member, video, day) — rewatches
+    never inflate the count, and a report for a video the member
+    may not see (or a non-video post) is refused, same rule as
+    /posts/{id}/view."""
+    _enforce_rate("view", f"u{user.telegram_id}")
+    p = get_live_post(db, body.post_id)
+    if p.type != "video":
+        raise HTTPException(400, "Only video posts count")
+    _require_post_visible(db, user.telegram_id, p)
+    week_key, _ws, _we, _dn, _sl, _tz = _challenge_week(user)
+    today_local = datetime.now(_user_tz(user)).date().isoformat()
+    try:
+        db.add(models.ChallengeWatchEvent(
+            user_id=user.telegram_id, post_id=p.id, day=today_local,
+            week_key=week_key))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+    return {"ok": True}
+
+
+@app.post("/me/timezone")
+def set_my_timezone(body: TimezoneIn,
+                    user: models.User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    """Phase 260: the client reports the device timezone once per
+    app load; the Weekly Challenge week ends at 11:59 PM in it.
+    Unknown names are refused — the member keeps their previous
+    timezone (or the Asia/Dhaka fallback)."""
+    _enforce_rate("challenge", f"u{user.telegram_id}")
+    name = (body.timezone or "").strip()
+    try:
+        ZoneInfo(name)
+    except Exception:
+        raise HTTPException(400, "Unknown timezone")
+    user.timezone = name
+    db.commit()
+    return {"ok": True, "timezone": name}
+
+
 
 # ---------------------------------------------------------------------------
 # Monetization gate (owner request, Oct 31): a creator unlocks monetization
@@ -10872,6 +11203,9 @@ _BACKUP_TABLES = [
     ("habit_ticks", models.HabitTick),
     # Phase 258: Services marketplace bookings.
     ("service_requests", models.ServiceRequest),
+    # Phase 260: Weekly Challenge — completions + 20s watch events.
+    ("challenge_completions", models.ChallengeCompletion),
+    ("challenge_watch_events", models.ChallengeWatchEvent),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
 _BACKUP_MAX_BYTES = 50 * 1024 * 1024

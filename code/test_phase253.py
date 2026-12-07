@@ -21,7 +21,7 @@ CONFIRMED MODEL (owner, Dec 6, 12:06 + 12:08 Dhaka):
 - SCOPE: admin Verify section only. No change to the Messages views
   (Phase 254), no change to the grant/revoke rules, no change to the
   official-account guard.
-1. Versions ?v=261, routes 221, backup 61, health 261, size
+1. Versions ?v=262, routes 225, backup 63, health 262, size
    ceiling, sprite 60.
 2. Client markers: VBU_TIMEOUT_MS + vbuCard + search endpoint +
    timeoutMs + waking message; Phase 120 markers intact.
@@ -31,7 +31,7 @@ CONFIRMED MODEL (owner, Dec 6, 12:06 + 12:08 Dhaka):
 4. Node harness: positive (real searchVbu in a vm, stub DOM).
 5. Node harness fails on pre-253 files (pinned to 9ebf293).
 6. Served assets carry the markers.
-UNCHANGED (guarded here): routes 221, backup 61; the 251 welcome
+UNCHANGED (guarded here): routes 225, backup 63; the 251 welcome
 DM (send_welcome_dm still fires once per new user — the full
 regression covers it); the 252 suggest auto-scroll (markers intact
 in the full regression); the removed Inbox stays removed; Messages
@@ -121,23 +121,23 @@ r = c.post(f"/users/{BOB}/follow", headers=HB)
 assert r.status_code == 200 and r.json()["following"] is True, r.text
 print("0. seed OK (official + Alice family + Bob, Alice follows Bob)")
 
-# --- 1. Version pins: ?v=261, routes 221, backup 61, health 261. --------
-assert HTML.count("?v=261") == 5, HTML.count("?v=261")
-assert ("?v=25" + "9") not in HTML
-assert JS.count("?v=261") == 4, JS.count("?v=261")
-assert ("?v=25" + "9") not in JS
-assert 'menu_url.rstrip("/") + "/?v=261"' in BOT
-assert ("/?v=25" + "9") not in BOT
-assert "games.js?v=261" in HTML
-assert "style.css?v=261" in HTML
-assert _health_version() == 261, _health_version()
+# --- 1. Version pins: ?v=262, routes 225, backup 63, health 262. --------
+assert HTML.count("?v=262") == 5, HTML.count("?v=262")
+assert ("?v=26" + "1") not in HTML
+assert JS.count("?v=262") == 4, JS.count("?v=262")
+assert ("?v=26" + "1") not in JS
+assert 'menu_url.rstrip("/") + "/?v=262"' in BOT
+assert ("/?v=26" + "1") not in BOT
+assert "games.js?v=262" in HTML
+assert "style.css?v=262" in HTML
+assert _health_version() == 262, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 221, len(paths)
+assert len(paths) == 225, len(paths)
 assert "/admin/users/search" in paths, paths
-assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
 assert len(JS) < 615000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=261, routes 221, backup 61, health 261, sprite 60 OK")
+print("1. version ?v=262, routes 225, backup 63, health 262, sprite 60 OK")
 
 # --- 2. Client markers: timeout + name search + per-card buttons. --------
 assert "const VBU_TIMEOUT_MS = 30000;" in JS
@@ -273,16 +273,16 @@ assert "FAIL B1. username match shows one card" in r.stdout, r.stdout
 assert "FAIL B5a. timeout clears Searching" in r.stdout, r.stdout
 assert "FAIL C1. timeout constant + search endpoint" in r.stdout, r.stdout
 assert "FAIL D1. search no longer calls the single by-username" in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=261" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=262" in r.stdout, r.stdout
 print("4b. node harness fails on pre-253 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=261") == 5, html.count("?v=261")
-assert ("?v=25" + "9") not in html
+assert html.count("?v=262") == 5, html.count("?v=262")
+assert ("?v=26" + "1") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=261") == 4, served_js.count("?v=261")
-assert ("?v=25" + "9") not in served_js
+assert served_js.count("?v=262") == 4, served_js.count("?v=262")
+assert ("?v=26" + "1") not in served_js
 assert "VBU_TIMEOUT_MS" in served_js
 assert "/admin/users/search?q=" in served_js
 assert "Server is waking up" in served_js

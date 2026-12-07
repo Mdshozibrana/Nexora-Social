@@ -96,6 +96,10 @@ RATE_LIMITS = {
     "heartbeat": (240, 3600),
     "ad_shown": (60, 3600),
     "view": (300, 3600),
+    # Phase 260: Weekly Challenge — complete is once a week,
+    # watch reports at most once per 20s per video, timezone
+    # once per app load; 60/hour is plenty.
+    "challenge": (60, 3600),
     # Phase 69: Nexa's chat budget (a Gemini key is shared by
     # the whole platform, so a per-member cap protects the
     # quota). Phase 183 (audit M15): the assistant_speak

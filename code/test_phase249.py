@@ -21,7 +21,7 @@ security_audit_2026-12-04.md (13 PASS / 2 Partial / 1 FAIL):
 RLS is NOT in this phase (separate enablement step, still
 blocked). Phase 248 (Earn page) is untouched.
 
-1. Versions ?v=261, routes 221, backup 61, health 261, size
+1. Versions ?v=262, routes 225, backup 63, health 262, size
    ceiling, sprite 60.
 2. Server: daily-backup due logic + one due run end-to-end.
 3. Server: media carriers — header/cookie open the file,
@@ -33,7 +33,7 @@ blocked). Phase 248 (Earn page) is untouched.
 7. Served assets carry the markers.
 UNCHANGED (guarded here): the >7-day no-backup alarm;
 museum_items still backed up; RLS code; consent/legal pages;
-routes 221, backup 61; English-only strings.
+routes 225, backup 63; English-only strings.
 Plain script (run.sh runs it directly).
 """
 import asyncio
@@ -204,22 +204,22 @@ def get_setting(key):
         return row.value if row is not None else None
 
 
-# --- 1. Version pins: ?v=261, routes 221, backup 61, health 261. --------
-assert HTML.count("?v=261") == 5, HTML.count("?v=261")
-assert ("?v=25" + "9") not in HTML
-assert JS.count("?v=261") == 4, JS.count("?v=261")
-assert ("?v=25" + "9") not in JS
-assert 'menu_url.rstrip("/") + "/?v=261"' in BOT
-assert ("/?v=25" + "9") not in BOT
-assert "games.js?v=261" in HTML
-assert "style.css?v=261" in HTML
-assert _health_version() == 261, _health_version()
+# --- 1. Version pins: ?v=262, routes 225, backup 63, health 262. --------
+assert HTML.count("?v=262") == 5, HTML.count("?v=262")
+assert ("?v=26" + "1") not in HTML
+assert JS.count("?v=262") == 4, JS.count("?v=262")
+assert ("?v=26" + "1") not in JS
+assert 'menu_url.rstrip("/") + "/?v=262"' in BOT
+assert ("/?v=26" + "1") not in BOT
+assert "games.js?v=262" in HTML
+assert "style.css?v=262" in HTML
+assert _health_version() == 262, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 221, len(paths)
-assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
+assert len(paths) == 225, len(paths)
+assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
 assert len(JS) < 615000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=261, routes 221, backup 61, health 261, sprite 60 OK")
+print("1. version ?v=262, routes 225, backup 63, health 262, sprite 60 OK")
 
 # --- 2. Server: daily-backup due logic + one due run. ----------------------
 for h in (ALICE, BOB):
@@ -267,7 +267,7 @@ assert chat_id == 777, chat_id
 assert fname.startswith("nexora-auto-backup-"), fname
 payload = json.loads(data.decode("utf-8"))
 assert payload["format"] == "nexora-backup", payload["format"]
-assert len(payload["tables"]) == 61, len(payload["tables"])
+assert len(payload["tables"]) == 63, len(payload["tables"])
 assert "museum_items" in payload["tables"], "museum table stays backed up"
 assert "Daily auto-backup" in caption or "daily auto-backup" in caption, caption
 last_run = get_setting("auto_backup_last_run")
@@ -322,11 +322,14 @@ assert "Daily auto-backup to my Telegram" in HTML, "daily label gone"
 assert "Weekly auto-backup" not in HTML, "weekly label remains"
 assert '"on (daily)"' in JS, "daily status line gone"
 assert '"on (weekly)"' not in JS, "weekly status line remains"
-assert "Weekly" not in JS and "weekly" not in JS, "weekly in app.js"
+# 260: "Weekly Challenge" is the challenge feature, not backup
+# wording — the two precise assertions above (label + status line)
+# are the ones that pin the backup schedule to daily.
+assert "Weekly auto-backup" not in JS, "weekly backup label in app.js"
 assert "vendor/maplibre" not in JS, "maplibre path in app.js"
 assert "vendor/maplibre" not in HTML, "maplibre path in shell"
-assert 'loadVendor("vendor/leaflet/leaflet.js?v=261")' in JS
-assert 'loadVendor("vendor/mapillary/mapillary.js?v=261")' in JS
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=262")' in JS
+assert 'loadVendor("vendor/mapillary/mapillary.js?v=262")' in JS
 assert "if (days > 7)" in JS, "the >7-day no-backup alarm moved"
 assert "_AUTO_BACKUP_PERIOD = timedelta(days=1)" in MAIN
 assert "Nexora daily auto-backup" in MAIN
@@ -341,8 +344,8 @@ r = c.get("/health")
 assert r.status_code == 200, r.status_code
 assert r.json()["ok"] is True, r.text
 html_live = c.get("/webapp/").text
-assert html_live.count("?v=261") == 5, html_live.count("?v=261")
-assert ("?v=25" + "9") not in html_live
+assert html_live.count("?v=262") == 5, html_live.count("?v=262")
+assert ("?v=26" + "1") not in html_live
 print("5. live /health + /webapp/ OK")
 
 # --- 6. Node harness: positive + negative control. --------------------------
@@ -378,24 +381,24 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. auto-backup period is 1 day" in r.stdout, r.stdout
 assert "FAIL B1. vendor/maplibre/ is gone from disk" in r.stdout, r.stdout
 assert "FAIL C1. no query-param token read in media_proxy" in r.stdout, r.stdout
-assert "FAIL D1. shell 5x ?v=261, 0x ?v=259" in r.stdout, r.stdout
+assert "FAIL D1. shell 5x ?v=262, 0x ?v=261" in r.stdout, r.stdout
 print("6b. node harness fails on pre-249 files OK (reproduction proven)")
 
 # --- 7. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=261") == 5, html.count("?v=261")
-assert ("?v=25" + "9") not in html
+assert html.count("?v=262") == 5, html.count("?v=262")
+assert ("?v=26" + "1") not in html
 assert "Daily auto-backup to my Telegram" in html
 served_js = c.get("/webapp/app.js").text
-for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=261")',
-               'loadVendor("vendor/mapillary/mapillary.js?v=261")',
+for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=262")',
+               'loadVendor("vendor/mapillary/mapillary.js?v=262")',
                '"on (daily)"',
                "function mediaUrl",
                "if (days > 7)"):
     assert marker in served_js, marker
 for gone in ("vendor/maplibre",
              '"on (weekly)"',
-             "?v=25" + "9"):
+             "?v=26" + "1"):
     assert gone not in served_js, gone
 print("7. served shell + app.js carry the markers OK")
 

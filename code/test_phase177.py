@@ -288,23 +288,23 @@ assert "Bob&#x27;s post for 177" in r.text, r.text
 print("6. public page both directions OK")
 
 # 7. Client markers, version, routes, backup tables, health.
-assert HTML.count("?v=261") == 5, HTML.count("?v=261")
+assert HTML.count("?v=262") == 5, HTML.count("?v=262")
 assert "?v=17" + "7" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=261" in BOT and "/?v=17" + "7" not in BOT
+assert "/?v=262" in BOT and "/?v=17" + "7" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
-assert len(paths) == 221, len(paths)
+assert len(paths) == 225, len(paths)
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 b = r.json()
-assert len(b["tables"]) == 61, len(b["tables"])
-assert len(_BACKUP_TABLES) == 61, len(_BACKUP_TABLES)
+assert len(b["tables"]) == 63, len(b["tables"])
+assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
 r = c.get("/health")
 assert r.status_code == 200, r.text
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 261, h
+assert h["version"] == 262, h
 print("7. version + routes + backup + health OK")
 
 print("PHASE 177 OK")
