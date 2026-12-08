@@ -97,17 +97,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=262, routes 225, backup 63, health 232. --------
-assert HTML.count("?v=262") == 5, HTML.count("?v=262")
-assert ("?v=26" + "1") not in HTML
-assert JS.count("?v=262") == 4, JS.count("?v=262")
-assert ("?v=26" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=262"' in BOT
-assert _health_version() == 262, _health_version()
+# --- 1. Version pins: ?v=263, routes 225, backup 63, health 232. --------
+assert HTML.count("?v=263") == 5, HTML.count("?v=263")
+assert ("?v=26" + "2") not in HTML
+assert JS.count("?v=263") == 4, JS.count("?v=263")
+assert ("?v=26" + "2") not in JS
+assert 'menu_url.rstrip("/") + "/?v=263"' in BOT
+assert _health_version() == 263, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 225, len(paths)
 assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
-print("1. version ?v=262, routes 225, backup 63, health 232 OK")
+print("1. version ?v=263, routes 225, backup 63, health 232 OK")
 
 # --- 2. Shell: hero plain, nav 24 icon buttons in order, headers plain,
 # sprite 45 incl. the 5 new admin symbols. --------------------------------
@@ -305,7 +305,7 @@ for h in (ALICE, BOB, ADMIN):
     r = c.post("/auth", json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 262, r.text
+assert r.status_code == 200 and r.json()["version"] == 263, r.text
 r = c.get("/admin/stats", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert r.json()["users"] == 4, r.json()  # Alice + Bob + Admin + seeded official (id 1)
@@ -344,8 +344,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=262") == 5, html.count("?v=262")
-assert ("?v=26" + "1") not in html
+assert html.count("?v=263") == 5, html.count("?v=263")
+assert ("?v=26" + "2") not in html
 assert '<div class="obs-greet">Admin panel</div>' in html
 served_js = c.get("/webapp/app.js").text
 for marker in ('["Country", u.country || "Unknown"],',

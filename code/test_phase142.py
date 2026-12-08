@@ -10,7 +10,7 @@ empty 400, non-admin 403, unknown id 404, add/remove audit-logged);
 enforcement (post with a banned word 400 + no post created, comment
 400, case-insensitive, clean text unaffected, scheduled post fails
 via the sweeper path, DM text with a banned word NOT blocked);
-backup 42 tables incl. banned_words rows; ?v=262 x5, no ?v=262;
+backup 42 tables incl. banned_words rows; ?v=263 x5, no ?v=263;
 admin-trio client markers + Phase 123-141 markers intact.
 
 Scope note: DMs are private conversations and are deliberately NOT
@@ -248,7 +248,7 @@ with TestClient(app) as c:
 
     # 7. Client markers + asset version.
     html = open("webapp/index.html").read()
-    assert html.count("?v=262") == 5, html.count("?v=262")
+    assert html.count("?v=263") == 5, html.count("?v=263")
     assert "?v=14" + "1" not in html
     js = open("webapp/app.js").read()
     for m in ("loadAuditLog", "applyAuditFilters", "clearAuditFilters",
@@ -297,6 +297,6 @@ with TestClient(app) as c:
               "search-tag-follow", "hashtag-card", "hashtag-row",
               "followedTags", "/me/hashtags", "/feed/hashtags"):
         assert m in js, m
-    print("client markers + ?v=262 OK")
+    print("client markers + ?v=263 OK")
 
 print("ALL PHASE 142 CHECKS PASSED")

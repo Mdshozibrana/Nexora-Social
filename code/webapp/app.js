@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=262"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=262")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=263"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=263")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=262"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=262")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=263"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=263")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -8038,6 +8038,9 @@ function goFeedToFirstComment() {
 }
 
 async function loadTasks() {
+  // Phase 263: also load the Weekly Challenge box below the
+  // daily cards (fire-and-forget, so it never blocks them).
+  loadChallenge();
   const box = $("task-list");
   box.innerHTML = "Loading…";
   try {
@@ -8261,7 +8264,10 @@ async function loadChallenge() {
     } catch (e) {}
     chState = await api("/me/challenge");
     renderChallenge();
-  } catch (e) { box.innerHTML = ""; }
+  } catch (e) {
+    // Phase 263: never leave the box silently blank.
+    box.innerHTML = '<p class="hint">Weekly Challenge unavailable right now.</p>';
+  }
 }
 
 // ------------------------------------------- Phase 114: My QR --------
