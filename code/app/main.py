@@ -8463,6 +8463,38 @@ def admin_services(status: str = "",
     return {"requests": out}
 
 
+@app.get("/admin/challenge/completions")
+def admin_challenge_completions(week: str = "",
+                                admin: models.User = Depends(admin_user),
+                                db: Session = Depends(get_db)):
+    """Phase 264: Admin Panel — Weekly Challenge completions, read-only.
+    The tick is granted automatically on claim (Phase 259 machinery);
+    this list only shows who completed, when, and what tick they won.
+    No write endpoints: tracking only, the admin does nothing here."""
+    cur = _challenge_week(admin)[0]
+    keys = [r[0] for r in db.query(
+        models.ChallengeCompletion.week_key).distinct().order_by(
+        models.ChallengeCompletion.week_key.desc()).limit(13).all()]
+    if cur not in keys:
+        keys = [cur] + keys[:12]
+    wk = week or cur
+    rows = (db.query(models.ChallengeCompletion)
+            .filter_by(week_key=wk)
+            .order_by(models.ChallengeCompletion.rank).limit(100).all())
+    out = []
+    for r in rows:
+        u = db.get(models.User, r.user_id)
+        out.append({"rank": r.rank, "telegram_id": r.user_id,
+                    "first_name": u.first_name if u else "",
+                    "username": u.username if u else None,
+                    "completed_at": r.completed_at.isoformat(),
+                    "prize_months": r.prize_months,
+                    "prize_until": (r.prize_until.isoformat()
+                                    if r.prize_until else None)})
+    return {"week": wk, "weeks": keys, "total": len(out),
+            "completions": out}
+
+
 class ServiceDecideIn(BaseModel):
     action: str = ""
 

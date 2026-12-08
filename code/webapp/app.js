@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=263"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=263")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=264"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=264")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=263"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=263")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=264"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=264")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12519,6 +12519,70 @@ function svcName(q) {
   return q.service;
 }
 
+// Phase 264: Admin Panel — Weekly Challenge completions (read-only).
+// The tick is granted automatically on claim (Phase 259 machinery);
+// this list only shows who completed, when, and what tick they won.
+async function loadAdminChallenge(week) {
+  const box = $("admin-challenge");
+  if (!box) return;
+  box.innerHTML = "";
+  try {
+    const r = await api("/admin/challenge/completions" +
+      (week ? "?week=" + encodeURIComponent(week) : ""));
+    const head = document.createElement("p");
+    head.className = "hint";
+    head.textContent = r.total + " member" + (r.total === 1 ? "" : "s") +
+      " completed — week of " + chWeekLabel(r.week) + ".";
+    box.appendChild(head);
+    const sel = document.createElement("select");
+    sel.setAttribute("aria-label", "Challenge week");
+    r.weeks.forEach(w => {
+      const o = document.createElement("option");
+      o.value = w;
+      o.textContent = "Week of " + chWeekLabel(w);
+      if (w === r.week) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.onchange = () => loadAdminChallenge(sel.value);
+    box.appendChild(sel);
+    if (!r.completions.length) {
+      const p = document.createElement("p");
+      p.className = "hint";
+      p.textContent = "No completions this week yet.";
+      box.appendChild(p);
+      return;
+    }
+    r.completions.forEach(c => box.appendChild(chAdminRow(c)));
+  } catch (e) { box.textContent = "Could not load challenge completions."; }
+}
+function chWeekLabel(key) {
+  return new Date(key + "T00:00:00").toLocaleDateString(undefined,
+    { month: "short", day: "numeric", year: "numeric" });
+}
+function chFmt(iso, dateOnly) {
+  if (!iso) return "never";
+  const d = new Date(iso + (iso.endsWith("Z") ? "" : "Z"));
+  return dateOnly ? d.toLocaleDateString() : d.toLocaleString();
+}
+function chAdminRow(c) {
+  const rowEl = document.createElement("div");
+  rowEl.className = "card admin-row";
+  const info = document.createElement("div");
+  info.className = "admin-info";
+  const t = document.createElement("div");
+  t.className = "admin-title";
+  t.textContent = "#" + c.rank + " " + (c.first_name || ("ID " + c.telegram_id)) +
+    (c.username ? " (@" + c.username + ")" : "") +
+    " — " + c.prize_months + "-month blue tick";
+  const s = document.createElement("div");
+  s.className = "admin-sub";
+  s.textContent = "Completed " + chFmt(c.completed_at) +
+    " · tick until " + (c.prize_until ? chFmt(c.prize_until, true) : "permanent");
+  info.append(t, s);
+  rowEl.appendChild(info);
+  return rowEl;
+}
+
 async function loadServicesAdmin() {
   const box = $("admin-services");
   if (!box) return;
@@ -12798,6 +12862,7 @@ async function markPayoutPaid(id) {
   loadVerifications();
   loadPayouts();
   loadServicesAdmin();
+  loadAdminChallenge();
   loadManaged();
   loadAdminComments();
   prefillOfficial();

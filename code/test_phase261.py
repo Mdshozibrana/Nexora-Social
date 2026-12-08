@@ -24,7 +24,7 @@ never fakes data, never repeats a Short to fake length.
 YIELD EVIDENCE (mocked upstream, realistic): a 25-id search with
 22 usable Shorts fills a 22-pool (>= 20 target); a 30-id search
 with 27 usable is capped at 25.
-1. Versions ?v=263, routes 225, backup 63, health 263, size
+1. Versions ?v=264, routes 226, backup 63, health 264, size
    ceiling, sprite 60.
 2. Server + client markers (261 source present, interleave
    unchanged, section gone, 25-pool comments).
@@ -36,7 +36,7 @@ with 27 usable is capped at 25.
    stub DOM, recording IntersectionObserver).
 5. Node harness fails on pre-261 files (pinned to ec9604b9).
 6. Served assets carry the markers.
-UNCHANGED (guarded here): routes 225, backup 63; the photo 202
+UNCHANGED (guarded here): routes 226, backup 63; the photo 202
 path (255); the video 202 path (27); the 251 welcome DM; the 252
 suggest auto-scroll; the 253 Verify By Name fix; the 254 Messages
 redesign; the 258 Services marketplace; the 259 time-limited
@@ -260,23 +260,23 @@ def reset_cache():
     main_mod._YT_SHORTS_CACHE["data"] = None
 
 
-# --- 1. Version pins: ?v=263, routes 225, backup 63, health 263. --------
-assert HTML.count("?v=263") == 5, HTML.count("?v=263")
-assert ("?v=26" + "2") not in HTML
-assert JS.count("?v=263") == 4, JS.count("?v=263")
-assert ("?v=26" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=263"' in BOT
-assert ("/?v=26" + "2") not in BOT
-assert "games.js?v=263" in HTML
-assert "style.css?v=263" in HTML
-assert _health_version() == 263, _health_version()
+# --- 1. Version pins: ?v=264, routes 226, backup 63, health 264. --------
+assert HTML.count("?v=264") == 5, HTML.count("?v=264")
+assert ("?v=26" + "3") not in HTML
+assert JS.count("?v=264") == 4, JS.count("?v=264")
+assert ("?v=26" + "3") not in JS
+assert 'menu_url.rstrip("/") + "/?v=264"' in BOT
+assert ("/?v=26" + "3") not in BOT
+assert "games.js?v=264" in HTML
+assert "style.css?v=264" in HTML
+assert _health_version() == 264, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 225, len(paths)
+assert len(paths) == 226, len(paths)
 assert "/videos/youtube-shorts" in paths, paths
 assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
-assert len(JS) < 615000, len(JS)
+assert len(JS) < 618000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=263, routes 225, backup 63, health 263, sprite 60 OK")
+print("1. version ?v=264, routes 226, backup 63, health 264, sprite 60 OK")
 
 # --- 2. Server + client markers. ------------------------------------------
 # The 261 fetch source (search + fallback) and pool.
@@ -503,19 +503,19 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=120)
 assert r.returncode != 0, "harness must FAIL on pre-261 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=263, 0x ?v=262" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=264, 0x ?v=263" in r.stdout, r.stdout
 assert "FAIL G1. fetch source is funny Indian comedy Shorts (IN)" in r.stdout, r.stdout
 print("4b. node harness fails on pre-261 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=263") == 5, html.count("?v=263")
-assert ("?v=26" + "2") not in html
+assert html.count("?v=264") == 5, html.count("?v=264")
+assert ("?v=26" + "3") not in html
 assert 'id="yt-shorts"' not in html
 assert 'id="video-list"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=263") == 4, served_js.count("?v=263")
-assert ("?v=26" + "2") not in served_js
+assert served_js.count("?v=264") == 4, served_js.count("?v=264")
+assert ("?v=26" + "3") not in served_js
 assert "ytReelCard" in served_js
 assert "YouTube Shorts" in served_js
 assert "youtube-nocookie.com/embed/" in served_js

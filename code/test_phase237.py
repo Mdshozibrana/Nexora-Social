@@ -3,7 +3,7 @@
 string is English now; the member's own typed content, the Bengali
 input keywords Nexa matches on, the Bengali-digit normaliser, and
 comments/test quotes are untouched.
-1. Versions ?v=263, routes 225, backup 63, health 263, size ceiling.
+1. Versions ?v=264, routes 226, backup 63, health 264, size ceiling.
 2. No user-facing Bengali in app.js / index.html (comment-aware scan).
 3. No user-facing Bengali in main.py: the Nexa fallback holds Bengali
    only inside its has() input-match lists; elsewhere only comments,
@@ -100,21 +100,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=263, routes 225, backup 63, health 263. --------
-assert HTML.count("?v=263") == 5, HTML.count("?v=263")
-assert ("?v=26" + "2") not in HTML
-assert JS.count("?v=263") == 4, JS.count("?v=263")
-assert ("?v=26" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=263"' in BOT
+# --- 1. Version pins: ?v=264, routes 226, backup 63, health 264. --------
+assert HTML.count("?v=264") == 5, HTML.count("?v=264")
+assert ("?v=26" + "3") not in HTML
+assert JS.count("?v=264") == 4, JS.count("?v=264")
+assert ("?v=26" + "3") not in JS
+assert 'menu_url.rstrip("/") + "/?v=264"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=263" in HTML
-assert "style.css?v=263" in HTML
-assert _health_version() == 263, _health_version()
+assert "games.js?v=264" in HTML
+assert "style.css?v=264" in HTML
+assert _health_version() == 264, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 225, len(paths)
+assert len(paths) == 226, len(paths)
 assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
-assert len(JS) < 615000, len(JS)
-print("1. version ?v=263, routes 225, backup 63, health 263, size OK")
+assert len(JS) < 618000, len(JS)
+print("1. version ?v=264, routes 226, backup 63, health 264, size OK")
 
 # --- 2. No user-facing Bengali in app.js / index.html. -------------------
 # A Bengali line is allowed only as a comment: a //-led line, or inside
@@ -263,8 +263,8 @@ print("8. harness OK (positive + negative control)")
 
 # --- 9. Served assets carry the English strings. --------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=263") == 5, html.count("?v=263")
-assert ("?v=26" + "2") not in html
+assert html.count("?v=264") == 5, html.count("?v=264")
+assert ("?v=26" + "3") not in html
 assert "Rate per 1,000 ads (BDT)" in html
 assert "The amounts are estimates" in html
 served_js = c.get("/webapp/app.js").text

@@ -141,8 +141,8 @@ with TestClient(app) as c:
     assert "the follow task 10" in main, "Nexa manual task values stale"
     print("Phase 111/112 markers OK")
 
-    for asset in ("style.css?v=263", "app.js?v=263", "games.js?v=263"):
+    for asset in ("style.css?v=264", "app.js?v=264", "games.js?v=264"):
         assert asset in html, asset
-    print("asset version ?v=263 OK")
+    print("asset version ?v=264 OK")
 
 print("PHASE 113 OK")

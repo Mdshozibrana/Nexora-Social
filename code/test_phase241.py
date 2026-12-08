@@ -19,7 +19,7 @@ retry weight over 600; popup gap 10; similar bar radius 14 +
 margin 10, button padding 6 10, bold weight over 600; overlay
 chips pill radii; sheet action buttons base radius 10, no icon
 alignment; Close margin-top 10.
-1. Versions ?v=263, routes 225, backup 63, health 263, size ceiling.
+1. Versions ?v=264, routes 226, backup 63, health 264, size ceiling.
 2. Shell: design titles/labels are line icons or plain, sprite 60.
 3. Client JS: like buttons are icon("heart"), statuses plain,
    attach chip icon + text node, WhatsApp share text kept.
@@ -36,7 +36,7 @@ speed behaviour (202, 480px thumbs); the sheet caption fade;
 the 202 neutral card shadow; the dark round long-press rail +
 WhatsApp green (68); the press outline; the Post Design sparkle
 ::before (85); Admin top-designs (224); the WhatsApp share text;
-English-only state (237); routes 225, backup 63 tables.
+English-only state (237); routes 226, backup 63 tables.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -122,21 +122,21 @@ ADMIN = H(777, "Admin")
 PNG = ("poster.png", b"\x89PNG\r\n\x1a\n fakeimg", "image/png")
 
 
-# --- 1. Version pins: ?v=263, routes 225, backup 63, health 263. --------
-assert HTML.count("?v=263") == 5, HTML.count("?v=263")
-assert ("?v=26" + "2") not in HTML
-assert JS.count("?v=263") == 4, JS.count("?v=263")
-assert ("?v=26" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=263"' in BOT
+# --- 1. Version pins: ?v=264, routes 226, backup 63, health 264. --------
+assert HTML.count("?v=264") == 5, HTML.count("?v=264")
+assert ("?v=26" + "3") not in HTML
+assert JS.count("?v=264") == 4, JS.count("?v=264")
+assert ("?v=26" + "3") not in JS
+assert 'menu_url.rstrip("/") + "/?v=264"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=263" in HTML
-assert "style.css?v=263" in HTML
-assert _health_version() == 263, _health_version()
+assert "games.js?v=264" in HTML
+assert "style.css?v=264" in HTML
+assert _health_version() == 264, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 225, len(paths)
+assert len(paths) == 226, len(paths)
 assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
-assert len(JS) < 615000, len(JS)
-print("1. version ?v=263, routes 225, backup 63, health 263, size OK")
+assert len(JS) < 618000, len(JS)
+print("1. version ?v=264, routes 226, backup 63, health 264, size OK")
 
 # --- 2. Shell: design titles/labels are icons or plain, sprite 60. ------
 assert '<h2 class="view-title"><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg> Design Gallery</h2>' in HTML
@@ -364,8 +364,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Design strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=263") == 5, html.count("?v=263")
-assert ("?v=26" + "2") not in html
+assert html.count("?v=264") == 5, html.count("?v=264")
+assert ("?v=26" + "3") not in html
 assert '<use href="#ic-palette"/></svg> Design Gallery</h2>' in html
 assert '<div class="ds-label">PROMPT</div>' in html
 assert '<div class="ds-label">MORE LIKE THIS</div>' in html
