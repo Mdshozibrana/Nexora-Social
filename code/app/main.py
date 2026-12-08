@@ -8942,6 +8942,14 @@ def admin_stats(admin: models.User = Depends(admin_user),
         "pending_services": db.query(models.ServiceRequest)
             .filter(models.ServiceRequest.status.in_(
                 ["paid", "tx_unverified"])).count(),
+        # Phase 265: hero dial "active now" + DB meter live on the
+        # always-visible panel chrome, so the single /admin/stats
+        # call on panel open feeds them (dashboard/health load
+        # lazily on first expand of their sections now).
+        "active_now": db.query(models.User).filter(
+            models.User.last_seen_at >= datetime.utcnow()
+            - timedelta(minutes=10)).count(),
+        "db_size_bytes": _health_db_size_bytes(),
     }
 
 

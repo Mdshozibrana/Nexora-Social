@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=264"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=264")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=265"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=265")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=264"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=264")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=265"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=265")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -11104,19 +11104,16 @@ function wireObsQuickActions() {
   root.dataset.obsWired = "1";
   const qa = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
   qa("obs-qa-maint", () => {
+    cpJumpTo("cp-sec-site");
     const t = $("maint-toggle");
     if (t) t.click();
   });
   qa("obs-qa-announce", () => {
-    const s = $("cp-sec-site");
-    if (s) s.scrollIntoView({ behavior: "smooth", block: "start" });
+    cpJumpTo("cp-sec-site");
     const a = $("announce-text");
     if (a) a.focus();
   });
-  qa("obs-qa-backup", () => {
-    const s = $("cp-sec-backup");
-    if (s) s.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
+  qa("obs-qa-backup", () => cpJumpTo("cp-sec-backup"));
   qa("obs-qa-refresh", () => loadAdmin());
 }
 
@@ -11137,6 +11134,9 @@ async function loadAdminStats() {
     const ahD = $("ah-designs"); if (ahD) ahD.textContent = s.designs;
     const ahV = $("ah-verifs");
     if (ahV) ahV.textContent = s.pending_verifications;
+    const ahM = $("ah-members"); if (ahM) ahM.textContent = s.users;
+    const ahA = $("ah-active"); if (ahA) ahA.textContent = s.active_now;
+    const ahP = $("ah-posts"); if (ahP) ahP.textContent = s.posts;
     const cpR = $("cp-count-reports");
     if (cpR) cpR.textContent = s.open_reports;
     const cpM = $("cp-count-members");
@@ -11146,6 +11146,7 @@ async function loadAdminStats() {
     const cpP = $("cp-count-payouts");
     if (cpP) cpP.textContent = s.pending_payouts;
     paintAdminAttention(s);
+    paintAdminDbMeter(s);
     syncObsDial();
   } catch (e) { box.textContent = "Could not load stats."; }
 }
@@ -11177,10 +11178,7 @@ function paintAdminAttention(s) {
     const lab = document.createElement("span");
     lab.textContent = it.label + " · " + it.n;
     b.appendChild(lab);
-    b.onclick = () => {
-      const el = $(it.target);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
+    b.onclick = () => cpJumpTo(it.target);
     box.appendChild(b);
   });
   if (!items.some(it => it.n)) {
@@ -11412,10 +11410,7 @@ function wireControlPanel() {
   if (!nav || nav.dataset.wired) return;
   nav.dataset.wired = "1";
   nav.querySelectorAll("button[data-target]").forEach(btn => {
-    btn.onclick = () => {
-      const el = $(btn.dataset.target);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
+    btn.onclick = () => cpJumpTo(btn.dataset.target);
   });
 }
 
@@ -12758,7 +12753,89 @@ async function svcPublish(id) {
   }
 }
 
+// Phase 265: Admin Panel fold — every content section starts
+// collapsed; tapping its header toggles it. A section's data loader
+// runs on FIRST expand only, never on panel open (the old loadAdmin
+// fired ~28 loaders at once and the slow free server timed them
+// out). Jump-menu taps, the attention strip and the hero quick
+// actions expand the target section first, then scroll to it — a
+// jump to a still-collapsed section is a dead link.
+const CP_FOLD_LOADERS = {
+  "cp-sec-site": [loadSiteControls],
+  "cp-sec-backup": [loadBackupStatus, loadAutoBackup],
+  "cp-sec-earnings": [loadEarnings],
+  "cp-sec-payouts": [loadPayouts],
+  "cp-sec-services": [loadServicesAdmin],
+  "cp-sec-challenge": [loadAdminChallenge],
+  "cp-sec-dash": [loadDashboard],
+  "cp-sec-top": [loadAdminOverview],
+  "cp-sec-scheduled": [loadAdminOverview],
+  "cp-sec-reports": [loadAdminReports],
+  "cp-sec-members": [refreshAdminMembers],
+  "cp-sec-verifs": [loadVerifications],
+  "cp-sec-official": [prefillOfficial],
+  "cp-sec-managed": [loadManaged],
+  "cp-sec-content": [loadAdminPosts],
+  "cp-sec-comments": [loadAdminComments],
+  "cp-sec-designs-top": [loadAdminOverview],
+  "cp-sec-designs": [loadAdminDesigns],
+  "cp-sec-broadcast": [loadBroadcasts],
+  "cp-sec-audit": [loadAuditLog],
+  "cp-sec-banned": [loadBannedWords],
+  "cp-sec-security": [loadSecurityLog],
+  "cp-sec-health": [loadHealth],
+};
+const cpLoadedFns = new Set();
+function cpBody(secId) { return $("cp-body-" + secId.slice(7)); }
+function cpSetOpen(secId, open) {
+  const h = $(secId), b = cpBody(secId);
+  if (b) b.hidden = !open;
+  if (h) h.classList.toggle("cp-open", open);
+}
+function cpExpand(secId) {
+  const b = cpBody(secId);
+  if (!b || !b.hidden) return;
+  cpSetOpen(secId, true);
+  (CP_FOLD_LOADERS[secId] || []).forEach(fn => {
+    if (!cpLoadedFns.has(fn)) { cpLoadedFns.add(fn); fn(); }
+  });
+}
+function cpToggle(secId) {
+  const b = cpBody(secId);
+  if (!b) return;
+  if (b.hidden) cpExpand(secId); else cpSetOpen(secId, false);
+}
+function cpJumpTo(targetId) {
+  const foldId = targetId === "cp-sec-growth" ? "cp-sec-dash" : targetId;
+  if (cpBody(foldId)) cpExpand(foldId);
+  const el = $(targetId);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function wireCpFold() {
+  const root = $("view-admin");
+  if (!root || root.dataset.cpFoldWired) return;
+  root.dataset.cpFoldWired = "1";
+  document.querySelectorAll("h3.admin-sec").forEach(h => {
+    if (!cpBody(h.id)) return;
+    h.onclick = () => cpToggle(h.id);
+  });
+}
+
 async function loadAdmin() {
+  if (!me || !me.is_admin) return;
+  if (await totpGateAdmin()) return;
+  // Phase 265: panel chrome only — the single /admin/stats call
+  // feeds the hero, nav badges, attention strip, dial and DB meter.
+  // Every content section loads lazily on first expand (cpExpand).
+  loadAdminStats();
+  wireCpFold();
+  wireControlPanel();
+  wireCpButtons();
+  wireVbu();
+  wireBackupCard();
+  wireObsQuickActions();
+}
+
 // Phase 127: admin payout queue — approve (set amount), reject,
 // and mark paid with the transaction reference.
 async function loadPayouts() {
@@ -12849,38 +12926,6 @@ async function markPayoutPaid(id) {
     setStatus("Payout marked as paid.");
     loadPayouts();
   } catch (e) { setStatus(e.message || "Could not mark the payout paid."); }
-}
-
-  if (!me || !me.is_admin) return;
-  if (await totpGateAdmin()) return;
-  loadEarnings();
-  loadDashboard();
-  loadAdminStats();
-  loadAdminOverview();
-  loadAdminReports();
-  refreshAdminMembers();
-  loadVerifications();
-  loadPayouts();
-  loadServicesAdmin();
-  loadAdminChallenge();
-  loadManaged();
-  loadAdminComments();
-  prefillOfficial();
-  loadAdminPosts();
-  wireControlPanel();
-  wireCpButtons();
-  loadSiteControls();
-  loadAuditLog();
-  loadBannedWords();
-  loadSecurityLog();
-  loadHealth();
-  loadAdminDesigns();
-  wireVbu();
-  wireBackupCard();
-  loadBackupStatus();
-  loadAutoBackup();
-  loadBroadcasts();
-  wireObsQuickActions();
 }
 
 // Phase 127: crypto payout — wallet form, payout request and the

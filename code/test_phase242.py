@@ -20,10 +20,10 @@ over 600; privacy note margin-top 10; empty padding
 8/2; map popup content radius 16 + padding 12/14 + heavy shadow;
 Street View head/note/credit paddings off-grid. New symbols
 ic-cube + ic-map — sprite 58 -> 60.
-1. Versions ?v=264, routes 226, backup 63, health 264, size ceiling.
+1. Versions ?v=265, routes 226, backup 63, health 265, size ceiling.
 2. Shell: Nearby title/mode button/note are line icons, sprite 60.
 3. Client JS: diagnostic notes plain, mode button innerHTML icons,
-   popup buttons icons or plain, route bar plain, vendor URLs ?v=264.
+   popup buttons icons or plain, route bar plain, vendor URLs ?v=265.
 4. CSS 242 block: no wash/pills/heavy weights, key rules; old
    Phase 78/80/147/149 rules byte-identical; story rings + me-pin
    wash kept by design.
@@ -126,21 +126,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=264, routes 226, backup 63, health 264. --------
-assert HTML.count("?v=264") == 5, HTML.count("?v=264")
-assert ("?v=26" + "3") not in HTML
-assert JS.count("?v=264") == 4, JS.count("?v=264")
-assert ("?v=26" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=264"' in BOT
+# --- 1. Version pins: ?v=265, routes 226, backup 63, health 265. --------
+assert HTML.count("?v=265") == 5, HTML.count("?v=265")
+assert ("?v=26" + "4") not in HTML
+assert JS.count("?v=265") == 4, JS.count("?v=265")
+assert ("?v=26" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=265"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=264" in HTML
-assert "style.css?v=264" in HTML
-assert _health_version() == 264, _health_version()
+assert "games.js?v=265" in HTML
+assert "style.css?v=265" in HTML
+assert _health_version() == 265, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 226, len(paths)
 assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
-assert len(JS) < 618000, len(JS)
-print("1. version ?v=264, routes 226, backup 63, health 264, size OK")
+assert len(JS) < 621000, len(JS)
+print("1. version ?v=265, routes 226, backup 63, health 265, size OK")
 
 # --- 2. Shell: Nearby title/note are icons, sprite 60. ------
 assert '<h2 class="view-title"><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg> Nearby</h2>' in HTML
@@ -192,10 +192,10 @@ for _e in ("🧊", "🗺", "🧭", "🚶", "📷", "👤"):
     assert _e not in _js_nb, f"nearby emoji survives in the client: {_e}"
 # Vendor URLs ride the new version (4: Leaflet x2, Mapillary x2);
 # vendor loading itself is untouched (214).
-for _u in ("vendor/leaflet/leaflet.js?v=264",
-           "vendor/leaflet/leaflet.css?v=264",
-           "vendor/mapillary/mapillary.js?v=264",
-           "vendor/mapillary/mapillary.css?v=264"):
+for _u in ("vendor/leaflet/leaflet.js?v=265",
+           "vendor/leaflet/leaflet.css?v=265",
+           "vendor/mapillary/mapillary.js?v=265",
+           "vendor/mapillary/mapillary.css?v=265"):
     assert _u in JS, _u
 print("3. client notes plain, mode button + popups are icons OK")
 
@@ -321,8 +321,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Nearby strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=264") == 5, html.count("?v=264")
-assert ("?v=26" + "3") not in html
+assert html.count("?v=265") == 5, html.count("?v=265")
+assert ("?v=26" + "4") not in html
 assert '<use href="#ic-pin"/></svg> Nearby</h2>' in html
 assert '<use href="#ic-lock"/></svg> Your location is shared' in html
 assert "📍 Nearby</h2>" not in html
@@ -331,7 +331,7 @@ assert "ic-cube" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("      '\">' + icon(\"user\") + ' View profile</button>' +",
                '  bar.innerHTML = "Walking route to <b>" + nbEsc(q.name) + "</b>: " +',
-               "vendor/mapillary/mapillary.js?v=264"):
+               "vendor/mapillary/mapillary.js?v=265"):
     assert marker in served_js, marker
 for gone in ("'>👤 View profile</button>'",
              '  bar.innerHTML = "🚶 Walking route to <b>"',

@@ -5053,3 +5053,9 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .ch-name { flex: 1; font-weight: 600; }
 .ch-tick { font-size: 13px; color: #0369a1; background: #e0f2fe; padding: 3px 9px; border-radius: 12px; }
 .ch-complete { margin-top: 12px; width: 100%; }
+
+/* Phase 265: Admin Panel fold — headers toggle, bodies collapse. */
+#view-admin .admin-sec { cursor: pointer; }
+#view-admin .admin-sec .cp-chev { display: inline-block; transition: transform .15s ease; }
+#view-admin .admin-sec.cp-open .cp-chev { transform: rotate(90deg); }
+#view-admin .cp-body[hidden] { display: none; }

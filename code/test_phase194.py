@@ -71,6 +71,13 @@ def _extract_gate_src():
     js = open(os.path.join(ROOT, "webapp/app.js")).read()
     start = js.index("// Phase 164 (H1): authenticator gate")
     end = js.index("async function loadAdmin()")
+    # Phase 265: the fold engine (CP_FOLD_LOADERS + cpExpand/cpJumpTo/
+    # wireCpFold) sits between the gate code and loadAdmin now. It is
+    # not gate code, and its bare loader references are undefined in
+    # the harness stub, so end the slice before it.
+    fold = js.find("// Phase 265: Admin Panel fold")
+    if fold != -1:
+        end = min(end, fold)
     assert 0 <= start < end, (start, end)
     src = js[start:end]
     # Phase 165/166 guards stay: gate hides all but the totp-card, no
@@ -355,9 +362,9 @@ with TestClient(app) as c:
 
     # 4. Served assets: glassy styles + version + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=264") == 5, html.count("?v=264")
+    assert html.count("?v=265") == 5, html.count("?v=265")
     assert "?v=19" + "3" not in html
-    assert "app.js?v=264" in html and "style.css?v=264" in html
+    assert "app.js?v=265" in html and "style.css?v=265" in html
     assert "qrcode" not in html, "no QR library must be referenced"
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
@@ -388,12 +395,12 @@ with TestClient(app) as c:
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 264, h
+    assert h["version"] == 265, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 63, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=264"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=264)")
+    assert 'menu_url.rstrip("/") + "/?v=265"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=265)")
 
 print("PHASE 194 OK")

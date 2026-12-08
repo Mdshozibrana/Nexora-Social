@@ -33,8 +33,8 @@ suite + harness that pinned 615,000. Documented in the PRD addendum.
 This is Phase 264 (version follows build order). Bot Referral is
 now Phase 265 (brief phase265_brief.md, still blocked).
 
-- 1. Versions ?v=264, routes 226, backup 63, health 264, ceiling
-   618000, sprite 60.
+- 1. Versions ?v=265, routes 226, backup 63, health 265, ceiling
+   621000, sprite 60.
 - 2. Markers (route + gate + rank order + limit 100; section after
    Services; loader wired into loadAdmin; no write endpoint; no
    tick action in the list).
@@ -133,25 +133,25 @@ AYESHA = H(601, "Ayesha", "ayesha")
 BILAL = H(602, "Bilal", "bilal")
 CHANDNI = H(603, "Chandni", "chandni")
 
-# --- 1. Version pins: ?v=264, routes 226, backup 63, health 264. --------
-assert HTML.count("?v=264") == 5, HTML.count("?v=264")
-assert ("?v=26" + "3") not in HTML
-assert JS.count("?v=264") == 4, JS.count("?v=264")
-assert ("?v=26" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=264"' in BOT
-assert ("/?v=26" + "3") not in BOT
-assert "games.js?v=264" in HTML
-assert "style.css?v=264" in HTML
-assert _health_version() == 264, _health_version()
+# --- 1. Version pins: ?v=265, routes 226, backup 63, health 265. --------
+assert HTML.count("?v=265") == 5, HTML.count("?v=265")
+assert ("?v=26" + "4") not in HTML
+assert JS.count("?v=265") == 4, JS.count("?v=265")
+assert ("?v=26" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=265"' in BOT
+assert ("/?v=26" + "4") not in BOT
+assert "games.js?v=265" in HTML
+assert "style.css?v=265" in HTML
+assert _health_version() == 265, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 226, len(paths)
 assert "/admin/challenge/completions" in paths
 assert "/me/challenge" in paths
 assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
-assert len(JS) < 618000, len(JS)
+assert len(JS) < 621000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=264, routes 226, backup 63, health 264, "
-      "ceiling 618000, sprite 60 OK")
+print("1. version ?v=265, routes 226, backup 63, health 265, "
+      "ceiling 621000, sprite 60 OK")
 
 # --- 2. Markers. -----------------------------------------------------------
 assert '@app.get("/admin/challenge/completions")' in MAIN
@@ -173,7 +173,11 @@ assert "async function loadAdminChallenge(week) {" in JS
 assert "function chAdminRow(c) {" in JS
 assert "function chFmt(iso, dateOnly) {" in JS
 assert "function chWeekLabel(key) {" in JS
-assert "loadServicesAdmin();\n  loadAdminChallenge();" in JS
+# Phase 265: section loaders run on FIRST expand via the fold
+# map (cpExpand), not from loadAdmin's tail anymore.
+assert '"cp-sec-services": [loadServicesAdmin]' in JS
+assert '"cp-sec-challenge": [loadAdminChallenge]' in JS
+assert "wireCpFold();" in JS
 assert "No completions this week yet." in JS
 assert "Could not load challenge completions." in JS
 # No tick action in the list: the loader never decides/approves and
@@ -272,7 +276,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-264 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=264, 0x ?v=263" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=265, 0x ?v=264" in r.stdout, r.stdout
 assert "FAIL A0. loadAdminChallenge exists" in r.stdout, r.stdout
 assert "FAIL C1a. default week fetches /admin/challenge/completions (no week param)" in r.stdout, r.stdout
 assert "FAIL D2. server route is admin-gated, rank-ordered, capped at 100" in r.stdout, r.stdout
@@ -280,13 +284,13 @@ print("4b. node harness fails on pre-264 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=264") == 5, html.count("?v=264")
-assert ("?v=26" + "3") not in html
+assert html.count("?v=265") == 5, html.count("?v=265")
+assert ("?v=26" + "4") not in html
 assert 'id="admin-challenge"' in html
 assert 'id="cp-sec-challenge"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=264") == 4, served_js.count("?v=264")
-assert ("?v=26" + "3") not in served_js
+assert served_js.count("?v=265") == 4, served_js.count("?v=265")
+assert ("?v=26" + "4") not in served_js
 assert "loadAdminChallenge" in served_js
 assert "No completions this week yet." in served_js
 assert "Could not load challenge completions." in served_js

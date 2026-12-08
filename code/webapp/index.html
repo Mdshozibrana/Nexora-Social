@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=264">
-<link rel="preload" as="script" href="app.js?v=264">
+<link rel="stylesheet" href="style.css?v=265">
+<link rel="preload" as="script" href="app.js?v=265">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -617,7 +617,8 @@
     <button type="button" data-target="cp-sec-designs"><svg class="ic" aria-hidden="true"><use href="#ic-eye"/></svg> Designs</button>
   </div>
 
-  <h3 class="admin-sec" id="cp-sec-site">Site Controls</h3>
+  <h3 class="admin-sec" id="cp-sec-site"><span class="cp-chev">›</span> Site Controls</h3>
+  <div class="cp-body" id="cp-body-site" hidden>
   <div class="card bc-card">
     <div class="admin-title">Maintenance mode</div>
     <p class="hint" id="maint-status">Checking…</p>
@@ -631,7 +632,10 @@
     <p class="hint" id="announce-status"></p>
   </div>
 
-  <h3 class="admin-sec" id="cp-sec-backup">Site Backup</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-backup"><span class="cp-chev">›</span> Site Backup</h3>
+  <div class="cp-body" id="cp-body-backup" hidden>
   <div class="card">
     <p class="hint">Full backup of the whole site — every member, post, comment, like, follow, point, design and message. Download it (or send it to your Telegram) and keep it safe. If the site's data is ever wiped, upload the file here and type RESTORE to bring everything back.</p>
     <button id="backup-download" class="wide">⬇️ Download full backup</button>
@@ -648,7 +652,10 @@
     <p class="hint backup-warn" id="backup-plaintext-warn" hidden></p>
   </div>
 
-  <h3 class="admin-sec" id="cp-sec-earnings">Earnings</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-earnings"><span class="cp-chev">›</span> Earnings</h3>
+  <div class="cp-body" id="cp-body-earnings" hidden>
   <div class="earn-panel">
     <div class="earn-head">
       <div class="earn-title">💰 Earnings</div>
@@ -710,16 +717,28 @@
     </div>
   </div>
 
-  <h3 class="admin-sec" id="cp-sec-payouts">Payout requests</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-payouts"><span class="cp-chev">›</span> Payout requests</h3>
+  <div class="cp-body" id="cp-body-payouts" hidden>
   <div id="admin-payouts"></div>
 
-  <h3 class="admin-sec" id="cp-sec-services">Service requests</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-services"><span class="cp-chev">›</span> Service requests</h3>
+  <div class="cp-body" id="cp-body-services" hidden>
   <div id="admin-services"></div>
 
-  <h3 class="admin-sec" id="cp-sec-challenge">Weekly Challenge</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-challenge"><span class="cp-chev">›</span> Weekly Challenge</h3>
+  <div class="cp-body" id="cp-body-challenge" hidden>
   <div id="admin-challenge"></div>
 
-  <h3 class="admin-sec" id="cp-sec-dash">Dashboard</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-dash"><span class="cp-chev">›</span> Dashboard</h3>
+  <div class="cp-body" id="cp-body-dash" hidden>
   <div id="dash-tiles" class="admin-stats"></div>
   <div class="card dash-card">
     <div class="dash-title">New members — last 14 days</div>
@@ -756,7 +775,10 @@
   <p class="hint">Time-in-app and ad counts are recorded from the
   dashboard launch onward.</p>
 
-  <h3 class="admin-sec" id="cp-sec-top">This week — top posts &amp; members</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-top"><span class="cp-chev">›</span> This week — top posts &amp; members</h3>
+  <div class="cp-body" id="cp-body-top" hidden>
   <div class="admin-top-cols">
     <div class="card dash-card">
       <div class="dash-title">Top posts</div>
@@ -767,7 +789,10 @@
       <div id="admin-top-members"><p class="hint">Loading…</p></div>
     </div>
   </div>
-  <h3 class="admin-sec" id="cp-sec-scheduled">Scheduled posts</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-scheduled"><span class="cp-chev">›</span> Scheduled posts</h3>
+  <div class="cp-body" id="cp-body-scheduled" hidden>
   <div class="card dash-card">
     <div class="dash-title">Waiting to go out</div>
     <div id="admin-scheduled"><p class="hint">Loading…</p></div>
@@ -775,10 +800,16 @@
 
   <div id="admin-stats" class="admin-stats"></div>
 
-  <h3 class="admin-sec" id="cp-sec-reports">Open reports</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-reports"><span class="cp-chev">›</span> Open reports</h3>
+  <div class="cp-body" id="cp-body-reports" hidden>
   <div id="admin-reports"></div>
 
-  <h3 class="admin-sec" id="cp-sec-members">Members</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-members"><span class="cp-chev">›</span> Members</h3>
+  <div class="cp-body" id="cp-body-members" hidden>
   <div id="admin-user-detail" hidden></div>
   <div class="searchbar">
     <input id="admin-user-q" type="search" placeholder="Search name, @username or ID">
@@ -800,10 +831,16 @@
   <div id="admin-users"></div>
   <button id="admin-browse-more" type="button" class="wide" hidden>Show more</button>
 
-  <h3 class="admin-sec" id="cp-sec-verifs">Verification requests</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-verifs"><span class="cp-chev">›</span> Verification requests</h3>
+  <div class="cp-body" id="cp-body-verifs" hidden>
   <div id="admin-verifications"></div>
 
-  <h3 class="admin-sec" id="cp-sec-verify">Verify by Username</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-verify"><span class="cp-chev">›</span> Verify by Username</h3>
+  <div class="cp-body" id="cp-body-verify" hidden>
   <div class="card bc-card">
     <p class="hint">Give or remove the blue tick for one person — type their @username or name below. Pick a duration next to Give blue tick: the tick expires automatically when it ends. They get a notification.</p>
     <div class="searchbar">
@@ -813,7 +850,10 @@
     <div id="vbu-result"></div>
     <p class="hint" id="vbu-status"></p>
   </div>
-  <h3 class="admin-sec" id="cp-sec-official">Official account</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-official"><span class="cp-chev">›</span> Official account</h3>
+  <div class="cp-body" id="cp-body-official" hidden>
   <div class="card bc-card">
     <p class="hint">Post, like, comment and change the photo as
       <b>Nexora Social</b> (@nexora) — the platform's official
@@ -828,7 +868,10 @@
     <button id="off-save" type="button">Save official profile</button>
     <p id="off-result" class="hint"></p>
   </div>
-  <h3 class="admin-sec" id="cp-sec-managed">Managed users</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-managed"><span class="cp-chev">›</span> Managed users</h3>
+  <div class="cp-body" id="cp-body-managed" hidden>
   <p class="hint">Accounts you create and operate yourself — they post,
   like, comment and follow like any member. Only you (the admin) can
   create them or act as them; real members can never be impersonated.</p>
@@ -841,7 +884,10 @@
   </div>
   <div id="admin-managed"></div>
 
-  <h3 class="admin-sec" id="cp-sec-content">Recent posts</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-content"><span class="cp-chev">›</span> Recent posts</h3>
+  <div class="cp-body" id="cp-body-content" hidden>
   <div class="card bc-card">
     <div class="admin-title">Search content</div>
     <p class="hint">Search post text or author name / username.</p>
@@ -852,16 +898,28 @@
   </div>
   <div id="admin-posts"></div>
 
-  <h3 class="admin-sec" id="cp-sec-comments">Recent comments</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-comments"><span class="cp-chev">›</span> Recent comments</h3>
+  <div class="cp-body" id="cp-body-comments" hidden>
   <div id="admin-comments"></div>
-  <h3 class="admin-sec" id="cp-sec-designs-top">Top designs</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-designs-top"><span class="cp-chev">›</span> Top designs</h3>
+  <div class="cp-body" id="cp-body-designs-top" hidden>
   <div class="card dash-card">
     <div class="dash-title">Most viewed · most copied · most downloaded</div>
     <div id="admin-designs-top"><p class="hint">Loading…</p></div>
   </div>
-  <h3 class="admin-sec" id="cp-sec-designs">Designs</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-designs"><span class="cp-chev">›</span> Designs</h3>
+  <div class="cp-body" id="cp-body-designs" hidden>
   <div id="admin-designs"></div>
-  <h3 class="admin-sec" id="cp-sec-broadcast">Broadcast</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-broadcast"><span class="cp-chev">›</span> Broadcast</h3>
+  <div class="cp-body" id="cp-body-broadcast" hidden>
   <div class="card bc-card">
     <select id="admin-bc-target">
       <option value="all">Everyone</option>
@@ -875,7 +933,10 @@
     <div class="admin-title">Past broadcasts</div>
     <div id="admin-bc-history"></div>
   </div>
-  <h3 class="admin-sec" id="cp-sec-audit">Audit Log</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-audit"><span class="cp-chev">›</span> Audit Log</h3>
+  <div class="cp-body" id="cp-body-audit" hidden>
   <div class="card bc-card">
     <p class="hint">Every privileged action, newest first — who did what, and when.</p>
     <div class="audit-filters">
@@ -890,7 +951,10 @@
     <div id="admin-audit-log"></div>
     <button id="audit-more" type="button" class="wide" hidden>Show more</button>
   </div>
-  <h3 class="admin-sec" id="cp-sec-banned">Banned words</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-banned"><span class="cp-chev">›</span> Banned words</h3>
+  <div class="cp-body" id="cp-body-banned" hidden>
   <div class="card bc-card">
     <p class="hint">Posts and comments containing one of these words are refused. Matching is case-insensitive; DMs are private and are not checked.</p>
     <input id="bw-word" type="text" maxlength="64" placeholder="Word to ban…">
@@ -898,19 +962,26 @@
     <p class="hint" id="bw-status"></p>
     <div id="admin-banned-words"></div>
   </div>
-  <h3 class="admin-sec" id="cp-sec-security">Security Log</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-security"><span class="cp-chev">›</span> Security Log</h3>
+  <div class="cp-body" id="cp-body-security" hidden>
   <div class="card bc-card">
     <p class="hint">Screening rejections, rate-limit hits, rejected logins, denied admin routes, server errors and self-deletions — newest first.</p>
     <div id="sec-chips" class="ph-chips"></div>
     <button id="sec-refresh" type="button" class="wide">↻ Refresh security log</button>
     <div id="admin-security-log"></div>
   </div>
-  <h3 class="admin-sec" id="cp-sec-health">System Health</h3>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-health"><span class="cp-chev">›</span> System Health</h3>
+  <div class="cp-body" id="cp-body-health" hidden>
   <div class="card bc-card">
     <p class="hint">Live version, uptime, database size and recent server errors.</p>
     <div id="admin-health"></div>
     <button id="health-refresh" type="button" class="wide">↻ Refresh health</button>
     <p class="hint" id="health-checked"></p>
+  </div>
   </div>
 </section>
 </div><!-- /#app-scroll -->
@@ -1116,9 +1187,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=264"></script>
+<script src="vendor/three/three.min.js?v=265"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=264"></script>
-<script src="games.js?v=264"></script>
+<script src="app.js?v=265"></script>
+<script src="games.js?v=265"></script>
 </body>
 </html>
