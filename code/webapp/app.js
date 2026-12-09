@@ -621,8 +621,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=265"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=265")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=266"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=266")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +799,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=265"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=265")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=266"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=266")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12058,6 +12058,11 @@ async function totpGateAdmin() {
   // Phase 165: the setup card stays visible next to the gate.
   // Phase 166: the card carries no setup button any more — the
   // secret must never be visible on this screen, in any form.
+  // Phase 266: record each child's hidden state first — the fold
+  // owns .cp-body visibility, so the gate must restore it exactly
+  // instead of blind-unhiding every section on verify.
+  const gateHidden = new Map();
+  [...view.children].forEach(el => { if (el.id !== "totp-card") gateHidden.set(el, el.hidden); });
   [...view.children].forEach(el => { if (el.id !== "totp-card") el.hidden = true; });
   const gate = document.createElement("div");
   gate.className = "card totp-glass";
@@ -12114,9 +12119,14 @@ async function totpGateAdmin() {
       }
       ok.append(tick, okText, burst);
       gate.appendChild(ok);
+      // Phase 266: clean up the gate and restore the recorded
+      // fold states, then skip ONLY the loadAdmin() re-entry
+      // when the user navigated away (view.hidden). A strict
+      // no-op would strand a dead gate / blank panel on return.
       setTimeout(() => {
         gate.remove();
-        [...view.children].forEach(el => { el.hidden = false; });
+        gateHidden.forEach((wasHidden, el) => { el.hidden = wasHidden; });
+        if (view.hidden) return;
         loadAdmin();
       }, 900);
     } catch (e) {
