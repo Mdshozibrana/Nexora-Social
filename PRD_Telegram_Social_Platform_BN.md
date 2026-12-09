@@ -4303,3 +4303,44 @@ Ceiling: NO re-base — app.js 619,705 → 620,959 bytes on disk (Python len 618
 ছোঁয়া হয়নি: challenge claim/tick grant/DM/History (260/259), Services (258), Monetization Criteria (245), Verify By Name (253), photo 202 path (255), welcome DM (251), Shorts (261), RLS, Earn (248), Bot Referral — এখন Phase 268 (brief phase268_brief.md; verification-method-এর উত্তর এখনো বাকি)।
 
 LIVE VERIFICATION (Dec 9 ~15:33 Dhaka, after push 77d91aa4): shell 5x ?v=267 0x ?v=266; served app.js md5 cfdc173c063dfd3463b862c5b1424a2c == commit; served style.css md5 6db1da2bf7594a994b053d33466b0eff == commit; served app.js parses (node OK), 4x ?v=267 0x ?v=266, detachedAdmin 5x, adminDetach/adminAttach present, `if (!$("view-admin")) return;` 1x; served shell carries cp-body-payouts + cp-body-challenge + 24 cp-chev; /health 200 {"ok":true,"app":"Nexora Social"}; CSP frame-src both YouTube hosts; Referrer-Policy strict-origin-when-cross-origin; old service 503. The Admin Panel itself is admin-only (needs Telegram initData, which the sandbox does not have) — no live panel render was tested from the sandbox; the harness drives the real showView + detach + TOTP gate in a vm, and the owner's phone check (fresh load after closing the app: Feed shows no admin headers; Admin Panel opens, stays folded after TOTP, header tap expands) is the live proof.
+
+## Rollback to v265 — Dec 9, 2026 ~20:12 Dhaka (owner order, not a phase)
+
+Owner order (main chat, Bengali): "সাইট ঠিক হয়নি। তুমি লাস্টের দুটো
+আপডেট বাদ দাও, V265 Deploy করো।" — the site was still not fixed after
+Phase 267 went live (~15:33 Dhaka) and the owner phone-checked it again.
+On his order the last two updates are removed and V265 is redeployed:
+
+- Phase 266 (Admin Panel fold fix — TOTP gate restores fold state,
+  hidden-view CSS hardening) and Phase 267 (Admin Panel detach fix —
+  #view-admin leaves the DOM when not current) are both taken out of the
+  live code tree. The code tree is restored exactly to commit e5b63b1b
+  (Phase 265 HEAD); `git diff e5b63b1b -- code/` is empty after the
+  restore, test_phase266.py and test_phase267.py are removed,
+  test_phase265.py is back, all ?v= markers are 265, and the served
+  app.js / style.css MD5s match the 265 live values
+  (5a0b161b69941300da3e3474014c3cd9 /
+  367fa4111270663c7754ec831bfd547e).
+- This is a NEW commit on top of HEAD (354c0474) — published history was
+  not rewritten and nothing was force-pushed. The 266/267 work remains in
+  git history (commits 20f52bea, c7c807d7, 77d91aa4, 354c0474) and in
+  ~/workspace/nexora_designs/ (briefs phase266_brief.md, phase267_brief.md;
+  proofs phase266_proof.js, phase267_proof.js; patches) and can be
+  revisited. The 266/267 PRD addenda above are kept as history; this
+  section only records the rollback.
+- No new phase number is consumed — a rollback is not a phase, and the
+  version goes back to ?v=265 as ordered. Bot Referral stays Phase 268
+  (brief phase268_brief.md; blocked on the verification-method answer).
+  Monetag/Earn (248) and RLS untouched.
+- HONEST CAVEAT — this rollback does NOT claim the ghosting fixed. The
+  ghosting symptom (folded Admin Panel headers painting behind the Feed)
+  was present in v265 itself — that is what Phase 266 was built for, and
+  the owner's Dec 9 screenshots at 08:25 and 12:43 (both on v265/v266)
+  showed it. The rollback only restores pre-266/267 behaviour: the
+  collapsible Admin Panel sections (Phase 265) stay, the TOTP gate again
+  blind-unhides all folded sections on verify, and the detach hardening
+  is gone. If the owner wants the ghosting hunted further, that is new
+  work, not this rollback.
+
+LIVE VERIFICATION (Dec 9, after push — filled in by second commit):
+[pending — filled in after live verification]

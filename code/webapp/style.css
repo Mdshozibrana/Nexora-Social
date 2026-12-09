@@ -1042,14 +1042,6 @@ html[data-theme] .profile-hero {
    every element, current and future. */
 [hidden] { display: none !important; }
 
-/* Phase 266: a hidden view must be impossible to paint — the
-   owner's Dec 9 screenshot showed folded Admin Panel headers
-   ghosting behind the Feed (stale paint / race). visibility +
-   content-visibility keep the subtree out of the renderer;
-   the rule stops applying the moment showView removes
-   [hidden]. */
-section[id^="view-"][hidden] { display: none !important; visibility: hidden !important; content-visibility: hidden; }
-
 /* Phase 20: notification bell + list */
 #hero-bell { position: relative; }
 .bell-badge { position: absolute; top: -4px; right: -4px; min-width: 19px;
