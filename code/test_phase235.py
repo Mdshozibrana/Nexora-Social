@@ -106,20 +106,20 @@ def mk_habit(headers, name):
     return r.json()
 
 
-# --- 1. Version pins: ?v=266, routes 226, backup 63, health 266. --------
-assert HTML.count("?v=266") == 5, HTML.count("?v=266")
-assert ("?v=26" + "5") not in HTML
-assert JS.count("?v=266") == 4, JS.count("?v=266")
-assert ("?v=26" + "5") not in JS
-assert 'menu_url.rstrip("/") + "/?v=266"' in BOT
+# --- 1. Version pins: ?v=267, routes 226, backup 63, health 267. --------
+assert HTML.count("?v=267") == 5, HTML.count("?v=267")
+assert ("?v=26" + "6") not in HTML
+assert JS.count("?v=267") == 4, JS.count("?v=267")
+assert ("?v=26" + "6") not in JS
+assert 'menu_url.rstrip("/") + "/?v=267"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=266" in HTML
-assert "style.css?v=266" in HTML
-assert _health_version() == 266, _health_version()
+assert "games.js?v=267" in HTML
+assert "style.css?v=267" in HTML
+assert _health_version() == 267, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 226, len(paths)
 assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
-print("1. version ?v=266, routes 226, backup 63, health 266 OK")
+print("1. version ?v=267, routes 226, backup 63, health 267 OK")
 
 # --- 2. Shell: A-frame markup. -------------------------------------------
 HSEC = HTML[HTML.index('<section id="view-habits"'):HTML.index(
@@ -268,8 +268,8 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the feature. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=266") == 5, html.count("?v=266")
-assert ("?v=26" + "5") not in html
+assert html.count("?v=267") == 5, html.count("?v=267")
+assert ("?v=26" + "6") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function renderHabits(d, popId)",
                "function habitMilestone(h)",

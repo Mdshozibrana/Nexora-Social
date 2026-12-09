@@ -169,16 +169,16 @@ for m in ("Upload cover from gallery", "Upload from gallery",
 print("4. client markers OK")
 
 # --- 5. Version pins + routes + backup + health. -------------------
-assert HTML.count("?v=266") == 5, HTML.count("?v=266")
+assert HTML.count("?v=267") == 5, HTML.count("?v=267")
 assert "?v=21" + "2" not in HTML, "stale ?v=212 in shell"
-assert "app.js?v=266" in HTML and "games.js?v=266" in HTML
-assert "style.css?v=266" in HTML
-assert 'menu_url.rstrip("/") + "/?v=266"' in BOT
+assert "app.js?v=267" in HTML and "games.js?v=267" in HTML
+assert "style.css?v=267" in HTML
+assert 'menu_url.rstrip("/") + "/?v=267"' in BOT
 assert ("/?v=21" + "2") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 226, len(paths)
 assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
-assert _health_version() == 266, _health_version()
-print("5. version ?v=266, routes 196, backup 55, health 213 OK")
+assert _health_version() == 267, _health_version()
+print("5. version ?v=267, routes 196, backup 55, health 213 OK")
 
 print("PHASE 213 OK")

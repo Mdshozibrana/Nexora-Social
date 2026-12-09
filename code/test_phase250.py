@@ -14,7 +14,7 @@ version, whose get_logger accepts the call). A fresh venv built from
 the pinned requirements.txt serves /health 200 + /webapp/ 200
 (proof script /tmp/phase250_smoke.py).
 
-1. Versions ?v=266, routes 226, backup 63, health 266, size
+1. Versions ?v=267, routes 226, backup 63, health 267, size
    ceiling, sprite 60.
 2. The pin: exact line, no unpinned opentelemetry, installed
    version is 1.45.2, and the EXACT get_logger call FastAPI makes
@@ -88,22 +88,22 @@ def make_init_data(user, auth_date=None):
     return urllib.parse.urlencode(params)
 
 
-# --- 1. Version pins: ?v=266, routes 226, backup 63, health 266. --------
-assert HTML.count("?v=266") == 5, HTML.count("?v=266")
-assert ("?v=26" + "5") not in HTML
-assert JS.count("?v=266") == 4, JS.count("?v=266")
-assert ("?v=26" + "5") not in JS
-assert 'menu_url.rstrip("/") + "/?v=266"' in BOT
-assert ("/?v=26" + "5") not in BOT
-assert "games.js?v=266" in HTML
-assert "style.css?v=266" in HTML
-assert _health_version() == 266, _health_version()
+# --- 1. Version pins: ?v=267, routes 226, backup 63, health 267. --------
+assert HTML.count("?v=267") == 5, HTML.count("?v=267")
+assert ("?v=26" + "6") not in HTML
+assert JS.count("?v=267") == 4, JS.count("?v=267")
+assert ("?v=26" + "6") not in JS
+assert 'menu_url.rstrip("/") + "/?v=267"' in BOT
+assert ("/?v=26" + "6") not in BOT
+assert "games.js?v=267" in HTML
+assert "style.css?v=267" in HTML
+assert _health_version() == 267, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 226, len(paths)
 assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
 assert len(JS) < 621000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=266, routes 226, backup 63, health 266, sprite 60 OK")
+print("1. version ?v=267, routes 226, backup 63, health 267, sprite 60 OK")
 
 # --- 2. The pin: exact, only, installed, and callable as FastAPI does. ----
 assert "opentelemetry-api==1.45.2" in REQ, REQ
@@ -139,8 +139,8 @@ r = c.get("/health")
 assert r.status_code == 200, r.text
 assert r.json() == {"ok": True, "app": "Nexora Social"}, r.text
 html_live = c.get("/webapp/").text
-assert html_live.count("?v=266") == 5, html_live.count("?v=266")
-assert ("?v=26" + "5") not in html_live
+assert html_live.count("?v=267") == 5, html_live.count("?v=267")
+assert ("?v=26" + "6") not in html_live
 # An authenticated API call too — the telemetry middleware wraps it.
 d1 = make_init_data({"id": 111, "first_name": "Alice", "username": "alice"})
 r = c.post("/auth", json={"initData": d1})
@@ -189,24 +189,24 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. requirements.txt pins opentelemetry-api==1.45.2" in r.stdout, r.stdout
 assert "FAIL B2. vendor/maplibre/ is gone from disk" in r.stdout, r.stdout
 assert "FAIL B3. no query-param token read in media_proxy" in r.stdout, r.stdout
-assert "FAIL C1. shell 5x ?v=266, 0x ?v=265" in r.stdout, r.stdout
+assert "FAIL C1. shell 5x ?v=267, 0x ?v=266" in r.stdout, r.stdout
 print("5b. node harness fails on pre-250 files OK (reproduction proven)")
 
 # --- 6. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=266") == 5, html.count("?v=266")
-assert ("?v=26" + "5") not in html
+assert html.count("?v=267") == 5, html.count("?v=267")
+assert ("?v=26" + "6") not in html
 assert "Daily auto-backup to my Telegram" in html
 served_js = c.get("/webapp/app.js").text
-for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=266")',
-               'loadVendor("vendor/mapillary/mapillary.js?v=266")',
+for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=267")',
+               'loadVendor("vendor/mapillary/mapillary.js?v=267")',
                '"on (daily)"',
                "function mediaUrl",
                "if (days > 7)"):
     assert marker in served_js, marker
 for gone in ("vendor/maplibre",
              '"on (weekly)"',
-             "?v=26" + "5"):
+             "?v=26" + "6"):
     assert gone not in served_js, gone
 print("6. served shell + app.js carry the markers OK")
 

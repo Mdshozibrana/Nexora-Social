@@ -80,7 +80,7 @@ phase266_proof.js fences exactly those two ids to real-DOM
 semantics (null unless inside #view-admin); everything else
 passes through.
 
-- 1. Versions ?v=266, routes 226, backup 63, health 266, ceiling
+- 1. Versions ?v=267, routes 226, backup 63, health 267, ceiling
    621000, sprite 60.
 - 2. Markers (gate record/restore/guard, no blind unhide, no
    currentView in gate slice, showView loop, hidden-view CSS,
@@ -178,16 +178,16 @@ def H(uid, name, username=None):
 ADMIN = H(777, "Owner")
 AYESHA = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=266, routes 226, backup 63, health 266. --------
-assert HTML.count("?v=266") == 5, HTML.count("?v=266")
-assert ("?v=26" + "5") not in HTML
-assert JS.count("?v=266") == 4, JS.count("?v=266")
-assert ("?v=26" + "5") not in JS
-assert 'menu_url.rstrip("/") + "/?v=266"' in BOT
-assert ("/?v=26" + "5") not in BOT
-assert "games.js?v=266" in HTML
-assert "style.css?v=266" in HTML
-assert _health_version() == 266, _health_version()
+# --- 1. Version pins: ?v=267, routes 226, backup 63, health 267. --------
+assert HTML.count("?v=267") == 5, HTML.count("?v=267")
+assert ("?v=26" + "6") not in HTML
+assert JS.count("?v=267") == 4, JS.count("?v=267")
+assert ("?v=26" + "6") not in JS
+assert 'menu_url.rstrip("/") + "/?v=267"' in BOT
+assert ("/?v=26" + "6") not in BOT
+assert "games.js?v=267" in HTML
+assert "style.css?v=267" in HTML
+assert _health_version() == 267, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 226, len(paths)
 assert "/admin/stats" in paths
@@ -195,7 +195,7 @@ assert "/admin/challenge/completions" in paths
 assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
 assert len(JS) < 621000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=266, routes 226, backup 63, health 266, "
+print("1. version ?v=267, routes 226, backup 63, health 267, "
       "ceiling 621000, sprite 60 OK")
 
 # --- 2. Markers. -----------------------------------------------------------
@@ -303,20 +303,20 @@ assert "FAIL B1e. folded bodies STILL folded after verify" in r.stdout, \
     r.stdout
 assert "FAIL B2b. timer does NOT re-enter loadAdmin after navigation" \
     in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=266, 0x ?v=265" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=267, 0x ?v=266" in r.stdout, r.stdout
 print("4b. node harness fails on pre-266 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=266") == 5, html.count("?v=266")
-assert ("?v=26" + "5") not in html
+assert html.count("?v=267") == 5, html.count("?v=267")
+assert ("?v=26" + "6") not in html
 assert 'id="cp-body-payouts"' in html
 assert 'id="cp-body-challenge"' in html
 assert 'id="cp-body-health"' in html
 assert '<span class="cp-chev">' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=266") == 4, served_js.count("?v=266")
-assert ("?v=26" + "5") not in served_js
+assert served_js.count("?v=267") == 4, served_js.count("?v=267")
+assert ("?v=26" + "6") not in served_js
 assert "const gateHidden = new Map();" in served_js
 assert "if (view.hidden) return;" in served_js
 assert "[...view.children].forEach(el => { el.hidden = false; });" \

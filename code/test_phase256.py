@@ -15,7 +15,7 @@ _fetch_youtube_shorts, _yt_duration_seconds, GET
 <=180 s, first 25, 1 h cache), the no-key / error ->
 available=false behaviour, and the
 duration-parser units.
-1. Versions ?v=266, routes 226, backup 63, health 266, size
+1. Versions ?v=267, routes 226, backup 63, health 267, size
    ceiling, sprite 60.
 2. Server + client markers (fetch kept, interleave present,
    section gone).
@@ -215,23 +215,23 @@ def reset_cache():
     main_mod._YT_SHORTS_CACHE["data"] = None
 
 
-# --- 1. Version pins: ?v=266, routes 226, backup 63, health 266. --------
-assert HTML.count("?v=266") == 5, HTML.count("?v=266")
-assert ("?v=26" + "5") not in HTML
-assert JS.count("?v=266") == 4, JS.count("?v=266")
-assert ("?v=26" + "5") not in JS
-assert 'menu_url.rstrip("/") + "/?v=266"' in BOT
-assert ("/?v=26" + "5") not in BOT
-assert "games.js?v=266" in HTML
-assert "style.css?v=266" in HTML
-assert _health_version() == 266, _health_version()
+# --- 1. Version pins: ?v=267, routes 226, backup 63, health 267. --------
+assert HTML.count("?v=267") == 5, HTML.count("?v=267")
+assert ("?v=26" + "6") not in HTML
+assert JS.count("?v=267") == 4, JS.count("?v=267")
+assert ("?v=26" + "6") not in JS
+assert 'menu_url.rstrip("/") + "/?v=267"' in BOT
+assert ("/?v=26" + "6") not in BOT
+assert "games.js?v=267" in HTML
+assert "style.css?v=267" in HTML
+assert _health_version() == 267, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 226, len(paths)
 assert "/videos/youtube-shorts" in paths, paths
 assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
 assert len(JS) < 621000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=266, routes 226, backup 63, health 266, sprite 60 OK")
+print("1. version ?v=267, routes 226, backup 63, health 267, sprite 60 OK")
 
 # --- 2. Server + client markers. ------------------------------------------
 # The 261 fetch source (search + fallback).
@@ -430,18 +430,18 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL B1. 3 members + 3 Shorts interleave 1-for-1 in order" in r.stdout, r.stdout
 assert "FAIL D1. setTab videos branch calls loadVideos, no separate loader" in r.stdout, r.stdout
 assert "FAIL E1. interleave markers in JS" in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=266, 0x ?v=265" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=267, 0x ?v=266" in r.stdout, r.stdout
 print("4b. node harness fails on pre-257 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=266") == 5, html.count("?v=266")
-assert ("?v=26" + "5") not in html
+assert html.count("?v=267") == 5, html.count("?v=267")
+assert ("?v=26" + "6") not in html
 assert 'id="yt-shorts"' not in html
 assert 'id="video-list"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=266") == 4, served_js.count("?v=266")
-assert ("?v=26" + "5") not in served_js
+assert served_js.count("?v=267") == 4, served_js.count("?v=267")
+assert ("?v=26" + "6") not in served_js
 assert "ytReelCard" in served_js
 assert "YouTube Shorts" in served_js
 assert "youtube-nocookie.com/embed/" in served_js
