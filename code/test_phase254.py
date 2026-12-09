@@ -12,7 +12,7 @@ avatar, name, last message, time + unread count), "+" opens
 viewer's own cover photo when set (plain theme surface when none),
 search filters chats by name/message (client-side filter over the
 loaded conversations). The thread view (#view-chat) is UNTOUCHED.
-1. Versions ?v=265, routes 226, backup 63, health 265, size
+1. Versions ?v=269, routes 231, backup 65, health 269, size
    ceiling, sprite 60.
 2. Client markers: hero + search + pills + sheet in HTML, list
    functions in JS; old "Chats" heading, Favorites/Groups pills
@@ -25,7 +25,7 @@ loaded conversations). The thread view (#view-chat) is UNTOUCHED.
 4. Node harness: positive (real loadMessages in a vm, stub DOM).
 5. Node harness fails on pre-254 files (pinned to f39969c).
 6. Served assets carry the markers.
-UNCHANGED (guarded here): routes 226, backup 63; the 251 welcome
+UNCHANGED (guarded here): routes 231, backup 65; the 251 welcome
 DM (the full regression covers it); the 252 suggest auto-scroll
 (markers intact in the full regression); the 253 Verify By Name
 fix (timeout + search markers intact in the full regression); the
@@ -118,22 +118,22 @@ r = c.post(f"/messages/{BOB}", headers=HA, json={"text": "hi Bob"})
 assert r.status_code == 200, r.text
 print("0. seed OK (official + Alice + Bob + Carol, Alice follows Bob/Carol, 1 DM)")
 
-# --- 1. Version pins: ?v=265, routes 226, backup 63, health 265. --------
-assert HTML.count("?v=265") == 5, HTML.count("?v=265")
-assert ("?v=26" + "4") not in HTML
-assert JS.count("?v=265") == 4, JS.count("?v=265")
-assert ("?v=26" + "4") not in JS
-assert 'menu_url.rstrip("/") + "/?v=265"' in BOT
-assert ("/?v=26" + "4") not in BOT
-assert "games.js?v=265" in HTML
-assert "style.css?v=265" in HTML
-assert _health_version() == 265, _health_version()
+# --- 1. Version pins: ?v=269, routes 231, backup 65, health 269. --------
+assert HTML.count("?v=269") == 5, HTML.count("?v=269")
+assert ("?v=26" + "5") not in HTML
+assert JS.count("?v=269") == 4, JS.count("?v=269")
+assert ("?v=26" + "5") not in JS
+assert 'menu_url.rstrip("/") + "/?v=269"' in BOT
+assert ("/?v=26" + "5") not in BOT
+assert "games.js?v=269" in HTML
+assert "style.css?v=269" in HTML
+assert _health_version() == 269, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 226, len(paths)
-assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
-assert len(JS) < 621000, len(JS)
+assert len(paths) == 231, len(paths)
+assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
+assert len(JS) < 630000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=265, routes 226, backup 63, health 265, sprite 60 OK")
+print("1. version ?v=269, routes 231, backup 65, health 269, sprite 60 OK")
 
 # --- 2. Client markers: redesigned list; old bits gone. ------------------
 for bit in ('id="msg-hero"', 'id="msg-unread-sub"', 'id="msg-new"',
@@ -259,17 +259,17 @@ assert "FAIL B3. search by name finds Mahsa only" in r.stdout, r.stdout
 assert "FAIL B5. + opens the People sheet" in r.stdout, r.stdout
 assert "FAIL B6. cover photo paints the hero image + photo class" in r.stdout, r.stdout
 assert "FAIL C1. hero + search + pills + sheet markers in HTML/JS" in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=265, 0x ?v=264" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=269, 0x ?v=265" in r.stdout, r.stdout
 assert "FAIL F1. Phase 254 CSS block exists (hero, search, pills, sheet)" in r.stdout, r.stdout
 print("4b. node harness fails on pre-254 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=265") == 5, html.count("?v=265")
-assert ("?v=26" + "4") not in html
+assert html.count("?v=269") == 5, html.count("?v=269")
+assert ("?v=26" + "5") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=265") == 4, served_js.count("?v=265")
-assert ("?v=26" + "4") not in served_js
+assert served_js.count("?v=269") == 4, served_js.count("?v=269")
+assert ("?v=26" + "5") not in served_js
 assert "renderConversations" in served_js
 assert "loadMsgCover" in served_js
 assert "msg-hero" in served_js

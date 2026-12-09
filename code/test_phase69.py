@@ -79,7 +79,7 @@ for bit in ('id="nexa-img"', 'src="nexa/wave.webp"', 'id="nexa-log"',
 assert seg.count('class="nexa-chip"') == 4
 for bit in ("openAssistant()", "sendNexa",
             '"/assistant/chat"',
-            '"chat", "assistant", "nearby", "qr", "trending", "settings", "blood", "skills", "habits", "services"]'):
+            '"chat", "assistant", "nearby", "qr", "trending", "settings", "blood", "skills", "habits", "services", "challenge90"]'):
     assert bit in JS, bit
 for bit in (".gb-nexa-img", ".nexa-stage",
             ".nexa-msg.me", ".nexa-msg.bot"):
@@ -91,7 +91,7 @@ assert "@keyframes nexaTalk" not in CSS
 assert "@keyframes nexaBob" not in CSS
 for pose in ("idle", "talk", "wave", "think"):
     assert os.path.exists(f"webapp/nexa/{pose}.webp"), pose
-assert "style.css?v=265" in HTML and "app.js?v=265" in HTML
+assert "style.css?v=269" in HTML and "app.js?v=269" in HTML
 print("client markers OK")
 
 # --- auth + fallback brain (no key) ------------------------------------

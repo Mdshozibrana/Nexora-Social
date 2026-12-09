@@ -56,8 +56,8 @@ with TestClient(app) as c:
     assert 'classList.add("sheet-open")' in js[oi:ci2]
     print("Phase 108 markers OK")
 
-    for asset in ("style.css?v=265", "app.js?v=265", "games.js?v=265"):
+    for asset in ("style.css?v=269", "app.js?v=269", "games.js?v=269"):
         assert asset in html, asset
-    print("asset version ?v=265 OK")
+    print("asset version ?v=269 OK")
 
 print("PHASE 109 OK")

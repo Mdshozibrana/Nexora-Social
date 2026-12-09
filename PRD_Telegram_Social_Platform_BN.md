@@ -4344,3 +4344,117 @@ On his order the last two updates are removed and V265 is redeployed:
 
 LIVE VERIFICATION (Dec 9, after push — filled in by second commit):
 Dec 9 ~23:09 Dhaka, after push e1997efd: shell 5x ?v=265 0x ?v=267; served app.js md5 5a0b161b69941300da3e3474014c3cd9 == e5b63b1b value; served style.css md5 367fa4111270663c7754ec831bfd547e == e5b63b1b value; served app.js parses (node OK), 4x ?v=265 0x ?v=267; shell carries cp-body-payouts + cp-body-challenge + 24 cp-chev; /health 200 {"ok":true,"app":"Nexora Social"}; CSP frame-src both YouTube hosts; Referrer-Policy strict-origin-when-cross-origin; old service 503. Regression 256/256 green (DONE 2026-12-09 17:07:26 UTC / 23:07 Dhaka; first round SIGTERM-killed at 194/256, resumed; 36 suites failed only on harness version pins because the 266/267 sweeps had re-pinned the untracked harness *.js files in ~/workspace/nexora_designs/ to ?v=267 while git checkout restored only code/ — fixed by rollback_v265_sweep.py reversing the harness pins to ?v=265/?v=264, second resume finished 256/256). The ghosting symptom is NOT claimed fixed by this rollback — see the caveat above.
+
+## Phase 269 — 90-day daily check-in challenge — Dec 9, 2026
+
+Owner order (main chat, Dec 9 ~21:27–22:27 Dhaka, একটা একটা করে
+প্রশ্ন): sidebar-এ একটা সেকশন যেখানে ডেইলি চেক-ইন করবে আর এটা ৯০
+দিনের চ্যালেঞ্জ হবে; রেগুলার চেক-ইন করলেই ২–৩টা করে অ্যাড দেখাবে,
+অ্যাড শেষ করার সাথে সাথে রিওয়ার্ড পাবে। শর্ত: কোনোদিন মিস দেওয়া
+যাবে না — মিস দিলেই আবার ডে ১ থেকে শুরু হবে। ৯০ দিন পূরণ হলে
+গিফটও পাবে — হয় ডলার নয়তো ৩ মাসের জন্য ব্লু টিক। পেমেন্ট নেওয়ার
+সময় টনে (TON) রিসিভ করতে হবে। Currency, miss rule, payout
+currency, withdrawal timing, gift choice, $2 amount — প্রতিটা
+সিদ্ধান্ত আলাদা প্রশ্নে নেওয়া হয়েছে।
+
+- Phase number 269 (version follows build order): 266/267 removed
+  হয়ে rollback-এ tree V265-এ ফিরেছে, আর Bot Referral-এর brief
+  phase268_brief.md — তাই 269-ই next free number।
+- Rewards (integer milli-dollars — thousandths of a dollar, never
+  float): Day 1 $0.003, +$0.001/day, Day 90 $0.092, 90-day total
+  $4.275 (Day n = n+2 milli; total 4275 milli)। Miss a day →
+  restart Day 1; 90 দিন শেষে আবার Day 1 থেকে repeat।
+- Payout শুধু একটা full cycle শেষে — $4.275 একসাথে, TON-এ, existing
+  crypto payout flow দিয়ে (admin approves, amount/currency
+  admin-set, কোনো hardcoded rate নেই)। No mid-cycle withdrawal।
+  Monetization gate এই payout-এ apply হয় না (owner এই payout-এর
+  জন্য কোনো gate দেননি)।
+- Gift (cycle complete করলে, completing member নিজে pick করে): $2
+  অথবা 3-month blue tick। $2 নিলে challenge balance-এ যোগ হয়
+  (payout তখন $6.275)। Tick-টা Phase 259 machinery reuse করে —
+  permanent tick কখনো downgrade হয় না, longer live tick কখনো
+  shorten হয় না। One pick per cycle, latest completed cycle-এর
+  Day-90 row-এ; পরের cycle শুরু হলেও gift pickable থাকে।
+- ADS ARE GATED — কোনো live ad network নেই। Monetag inquiry (Dec 4)
+  unanswered, Earn page (248) একই written approval-এ blocked।
+  CHALLENGE90_ADS_LIVE = False, CHALLENGE90_ADS_PER_CHECKIN = 3;
+  ad-complete 410 দেয় ("Rewarded ads are not available right
+  now") — bare client POST-এ কোনো reward mint হয় না। Ads না
+  থাকলে check-in করলেও সেদিন $0, কিন্তু streak চলতে থাকে — honest,
+  never faked। Credit শুধু verified ad completion-এ, কখনো check-in
+  alone-এ নয়। Separate USD balance, ZERO points (5,000-point
+  monetization gate farm করা যাবে না)। Day boundary member-এর নিজের
+  timezone-এ (User.timezone, Weekly Challenge-এর মতোই)।
+  English-only UI, unslop A quiet chrome।
+- Server: 5 routes — GET /me/challenge90, POST
+  /me/challenge90/checkin (concurrent double-tap safe —
+  IntegrityError → already), POST /me/challenge90/ad-complete (slot
+  validation, bitmask-এ এক slot-এ একবার, শেষ required ad complete
+  হলে exactly once credit), POST /me/challenge90/gift (async, DM on
+  pick), POST /me/challenge90/payout (wallet required, full balance,
+  একসাথে একটা pending)। Models Challenge90Day (unique
+  user+cycle_start+day) + Challenge90Ledger (kind reward|gift|payout,
+  signed milli); PayoutRequest-এ source (default "points") +
+  amount_milli; _migrate-এ Postgres-legal ALTER TABLE (source
+  VARCHAR(16) DEFAULT 'points', amount_milli INTEGER)। Rate limits
+  "challenge90" (60, 3600) + "challenge90_ad" (120, 3600)।
+  _BACKUP_TABLES +2 (challenge90_days + challenge90_ledger);
+  RLS grant list-এ দুটো table-ই আছে (grant, policy নয়)।
+  admin_payout_decide challenge90 branch: balance check + _c90_spend
+  + challenge-specific DM/audit text; points branch untouched।
+  Rejected request কিছু spend করে না।
+- Client: sidebar button data-go="challenge90" (ic-calendar,
+  Services-এর পরে); section #view-challenge90, #c90-box;
+  loadChallenge90() showView-এ wired (263 lesson) + pull-to-refresh
+  LOADERS map-এ; 90-cell grid (10 columns), today card, balance +
+  payout card, gift picker; c90Money() $X.XXX ফরম্যাট। c90AdComplete
+  (provider completion callback)-এর জন্য UI-তে কোনো button নেই —
+  member কখনো নিজে ad self-report করতে পারবে না (app.js-এ
+  "c90AdComplete" ঠিক 2× — comment + definition)। Honest strings:
+  "90-Day Challenge unavailable right now.", "Rewarded ads aren't
+  available yet, so no reward credits for today — your streak keeps
+  going.", "Payout unlocks after you complete a full 90-day cycle.",
+  "You missed a day — the cycle restarts at Day 1."
+  Admin/member payout row-তে challenge90 request দেখায়
+  "90-Day Challenge · $X.XXX"।
+- Counts: routes 226 → 231, backup tables 63 → 65, sprite 60।
+  Ceiling RE-BASE (deliberate): app.js V265-এ 619,089 bytes ছিল
+  621,000 ceiling-এর against-এ; challenge90 client section + payout
+  branch-এ 8,598 bytes বেড়ে 627,808 bytes (Python len 625,445)।
+  New ceiling 630,000 — test_phase269.py-তে + 269 sweep-এ সব suite +
+  harness-এ re-pinned।
+- Sweep gaps found by hand (targeted suites-এ ধরা পড়েছে — sweep-এর
+  pin inventory incomplete ছিল): (a) live backup-endpoint assertion
+  `len(...["tables"]) == 63` — 62 files, sweep শুধু
+  `len(_BACKUP_TABLES)` form-টা জানতো; (b)
+  `len(main_mod._BACKUP_TABLES) == 63` — 8 files (192/193/223–228);
+  (c) `__tablename__` regex `[a-z_]+` digit-ওয়ালা table name মেলাতে
+  পারে না — challenge90_days / challenge90_ledger ধরা পড়েনি, তাই
+  186/230-এ regex `[a-z0-9_]+`-এ widen করা হয়েছে; (d) showView
+  hidden-toggle list literal — 69/78/86/152/158/167/169/201/230 +
+  phase230_habits_proof.js-এ "challenge90" যোগ করে re-pinned (86
+  প্রথমে head-truncated grep-এ miss হয়েছিল, full run-এ ধরা
+  পড়েছে)।
+  Stale-DB lesson: test_phase127/test_phase186 নিজের DB file
+  শুরুতে remove করে না (pre-193 pattern) — standalone re-run-এ
+  leftover row-এ fail করে; run.sh প্রতিটা suite-এর আগে test_*.db
+  remove করে, তাই full regression-এ এটা ওঠে না।
+- NEIGHBOUR NOTE (fixed নয় — out of scope): loadServices()-এর
+  কোনো showView loader call নেই — শুধু pull-to-refresh LOADERS
+  map-এ আছে; Services page open করলে pull-to-refresh না করা পর্যন্ত
+  blank থাকে (Phase 263-এ Weekly Challenge-এর একই bug class fix
+  হয়েছিল)। Owner-এর সিদ্ধান্তের জন্য flagged।
+- ছোঁয়া হয়নি: Bot Referral (268, verification-method-এর উত্তর
+  এখনো বাকি), Monetag/Earn (248), RLS, ghosting (rollback caveat
+  দেখুন — V265-এও ছিল)।
+
+REGRESSION: পূর্ণ রিগ্রেশন 257/257 সবুজ (DONE 2026-12-09 22:17:03 UTC /
+Dec 10 04:17 Dhaka)। প্রথম round SIGTERM-killed 2/257-এ (VM restart),
+resume; দ্বিতীয় round 256/257 — test_phase86 fail করেছিল showView
+list literal pin-এ (sweep gap, উপরে দেখুন); 86 fix করে full re-run
+(progress.txt-এর 83 নম্বর stale FAIL line-টা আগের round-এর, এই
+round-এ 86 PASS); তৃতীয় round SIGTERM-killed 13/257-এ, resume;
+final round 257/257, .ok ২৫৭/২৫৭।
+
+LIVE VERIFICATION (Dec 10, after push — filled in by second commit):
+[FILL IN]

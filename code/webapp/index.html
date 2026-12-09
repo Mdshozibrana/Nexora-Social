@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=265">
-<link rel="preload" as="script" href="app.js?v=265">
+<link rel="stylesheet" href="style.css?v=269">
+<link rel="preload" as="script" href="app.js?v=269">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -350,6 +350,11 @@
   <h3 class="view-subtitle">My requests</h3>
   <main id="svc-mine"></main>
   <p id="svc-empty" class="empty" hidden>No service requests yet.</p>
+</section>
+<section id="view-challenge90" hidden>
+  <h2 class="view-title">90-Day Challenge</h2>
+  <p class="hint">Check in every day for 90 days. Each check-in shows 2–3 ads — finish them and the day's reward is yours. Miss a day and the cycle restarts at Day 1.</p>
+  <div id="c90-box"></div>
 </section>
 
 <section id="view-saved" hidden>
@@ -1091,6 +1096,7 @@
   <button class="gb-item" data-go="skills"><span class="gb-ic">🤝</span><span class="gb-label">Skills</span></button>
   <button class="gb-item" data-go="habits"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg></span><span class="gb-label">Habits</span></button>
   <button class="gb-item" data-go="services"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-tag"/></svg></span><span class="gb-label">Services</span></button>
+  <button class="gb-item" data-go="challenge90"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-calendar"/></svg></span><span class="gb-label">90-Day Challenge</span></button>
   <div class="gb-sec">LIBRARY</div>
   <button class="gb-item" data-go="messages"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-message-circle"/></svg></span><span class="gb-label">Messages</span><span id="gb-msg-badge" class="gb-badge" hidden></span></button>
   <button class="gb-item" data-go="notifications"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg></span><span class="gb-label">Notifications</span><span id="gb-bell-badge" class="gb-badge" hidden></span></button>
@@ -1187,9 +1193,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=265"></script>
+<script src="vendor/three/three.min.js?v=269"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=265"></script>
-<script src="games.js?v=265"></script>
+<script src="app.js?v=269"></script>
+<script src="games.js?v=269"></script>
 </body>
 </html>

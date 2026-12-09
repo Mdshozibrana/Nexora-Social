@@ -38,7 +38,8 @@ GRANT USAGE ON SCHEMA public TO nexora_app;
 --    service_requests (61 tables).)
 GRANT SELECT, INSERT, UPDATE, DELETE ON
   ad_events, admin_audit_logs, app_settings, banned_words,
-  blood_requests, broadcasts, challenge_completions,
+  blood_requests, broadcasts, challenge90_days,
+  challenge90_ledger, challenge_completions,
   challenge_watch_events, comment_likes, comments,
   daily_claims, design_downloads, design_likes, design_prompt_copies,
   design_saves, design_shares, design_views, designs, drafts,

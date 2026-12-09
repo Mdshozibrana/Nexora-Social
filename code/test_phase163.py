@@ -258,17 +258,17 @@ with TestClient(app) as c:
                   json={"initData": ALICE["X-Init-Data"]}).status_code == 200
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 63, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 65, len(r.json()["tables"])
     print("backup: 44 tables OK")
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 226, len(paths)
+assert len(paths) == 231, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 10. Version.
-assert HTML.count("?v=265") == 5, HTML.count("?v=265")
+assert HTML.count("?v=269") == 5, HTML.count("?v=269")
 assert "?v=16" + "2" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=265"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=269"' in BOT
 assert "Phase 163" in CSS and "Phase 163" in JS and "Phase 163" in MAIN
-print("version OK (?v=265 x10, no old-version literals)")
+print("version OK (?v=269 x10, no old-version literals)")
 
 print("PHASE 163 OK")

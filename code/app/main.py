@@ -193,6 +193,20 @@ def _migrate():
         if "wallet_network" not in existing:
             conn.execute(text(
                 "ALTER TABLE users ADD COLUMN wallet_network VARCHAR(16)"))
+    # Phase 269: challenge90 payout source + USD amount (milli) on
+    # payout_requests. Plain types, nullable amount; source gets
+    # DEFAULT 'points' so old rows read as points payouts.
+    pr_cols = {c["name"]
+               for c in inspect(engine).get_columns("payout_requests")}
+    with engine.begin() as conn:
+        if "source" not in pr_cols:
+            conn.execute(text(
+                "ALTER TABLE payout_requests ADD COLUMN "
+                "source VARCHAR(16) DEFAULT 'points'"))
+        if "amount_milli" not in pr_cols:
+            conn.execute(text(
+                "ALTER TABLE payout_requests ADD COLUMN "
+                "amount_milli INTEGER"))
     # Phase 136: private accounts — posts visible only to
     # approved followers (Postgres-legal DEFAULT FALSE; the
     # Phase 126 lesson: never a 0 default on a boolean in raw SQL).
@@ -7079,6 +7093,361 @@ def challenge_watch(body: ChallengeWatchIn,
     return {"ok": True}
 
 
+# ---------------------------------------------------------------------------
+# Phase 269: 90-day daily check-in challenge (owner order Dec 9).
+# Sidebar section: check in every day for 90 days. Each check-in
+# shows 2-3 rewarded ads; the day's USD reward credits ONLY when
+# every shown ad completes (verified) — never on check-in alone,
+# never while no ad provider is live. Day 1 $0.003, +$0.001/day,
+# Day 90 $0.092, 90-day total $4.275. Miss a day and the cycle
+# restarts at Day 1. After 90 days it repeats from Day 1. Payout
+# only after a full cycle, in TON via the existing payout flow
+# (admin approves, amount/currency admin-set, no hardcoded rate).
+# Completing a cycle also unlocks a gift, picked by the member:
+# $2 or a 3-month blue tick (Phase 259 machinery). Money is
+# stored as integer MILLI-dollars (thousandths of a dollar) —
+# $0.003 is 3 milli, never a float. Zero points: the 5,000-point
+# monetization gate cannot be farmed through this challenge.
+# Day boundary: the member's own timezone (User.timezone, same as
+# the Weekly Challenge). Ads are GATED: no network has approved
+# rewarded ads in writing (Monetag inquiry Dec 4 unanswered;
+# AdsGram declined Nov 13; Earn page 248 blocked on the same
+# approval), so CHALLENGE90_ADS_LIVE stays False and the
+# ad-complete endpoint 410s — a bare client POST credits nothing.
+# ---------------------------------------------------------------------------
+
+_C90_DAYS = 90
+_C90_GIFT_MILLI = 2000  # $2 gift
+_C90_TICK_MONTHS = 3
+# No ad network is live (see header) — flip ONLY on a network's
+# written approval for rewarded ads.
+CHALLENGE90_ADS_LIVE = False
+# Ads per check-in when a provider is live (brief: 2-3).
+CHALLENGE90_ADS_PER_CHECKIN = 3
+
+
+def _c90_reward_milli(day):
+    """Phase 269: Day 1 pays 3 milli ($0.003), +1 milli a day."""
+    return 2 + day
+
+
+def _c90_total_milli():
+    return sum(_c90_reward_milli(d) for d in range(1, _C90_DAYS + 1))
+
+
+def _c90_fmt_milli(milli):
+    """Phase 269: milli-dollars as a dollars string ($0.003)."""
+    return f"{(milli or 0) / 1000:.3f}"
+
+
+def _c90_balance(db, user_id):
+    """Phase 269: the separate USD balance (milli), summed from the
+    ledger — the single source of truth for gift/payout checks."""
+    return db.query(func.coalesce(func.sum(
+        models.Challenge90Ledger.amount_milli), 0)).filter(
+        models.Challenge90Ledger.user_id == user_id).scalar() or 0
+
+
+def _c90_spend(db, user_id, amount_milli, ref_id):
+    """Phase 269: spend challenge USD on an approved payout — a
+    negative ledger row, so the balance and the audit trail stay
+    exact. Rejected requests spend nothing."""
+    db.add(models.Challenge90Ledger(
+        user_id=user_id, kind="payout",
+        amount_milli=-amount_milli, ref_id=ref_id))
+
+
+def _c90_ads_for_checkin():
+    """Phase 269: the ad-provider interface — the single place a
+    future approved network plugs in. While no provider is live
+    this returns [] (0 ads, 0 reward possible that day). A live
+    provider returns 2-3 ad slots here."""
+    if not CHALLENGE90_ADS_LIVE:
+        return []
+    return [{"slot": i} for i in range(CHALLENGE90_ADS_PER_CHECKIN)]
+
+
+def _c90_today(user, now=None):
+    """Phase 269: today in the member's own timezone (same helper
+    as the Weekly Challenge)."""
+    return (now or datetime.now(timezone.utc)).astimezone(
+        _user_tz(user)).date()
+
+
+def _c90_state(db, user):
+    """Phase 269: the member's 90-day state. The current cycle is
+    the cycle of the latest check-in, alive only while its last
+    check-in was today or yesterday (member tz) — any older last
+    check-in means a day was missed and the cycle restarts at Day 1
+    on the next check-in. A cycle with a Day-90 row is complete;
+    its gift stays pickable even after the next cycle starts."""
+    today = _c90_today(user)
+    rows = (db.query(models.Challenge90Day)
+            .filter_by(user_id=user.telegram_id)
+            .order_by(models.Challenge90Day.cycle_start,
+                      models.Challenge90Day.day).all())
+    by_cycle = {}
+    for r in rows:
+        by_cycle.setdefault(r.cycle_start, []).append(r)
+    latest = rows[-1] if rows else None
+    day = 0
+    cycle_start = None
+    streak_broken = False
+    today_done = False
+    today_row = None
+    if latest is not None:
+        last_date = (datetime.fromisoformat(latest.cycle_start)
+                     + timedelta(days=latest.day - 1)).date()
+        if last_date == today:
+            day = latest.day
+            cycle_start = latest.cycle_start
+            today_done = True
+            today_row = latest
+        elif last_date == today - timedelta(days=1):
+            if latest.day >= _C90_DAYS:
+                # Cycle complete — the next check-in starts a new one.
+                day = 0
+            else:
+                day = latest.day
+                cycle_start = latest.cycle_start
+        else:
+            streak_broken = True
+    days = ([r.day for r in by_cycle.get(cycle_start, [])]
+            if cycle_start else [])
+    completed = [cs for cs, rs in by_cycle.items()
+                 if any(r.day >= _C90_DAYS for r in rs)]
+    gift_choice = None
+    gift_available = False
+    if completed:
+        last_cs = max(completed)
+        row90 = next(r for r in by_cycle[last_cs]
+                     if r.day >= _C90_DAYS)
+        gift_choice = row90.gift_choice
+        gift_available = row90.gift_choice is None
+    balance = _c90_balance(db, user.telegram_id)
+    pending = db.query(models.PayoutRequest).filter_by(
+        user_id=user.telegram_id, status="pending").filter(
+        models.PayoutRequest.source == "challenge90").first() is not None
+    next_day = 1 if day in (0, _C90_DAYS) else day + 1
+    return {
+        "day": day, "cycle_start": cycle_start, "days": days,
+        "today_done": today_done, "streak_broken": streak_broken,
+        "next_day": next_day,
+        "next_reward_milli": _c90_reward_milli(next_day),
+        "today_ads_required": today_row.ads_required if today_row else 0,
+        "today_ads_completed": today_row.ads_completed if today_row else 0,
+        "today_reward_milli": today_row.reward_milli if today_row else 0,
+        "balance_milli": balance, "balance_usd": _c90_fmt_milli(balance),
+        "completed_cycles": len(completed),
+        "gift_available": gift_available, "gift_choice": gift_choice,
+        "payout_available": bool(completed) and balance > 0 and not pending,
+        "payout_pending": pending,
+        "ads_live": CHALLENGE90_ADS_LIVE,
+        "wallet_saved": bool(user.wallet_address and user.wallet_network),
+        "timezone": str(_user_tz(user)),
+    }
+
+
+class C90AdCompleteIn(BaseModel):
+    slot: int = 0
+
+
+class C90GiftIn(BaseModel):
+    choice: str = ""
+
+
+@app.get("/me/challenge90")
+def my_challenge90(user: models.User = Depends(current_user),
+                   db: Session = Depends(get_db)):
+    """Phase 269: the member's 90-day challenge state."""
+    return _c90_state(db, user)
+
+
+@app.post("/me/challenge90/checkin")
+def c90_checkin(user: models.User = Depends(current_user),
+                db: Session = Depends(get_db)):
+    """Phase 269: record today's check-in. The day counts even
+    while no ad provider is live — but the reward credits only
+    when the shown ads complete, so a check-in with 0 ads earns
+    $0 that day (honest, never faked)."""
+    _enforce_rate("challenge90", f"u{user.telegram_id}")
+    state = _c90_state(db, user)
+    if state["today_done"]:
+        return {"ok": True, "already": True, **state}
+    today = _c90_today(user)
+    if state["day"] == 0:
+        cycle_start = today.isoformat()
+        day = 1
+    else:
+        cycle_start = state["cycle_start"]
+        day = state["day"] + 1
+    ads = _c90_ads_for_checkin()
+    row = models.Challenge90Day(
+        user_id=user.telegram_id, cycle_start=cycle_start, day=day,
+        ads_required=len(ads), ads_completed=0, reward_milli=0)
+    try:
+        db.add(row)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        # A concurrent double-tap landed the same day first.
+        return {"ok": True, "already": True, **_c90_state(db, user)}
+    db.refresh(row)
+    out = _c90_state(db, user)
+    out.update({"ok": True, "already": False, "day": day,
+                "cycle_start": cycle_start, "ads": ads,
+                "ads_required": len(ads),
+                "reward_milli": _c90_reward_milli(day)})
+    return out
+
+
+@app.post("/me/challenge90/ad-complete")
+def c90_ad_complete(body: C90AdCompleteIn,
+                    user: models.User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    """Phase 269: one rewarded ad finished. While no provider is
+    live this 410s — a bare client POST can never mint a reward
+    (same guard as /ads/shown, Phase 180). A live provider
+    verifies the completion here (SDK postback / server callback)
+    before any credit — that verification is the integration
+    point, not client trust. One completion per slot per day;
+    the reward credits exactly once, when the last required ad
+    completes."""
+    _enforce_rate("challenge90_ad", f"u{user.telegram_id}")
+    if not CHALLENGE90_ADS_LIVE:
+        raise HTTPException(410, "Rewarded ads are not available right now")
+    today = _c90_today(user)
+    row = (db.query(models.Challenge90Day)
+           .filter_by(user_id=user.telegram_id)
+           .order_by(models.Challenge90Day.id.desc()).first())
+    if row is None:
+        raise HTTPException(400, "Check in first")
+    row_date = (datetime.fromisoformat(row.cycle_start)
+                + timedelta(days=row.day - 1)).date()
+    if row_date != today:
+        raise HTTPException(400, "Check in first")
+    if row.ads_required <= 0:
+        raise HTTPException(400, "No ads for this check-in")
+    slot = body.slot or 0
+    if slot < 0 or slot >= row.ads_required:
+        raise HTTPException(400, "Unknown ad slot")
+    if row.completed_mask & (1 << slot):
+        return {"ok": True, "counted": False,
+                "ads_completed": row.ads_completed,
+                "ads_required": row.ads_required,
+                "credited": False, "reward_milli": row.reward_milli,
+                "balance_milli": _c90_balance(db, user.telegram_id)}
+    row.completed_mask |= (1 << slot)
+    row.ads_completed += 1
+    credited = False
+    if (row.ads_completed >= row.ads_required
+            and row.reward_milli == 0):
+        row.reward_milli = _c90_reward_milli(row.day)
+        db.add(models.Challenge90Ledger(
+            user_id=user.telegram_id, kind="reward",
+            amount_milli=row.reward_milli, ref_id=row.id))
+        credited = True
+    db.commit()
+    return {"ok": True, "counted": True,
+            "ads_completed": row.ads_completed,
+            "ads_required": row.ads_required,
+            "credited": credited, "reward_milli": row.reward_milli,
+            "balance_milli": _c90_balance(db, user.telegram_id)}
+
+
+@app.post("/me/challenge90/gift")
+async def c90_gift(body: C90GiftIn,
+                   user: models.User = Depends(current_user),
+                   db: Session = Depends(get_db)):
+    """Phase 269: pick the cycle-completion gift — $2 or a 3-month
+    blue tick, chosen by the member who completed the 90 days.
+    One pick per cycle. The tick reuses the Phase 259 machinery:
+    a permanent tick is never downgraded; a longer live tick is
+    never shortened."""
+    _enforce_rate("challenge90", f"u{user.telegram_id}")
+    choice = (body.choice or "").strip().lower()
+    if choice not in ("usd", "tick"):
+        raise HTTPException(400, 'Gift must be "usd" or "tick"')
+    state = _c90_state(db, user)
+    if not state["completed_cycles"]:
+        raise HTTPException(400, "Complete 90 days first")
+    if not state["gift_available"]:
+        raise HTTPException(400, "Gift already picked")
+    # The latest completed cycle's Day-90 row holds the pick.
+    row90 = (db.query(models.Challenge90Day)
+             .filter_by(user_id=user.telegram_id, day=_C90_DAYS)
+             .order_by(models.Challenge90Day.cycle_start.desc()).first())
+    if row90 is None:
+        raise HTTPException(400, "Complete 90 days first")
+    now = datetime.utcnow()
+    if choice == "usd":
+        db.add(models.Challenge90Ledger(
+            user_id=user.telegram_id, kind="gift",
+            amount_milli=_C90_GIFT_MILLI, ref_id=row90.id))
+        text = ("You completed the 90-Day Challenge! You picked the "
+                "$2 gift — it is added to your challenge balance.")
+        tick_until = None
+    else:
+        until = _add_months(now, _C90_TICK_MONTHS)
+        if _verified(user) and user.verified_until is None:
+            tick_until = None
+        elif (user.verified_until is not None
+              and user.verified_until > until):
+            tick_until = user.verified_until
+        else:
+            user.is_verified = True
+            user.verified_until = until
+            tick_until = until
+        text = ("You completed the 90-Day Challenge! You picked the "
+                "3-month blue tick \u2713")
+    row90.gift_choice = choice
+    row90.gift_granted_at = now
+    db.commit()
+    db.refresh(user)
+    if user.telegram_id != OFFICIAL_ID:
+        notify.record(db, user.telegram_id, "challenge90",
+                      actor_id=None, text=text)
+        await notify.notify_user(db, user.telegram_id, "challenge90",
+                                 "\U0001f3c6 Nexora Social\n" + text)
+    return {"ok": True, "gift": choice,
+            "balance_milli": _c90_balance(db, user.telegram_id),
+            "tick_until": (tick_until.isoformat() if tick_until else None)}
+
+
+@app.post("/me/challenge90/payout")
+def c90_payout(user: models.User = Depends(current_user),
+               db: Session = Depends(get_db)):
+    """Phase 269: request payout of the whole 90-day balance — only
+    after a full cycle, in TON via the existing payout flow (the
+    admin approves and sets the TON amount; no hardcoded rate).
+    The monetization gate does NOT apply here: the challenge is
+    its own track, and the owner set no gate for it. One pending
+    request at a time."""
+    _enforce_rate("payout", str(user.telegram_id))
+    if not user.wallet_address or not user.wallet_network:
+        raise HTTPException(400, "Save your crypto wallet first")
+    state = _c90_state(db, user)
+    if not state["completed_cycles"]:
+        raise HTTPException(
+            400, "Complete a full 90-day cycle first")
+    balance = state["balance_milli"]
+    if balance <= 0:
+        raise HTTPException(400, "Nothing to withdraw yet")
+    if state["payout_pending"]:
+        raise HTTPException(
+            400, "You already have a payout request waiting")
+    req = models.PayoutRequest(
+        user_id=user.telegram_id,
+        wallet_address=user.wallet_address,
+        wallet_network=user.wallet_network,
+        points=0, status="pending",
+        source="challenge90", amount_milli=balance)
+    db.add(req)
+    db.commit()
+    db.refresh(req)
+    return _payout_dict(req, user)
+
+
 @app.post("/me/timezone")
 def set_my_timezone(body: TimezoneIn,
                     user: models.User = Depends(current_user),
@@ -7249,6 +7618,10 @@ def _payout_dict(req, user=None):
         "wallet_address": req.wallet_address,
         "wallet_network": req.wallet_network,
         "points": req.points,
+        "source": getattr(req, "source", None) or "points",
+        "amount_usd": (_c90_fmt_milli(req.amount_milli)
+                       if getattr(req, "amount_milli", None) is not None
+                       else None),
         "status": req.status,
         "amount": req.amount,
         "currency": req.currency,
@@ -9629,6 +10002,10 @@ async def admin_payout_decide(
     if action not in ("approve", "reject"):
         raise HTTPException(400, "Action must be approve or reject")
     member = db.get(models.User, req.user_id)
+    # Phase 269: a challenge90 payout spends the separate USD
+    # balance (milli), not points — same admin flow, same DM,
+    # different ledger. The source column marks it.
+    is_c90 = (getattr(req, "source", None) or "points") == "challenge90"
     if action == "approve":
         amount = (body.amount or "").strip()
         currency = (body.currency or "").strip()
@@ -9642,31 +10019,55 @@ async def admin_payout_decide(
             raise HTTPException(400, "Amount must be a number")
         if dec <= 0:
             raise HTTPException(400, "Amount must be more than 0")
-        if req.points > _ledger_balance(db, req.user_id):
+        if is_c90:
+            if not req.amount_milli or \
+                    req.amount_milli > _c90_balance(db, req.user_id):
+                raise HTTPException(
+                    400, "The member no longer has enough "
+                         "challenge balance")
+        elif req.points > _ledger_balance(db, req.user_id):
             raise HTTPException(
                 400, "The member no longer has enough points")
         req.status = "approved"
         req.amount = str(dec)
         req.currency = currency
-        # The points leave the balance now — a rejected request
-        # costs nothing, and approved points cannot be requested
+        # The money leaves the balance now — a rejected request
+        # costs nothing, and approved money cannot be requested
         # a second time.
-        award_points(db, req.user_id, -req.points, "payout",
-                     ref_id=req.id)
-        text = (f"Your payout request for {req.points} points was "
-                f"approved — {req.amount} {req.currency} is on its way. "
-                "You will get the transaction reference once it is paid.")
+        if is_c90:
+            _c90_spend(db, req.user_id, req.amount_milli, req.id)
+            text = (f"Your 90-day challenge payout of "
+                    f"${_c90_fmt_milli(req.amount_milli)} was "
+                    f"approved — {req.amount} {req.currency} is on "
+                    "its way. You will get the transaction "
+                    "reference once it is paid.")
+        else:
+            award_points(db, req.user_id, -req.points, "payout",
+                         ref_id=req.id)
+            text = (f"Your payout request for {req.points} points was "
+                    f"approved — {req.amount} {req.currency} is on its "
+                    "way. You will get the transaction reference once "
+                    "it is paid.")
         audit_action = "payout_approve"
     else:
         req.status = "rejected"
-        text = (f"Your payout request for {req.points} points was not "
-                "approved this time. Your points were not spent — you "
-                "can request again from your Me page.")
+        if is_c90:
+            text = (f"Your 90-day challenge payout of "
+                    f"${_c90_fmt_milli(req.amount_milli)} was not "
+                    "approved this time. Your challenge balance was "
+                    "not spent — you can request again from the "
+                    "90-Day Challenge page.")
+        else:
+            text = (f"Your payout request for {req.points} points was "
+                    "not approved this time. Your points were not "
+                    "spent — you can request again from your Me page.")
         audit_action = "payout_reject"
     req.decided_at = datetime.utcnow()
     req.decided_by = admin.telegram_id
-    _audit(db, admin, audit_action, target_id=req.user_id,
-           detail=f"request {req.id}: {req.status} {req.points} points")
+    detail = (f"request {req.id}: {req.status} challenge90 "
+              f"${_c90_fmt_milli(req.amount_milli)}" if is_c90 else
+              f"request {req.id}: {req.status} {req.points} points")
+    _audit(db, admin, audit_action, target_id=req.user_id, detail=detail)
     db.commit()
     if member is not None:
         notify.record(db, member.telegram_id, "payout",
@@ -11246,6 +11647,9 @@ _BACKUP_TABLES = [
     # Phase 260: Weekly Challenge — completions + 20s watch events.
     ("challenge_completions", models.ChallengeCompletion),
     ("challenge_watch_events", models.ChallengeWatchEvent),
+    # Phase 269: 90-day check-in challenge — day rows + USD ledger.
+    ("challenge90_days", models.Challenge90Day),
+    ("challenge90_ledger", models.Challenge90Ledger),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
 _BACKUP_MAX_BYTES = 50 * 1024 * 1024

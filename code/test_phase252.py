@@ -25,7 +25,7 @@ on the restated example):
 - SCOPE: client-only (app.js + style.css). No server change, no new
   endpoint, no new table. The follow API behaviour is untouched
   (guarded in section 3 below).
-1. Versions ?v=265, routes 226, backup 63, health 265, size
+1. Versions ?v=269, routes 231, backup 65, health 269, size
    ceiling, sprite 60.
 2. Client markers: suggestAdvance helper + SUGGEST_LEAVE_MS + hook
    in the follow success branch + CSS leaving rule; Phase 95
@@ -35,7 +35,7 @@ on the restated example):
 4. Node harness: positive (real suggestCard in a vm, stub DOM).
 5. Node harness fails on pre-252 files (pinned to 89d656a).
 6. Served assets carry the markers.
-UNCHANGED (guarded here): routes 226, backup 63; the 251 welcome
+UNCHANGED (guarded here): routes 231, backup 65; the 251 welcome
 DM (send_welcome_dm still fires once per new user — the full
 regression covers it); the follow-request cancel path; the removed
 Inbox stays removed; Messages views untouched (Phase 253).
@@ -102,22 +102,22 @@ def H(uid, name):
     return {"X-Init-Data": make_init_data({"id": uid, "first_name": name})}
 
 
-# --- 1. Version pins: ?v=265, routes 226, backup 63, health 265. --------
-assert HTML.count("?v=265") == 5, HTML.count("?v=265")
-assert ("?v=26" + "4") not in HTML
-assert JS.count("?v=265") == 4, JS.count("?v=265")
-assert ("?v=26" + "4") not in JS
-assert 'menu_url.rstrip("/") + "/?v=265"' in BOT
-assert ("/?v=26" + "4") not in BOT
-assert "games.js?v=265" in HTML
-assert "style.css?v=265" in HTML
-assert _health_version() == 265, _health_version()
+# --- 1. Version pins: ?v=269, routes 231, backup 65, health 269. --------
+assert HTML.count("?v=269") == 5, HTML.count("?v=269")
+assert ("?v=26" + "5") not in HTML
+assert JS.count("?v=269") == 4, JS.count("?v=269")
+assert ("?v=26" + "5") not in JS
+assert 'menu_url.rstrip("/") + "/?v=269"' in BOT
+assert ("/?v=26" + "5") not in BOT
+assert "games.js?v=269" in HTML
+assert "style.css?v=269" in HTML
+assert _health_version() == 269, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 226, len(paths)
-assert len(_BACKUP_TABLES) == 63, len(_BACKUP_TABLES)
-assert len(JS) < 621000, len(JS)
+assert len(paths) == 231, len(paths)
+assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
+assert len(JS) < 630000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=265, routes 226, backup 63, health 265, sprite 60 OK")
+print("1. version ?v=269, routes 231, backup 65, health 269, sprite 60 OK")
 
 # --- 2. Client markers: the advance helper + hook + leaving rule. --------
 assert "function suggestAdvance(scroll, person)" in JS
@@ -204,16 +204,16 @@ assert "FAIL B2c. followed card removed" in r.stdout, r.stdout
 assert "FAIL B8. following the last person removes the whole card" in r.stdout, r.stdout
 assert "FAIL C1. CSS leaving rule" in r.stdout, r.stdout
 assert "FAIL D1. hook in the follow success branch" in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=265" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=269" in r.stdout, r.stdout
 print("4b. node harness fails on pre-252 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. -------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=265") == 5, html.count("?v=265")
-assert ("?v=26" + "4") not in html
+assert html.count("?v=269") == 5, html.count("?v=269")
+assert ("?v=26" + "5") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=265") == 4, served_js.count("?v=265")
-assert ("?v=26" + "4") not in served_js
+assert served_js.count("?v=269") == 4, served_js.count("?v=269")
+assert ("?v=26" + "5") not in served_js
 assert "suggestAdvance" in served_js
 print("5. served shell + app.js carry the markers OK")
 

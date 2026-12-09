@@ -100,6 +100,10 @@ RATE_LIMITS = {
     # watch reports at most once per 20s per video, timezone
     # once per app load; 60/hour is plenty.
     "challenge": (60, 3600),
+    # Phase 269: 90-day check-in challenge — check-in/gift/payout
+    # share one budget; ad completions get their own (3 per day).
+    "challenge90": (60, 3600),
+    "challenge90_ad": (120, 3600),
     # Phase 69: Nexa's chat budget (a Gemini key is shared by
     # the whole platform, so a per-member cap protects the
     # quota). Phase 183 (audit M15): the assistant_speak

@@ -149,14 +149,14 @@ with TestClient(app) as c:
     # backup still 43 tables.
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 63, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 65, len(r.json()["tables"])
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 226, len(paths)
+    assert len(paths) == 231, len(paths)
     print("routes 158 + backup 43 tables OK (no new endpoints, no schema change)")
 
 # 7. Version.
-assert HTML.count("?v=265") == 5, HTML.count("?v=265")
+assert HTML.count("?v=269") == 5, HTML.count("?v=269")
 assert "?v=15" + "6" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=265"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=269"' in BOT
 assert "Phase 157" in CSS and "Phase 157" in HTML
 print("PHASE 157 OK")

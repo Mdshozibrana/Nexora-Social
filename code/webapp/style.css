@@ -5031,6 +5031,12 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .svc-card { margin-bottom: 10px; }
 .svc-card b { font-size: 15px; font-weight: 600; }
 .svc-price { display: inline-block; background: #E8F3FB; color: #1F5E8C; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 12px; margin: 6px 0; }
+/* Phase 269: 90-day check-in challenge — day grid. Quiet chrome
+   (weights ≤600, 12px radii) like the rest of the app. */
+.c90-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 10px 0; }
+.c90-cell { aspect-ratio: 1; border-radius: 4px; background: #E8F3FB; }
+.c90-cell.done { background: #1F5E8C; }
+.c90-cell.today { outline: 2px solid #1F5E8C; outline-offset: 1px; }
 .svc-form { margin-top: 12px; }
 .svc-form h3 { margin: 0 0 6px; }
 .svc-pay-row { display: flex; gap: 8px; margin: 10px 0; }

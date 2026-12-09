@@ -37,7 +37,7 @@ TESTS:
 (c) backup: with a broadcast row present, _backup_payload runs
     clean, covers all 52 tables, and round-trips the row
     including delivered_targets.
-(d) version pins: shell ?v=265 (x10), old version gone, bot menu
+(d) version pins: shell ?v=269 (x10), old version gone, bot menu
     URL bumped, /admin/health version 192, backup 52 tables.
 No auth, no make_init_data — the admin endpoint is reached via
 a dependency override, like test_phase191.
@@ -130,7 +130,7 @@ try:
                             delivered_targets='["111"]'))
     db.commit()
     payload = main_mod._backup_payload(db)
-    assert len(payload["tables"]) == 63, len(payload["tables"])
+    assert len(payload["tables"]) == 65, len(payload["tables"])
     rows = payload["tables"]["broadcasts"]
     assert len(rows) == 1, rows
     assert rows[0]["text"] == "hello", rows
@@ -143,19 +143,19 @@ print("backup payload OK (52 tables, broadcasts row round-trips)")
 c = TestClient(app, raise_server_exceptions=False)
 r = c.get("/health")
 assert r.status_code == 200, r.text
-assert HTML.count("?v=265") == 5, HTML.count("?v=265")
-assert "app.js?v=265" in HTML and "games.js?v=265" in HTML
+assert HTML.count("?v=269") == 5, HTML.count("?v=269")
+assert "app.js?v=269" in HTML and "games.js?v=269" in HTML
 assert ("?v=19" + "1") not in HTML
 BOT = open(os.path.join(BASE, "app", "bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=265"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=269"' in BOT
 app.dependency_overrides[admin_user] = lambda: object()
 try:
     r = c.get("/admin/health")
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 265, h["version"]
+    assert h["version"] == 269, h["version"]
 finally:
     app.dependency_overrides.clear()
-assert len(main_mod._BACKUP_TABLES) == 63, len(main_mod._BACKUP_TABLES)
-print("version ?v=265 + routes 184 + backup 52 OK")
+assert len(main_mod._BACKUP_TABLES) == 65, len(main_mod._BACKUP_TABLES)
+print("version ?v=269 + routes 184 + backup 52 OK")
 print("PHASE 192 ALL OK")

@@ -457,7 +457,7 @@ function showView(name, viaBack) {
                    games: "nav-games",
                    game: "nav-games", tasks: "nav-tasks",
                    leaderboard: "nav-ranks", profile: "nav-me" };
-  ["feed", "videos", "designs", "search", "tasks", "leaderboard", "profile", "saved", "shared", "games", "game", "admin", "notifications", "messages", "chat", "assistant", "nearby", "qr", "trending", "settings", "blood", "skills", "habits", "services"].forEach(v => {
+  ["feed", "videos", "designs", "search", "tasks", "leaderboard", "profile", "saved", "shared", "games", "game", "admin", "notifications", "messages", "chat", "assistant", "nearby", "qr", "trending", "settings", "blood", "skills", "habits", "services", "challenge90"].forEach(v => {
     $("view-" + v).hidden = v !== name;
   });
   // Phase 21: only tab views move the highlight. Views without a tab
@@ -485,6 +485,7 @@ function showView(name, viaBack) {
   if (name === "blood") loadBlood();
   if (name === "skills") loadSkills();
   if (name === "habits") loadHabits();
+  if (name === "challenge90") loadChallenge90();
   if (name === "assistant") openAssistant();
   if (name !== "assistant") nexaStop();
   if (name === "nearby") openNearby();
@@ -621,8 +622,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=265"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=265")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=269"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=269")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -799,8 +800,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=265"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=265")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=269"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=269")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -8270,6 +8271,202 @@ async function loadChallenge() {
   }
 }
 
+// ------------------------------------------- Phase 269: 90-day check-in challenge ----
+// Sidebar section: check in every day for 90 days. Each check-in
+// shows 2-3 rewarded ads; the day's USD reward credits only when
+// every shown ad completes — never on check-in alone, never while
+// no ad provider is live (CHALLENGE90_ADS_LIVE is False server-side
+// until a network approves rewarded ads in writing). Day 1 $0.003,
+// +$0.001/day, Day 90 $0.092, 90-day total $4.275. Miss a day and
+// the cycle restarts at Day 1. After 90 days it repeats from Day 1.
+// Payout only after a full cycle, in TON. Completing a cycle also
+// unlocks a gift, picked by the member: $2 or a 3-month blue tick.
+let c90State = null;
+
+function c90Money(milli) {
+  return "$" + ((milli || 0) / 1000).toFixed(3);
+}
+
+async function loadChallenge90() {
+  const box = $("c90-box");
+  if (!box) return;
+  try {
+    try {
+      await api("/me/timezone", { method: "POST",
+        body: JSON.stringify({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }) });
+    } catch (e) {}
+    c90State = await api("/me/challenge90");
+    renderChallenge90();
+  } catch (e) {
+    // Phase 269: never leave the box silently blank (263 lesson).
+    box.innerHTML = '<p class="hint">90-Day Challenge unavailable right now.</p>';
+  }
+}
+
+function renderChallenge90() {
+  const box = $("c90-box");
+  if (!box || !c90State) return;
+  box.innerHTML = "";
+  const s = c90State;
+  const ban = chEl("div", "ch-banner");
+  const dayLine = s.day > 0 ? "Day " + s.day + " of 90" : "Day 1 starts today";
+  ban.append(chEl("h3", null, "\uD83C\uDFC6 90-Day Challenge"),
+    chEl("p", null, "Check in every day for 90 days — finish the ads and the day's reward is yours. Miss a day and the cycle restarts at Day 1."),
+    chEl("p", null, dayLine + " · Balance " + c90Money(s.balance_milli) +
+      (s.completed_cycles ? " · " + s.completed_cycles + " cycle" + (s.completed_cycles > 1 ? "s" : "") + " complete" : "")));
+  box.appendChild(ban);
+  if (s.streak_broken) {
+    box.appendChild(chEl("p", "hint", "You missed a day — the cycle restarts at Day 1. Check in today to start again."));
+  }
+  // 90-day grid: done days filled, today outlined.
+  const grid = document.createElement("div");
+  grid.className = "c90-grid";
+  for (let d = 1; d <= 90; d++) {
+    const cell = document.createElement("div");
+    cell.className = "c90-cell" + (s.days.indexOf(d) !== -1 ? " done" : "") +
+      (s.today_done && d === s.day ? " today" : "");
+    cell.title = "Day " + d;
+    grid.appendChild(cell);
+  }
+  box.appendChild(grid);
+  // Today: check-in button or today's status.
+  const todayCard = chEl("div", "card");
+  if (s.today_done) {
+    todayCard.appendChild(chEl("p", null, "Day " + s.day + " checked in \u2713"));
+    if (s.today_ads_required > 0) {
+      todayCard.appendChild(chEl("p", "hint", "Ads finished: " + s.today_ads_completed + " of " + s.today_ads_required +
+        (s.today_reward_milli > 0 ? " — " + c90Money(s.today_reward_milli) + " credited." : " — reward credits when every ad finishes.")));
+      // Ad slots render here when a provider is live (the provider's
+      // completion callback calls c90AdComplete(slot)).
+      const adsBox = document.createElement("div");
+      adsBox.id = "c90-ads";
+      todayCard.appendChild(adsBox);
+    } else {
+      todayCard.appendChild(chEl("p", "hint", "Rewarded ads aren't available yet, so no reward credits for today — your streak keeps going."));
+    }
+  } else {
+    todayCard.appendChild(chEl("p", null, "Today is Day " + s.next_day + " — reward " + c90Money(s.next_reward_milli) + " when the ads finish."));
+    const btn = chEl("button", "btn wide", "Check in — Day " + s.next_day);
+    btn.onclick = () => c90Checkin(btn);
+    todayCard.appendChild(btn);
+  }
+  box.appendChild(todayCard);
+  // Balance + payout.
+  const bal = chEl("div", "card");
+  bal.appendChild(chEl("b", null, "Challenge balance"));
+  bal.appendChild(chEl("p", null, c90Money(s.balance_milli) + " — paid out in TON after a full 90-day cycle."));
+  if (s.payout_pending) {
+    bal.appendChild(chEl("p", "hint", "A payout request is waiting for the admin."));
+  } else if (s.payout_available) {
+    if (!s.wallet_saved) {
+      bal.appendChild(chEl("p", "hint", "Save your crypto wallet first (Me → Payout), then request the payout."));
+    }
+    const pb = chEl("button", "btn wide", "Request payout (" + c90Money(s.balance_milli) + " in TON)");
+    pb.disabled = !s.wallet_saved;
+    pb.onclick = () => c90Payout(pb);
+    bal.appendChild(pb);
+  } else if (s.completed_cycles === 0) {
+    bal.appendChild(chEl("p", "hint", "Payout unlocks after you complete a full 90-day cycle."));
+  }
+  box.appendChild(bal);
+  // Gift picker — the completing member picks: $2 or 3-month tick.
+  if (s.gift_available) {
+    const g = chEl("div", "card");
+    g.appendChild(chEl("b", null, "You completed 90 days — pick your gift"));
+    const row = document.createElement("div");
+    const b1 = chEl("button", "btn", "$2");
+    b1.onclick = () => c90Gift("usd", b1);
+    const b2 = chEl("button", "btn", "3-month blue tick");
+    b2.onclick = () => c90Gift("tick", b2);
+    row.append(b1, b2);
+    g.appendChild(row);
+    box.appendChild(g);
+  } else if (s.gift_choice) {
+    box.appendChild(chEl("p", "hint", "Gift picked: " + (s.gift_choice === "usd" ? "$2" : "3-month blue tick") + "."));
+  }
+}
+
+function renderC90Ads(slots) {
+  const box = $("c90-ads");
+  if (!box) return;
+  box.innerHTML = "";
+  slots.forEach((a, i) => {
+    const card = chEl("div", "card", "Ad " + (i + 1) + " of " + slots.length);
+    card.id = "c90-ad-slot-" + a.slot;
+    box.appendChild(card);
+  });
+  box.appendChild(chEl("p", "hint", "Finish every ad — the day's reward credits when the last one completes."));
+}
+
+async function c90Checkin(btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api("/me/challenge90/checkin", { method: "POST" });
+    c90State = r;
+    renderChallenge90();
+    if (r.ads && r.ads.length) renderC90Ads(r.ads);
+    setStatus(r.already ? "Already checked in today." :
+      "Day " + r.day + " checked in." +
+      (r.ads_required > 0 ? " Finish the " + r.ads_required + " ads to earn " + c90Money(r.reward_milli) + "." :
+       " Rewarded ads aren't available yet, so no reward credits today."));
+  } catch (e) {
+    setStatus(e.message || "Could not check in.");
+    if (btn) btn.disabled = false;
+  }
+}
+
+// Phase 269: the ad provider's completion callback calls this with
+// the finished slot. There is NO button for it in the UI — a member
+// must never self-report an ad they did not watch.
+async function c90AdComplete(slot) {
+  try {
+    const r = await api("/me/challenge90/ad-complete", {
+      method: "POST", body: JSON.stringify({ slot }) });
+    if (r.credited) {
+      setStatus("Reward credited: " + c90Money(r.reward_milli) + ".");
+      c90State = await api("/me/challenge90");
+      renderChallenge90();
+    } else if (r.counted) {
+      setStatus("Ad " + (slot + 1) + " finished — " + r.ads_completed + " of " + r.ads_required + " done.");
+      if (c90State) {
+        c90State.today_ads_completed = r.ads_completed;
+        c90State.today_reward_milli = r.reward_milli;
+        renderChallenge90();
+      }
+    }
+  } catch (e) {
+    setStatus(e.message || "Could not record that ad.");
+  }
+}
+
+async function c90Gift(choice, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    await api("/me/challenge90/gift", {
+      method: "POST", body: JSON.stringify({ choice }) });
+    setStatus(choice === "usd" ? "$2 gift added to your challenge balance." :
+      "3-month blue tick granted.");
+    c90State = await api("/me/challenge90");
+    renderChallenge90();
+  } catch (e) {
+    setStatus(e.message || "Could not pick the gift.");
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function c90Payout(btn) {
+  if (btn) btn.disabled = true;
+  try {
+    await api("/me/challenge90/payout", { method: "POST" });
+    setStatus("Payout requested — the admin will review it.");
+    c90State = await api("/me/challenge90");
+    renderChallenge90();
+  } catch (e) {
+    setStatus(e.message || "Could not request the payout.");
+    if (btn) btn.disabled = false;
+  }
+}
+
 // ------------------------------------------- Phase 114: My QR --------
 // Each member's own profile link as a QR code: the image comes from
 // /me/qr (server-generated, branded with NEXORA SOCIAL), the link is
@@ -9472,7 +9669,7 @@ function syncSidebarActive() {
     "leaderboard", "profile", "saved", "shared", "games", "game",
     "nearby", "messages", "notifications", "qr", "trending",
     "admin", "chat", "assistant", "settings", "blood", "skills",
-    "habits", "services"]
+    "habits", "services", "challenge90"]
     .find(v => !$("view-" + v).hidden) || "feed";
   // Phase 184 (audit L22): "chat" has no sidebar entry of its
   // own — it opens from Messages — so Messages stays highlighted
@@ -10290,6 +10487,7 @@ $("design-more").onclick = () => loadDesigns(false);
                      else if (me) openProfile(me.telegram_id); },
     admin: () => loadAdmin(),
     services: () => loadServices(),
+    challenge90: () => loadChallenge90(),
   };
   let startY = null, pull = 0, busy = false;
   const THRESH = 70;
@@ -12855,9 +13053,14 @@ async function loadPayouts() {
       info.className = "admin-info";
       const t = document.createElement("div");
       t.className = "admin-title";
+      // Phase 269: a challenge90 payout spends the USD balance, not
+      // points — show the dollars so the admin approves the right thing.
+      const qLabel = q.source === "challenge90"
+        ? "90-Day Challenge · $" + (q.amount_usd || "0.000")
+        : q.points + " points";
       t.textContent = (q.first_name || ("ID " + q.user_id)) +
         (q.username ? " (@" + q.username + ")" : "") +
-        " — " + q.points + " points · " + q.status.toUpperCase();
+        " — " + qLabel + " · " + q.status.toUpperCase();
       const s = document.createElement("div");
       s.className = "admin-sub";
       s.textContent = (q.wallet_network || "") + " " +
@@ -13026,7 +13229,9 @@ async function loadPayoutList() {
       const row = document.createElement("div");
       row.className = "mon-row";
       const left = document.createElement("span");
-      left.textContent = q.points + " points · " +
+      left.textContent = (q.source === "challenge90"
+        ? "90-Day Challenge · $" + (q.amount_usd || "0.000")
+        : q.points + " points") + " · " +
         q.status.toUpperCase() +
         (q.amount ? " · " + q.amount + " " + (q.currency || "") : "") +
         (q.tx_ref ? " · tx " + q.tx_ref : "");

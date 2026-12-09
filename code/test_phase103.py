@@ -40,7 +40,7 @@ assert "#rain-fx" in CSS
 print("phase 101 rain intact OK")
 
 # --- asset version ----------------------------------------------------------
-assert "app.js?v=265" in HTML and "style.css?v=265" in HTML
+assert "app.js?v=269" in HTML and "style.css?v=269" in HTML
 print("asset version OK")
 
 print("PHASE 103 OK")

@@ -741,6 +741,11 @@ class PayoutRequest(Base):
     wallet_network = Column(String(16), nullable=False)
     points = Column(Integer, nullable=False)
     status = Column(String(16), default="pending", nullable=False)
+    # Phase 269: source distinguishes the points payout from the
+    # 90-day challenge payout (USD balance, milli). amount_milli
+    # is the challenge balance spent, in thousandths of a dollar.
+    source = Column(String(16), default="points", nullable=False)
+    amount_milli = Column(Integer, nullable=True)
     # pending | approved | rejected | paid
     amount = Column(String(64), nullable=True)
     currency = Column(String(16), nullable=True)
@@ -1043,3 +1048,46 @@ class ChallengeWatchEvent(Base):
     week_key = Column(String(10), index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     __table_args__ = (UniqueConstraint("user_id", "post_id", "day"),)
+
+
+class Challenge90Day(Base):
+    """Phase 269: one row per member per 90-day-challenge day — the
+    check-in record. cycle_start is the ISO date (member tz) of
+    Day 1. ads_required is set by the ad provider at check-in (2
+    or 3 when live, 0 while no provider is live); the reward
+    credits only when ads_completed reaches ads_required AND
+    ads_required > 0 — never on check-in alone, and never while
+    ads are unavailable. completed_mask is a bitmask of finished
+    ad slots (one completion per slot per day). Gift fields live
+    on the Day-90 row only: NULL = not picked, "usd" | "tick"."""
+    __tablename__ = "challenge90_days"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"), index=True)
+    cycle_start = Column(String(10), index=True)
+    day = Column(Integer, nullable=False)  # 1..90
+    checked_in_at = Column(DateTime, default=datetime.utcnow)
+    ads_required = Column(Integer, default=0, nullable=False)
+    ads_completed = Column(Integer, default=0, nullable=False)
+    completed_mask = Column(Integer, default=0, nullable=False)
+    reward_milli = Column(Integer, default=0, nullable=False)
+    gift_choice = Column(String(16), nullable=True)
+    gift_granted_at = Column(DateTime, nullable=True)
+    __table_args__ = (UniqueConstraint("user_id", "cycle_start", "day"),)
+
+
+class Challenge90Ledger(Base):
+    """Phase 269: the separate USD balance (integer MILLI-dollars
+    — thousandths of a dollar, never float money: $0.003 is 3
+    milli). Reward rows credit the day's reward; gift rows credit
+    the $2 gift; payout rows spend the balance when the admin
+    approves a challenge90 payout (rejected requests spend
+    nothing). Zero points — the 5,000-point monetization gate
+    cannot be farmed through this challenge."""
+    __tablename__ = "challenge90_ledger"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"), index=True)
+    kind = Column(String(16), nullable=False)  # reward | gift | payout
+    amount_milli = Column(Integer, nullable=False)  # signed
+    ref_id = Column(Integer, nullable=True)
+    # day row id (reward/gift) or payout request id (payout)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
