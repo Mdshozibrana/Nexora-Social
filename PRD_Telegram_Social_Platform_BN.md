@@ -4456,5 +4456,20 @@ list literal pin-এ (sweep gap, উপরে দেখুন); 86 fix করে
 round-এ 86 PASS); তৃতীয় round SIGTERM-killed 13/257-এ, resume;
 final round 257/257, .ok ২৫৭/২৫৭।
 
-LIVE VERIFICATION (Dec 10, after push — filled in by second commit):
-[FILL IN]
+LIVE VERIFICATION (Dec 10 ~04:20 Dhaka, after push c5af1096): shell 5x
+?v=269 0x ?v=265 (5 separate checks); served app.js md5
+9f73c810022cb867eb7e6dac2fbaaeb4 == commit; served style.css md5
+3e2ecae5e419084e29a00d45b572f824 == commit; served app.js parses (node
+OK), 4x ?v=269 0x ?v=265, loadChallenge90 3x; shell carries
+data-go="challenge90"; /health 200 {"ok":true,"app":"Nexora Social"};
+CSP frame-src both YouTube hosts; Referrer-Policy
+strict-origin-when-cross-origin; old service 503. The 90-Day
+Challenge page itself is member-only (needs Telegram initData, which
+the sandbox does not have) — no live page render was tested from the
+sandbox; the harness drives the real loadChallenge90 +
+check-in/gift/payout flows in a vm, and the owner's phone check (fresh
+load after closing the app: sidebar shows 90-Day Challenge after
+Services; check-in works; the honest ads line shows while no network
+is live) is the live proof. ADS STAY GATED: no ad network is live, so
+rewards must NOT be expected until a network approves rewarded ads in
+writing.
