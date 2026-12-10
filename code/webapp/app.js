@@ -659,8 +659,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=271"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=271")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=273"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=273")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -837,8 +837,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=271"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=271")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=273"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=273")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -6933,6 +6933,132 @@ function settingsVersion() {
   return m ? m[1] : null;
 }
 
+// Phase 273: temporary diagnostics overlay — prints LIVE-DOM facts on
+// screen so the owner can read what the phone actually renders (V271
+// confirmed live on his phone Dec 10 ~14:42, ghost still there — the
+// stale-build explanation is dead). Read-only: it never mutates the
+// page except rendering the overlay itself. Obviously temporary and
+// removable in a later phase. Default OFF — opens only from the
+// Settings -> Diagnostics row. Bottom-docked so the ghost area stays
+// visible above it; tap-to-identify works on the visible page.
+const DIAG_LABELS = ["Site Backup", "Payout requests", "Recent posts",
+  "Recent comments", "Dashboard", "Earnings", "Members"];
+let diagEl = null;
+let diagIdentify = false;
+function diagCollect() {
+  const va = document.querySelectorAll("#view-admin");
+  const va0 = va.length ? va[0] : null;
+  let cs = null;
+  if (va0) { try { cs = getComputedStyle(va0); } catch (e) { cs = null; } }
+  const bodyText = (document.body && document.body.innerText) || "";
+  const counts = {};
+  DIAG_LABELS.forEach(l => { counts[l] = bodyText.split(l).length - 1; });
+  const gb = document.querySelector("#glassbar");
+  const gbAdmin = document.querySelector("#gb-admin");
+  return {
+    version: settingsVersion(),
+    view: (typeof currentView !== "undefined" ? currentView : "?"),
+    adminCount: va.length,
+    adminConnected: va0 ? !!va0.isConnected : false,
+    adminHiddenAttr: va0 ? va0.hasAttribute("hidden") : null,
+    adminDisplay: cs ? cs.display : "n/a",
+    adminVisibility: cs ? cs.visibility : "n/a",
+    headers: document.querySelectorAll("h3.admin-sec").length,
+    labels: counts,
+    glassbarOpen: !!(gb && gb.classList.contains("open")),
+    gbAdminHidden: gbAdmin ? !!gbAdmin.hidden : null
+  };
+}
+function diagText(d) {
+  const lines = [];
+  lines.push("build v" + (d.version || "?") + "  view: " + d.view);
+  lines.push("#view-admin count: " + d.adminCount +
+    "  connected: " + d.adminConnected +
+    "  hidden: " + d.adminHiddenAttr +
+    "  display: " + d.adminDisplay +
+    "  visibility: " + d.adminVisibility);
+  lines.push("h3.admin-sec in DOM: " + d.headers);
+  DIAG_LABELS.forEach(l => { lines.push('"' + l + '": ' + d.labels[l]); });
+  lines.push("glassbar open: " + d.glassbarOpen +
+    "  #gb-admin hidden: " + d.gbAdminHidden);
+  return lines.join("\n");
+}
+function diagDescribeEl(el) {
+  if (!el) return "elementFromPoint: null (nothing there)";
+  let cls = "";
+  if (el.className && typeof el.className === "string" && el.className) {
+    cls = "." + el.className.trim().split(/\s+/).join(".");
+  }
+  const t = (el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 60);
+  return el.tagName.toLowerCase() + (el.id ? "#" + el.id : "") + cls +
+    (t ? ' "' + t + '"' : "");
+}
+function diagTapHandler(ev) {
+  if (!diagIdentify || !diagEl) return;
+  if (ev.target && ev.target.closest &&
+      ev.target.closest("#diag-panel")) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  let el = null;
+  try { el = document.elementFromPoint(ev.clientX, ev.clientY); }
+  catch (e) { el = null; }
+  const line = diagEl.querySelector(".diag-tap");
+  if (line) line.textContent = "TAP " + ev.clientX + "," + ev.clientY +
+    " -> " + diagDescribeEl(el);
+  diagRender();
+}
+function diagRender() {
+  if (!diagEl) return;
+  const pre = diagEl.querySelector(".diag-facts");
+  if (pre) pre.textContent = diagText(diagCollect());
+}
+function diagOpenOverlay() {
+  if (diagEl) { diagRender(); return; }
+  const p = document.createElement("div");
+  p.id = "diag-panel";
+  const head = document.createElement("div");
+  head.className = "diag-head";
+  const title = document.createElement("span");
+  title.textContent = "DIAGNOSTICS \u2014 temporary";
+  const btnId = document.createElement("button");
+  btnId.type = "button";
+  btnId.className = "diag-btn";
+  btnId.textContent = "Tap to identify: OFF";
+  btnId.onclick = () => {
+    diagIdentify = !diagIdentify;
+    btnId.textContent = "Tap to identify: " +
+      (diagIdentify ? "ON" : "OFF");
+  };
+  const btnRef = document.createElement("button");
+  btnRef.type = "button";
+  btnRef.className = "diag-btn";
+  btnRef.textContent = "Refresh";
+  btnRef.onclick = () => diagRender();
+  const btnClose = document.createElement("button");
+  btnClose.type = "button";
+  btnClose.className = "diag-btn";
+  btnClose.textContent = "Close";
+  btnClose.onclick = () => diagCloseOverlay();
+  head.append(title, btnId, btnRef, btnClose);
+  const pre = document.createElement("pre");
+  pre.className = "diag-facts";
+  const tap = document.createElement("div");
+  tap.className = "diag-tap";
+  tap.textContent = "Tap \"Tap to identify\", then tap a ghost header.";
+  p.append(head, pre, tap);
+  document.body.appendChild(p);
+  diagEl = p;
+  document.addEventListener("click", diagTapHandler, true);
+  diagRender();
+}
+function diagCloseOverlay() {
+  if (!diagEl) return;
+  document.removeEventListener("click", diagTapHandler, true);
+  diagEl.remove();
+  diagEl = null;
+  diagIdentify = false;
+}
+
 function settingsHubRow(iconName, label, sub, valueText, onOpen, valueClass, opts) {
   const b = document.createElement("button");
   b.className = "settings-row-btn";
@@ -7217,6 +7343,9 @@ function renderSettingsHub() {
     settingsHubRow("info", "About", null, ver ? "v" + ver : null,
                    () => openSettingsDetail("about"),
                    "settings-ver-pill"),
+    settingsHubRow("search", "Diagnostics",
+                   "Live page facts \u2014 temporary",
+                   null, () => diagOpenOverlay()),
   ]));
   box.appendChild(settingsGroupEl("LEGAL", [
     settingsHubRow("shield", "Privacy Policy", null, null,

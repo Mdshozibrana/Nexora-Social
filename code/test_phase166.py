@@ -290,9 +290,9 @@ with TestClient(app) as c:
 
     # 4. Neighbours + version + routes.
     html = c.get("/webapp/").text
-    assert html.count("?v=271") == 5, html.count("?v=271")
+    assert html.count("?v=273") == 5, html.count("?v=273")
     assert "?v=16" + "6" not in html
-    assert "app.js?v=271" in html and "style.css?v=271" in html
+    assert "app.js?v=273" in html and "style.css?v=273" in html
     assert "qrcode" not in html, "no QR library must be referenced"
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
@@ -322,10 +322,10 @@ with TestClient(app) as c:
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 271, h
+    assert h["version"] == 273, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 65, len(r.json()["tables"])
-    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=271)")
+    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=273)")
 
 print("PHASE 166 OK")

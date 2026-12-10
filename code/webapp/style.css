@@ -5070,3 +5070,11 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 #view-admin .admin-sec .cp-chev { display: inline-block; transition: transform .15s ease; }
 #view-admin .admin-sec.cp-open .cp-chev { transform: rotate(90deg); }
 #view-admin .cp-body[hidden] { display: none; }
+
+/* Phase 273: temporary diagnostics overlay (read-only, removable). */
+#diag-panel { position: fixed; left: 0; right: 0; bottom: 0; height: 46vh; z-index: 120; background: var(--tg-theme-bg-color, #fff); color: var(--tg-theme-text-color, #1a1a2e); border-top: 1px solid var(--tg-theme-hint-color, #ccc); display: flex; flex-direction: column; }
+.diag-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-weight: 600; font-size: 13px; }
+.diag-head span { flex: 1; }
+.diag-btn { font: inherit; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--tg-theme-hint-color, #ccc); background: var(--tg-theme-secondary-bg-color, #f4f4f5); color: inherit; cursor: pointer; }
+.diag-facts { flex: 1; overflow-y: auto; margin: 0; padding: 0 10px 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.diag-tap { padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; border-top: 1px solid var(--tg-theme-hint-color, #ccc); word-break: break-word; }

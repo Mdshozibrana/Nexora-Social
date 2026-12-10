@@ -99,7 +99,7 @@ def is_verified(uid):
 
 def test_client_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=271") == 5, html.count("?v=271")
+    assert html.count("?v=273") == 5, html.count("?v=273")
     assert "?v=119" not in html
     for marker in ("cp-sec-verify", "vbu-q", "vbu-go", "vbu-result",
                    "vbu-status", "Verify by Username"):
@@ -117,7 +117,7 @@ def test_client_markers():
     assert "repost-banner" in js and "Replying to" in js
     css = open("webapp/style.css").read()
     assert "comment-replies" in css or "comment-reply-btn" in css
-    print("client markers OK (?v=271, verify-by-username section)")
+    print("client markers OK (?v=273, verify-by-username section)")
 
 
 def test_lookup_by_username():

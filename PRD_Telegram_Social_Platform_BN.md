@@ -4690,3 +4690,117 @@ showView()/detach/attach + full-page matrix in a vm, and the owner's
 phone check (Settings → About reads V271 AND the ghost is gone on
 Feed / Design / Tasks / Me after a FULL close + reopen) is the live
 proof.
+## Phase 273 — Diagnostics overlay (temporary, NO fix)
+
+- TRIGGER (Dec 10 ~14:42 Dhaka, owner, Bengali): "সমস্যা সেইম। এখন
+  ২৭১ লাইভ আছে।" — V271 IS live on his phone and the ghost is STILL
+  there, unchanged. That kills the stale-cached-build explanation
+  (Phase 272's audit had already found no code cause in the served
+  271 build: every ghost label exists exactly once, only inside
+  #view-admin, which starts hidden + guarded + detached at boot).
+  Cache clear done Dec 10 ~15:06, ghost STILL the same — the
+  stale-compositor-tile explanation is dead too. The two phone-side
+  explanations are both exhausted; what remains is a live rendering
+  path the static audit could not see. This phase builds NO fix:
+  a read-only overlay that prints LIVE-DOM facts on the phone's
+  screen so the next step stops being a guess.
+- OVERLAY (patch ~/workspace/nexora_designs/phase273_patch.py):
+  Settings -> Diagnostics row in the SUPPORT group, right after
+  About (settingsHubRow("search", "Diagnostics", "Live page facts —
+  temporary", null, () => diagOpenOverlay())); default OFF, opens
+  only from that row. Bottom-docked panel (#diag-panel: fixed,
+  left/right/bottom 0, height 46vh, z-index 120) labelled
+  "DIAGNOSTICS — temporary" so the ghost area stays visible above
+  it. Monospace facts (.diag-facts) + tap line (.diag-tap) + three
+  buttons (Tap to identify: OFF/ON, Refresh, Close). diagCollect()
+  reads live values on open and on Refresh: build version (from the
+  app.js?v= script tag, the same source as Settings → About);
+  current view; #view-admin querySelectorAll count, isConnected,
+  hidden attribute, computed display/visibility (getComputedStyle,
+  try/catch); document.querySelectorAll("h3.admin-sec").length;
+  count of each ghost label string in document.body.innerText
+  ("Site Backup", "Payout requests", "Recent posts",
+  "Recent comments", "Dashboard", "Earnings", "Members");
+  glassbar open/closed + #gb-admin hidden. Tap-to-identify mode:
+  a document capture click listener runs document.elementFromPoint
+  (x, y) and prints tag#id.class + text; taps inside the panel are
+  ignored (ev.target.closest("#diag-panel")). Close removes the
+  panel AND the document listener (diagEl null, diagIdentify false).
+- READ-ONLY (the brief's ceiling): the overlay must not mutate the
+  page except rendering itself. The diag block contains no
+  adminDetach/adminAttach/totpGateAdmin/showView/loadAdmin, mounts
+  only its own panel (one document.body.appendChild), and builds
+  the panel with createElement/appendChild/textContent — no
+  innerHTML assignment (the stub DOM's innerHTML setter creates no
+  children). Detach logic, TOTP gate, sidebar and ghost behaviour
+  are untouched. Unslop A: weights <= 600, 12px radii, no 999px.
+  The overlay is TEMPORARY and removable in a later phase once the
+  ghost is resolved.
+- VERSION: live was ?v=271; ?v=272 was NEVER shipped (Phase 272
+  was an audit with no deploy — no code, no test, no sweep, no
+  commit). This phase is 273 (?v=273). Sweep old=271 new=273, run
+  once, hand-grepped afterwards (0 stale /?v=271/g regexes, 6 new
+  /?v=273/g, 0 quoted ?v=270, 0 "=== 273" corruption, 0 "630000"
+  remains, history strings survive).
+- CEILING RE-BASE (mandatory, deferred from 272): app.js was
+  629,897 B on disk (Python len 627,528) — only 103 B under the
+  630,000 ceiling. Re-based 630,000 -> 640,000 in all test files +
+  harnesses (hand-verified every bare "630000" was a live pin, not
+  history). After the 273 patch app.js is 635,043 B on disk
+  (Python len 632,614) — 7,386 B headroom under 640,000.
+- RE-PINS (the overlay adds one Settings row): the Settings hub
+  goes 16 -> 17 rows (Diagnostics after About in SUPPORT).
+  Re-pinned in test_phase187.py, test_phase188.py,
+  test_phase200.py, test_phase247.py (ordered row list),
+  phase200/205/245 proof harnesses and phase210_pin_proof.js
+  (hubRows().length === 17). The 265 fold-CSS slices (Python test
+  + proof harness + harness build script) were unbounded to EOF and
+  tripped on the 273 diag CSS (font-weight: 600, unslop-legal);
+  bounded at the /* Phase 273 marker (the Phase 257 lesson). The
+  244 harness sliced from the FIRST document click listener, which
+  is now the diag registration; its anchor was narrowed to the
+  mascot inline-arrow listener.
+- HARNESS (~/workspace/nexora_designs/phase273_proof.js, built by
+  phase273_harness_build.py from phase271_proof.js, 22 checks):
+  drives the REAL diagOpenOverlay()/diagCollect()/diagTapHandler()
+  in a vm with a stub DOM. Stub upgrades vs 271 (harness-side
+  only): innerText getter (as textContent), document
+  addEventListener/removeEventListener actually store listeners,
+  document.elementFromPoint test-controlled (__hitEl),
+  getComputedStyle computes display/visibility from hidden + guard
+  class. Checks: F-series version pins; D0 static markers; D1/D1b
+  overlay opens on feed with facts matching the stub DOM (admin
+  detached, 0 headers, 0 labels); D2 facts flip on admin (count 1,
+  connected, 24 headers, labels present); D3 tap-to-identify on a
+  feed tap reports the foreground element, taps inside the overlay
+  do not identify; D4 ghost-header tap reports a live
+  h3.admin-sec; D5 close removes panel + listener + state, re-open
+  works; G neighbours (271 detach, 270 services, 269 challenge).
+  Negative control on the pre-273 tree (8261de78): FAIL F1 + FAIL
+  D0 (asserted in test_phase273.py).
+- REGRESSION (Dec 10, run.sh): TARGETED-FIRST: 224, 232, 245, 258,
+  263, 265, 269, 270, 271, 273 green standalone. Full regression
+  260/260 green (Dec 10 ~18:11 Dhaka, fresh result.txt). First round
+  was SIGTERM-killed by a VM restart at 249/260 with 4 FAILs: 7
+  (transient sqlite disk I/O error at create_all), 188/247 (the
+  16-row Settings list assert — missed in the first re-pin pass),
+  244 (its harness sliced from the FIRST document click listener,
+  which is now the diag one). All four fixed — row lists
+  16 -> 17 in 188/247; 244 harness anchor narrowed to the mascot
+  inline-arrow listener — and passing standalone; second full round
+  260/260, each of the four with a later PASS in progress.txt.
+
+LIVE VERIFICATION (Dec 10, after push [COMMIT TO FILL]): [TO FILL:
+shell 5x ?v=273 0x ?v=271; served app.js md5 == commit; served
+style.css md5 == commit; served app.js parses, 4x ?v=273;
+diag markers in served js/css; /health 200; CSP frame-src both
+YouTube hosts; Referrer-Policy strict-origin-when-cross-origin;
+old service 503.] The owner's phone check is the live proof:
+Settings → Diagnostics, read/screenshot the facts, enable
+tap-to-identify and tap a ghost header, report what the overlay
+shows. The overlay's answer decides the next step: a live node
+(a real rendering path the audit missed — fix it) vs foreground
+card / nothing there (stale tile — WebView cache clear / fresh
+load). NOTE: the cache clear was already done Dec 10 ~15:06 with
+no change, so a "nothing there" answer points at a stale tile
+that survives a cache clear, not at an un-cleared cache.
