@@ -4676,4 +4676,17 @@ phase265 fix-এর precedent): 165/166/194-এ isConnected getter
 259/259 সবুজ। progress.txt-এর test_phase86 FAIL line-টা stale
 (269 run-এর) — 86-এর .ok আছে, এই run-এও PASS।
 
-LIVE VERIFICATION (to be filled after push + deploy):
+LIVE VERIFICATION (Dec 10 ~13:45 Dhaka, after push 1af0d09c): shell 5x
+?v=271 0x ?v=270; served app.js md5
+5e3d4789a7edb9c01adff004905d3973 == commit; served style.css md5
+85a262be0caaf4c846b0368c442849f6 == commit; served app.js parses (node
+OK), 4x ?v=271 0x ?v=270, detachedAdmin 1x, isConnected timer guard
+1x; /health 200 {"ok":true,"app":"Nexora Social"}; CSP frame-src both
+YouTube hosts; Referrer-Policy strict-origin-when-cross-origin; old
+service 503. The Admin Panel itself is admin-only (needs Telegram
+initData, which the sandbox does not have) — no live panel render
+was tested from the sandbox; the harness drives the real
+showView()/detach/attach + full-page matrix in a vm, and the owner's
+phone check (Settings → About reads V271 AND the ghost is gone on
+Feed / Design / Tasks / Me after a FULL close + reopen) is the live
+proof.
