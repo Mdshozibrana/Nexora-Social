@@ -4927,3 +4927,25 @@ that survives a cache clear, not at an un-cleared cache.
   the leftover .ok markers (no clear — no source file changed
   since the run started) and completed 261/261, each suite with
   a later PASS in progress.txt.
+
+LIVE VERIFICATION (Dec 10 ~21:47 Dhaka, after push ae773851):
+shell 5x ?v=274 0x ?v=273; served app.js md5
+4f3405b3971729956d1ed0bcbce011ea == commit; served style.css md5
+3ed37bd52cb6d51f8049c243e1e9a467 == commit (unchanged from 273, no
+CSS change in this phase); served app.js parses (node OK), 4x
+?v=274 0x ?v=273, diag markers present (diagCollect, panelText,
+Math.max(0, inBody - inPanel), DIAG_LABELS); /health 200
+{"ok":true,"app":"Nexora Social"}; CSP frame-src both YouTube
+hosts; Referrer-Policy strict-origin-when-cross-origin; old
+service 503. DECISIVE — parse of the SERVED shell (Python
+html.parser, ancestor-chain tracking): 1x #view-admin, 24
+h3.admin-sec total, 24/24 inside #view-admin, 24/24 inside
+#app-scroll, 0 direct children of <body>, div balance 321==321,
+0 implied-close events. The orphaning that caused the ghosting is
+gone on the live build. The owner's phone check is the final live
+proof: fully close/reopen the app; open Tasks and Profile — no
+admin labels anywhere; Settings -> Diagnostics on a non-admin view
+must read "h3.admin-sec in DOM: 0" and every label count 0; Admin
+Panel itself must still open, stay folded after TOTP, and expand
+on header tap. The diagnostics overlay stays until he confirms
+the ghost is gone.
