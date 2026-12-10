@@ -123,9 +123,9 @@ with TestClient(app) as c:
         "boolean DEFAULT 0 present"
     assert 'via_inbox = Column(Boolean, default=False)' in \
         open(os.path.join(ROOT, "code/app/models.py")).read()
-    assert HTML.count("?v=273") == 5, HTML.count("?v=273")
+    assert HTML.count("?v=274") == 5, HTML.count("?v=274")
     assert "?v=16" + "8" not in HTML
-    assert "app.js?v=273" in HTML and "style.css?v=273" in HTML
+    assert "app.js?v=274" in HTML and "style.css?v=274" in HTML
     print("page removal OK (no Inbox page/box/endpoint, column retained)")
 
     # 4. Neighbours + version + routes.
@@ -140,10 +140,10 @@ with TestClient(app) as c:
     assert len(paths) == 231, len(paths)
     assert "/inbox-posts" not in paths, paths
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 273, h
+    assert h["version"] == 274, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 65, len(r.json()["tables"])
-    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=273)")
+    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=274)")
 
 print("PHASE 167 REMOVAL GUARDS OK")

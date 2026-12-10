@@ -659,8 +659,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=273"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=273")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=274"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=274")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -837,8 +837,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=273"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=273")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=274"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=274")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -6951,8 +6951,18 @@ function diagCollect() {
   let cs = null;
   if (va0) { try { cs = getComputedStyle(va0); } catch (e) { cs = null; } }
   const bodyText = (document.body && document.body.innerText) || "";
+  // Phase 274: the panel itself renders the label lines, so body
+  // innerText includes the panel's own text (the owner's second
+  // screenshot read every label as 2). Subtract the panel's own
+  // occurrences via diagEl (null before open) so a clean non-admin
+  // view reads 0 for every label.
+  const panelText = (diagEl && diagEl.innerText) || "";
   const counts = {};
-  DIAG_LABELS.forEach(l => { counts[l] = bodyText.split(l).length - 1; });
+  DIAG_LABELS.forEach(l => {
+    const inBody = bodyText.split(l).length - 1;
+    const inPanel = panelText.split(l).length - 1;
+    counts[l] = Math.max(0, inBody - inPanel);
+  });
   const gb = document.querySelector("#glassbar");
   const gbAdmin = document.querySelector("#gb-admin");
   return {

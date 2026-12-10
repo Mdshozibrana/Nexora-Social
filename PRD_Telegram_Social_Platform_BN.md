@@ -4807,3 +4807,123 @@ card / nothing there (stale tile — WebView cache clear / fresh
 load). NOTE: the cache clear was already done Dec 10 ~15:06 with
 no change, so a "nothing there" answer points at a stale tile
 that survives a cache clear, not at an un-cleared cache.
+
+## Phase 274 — Admin ghosting ROOT CAUSE fix (remove stray </div>)
+
+- ROOT CAUSE (PROVEN Dec 10 ~19:19 Dhaka, from the owner's own
+  V273 diagnostics readings + a parse of the served shell — the
+  Phase 272 audit's "no code cause" verdict is superseded): the
+  owner's 19:16 overlay screenshot read "#view-admin count: 0,
+  connected: false" but "h3.admin-sec in DOM: 23", with every ghost
+  label present in body text. A parse of the served V273 shell
+  (Python html.parser, ancestor-chain tracking) shows why: 24
+  h3.admin-sec total, only the first (cp-sec-site, "Site Controls",
+  line 625) inside a section; the other 23 (lines 642-982) are
+  direct children of <body>. The trigger is a stray </div> at line
+  641: after the Site Controls card the markup closes .bc-card,
+  then .cp-body#cp-body-site, then a THIRD </div> with no open div
+  left inside the section. Per HTML5 parsing a stray </div> closes
+  the nearest open div — #app-scroll — generating implied end tags
+  that take #view-admin with it. Everything after line 641 (23
+  admin sections + the line-991 </section>) becomes direct children
+  of <body>. Div balance, lines 558-991: 159 <div opens vs 182
+  </div> closes = 23 extra. A strict-stack scan of the whole file
+  found 24 stray </div>: line 641 (the killer) + 22 more (661, 726,
+  732, 738, 744, 784, 798, 809, 815, 840, 846, 859, 877, 893, 907,
+  912, 920, 925, 942, 960, 971, 981) — one per admin section except
+  the last (System Health, h3 at 982, which balances) — plus line
+  992, which is NOT stray: it is the legitimate </div> closing
+  #app-scroll (it only reads as stray in the broken parse because
+  #app-scroll was already closed at 641). Whole-file div balance
+  pre-fix: 321 opens vs 344 closes.
+- WHY THIS EXPLAINS EVERYTHING: body children render on EVERY
+  page, fixed to the viewport (the body itself does not scroll;
+  #app-scroll does) — the "different scroll rate" seen Dec 9, the
+  left-edge position (~10px left of in-flow), and headers showing
+  through gaps and card edges behind foreground content. Detach
+  (267/271) removed only #view-admin (1 section inside it); the 23
+  orphaned headers were never its descendants, so detach could
+  never touch them. Phase 272's audit checked source line ranges
+  and assumed nesting without parsing — line ranges do not
+  establish parentage. LESSON (permanent): verify nesting by
+  actually parsing the shell, never by line ranges.
+- FIX (patch ~/workspace/nexora_designs/phase274_patch.py,
+  sentinel-guarded, idempotent): delete ONLY the 23 stray bare
+  </div> lines (641, 661, 726, 732, 738, 744, 784, 798, 809, 815,
+  840, 846, 859, 877, 893, 907, 912, 920, 925, 942, 960, 971, 981);
+  keep line 992. No other markup touched. Do NOT touch detach
+  logic, TOTP gate, fold, sidebar, or any feature — this phase is
+  a pure nesting repair. Patch verification passed: nesting proof
+  1x #view-admin, 24/24 h3 inside #view-admin inside #app-scroll,
+  0 strays, div balance 321==321; app.js parses, 635,509 B on disk
+  (< 640,000 ceiling); diag subtraction marker present.
+- OVERLAY KEPT + COUNTING FIX: the Phase 273 diagnostics overlay
+  is KEPT in this phase as the phone-side verification tool;
+  removal is a later phase once the owner confirms the ghost is
+  gone. The second overlay screenshot (19:19) showed every label
+  count as 2 (first shot: 1) because diagCollect counts
+  document.body.innerText, which includes the overlay panel's own
+  rendered label lines — a counting artifact, not more ghosting.
+  Fixed in this phase: diagCollect now subtracts the panel's own
+  occurrences (const panelText = (diagEl && diagEl.innerText) ||
+  ""; counts[l] = Math.max(0, inBody - inPanel);) using diagEl,
+  never getElementById("diag-panel") (the stub DOM would
+  auto-create it). After the fix a refresh on a non-admin view
+  must read every label count 0.
+- VERSION: ?v=274 (5x index.html, 4x app.js vendor URLs, 1x bot
+  menu URL). Sweep old=273 new=274, run ONCE
+  (~/workspace/nexora_designs/phase274_sweep.py); pass 1 bumps
+  273 -> 274; pass 2 advances old-absent literals 271 -> 273; NO
+  ceiling change (stays 640,000); routes 231, backup 65, sprite
+  60 unchanged; guard refuses a second run (scans for
+  "0x?v=273"). Sweep hand-fixes (verify failed first with 3 stale
+  split-negs — the sweep's pass 2 has no split-neg replaces):
+  '"?v=27" + "1"' -> '"?v=27" + "3"' (4x in test_phase273.py),
+  '"/?v=27" + "1"' -> '"/?v=27" + "3"' (1x), "'?v=27' + '1'" ->
+  "'?v=27' + '3'" (2x in phase273_proof.js). Also hand-fixed after
+  the sweep: bare vNNN build strings the sweep never bumps
+  ('build v273' -> 'build v274' in phase273_proof.js D1b/D5d —
+  test_phase273 failed standalone on those two until fixed);
+  phase274_proof.js F1 detail label and F3 bot split-neg
+  ('/?v=27' + '1' -> '/?v=27' + '3', a form the sweep's verify
+  does not cover). LESSON: after every sweep, hand-check bare
+  version strings, split-negs and harness regexes — the sweep
+  cannot see them. Hand-grep after sweep: 0 stale /?v=273/g and
+  /?v=271/g in harnesses; /?v=274/g present in phase224/225/244
+  harnesses; no "=== 274" corruption; history strings intact
+  ("sprite 57 -> 58", "sprite 58 -> 60", "sprite 60 -> 61", "260
+  shipped as?v=262", "?v=272 was never shipped" prose). 201 files
+  changed total (patch + sweep).
+- NESTING PROOF (test_phase274.py section 2a, _NestParser):
+  HTMLParser with pop-up-to-match stack asserts 1x #view-admin,
+  24 h3.admin-sec, all inside #view-admin + #app-scroll, none a
+  direct body child, 0 strays, div balance, and
+  </div><!-- /#app-scroll --> exactly once. Section 2b asserts
+  the diag markers + subtraction markers (panelText,
+  inBody/inPanel, Math.max(0, inBody - inPanel)) and that
+  document.getElementById("diag-panel") does NOT appear in the
+  diag block, plus the read-only proof.
+- HARNESS (~/workspace/nexora_designs/phase274_proof.js, built by
+  phase274_harness_patch.py from phase273_proof.js, 28 checks):
+  DONE failures=0 on current files. New checks: N1a-d shell
+  nesting (JS stack scanner, script/style/comment-stripped; id
+  regex (?:^|\s)id\s*=\s*"([^"]*)"; void-element set; asserts
+  exactly one #view-admin, all 24 h3 inside #view-admin inside
+  #app-scroll, no h3 direct child of <body>, div balance 0
+  strays); N2a/b refresh counts (labels stay 0 after refresh and
+  second refresh — old counting reads 1); D0 adds the subtraction
+  markers; F1-F5 at 274/273 (sprite 60, app.js < 640000, no
+  shipped ?v=272); D1-D5, G1-G3 unchanged. Negative control on the
+  pre-274 tree (d2ca4c6b, extracted to /tmp/phase274_neg): 9
+  failures — N1b (23 outside admin), N1c, N1d (321 opens / 344
+  closes, 24 strays), F1, F2, F3, D0, N2a, N2b. N1a passes on
+  pre-274 files (exactly one #view-admin tag exists; only the
+  nesting is broken); D1b passes on pre-274 (first render reads 0).
+- REGRESSION (Dec 10, run.sh): TARGETED-FIRST: 187, 200, 224,
+  232, 245, 258, 263, 265, 269, 270, 271, 273, 274 green
+  standalone (13/13). Full regression 261/261 green (fresh
+  result.txt Dec 10 ~21:42 Dhaka). First round was killed by a
+  VM/runtime restart at 166/261 with 0 FAIL lines; resumed from
+  the leftover .ok markers (no clear — no source file changed
+  since the run started) and completed 261/261, each suite with
+  a later PASS in progress.txt.
