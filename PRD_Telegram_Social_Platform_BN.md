@@ -5037,3 +5037,21 @@ the ghost is gone.
   print-text edit was reverted — the file is byte-identical to
   the version the full run tested (git diff vs HEAD shows only
   the sweep's changes), so the resume was not a stale green.
+
+LIVE VERIFICATION (Dec 11 ~01:35 Dhaka, after push c5dda15b):
+shell 5x ?v=275 0x ?v=274; served app.js md5
+2c852952040b0349a59f4e94076df939 == commit; served style.css md5
+3ed37bd52cb6d51f8049c243e1e9a467 == commit (unchanged from 273/274,
+no CSS change in this phase); served app.js parses (node OK), 4x
+?v=275 0x ?v=274; gating markers in the SERVED app.js (row gate
+"if (me && me.is_admin) {" present, overlay guard "if (!(me &&
+me.is_admin)) return;" present, "u.is_admin" absent, diag
+markers present); /health 200 {"ok":true,"app":"Nexora Social"};
+CSP frame-src both YouTube hosts; Referrer-Policy
+strict-origin-when-cross-origin; old service 503. DECISIVE —
+parse of the SERVED shell with test_phase274's own _NestParser:
+1x #view-admin, 24/24 h3.admin-sec inside #view-admin inside
+#app-scroll, 0 direct children of <body>, div balance 321==321,
+0 strays — the Phase 274 ghost fix still stands live under 275.
+Render deploy lag observed: shell still served 5x ?v=274 about 1
+minute after the push, 5x ?v=275 after a ~2 minute wait.
