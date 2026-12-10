@@ -4541,5 +4541,17 @@ progress.txt-এর line 83-এর test_phase86 FAIL-টা 269 run-এর stale
 (269-এই identify করা হয়েছিল) — 270-এর দুই round-এই 86 PASS (line
 341, 599) + .ok আছে। কোনো re-pin লাগেনি।
 
-LIVE VERIFICATION (Dec 10, after push — filled in by second commit):
-[FILL IN]
+LIVE VERIFICATION (Dec 10 ~10:17 Dhaka, after push aad023d5): shell 5x
+?v=270 0x ?v=269; served app.js md5
+2444a7b2a7acd11a1473d4d3e9ec96ef == commit; served style.css md5
+3e2ecae5e419084e29a00d45b572f824 == commit; served app.js parses (node
+OK), 4x ?v=270 0x ?v=269, services loader line 1x; /health 200
+{"ok":true,"app":"Nexora Social"}; CSP frame-src both YouTube hosts;
+Referrer-Policy strict-origin-when-cross-origin; old service 503. The
+Services page itself is member-only (needs Telegram initData, which
+the sandbox does not have) — no live page render was tested from the
+sandbox; the harness drives the real showView("services") +
+loadServices flow in a vm, and the owner's phone check (open Services
+from the sidebar — the 4 service cards + promotion option show
+immediately, no pull-to-refresh needed; spot-check one booking step
+still works) is the live proof.
