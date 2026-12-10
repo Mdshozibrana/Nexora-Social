@@ -5126,3 +5126,19 @@ Phone check (owner): fully close/reopen the app; 90-Day Challenge
 page shows the winding path, today highlighted with the mascot,
 gold milestone trophies with amounts; check-in works; balance
 correct; gift/payout unchanged.
+
+Live verification (Dec 11 ~03:50 Dhaka, commit `6b9c6a17`): shell
+5x `?v=276`, 0x `?v=275`; served app.js MD5
+`d0cccc42206ff0cbec44d2482bfa03cb` == commit; served style.css MD5
+`cdf790b0577f539023a7e28cbe370c79` == commit; served app.js parses;
+markers in served app.js (`c90-path` 2x, `createElementNS` 2x,
+`c90-mascot` 1x, `c90-grid` 0x; `c90-grid` 0x in served CSS);
+`/health` 200 `{"ok":true,"app":"Nexora Social"}`; CSP frame-src
+both YouTube hosts; Referrer-Policy
+`strict-origin-when-cross-origin`; old service 503. DECISIVE —
+parse of the SERVED shell with test_phase274's own _NestParser:
+1x #view-admin, 24/24 h3.admin-sec inside #view-admin inside
+#app-scroll, 0 direct children of <body>, div balance 321==321,
+0 strays — the Phase 274 ghost fix still stands live under 276.
+Remote HEAD `6b9c6a17`; tree clean. Regression 263/263 green
+(fresh `result.txt`; 263 `.ok`; 0 FAIL lines).
