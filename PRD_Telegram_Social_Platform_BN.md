@@ -4949,3 +4949,91 @@ must read "h3.admin-sec in DOM: 0" and every label count 0; Admin
 Panel itself must still open, stay folded after TOTP, and expand
 on header tap. The diagnostics overlay stays until he confirms
 the ghost is gone.
+
+## Phase 275 — Diagnostics row admin-only (owner order Dec 10 ~23:07)
+
+- OWNER ORDER (Dec 10 ~23:07 Dhaka): the owner asked
+  "আচ্ছা, Diagnostics কি সব ইউজারের প্রোফাইলে দেখাবে?" (will
+  Diagnostics show in all users' profiles?). Answered: yes, as
+  built in 273 it shows for every user in Settings -> SUPPORT
+  group, right after About, with no admin check. He tapped
+  "শুধু অ্যাডমিনের জন্য করো" (make it admin-only).
+- CHANGE (client-only, no server route, no DB change): the
+  Settings hub SUPPORT group pushes the Diagnostics row only when
+  `me && me.is_admin` — the same predicate loadAdmin/showView/
+  glassbar use. diagOpenOverlay() no-ops for non-admins (defense
+  in depth: no other path may open the overlay for a member). The
+  overlay itself is KEPT for admins (still needed to verify the
+  Phase 274 ghost fix; removal is a later phase, after the owner's
+  ghost confirmation). Detach, TOTP gate, fold, sidebar, ghost
+  fix, all features untouched. Design unchanged.
+- PREDICATE CHOICE (verified in code): settingsHubUser (the `u`
+  in renderSettingsHub) is unreliable — the cached path builds it
+  as { first_name, username, photo_file_id, is_private } with NO
+  is_admin, so gating on u.is_admin would hide the row for admins
+  on first paint from cache. `me` comes from /auth at boot and
+  always carries is_admin (server /me route, main.py:1197).
+  test_phase275.py section 2c asserts "u.is_admin" nowhere in
+  app.js.
+- SOURCE ORDER PRESERVED: Diagnostics still after About in
+  source, so the source-regex row lists in test_phase187/188/200/
+  247 (17 rows) still match. RENDERED hub differs by viewer:
+  admin 17 rows, member 16 rows.
+- ROW-COUNT FALLOUT (expected, fixed in this phase): four
+  harnesses drive the hub with a member stub me (is_admin:
+  false) and asserted 17 rendered rows —
+  phase200_settings_proof.js, phase205_settings_proof.js,
+  phase245_monetization_criteria_proof.js (5 checks each),
+  phase210_pin_proof.js (1 check). All updated 17 -> 16 with a
+  "Diagnostics admin-only since 275" note. No behaviour change in
+  those suites.
+- VERSIONS: ?v=275 in index.html (5x), app.js (4x), bot.py (1x).
+  Routes 231, backup tables 65, sprite 60, health 275. app.js
+  636,064 B against the 640,000 ceiling (no re-base). ?v=272 was
+  never shipped.
+- SWEEP (phase275_sweep.py, run once, old=274 new=275; pass 2
+  advances old-absent literals 273->274; health regex guarded;
+  idempotency guard): SWEEP VERIFY OK. Hand-grep after: 6x
+  /?v=275/g in harnesses, 0 stale /?v=274/g, 0 stale "?v=273", 0
+  "=== 275", 0 stale split-neg. Hand-fixes the sweep could not
+  reach (same class as 274): phase273_proof.js +
+  phase274_proof.js F1 detail label ('x ?v=274' after the ?v=275
+  count) and D1b/D5d bare 'build v274' strings -> 'build v275'
+  (the stub supplies the version, so those checks read the live
+  version). History strings intact. 202 files changed total
+  (patch + sweep).
+- TEST (code/test_phase275.py, 6 sections): 1. version pins
+  ?v=275, routes 231, backup 65, health 275, sprite 60. 2.
+  gating (me.is_admin row gate + overlay guard, no u.is_admin,
+  row count 1, order after About) + 274 nesting proof (24/24 h3
+  inside #view-admin, 0 strays, div balance 0) + diag markers.
+  3. server smoke. 4. harness. 5. served assets. 6. neighbours.
+  PHASE 275 OK standalone.
+- HARNESS (~/workspace/nexora_designs/phase275_proof.js, copied
+  from phase274_proof.js, 34 checks): DONE failures=0 on current
+  files. New S checks drive the REAL renderSettingsHub(): S1
+  admin hub shows Diagnostics (17 rows, after About); S2 overlay
+  still opens for an admin; S3 member hub has NO Diagnostics row
+  (16 rows, rest intact); S4 diagOpenOverlay() no-ops for a
+  member (no panel created). Negative control on the pre-275 tree
+  (958eee98, extracted to
+  ~/workspace/nexora_designs/phase275_neg): 5 failures — F1, F2,
+  F3 (version pins), S3, S4 (gating). D1b/D5d are NOT
+  discriminating: the harness stub supplies the script src
+  ('app.js?v=275'), so settingsVersion() reads v275 even on
+  pre-275 files; the version discrimination is F1/F2/F3.
+- REGRESSION (Dec 10-11, run.sh): TARGETED-FIRST: 187, 200, 205,
+  224, 232, 245, 258, 263, 265, 269, 270, 271, 273, 274, 275 green
+  standalone (15/15); 200/245 first failed on the stale 17-row
+  harness expectations (member hub now 16) and passed after the
+  harness fix; 205 (same shared harness shape) fixed the same
+  way. Full regression 262/262 green (fresh result.txt Dec 11
+  ~01:31 Dhaka). First round was SIGTERM-killed by a VM/runtime
+  restart at 193/262 with 0 FAIL lines; resumed from the leftover
+  .ok markers and completed 261/262 with only test_phase210
+  failing (stale 17-row expectation in its harness); harness
+  fixed, resume completed 262/262. One mtime note:
+  test_phase187.py's mtime was restored (touch -d) after a
+  print-text edit was reverted — the file is byte-identical to
+  the version the full run tested (git diff vs HEAD shows only
+  the sweep's changes), so the resume was not a stale green.

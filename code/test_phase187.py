@@ -180,10 +180,10 @@ for path in ("/me/blocked", "/me/muted"):
 print("hub data sources OK (profile, notif prefs, wallet, lists)")
 
 # --- 7. Version + routes + backup pins -------------------------------
-assert HTML.count("?v=274") == 5, HTML.count("?v=274")
+assert HTML.count("?v=275") == 5, HTML.count("?v=275")
 assert "?v=18" + "9" not in HTML
-assert "app.js?v=274" in HTML and "games.js?v=274" in HTML
-assert 'menu_url.rstrip("/") + "/?v=274"' in BOT
+assert "app.js?v=275" in HTML and "games.js?v=275" in HTML
+assert 'menu_url.rstrip("/") + "/?v=275"' in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 231, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
@@ -191,6 +191,6 @@ with TestClient(app) as cx:
     r = cx.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 274, h["version"]
-print("version ?v=274 + routes 183 + backup 52 OK")
+    assert h["version"] == 275, h["version"]
+print("version ?v=275 + routes 183 + backup 52 OK")
 print("PHASE 187 OK")

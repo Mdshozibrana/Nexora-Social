@@ -659,8 +659,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=274"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=274")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=275"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=275")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -837,8 +837,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=274"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=274")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=275"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=275")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -7023,6 +7023,10 @@ function diagRender() {
   if (pre) pre.textContent = diagText(diagCollect());
 }
 function diagOpenOverlay() {
+  // Phase 275: admin-only (owner order Dec 10) — defense in
+  // depth: the Settings row is gated too, but no other path
+  // may open the overlay for a member.
+  if (!(me && me.is_admin)) return;
   if (diagEl) { diagRender(); return; }
   const p = document.createElement("div");
   p.id = "diag-panel";
@@ -7347,16 +7351,24 @@ function renderSettingsHub() {
     settingsHubRow("database", "Data Control", null, null,
                    () => openSettingsDetail("data")),
   ]));
-  box.appendChild(settingsGroupEl("SUPPORT", [
+  // Phase 275: Diagnostics is an admin-only debug row (owner
+  // order Dec 10) — members must never see it. Gate on
+  // me.is_admin (the same predicate loadAdmin uses);
+  // settingsHubUser is unreliable here because the cached path
+  // builds it without is_admin.
+  const supportRows = [
     settingsHubRow("help-circle", "Help & Support", null, null,
                    () => openSettingsDetail("help")),
     settingsHubRow("info", "About", null, ver ? "v" + ver : null,
                    () => openSettingsDetail("about"),
                    "settings-ver-pill"),
-    settingsHubRow("search", "Diagnostics",
+  ];
+  if (me && me.is_admin) {
+    supportRows.push(settingsHubRow("search", "Diagnostics",
                    "Live page facts \u2014 temporary",
-                   null, () => diagOpenOverlay()),
-  ]));
+                   null, () => diagOpenOverlay()));
+  }
+  box.appendChild(settingsGroupEl("SUPPORT", supportRows));
   box.appendChild(settingsGroupEl("LEGAL", [
     settingsHubRow("shield", "Privacy Policy", null, null,
                    () => openSettingsDetail("privacy_policy")),

@@ -136,7 +136,7 @@ for b in BUILDERS:
 assert "Dark Mode" not in JS
 assert "Log Out" not in JS
 assert "Language" not in rows
-print("hub structure OK (groups + 17 rows + builders + exclusions)")
+print("hub structure OK (groups + 17 source rows + builders + exclusions)")
 
 # --- 3. Phase 200 static markers ------------------------------------
 JS_MARKS = ["renderSettingsSkeleton", "settingsCacheRead()",
@@ -238,11 +238,11 @@ assert r.status_code == 200, r.text
 print("API OK (notif prefs + portfolio/privacy toggles + wallet)")
 
 # --- 6. Version pins + routes + backup + health ---------------------
-assert HTML.count("?v=274") == 5, HTML.count("?v=274")
-assert "app.js?v=274" in HTML and "games.js?v=274" in HTML
+assert HTML.count("?v=275") == 5, HTML.count("?v=275")
+assert "app.js?v=275" in HTML and "games.js?v=275" in HTML
 assert ("?v=20" + "0") not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=274"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=275"' in BOT
 assert ("/?v=19" + "9") not in BOT
 paths = set()
 for route in app.routes:
@@ -253,12 +253,12 @@ try:
     r = c.get("/admin/health")
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 274, h["version"]
+    assert h["version"] == 275, h["version"]
 finally:
     app.dependency_overrides.clear()
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
 # Phase 199 RLS gap: do NOT touch the role script's grant list.
 ROLE = open(os.path.join(ROOT, "code/migrations/phase164_rls_role.sql")).read()
 assert "portfolios" in ROLE and "portfolio_items" in ROLE
-print("version ?v=274 + routes 189 + backup 54 OK")
+print("version ?v=275 + routes 189 + backup 54 OK")
 print("PHASE 200 ALL OK")

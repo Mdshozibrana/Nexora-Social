@@ -136,5 +136,5 @@ print("chat gemini OK")
 assert '"/assistant/chat"' in JS
 print("client markers OK")
 
-assert "app.js?v=274" in HTML and "style.css?v=274" in HTML
+assert "app.js?v=275" in HTML and "style.css?v=275" in HTML
 print("PHASE 71 OK")
