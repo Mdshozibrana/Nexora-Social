@@ -20,7 +20,7 @@ that POSTs to /me/consent (visible error on failure, never
 silent). No new backend behaviour beyond consent recording; no
 changes to gate logic, payouts, or any other feature.
 
-1. Versions ?v=275, routes 231, backup 65, health 275, size ceiling,
+1. Versions ?v=276, routes 231, backup 65, health 276, size ceiling,
    sprite 60 (legal rows reuse shield/check/file-text — no new symbol).
 2. Server: consent_at column + migration + rate bucket; GET/POST
    /me/consent flow (null -> recorded -> re-record updates);
@@ -28,7 +28,7 @@ changes to gate logic, payouts, or any other feature.
 3. Client JS: LEGAL hub group + rows in order, titles map,
    detail registration, LEGAL_DOCS wording verbatim, no drafter
    notes, no age word, English-only, consent button markers.
-4. Live probes: /health 200 + /webapp/ 200 with ?v=275 x5.
+4. Live probes: /health 200 + /webapp/ 200 with ?v=276 x5.
 5. Node harness: positive + negative control.
 6. Served assets carry the markers.
 UNCHANGED (guarded here): the Privacy settings row (private-account
@@ -113,22 +113,22 @@ ALICE = H(111, "Alice")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=275, routes 231, backup 65, health 275. --------
-assert HTML.count("?v=275") == 5, HTML.count("?v=275")
+# --- 1. Version pins: ?v=276, routes 231, backup 65, health 276. --------
+assert HTML.count("?v=276") == 5, HTML.count("?v=276")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=275") == 4, JS.count("?v=275")
+assert JS.count("?v=276") == 4, JS.count("?v=276")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=275"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=276"' in BOT
 assert ("/?v=24" + "6") not in BOT
-assert "games.js?v=275" in HTML
-assert "style.css?v=275" in HTML
-assert _health_version() == 275, _health_version()
+assert "games.js?v=276" in HTML
+assert "style.css?v=276" in HTML
+assert _health_version() == 276, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 231, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
 assert len(JS) < 640000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=275, routes 231, backup 65, health 275, sprite 60 OK")
+print("1. version ?v=276, routes 231, backup 65, health 276, sprite 60 OK")
 
 # --- 2. Server: consent recording. ---------------------------------------
 assert RATE_LIMITS["consent"] == (120, 3600), RATE_LIMITS.get("consent")
@@ -214,7 +214,7 @@ r = c.get("/health")
 assert r.status_code == 200, r.status_code
 assert r.json()["ok"] is True, r.text
 html_live = c.get("/webapp/").text
-assert html_live.count("?v=275") == 5, html_live.count("?v=275")
+assert html_live.count("?v=276") == 5, html_live.count("?v=276")
 assert ("?v=27" + "0") not in html_live
 print("4. live /health + /webapp/ OK")
 
@@ -250,12 +250,12 @@ assert "FAIL A1. LEGAL group exists after SUPPORT" in r.stdout, r.stdout
 assert "FAIL B1. LEGAL_DOCS parses" in r.stdout, r.stdout
 assert "FAIL C1. legal builders extracted + run" in r.stdout, r.stdout
 assert "FAIL D1. GET + POST /me/consent routes exist" in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=275, 0x ?v=246" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=276, 0x ?v=246" in r.stdout, r.stdout
 print("5b. node harness fails on pre-247 files OK (reproduction proven)")
 
 # --- 6. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=275") == 5, html.count("?v=275")
+assert html.count("?v=276") == 5, html.count("?v=276")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("const LEGAL_DOCS = {",

@@ -5055,3 +5055,74 @@ parse of the SERVED shell with test_phase274's own _NestParser:
 0 strays — the Phase 274 ghost fix still stands live under 275.
 Render deploy lag observed: shell still served 5x ?v=274 about 1
 minute after the push, 5x ?v=275 after a ~2 minute wait.
+
+### Phase 276 — 90-Day Challenge Journey Path redesign (LIVE Dec 11, 2026)
+
+Owner pick Dec 11 ~01:26 ("Journey Path") from three mockups, after
+reporting the 90-Day Challenge page "একদম সাধারণ" (completely
+plain). Mockup: `~/workspace/nexora_designs/challenge90_redesigns/
+media-generation-challenge90-journey-path-0-d1c9a0b0-b614-4a12-9873-add0d097eb92.webp`
+(design authority). Presentation ONLY: the flat 90-cell grid is
+replaced by a winding S-curve journey path. Reward schedule, ads
+gate, payout, gift, check-in flow and all behaviour are identical
+to Phase 269.
+
+- One circular node per day, 90 steps. Node x follows the sine
+  `x = 50 + 42*sin(2π(y/54 − 0.5)/8)`, period 8 days, row height
+  54px; an SVG polyline spine (179 points, viewBox `0 0 100 4860`)
+  runs through the node centres. SVG built with
+  `document.createElementNS` (the first use in app.js — plain
+  `createElement("svg")` does not render); the harness stub DOM
+  gained `createElementNS`, and `setAttribute("class")` now syncs
+  `className` (real-DOM fidelity; the SVG class is set via
+  `setAttribute`).
+- Completed days: sky-blue node with a check. Today: a larger
+  glowing node, with the existing mascot face (Phase 156 fallback
+  `.mf-eye`/`.mf-smile` in a 40px sky circle, class `.c90-mascot`)
+  beside it — no new asset. Milestone days 7/30/60/90: gold trophy
+  nodes labelled with the exact reward amounts via `c90Money(d+2)`
+  ($0.009/$0.032/$0.062/$0.092 — derived from the schedule, never
+  hardcoded). Labels: milestone "Day N · $X", today "Day N ·
+  Today", every 15th day "Day N", Day 1 done-not-today "Day 1 ·
+  Completed". Labels flip side when the node is on the right half.
+- Top banner restyled as a compact `.c90-hero` card (same text and
+  data); the old `.c90-grid`/`.c90-cell` render and CSS are removed.
+- The today card moves ABOVE the path (it was below the grid), so
+  the daily check-in stays one glance away at any cycle day — the
+  path is 90 rows tall and would otherwise bury the button.
+- Unslop A: weights ≤600, 12px radii. English-only. `app.js`
+  ~635,600 bytes; ceiling stays 640,000 (no re-base).
+
+Patch incident (recorded so the next phase does not repeat it):
+the patch script anchored the banner replace on the FIRST
+`const ban = chEl("div", "ch-banner")` in the file, which is the
+WEEKLY Challenge banner, not the challenge90 one — the Weekly
+banner briefly carried `c90-hero` and the challenge90 banner kept
+`ch-banner`. Fixed by a line-targeted swap; the diff was
+re-verified. Anchor banner replaces inside `renderChallenge90()`
+from now on.
+
+Harness incident: the 276 proof harness's own P5 check legitimately
+references `c90-grid`/`c90-cell` to assert their absence, so a
+final "no grid strings remain" assertion in the edit script was
+wrong and the file was not written on the first attempt; the P5
+check was then tightened to match the today card by its `card`
+class (the hero description also contains "Check in", so a bare
+text match hit the hero first).
+
+Tests: `test_phase276.py` (version pins, Journey Path markers,
+behaviour intact, 274 nesting proof, 275 Diagnostics admin-only
+gating intact, server smoke incl. milestone reward math
+7→9/30→32/60→62/90→92 milli, node harness positive + negative
+control pinned to `ba7e7b80`, served assets, untouched
+neighbours). Harness `phase276_proof.js` (P1–P8 path checks).
+Targeted suites 187/200/224/232/245/258/263/265/269/270/271/
+273/274/275/276: 15/15 green. Full regression: 263/263 green
+(fresh `result.txt`; 263 `.ok`; 0 FAIL lines; first round killed
+by a VM restart at 216/263, resumed from leftover `.ok`).
+Version `?v=276`. Routes 231, backup tables 65, sprite 60.
+
+Phone check (owner): fully close/reopen the app; 90-Day Challenge
+page shows the winding path, today highlighted with the mascot,
+gold milestone trophies with amounts; check-in works; balance
+correct; gift/payout unchanged.

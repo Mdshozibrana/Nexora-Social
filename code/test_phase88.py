@@ -31,5 +31,5 @@ for bit in (".arch-invite", ".arch-invite-row", ".arch-row"):
     assert bit in CSS, bit
 # Nexa knows the eleventh game
 assert "4 games" in MAIN and "Archery" in MAIN
-assert "app.js?v=275" in HTML and "games.js?v=275" in HTML
+assert "app.js?v=276" in HTML and "games.js?v=276" in HTML
 print("PHASE 88 OK")

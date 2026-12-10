@@ -37,7 +37,7 @@ len 625,445). New ceiling 630,000 — re-pinned here and by the 269
 sweep in every suite + harness that pinned 621,000. Documented in
 the PRD addendum.
 
-- 1. Versions ?v=275, routes 231, backup 65, health 275, ceiling
+- 1. Versions ?v=276, routes 231, backup 65, health 276, ceiling
    640000, sprite 60.
 - 2. Markers (5 routes + gate constants + helpers + models +
    migration + sidebar/section + loader wiring + no ad button +
@@ -160,16 +160,16 @@ def seed_cycle(uid, cycle_start, days):
     db.close()
 
 
-# --- 1. Version pins: ?v=275, routes 231, backup 65, health 275. --------
-assert HTML.count("?v=275") == 5, HTML.count("?v=275")
+# --- 1. Version pins: ?v=276, routes 231, backup 65, health 276. --------
+assert HTML.count("?v=276") == 5, HTML.count("?v=276")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=275") == 4, JS.count("?v=275")
+assert JS.count("?v=276") == 4, JS.count("?v=276")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=275"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=276"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=275" in HTML
-assert "style.css?v=275" in HTML
-assert _health_version() == 275, _health_version()
+assert "games.js?v=276" in HTML
+assert "style.css?v=276" in HTML
+assert _health_version() == 276, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 231, len(paths)
 assert "/me/challenge90" in paths
@@ -181,7 +181,7 @@ assert "/me/challenge" in paths
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
 assert len(JS) < 640000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=275, routes 231, backup 65, health 275, "
+print("1. version ?v=276, routes 231, backup 65, health 276, "
       "ceiling 640000, sprite 60 OK")
 
 # --- 2. Markers. -----------------------------------------------------------
@@ -225,11 +225,12 @@ assert 'if (name === "challenge90") loadChallenge90();' in JS
 assert "challenge90: () => loadChallenge90()," in JS
 # No UI button calls c90AdComplete — only the provider callback may.
 assert JS.count("c90AdComplete") == 2, JS.count("c90AdComplete")
-# CSS grid + quiet chrome (weights <= 600, no 999px pill).
-assert ".c90-grid" in CSS and ".c90-cell" in CSS
-assert ".c90-cell.done" in CSS and ".c90-cell.today" in CSS
-_c90css = CSS[CSS.index(".c90-grid"):CSS.index(".c90-grid") + 400]
-assert "repeat(10, 1fr)" in _c90css
+# Journey Path CSS (Phase 276) + quiet chrome (weights <= 600, no 999px pill).
+assert ".c90-path" in CSS and ".c90-node" in CSS
+assert ".c90-node.done" in CSS and ".c90-node.today" in CSS
+assert ".c90-node.milestone" in CSS and ".c90-hero" in CSS
+assert ".c90-mascot" in CSS
+_c90css = CSS[CSS.index("/* Phase 276"):]
 assert "font-weight: 7" not in _c90css and "999px" not in _c90css
 # Honest strings, never a faked reward or a silent blank.
 assert "90-Day Challenge unavailable right now." in JS
@@ -491,7 +492,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-269 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=275, 0x ?v=274" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=276, 0x ?v=275" in r.stdout, r.stdout
 assert "FAIL A0. loadChallenge90 exists" in r.stdout, r.stdout
 assert "FAIL C1a. fresh state fetches /me/challenge90" in r.stdout, r.stdout
 assert "FAIL D1. five challenge90 routes exist" in r.stdout, r.stdout
@@ -499,13 +500,13 @@ print("4b. node harness fails on pre-269 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=275") == 5, html.count("?v=275")
+assert html.count("?v=276") == 5, html.count("?v=276")
 assert ("?v=27" + "0") not in html
 assert 'data-go="challenge90"' in html
 assert 'id="view-challenge90"' in html
 assert 'id="c90-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=275") == 4, served_js.count("?v=275")
+assert served_js.count("?v=276") == 4, served_js.count("?v=276")
 assert ("?v=27" + "0") not in served_js
 assert "loadChallenge90" in served_js
 assert "renderChallenge90" in served_js

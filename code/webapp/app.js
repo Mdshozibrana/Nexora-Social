@@ -659,8 +659,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=275"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=275")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=276"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=276")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -837,8 +837,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=275"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=275")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=276"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=276")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -8496,7 +8496,7 @@ function renderChallenge90() {
   if (!box || !c90State) return;
   box.innerHTML = "";
   const s = c90State;
-  const ban = chEl("div", "ch-banner");
+  const ban = chEl("div", "c90-hero");
   const dayLine = s.day > 0 ? "Day " + s.day + " of 90" : "Day 1 starts today";
   ban.append(chEl("h3", null, "\uD83C\uDFC6 90-Day Challenge"),
     chEl("p", null, "Check in every day for 90 days — finish the ads and the day's reward is yours. Miss a day and the cycle restarts at Day 1."),
@@ -8506,17 +8506,8 @@ function renderChallenge90() {
   if (s.streak_broken) {
     box.appendChild(chEl("p", "hint", "You missed a day — the cycle restarts at Day 1. Check in today to start again."));
   }
-  // 90-day grid: done days filled, today outlined.
-  const grid = document.createElement("div");
-  grid.className = "c90-grid";
-  for (let d = 1; d <= 90; d++) {
-    const cell = document.createElement("div");
-    cell.className = "c90-cell" + (s.days.indexOf(d) !== -1 ? " done" : "") +
-      (s.today_done && d === s.day ? " today" : "");
-    cell.title = "Day " + d;
-    grid.appendChild(cell);
-  }
-  box.appendChild(grid);
+  // Phase 276: today card sits above the path, so the daily
+  // action is one glance away at any cycle day.
   // Today: check-in button or today's status.
   const todayCard = chEl("div", "card");
   if (s.today_done) {
@@ -8539,6 +8530,54 @@ function renderChallenge90() {
     todayCard.appendChild(btn);
   }
   box.appendChild(todayCard);
+  // Phase 276: Journey Path — winding S-curve, one node per day.
+  // Node x follows a sine (period 8 days); the SVG polyline samples
+  // the same sine, so the spine passes through every node centre.
+  const c90X = (y) => 50 + 42 * Math.sin(2 * Math.PI * (y / 54 - 0.5) / 8);
+  const todayDay = s.today_done ? s.day : s.next_day;
+  const path = document.createElement("div");
+  path.className = "c90-path";
+  const pline = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  pline.setAttribute("class", "c90-path-line");
+  pline.setAttribute("viewBox", "0 0 100 4860");
+  pline.setAttribute("preserveAspectRatio", "none");
+  const pl = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+  const pts = [];
+  for (let y = 27; y <= 4833; y += 27) pts.push(c90X(y).toFixed(1) + "," + y);
+  pl.setAttribute("points", pts.join(" "));
+  pline.appendChild(pl);
+  path.appendChild(pline);
+  for (let d = 1; d <= 90; d++) {
+    const row = document.createElement("div");
+    row.className = "c90-step";
+    const x = c90X((d - 1) * 54 + 27);
+    const wrap = document.createElement("div");
+    wrap.className = "c90-node-wrap" + (x >= 50 ? " flip" : "");
+    wrap.style.left = x.toFixed(1) + "%";
+    const node = document.createElement("span");
+    const done = s.days.indexOf(d) !== -1;
+    const mile = d === 7 || d === 30 || d === 60 || d === 90;
+    node.className = "c90-node" + (done ? " done" : "") +
+      (d === todayDay ? " today" : "") + (mile ? " milestone" : "");
+    node.textContent = mile ? "\uD83C\uDFC6" : (done ? "\u2713" : "");
+    node.title = "Day " + d;
+    wrap.appendChild(node);
+    const lbl = mile ? "Day " + d + " \u00B7 " + c90Money(d + 2) :
+      d === todayDay ? "Day " + d + " \u00B7 Today" :
+      d % 15 === 0 ? "Day " + d :
+      (d === 1 && done ? "Day 1 \u00B7 Completed" : null);
+    if (lbl) wrap.appendChild(chEl("span", "c90-node-label", lbl));
+    if (d === todayDay) {
+      const m = document.createElement("span");
+      m.className = "c90-mascot";
+      m.append(chEl("span", "mf-eye mf-eye-l"),
+        chEl("span", "mf-eye mf-eye-r"), chEl("span", "mf-smile"));
+      wrap.appendChild(m);
+    }
+    row.appendChild(wrap);
+    path.appendChild(row);
+  }
+  box.appendChild(path);
   // Balance + payout.
   const bal = chEl("div", "card");
   bal.appendChild(chEl("b", null, "Challenge balance"));

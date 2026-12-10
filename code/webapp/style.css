@@ -5038,10 +5038,6 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .svc-price { display: inline-block; background: #E8F3FB; color: #1F5E8C; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 12px; margin: 6px 0; }
 /* Phase 269: 90-day check-in challenge — day grid. Quiet chrome
    (weights ≤600, 12px radii) like the rest of the app. */
-.c90-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 10px 0; }
-.c90-cell { aspect-ratio: 1; border-radius: 4px; background: #E8F3FB; }
-.c90-cell.done { background: #1F5E8C; }
-.c90-cell.today { outline: 2px solid #1F5E8C; outline-offset: 1px; }
 .svc-form { margin-top: 12px; }
 .svc-form h3 { margin: 0 0 6px; }
 .svc-pay-row { display: flex; gap: 8px; margin: 10px 0; }
@@ -5078,3 +5074,21 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .diag-btn { font: inherit; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--tg-theme-hint-color, #ccc); background: var(--tg-theme-secondary-bg-color, #f4f4f5); color: inherit; cursor: pointer; }
 .diag-facts { flex: 1; overflow-y: auto; margin: 0; padding: 0 10px 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .diag-tap { padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; border-top: 1px solid var(--tg-theme-hint-color, #ccc); word-break: break-word; }
+
+/* Phase 276: 90-Day Challenge Journey Path */
+.c90-hero { background: #FFF8E7; border: 1px solid rgba(62,143,208,.25); border-radius: 12px; padding: 12px; margin: 10px 0; }
+.c90-hero h3 { font-size: 20px; font-weight: 600; color: var(--ink); margin: 0 0 4px; }
+.c90-hero p { margin: 4px 0 0; font-size: 14px; color: var(--ink); }
+.c90-path { position: relative; margin: 12px 0; }
+.c90-path-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.c90-path-line polyline { fill: none; stroke: #E3B76A; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.c90-step { position: relative; height: 54px; }
+.c90-node-wrap { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px; }
+.c90-node-wrap.flip { flex-direction: row-reverse; }
+.c90-node { width: 34px; height: 34px; border-radius: 50%; background: #E8F3FB; border: 1px solid rgba(31,94,140,.2); display: flex; align-items: center; justify-content: center; font-size: 15px; color: #fff; flex: none; }
+.c90-node.done { background: #1F5E8C; border-color: #1F5E8C; }
+.c90-node.milestone { width: 44px; height: 44px; background: #C9930A; border-color: #A67C00; font-size: 20px; }
+.c90-node.today { width: 46px; height: 46px; background: #F7D774; border-color: #E3B76A; box-shadow: 0 0 0 4px rgba(245,197,66,.35), 0 0 18px rgba(245,197,66,.55); }
+.c90-node.today.done { background: #1F5E8C; border-color: #1F5E8C; }
+.c90-node-label { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.c90-mascot { position: relative; width: 40px; height: 40px; border-radius: 50%; background: #8ED4F7; flex: none; }
