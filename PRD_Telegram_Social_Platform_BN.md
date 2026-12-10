@@ -4790,12 +4790,15 @@ proof.
   inline-arrow listener — and passing standalone; second full round
   260/260, each of the four with a later PASS in progress.txt.
 
-LIVE VERIFICATION (Dec 10, after push [COMMIT TO FILL]): [TO FILL:
-shell 5x ?v=273 0x ?v=271; served app.js md5 == commit; served
-style.css md5 == commit; served app.js parses, 4x ?v=273;
-diag markers in served js/css; /health 200; CSP frame-src both
-YouTube hosts; Referrer-Policy strict-origin-when-cross-origin;
-old service 503.] The owner's phone check is the live proof:
+LIVE VERIFICATION (Dec 10 ~18:16 Dhaka, after push d2f4ad0d): shell 5x
+?v=273 0x ?v=271; served app.js md5
+149ad12cc2cbf073d60cdae6a1d34aac == commit; served style.css md5
+3ed37bd52cb6d51f8049c243e1e9a467 == commit; served app.js parses (node
+OK), 4x ?v=273 0x ?v=271, diag markers present (diagCollect,
+DIAG_LABELS, diagOpenOverlay, elementFromPoint) and #diag-panel +
+z-index: 120 in served css; /health 200 {"ok":true,"app":"Nexora Social"}; CSP frame-src both
+YouTube hosts; Referrer-Policy strict-origin-when-cross-origin; old
+service 503.] The owner's phone check is the live proof:
 Settings → Diagnostics, read/screenshot the facts, enable
 tap-to-identify and tap a ghost header, report what the overlay
 shows. The overlay's answer decides the next step: a live node
