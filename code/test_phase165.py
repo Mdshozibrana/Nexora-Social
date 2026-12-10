@@ -101,6 +101,7 @@ function makeEl(tag) {
     tag, children: [], hidden: false, id: "", className: "",
     textContent: "", value: "", type: "", inputMode: "",
     maxLength: 0, placeholder: "", onclick: null, parent: null,
+    get isConnected() { let n = el; while (n) { if (roots.indexOf(n) >= 0) return true; n = n.parent; } return false; },
     style: { setProperty(k, v) { this[k] = v; } },
     dataset: {},
     _handlers: {},
@@ -294,9 +295,9 @@ with TestClient(app) as c:
 
     # 4. Neighbours + version + routes.
     html = c.get("/webapp/").text
-    assert html.count("?v=270") == 5, html.count("?v=270")
+    assert html.count("?v=271") == 5, html.count("?v=271")
     assert "?v=16" + "4" not in html
-    assert "app.js?v=270" in html and "style.css?v=270" in html
+    assert "app.js?v=271" in html and "style.css?v=271" in html
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
                    "refreshMediaToken", "bloodDistance", "photo_file_id",
@@ -324,10 +325,10 @@ with TestClient(app) as c:
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 270, h
+    assert h["version"] == 271, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 65, len(r.json()["tables"])
-    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=270)")
+    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=271)")
 
 print("PHASE 165 OK")

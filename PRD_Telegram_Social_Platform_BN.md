@@ -4555,3 +4555,125 @@ loadServices flow in a vm, and the owner's phone check (open Services
 from the sidebar — the 4 service cards + promotion option show
 immediately, no pull-to-refresh needed; spot-check one booking step
 still works) is the live proof.
+
+## Phase 271 — Admin Panel ghosting fix (detach, hardened)
+
+- ORDER (Dec 10 ~08:40 Dhaka, owner, direct): inspect and fix UI
+  rendering issues across the whole Nexora Social website — unwanted
+  background texts and overlapping navigation labels throughout,
+  especially on mobile inside Telegram WebView (Dashboard, Members,
+  Recent posts, Recent comments, Payout requests, Site Backup and
+  other admin navigation labels appearing behind or over main page
+  content). Investigate the root cause across six areas: (1)
+  sidebar/navigation rendering, (2) CSS positioning, margins,
+  container widths, (3) responsive breakpoints and mobile layouts,
+  (4) overflow and z-index conflicts, (5) duplicate component
+  rendering, (6) Telegram WebView compatibility. Fix the root cause
+  rather than simply hiding the unwanted text. Test every page
+  (Feed, Videos, Design, Games, Tasks, Ranks, Profile, Admin
+  sections). All text inside its correct container, no unwanted
+  text in the background, works on mobile and desktop. Do not
+  change the existing design unnecessarily; preserve all features.
+  (The ghost-fix brief was CONDITIONAL on the owner's phone-check
+  result; the direct Dec 10 ~08:40 order meets the trigger.)
+- INVESTIGATION (six areas, on the 270 tree — findings):
+  (1) Sidebar/nav: the old slide-in drawer is gone; #glassbar is
+  position: fixed, left: 8px, top: 50%, z-index: 80, a SIBLING of
+  #app-scroll, holding only data-go nav buttons — it cannot render
+  admin headers. (2) CSS positioning: #app-scroll is position:
+  fixed, inset: 0, overflow-y: auto; views are in-flow sibling
+  sections; #view-admin has no z-index of its own; nothing unhides
+  it. (3) Breakpoints: only prefers-reduced-motion, max-width:
+  380px, max-height tweaks and one min-width: 640px rule — none
+  touches visibility. (4) Overflow/z-index: #view-admin has no
+  z-index; overlays (Videos 60, bottom-nav 65, reel-sheet 70,
+  drawer-wrap 75, gb-backdrop 79, glassbar 80, design-sheet 80,
+  story 90, photo-viewer 100) contain no admin headers; no z-index
+  conflict can make a display:none node paint. (5) Duplicates:
+  exactly ONE id="view-admin", 24 h3.admin-sec headers each once,
+  no JS-built admin sections. (6) WebView: no exact-match
+  Chromium/Android WebView bug exists (deep research Dec 9). The
+  fix is structural: a node not in the document cannot paint, plus
+  no first paint, plus forced repaint.
+- FIX (patch ~/workspace/nexora_designs/phase271_patch.py, 11 edits):
+  adminDetach()/adminAttach() helpers (hidden=true, guard class,
+  inert + aria-hidden, remove(); re-append to #app-scroll last,
+  remove class/inert/aria-hidden; listeners, cpFoldWired and fold
+  state survive remove()); showView attaches unconditionally
+  before the hide loop, detaches after it unless admin is current;
+  forced reflow/repaint at showView end (void sc.offsetHeight +
+  requestAnimationFrame — stale-tile guard); boot detaches in
+  loadMe() after applyAdminVisibility(); loadAdmin no-ops while
+  detached; pull-to-refresh current() and syncSidebarActive()
+  null-guarded; shipped markup carries class="admin-ghost-guard"
+  inert aria-hidden="true" hidden on #view-admin; guard-class CSS
+  (#view-admin.admin-ghost-guard { display: none !important;
+  visibility: hidden !important; } — no font-weight, no 999px
+  radius, unslop suites slice CSS to EOF).
+- TOTP TIMER CORRECTION (found by code review during the build,
+  the Phase 266 lesson): the first 271 draft skipped the unhide
+  entirely while detached (if (view.isConnected) { unhide;
+  loadAdmin(); }). That would have stranded a BLANK panel on
+  return — the panel chrome stays hidden, and
+  loadAdmin/wireCpFold never reset it (wireCpFold only wires click
+  handlers). The timer now unhides ALWAYS — a detached node cannot
+  paint — and skips ONLY the loadAdmin re-entry while disconnected
+  (it no-ops while detached anyway via the loadAdmin guard). The
+  265 gate behaviour (verify expands all sections — the blind
+  unhide) is pinned as-is; the Phase 266 gate fix (gateHidden
+  record/restore) is NOT in this tree (owner ordered 266+267
+  removed, V265 redeployed Dec 9) and is NOT reintroduced here.
+- SWEEP (old=270 new=271): ran once, SWEEP VERIFY OK — but a
+  hand-grep immediately after caught the SAME regex trap as Phase
+  263: the sweep's harness-regex pattern carried twice the
+  backslashes present in the files, so 6x /\?v=270/g remained in
+  phase224_admin_proof.js:195-196, phase225_design_like_proof.js:
+  150,154, phase244_design_react_proof.js:603,607. Fixed by hand
+  with chr(92)-built strings (byte-counted: harness literals carry
+  1 backslash, the sweep file carried 4 in source — corrected to
+  2); re-grepped every harness count regex afterwards (6x
+  /\?v=271/g, 0 stale). The shipped files were NOT bumped by the
+  sweep (it covers tests + harnesses only) — bumped by hand with
+  asserted counts: index.html 5x, app.js 4x vendor, bot.py menu
+  URL 1x ?v=270 -> ?v=271; verified 0x ?v=270 in code/. History
+  strings survived (sprite 57->58, 58->60, 60->61, 61->60 intact);
+  no "=== 271" corruption.
+- SIZE: app.js 629,897 B on disk (Python len 627,528) under the
+  630,000 ceiling — only 103 B headroom. NO re-base this phase;
+  the next phase will almost certainly need one (raise the ceiling
+  deliberately, re-pin, document it).
+- TESTS: new code/test_phase271.py + harness
+  ~/workspace/nexora_designs/phase271_proof.js (61 checks: real
+  showView() driven in a vm with a stub DOM — full-page matrix
+  across all 25 views (admin out of the document on every
+  non-admin view, no admin header/body connected anywhere else),
+  boot detach, fold + TOTP + jump menu survive re-attach, the
+  mid-verify navigate-away through REAL showView (no loadAdmin
+  re-entry, no dead gate, no blank panel), loadAdmin no-op while
+  detached, PTR/sidebar guards, guard markup + CSS, timer guard,
+  265 gate behaviour pinned as-is; negative control pinned to
+  32266a32 fails with 16 FAILs on pre-271 files). Targeted suites
+  22/22 green: 201, 224, 225, 232, 244, 245, 246, 252, 253, 254,
+  256, 257, 258, 259, 260, 261, 263, 264, 265, 269, 270, 271.
+- ছোঁয়া হয়নি: Bot Referral (268), Monetag/Earn (248), RLS,
+  90-day challenge (269) logic, Services page (270) beyond
+  neighbouring spot-checks.
+
+REGRESSION: পূর্ণ রিগ্রেশন 259/259 সবুজ (DONE; RUN EXIT=0; .ok
+259/259; test_phase271 PASS — log-এ 6/6 sections OK)। প্রথম round
+SIGTERM-killed 28/259-এ (VM restart, progress test_phase31
+পর্যন্ত); resume round 254/259 — 5 failures, সবগুলোই আসল
+271-caused harness incompatibility (stale pin নয়): test_phase165,
+166, 194 — ওদের inline TOTP harness-এর stub element-এ isConnected
+নেই, তাই 271 timer-এর if (view.isConnected) loadAdmin() কখনো
+loadAdmin ডাকেনি (got 0); test_phase197 — app harness-এর vm-এ
+requestAnimationFrame stub নেই (271-এর showView repaint); test_phase199
+— stub element-এ removeAttribute নেই (adminAttach ডাকে)।
+পাঁচটাই harness-only fix (app code-এ হাত দেওয়া হয়নি — 267-এর
+phase265 fix-এর precedent): 165/166/194-এ isConnected getter
+(roots পর্যন্ত walk করে), 197-এ rAF/cancelAnimationFrame globals,
+199-এ removeAttribute। 5 suite standalone PASS-এর পর full re-run
+259/259 সবুজ। progress.txt-এর test_phase86 FAIL line-টা stale
+(269 run-এর) — 86-এর .ok আছে, এই run-এও PASS।
+
+LIVE VERIFICATION (to be filled after push + deploy):

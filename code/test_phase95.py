@@ -54,7 +54,7 @@ for bit in ("SUGGEST_AFTER_POSTS = 4", "suggestCard",
 for bit in (".suggest-card", ".suggest-scroll", ".suggest-person",
             ".suggest-follow", ".suggest-follow.on"):
     assert bit in CSS, bit
-assert "app.js?v=270" in HTML and "style.css?v=270" in HTML
+assert "app.js?v=271" in HTML and "style.css?v=271" in HTML
 print("static contract OK")
 
 def make_init_data(user):

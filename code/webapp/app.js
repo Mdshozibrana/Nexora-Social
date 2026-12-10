@@ -421,6 +421,32 @@ function markViewed(kind, id, onViews) {
     .catch(() => {});
 }
 
+// Phase 271: #view-admin leaves the DOM when it is not current — a node
+// not in the document cannot paint, so its headers can never ghost
+// behind any page. Only admin detaches (Videos/Games must stay).
+// Listeners, cpFoldWired and fold state survive remove(); appendChild
+// restores the exact spot (last child of #app-scroll).
+let detachedAdmin = null;
+function adminDetach() {
+  const v = $("view-admin");
+  if (!v) return;
+  v.hidden = true;
+  v.classList.add("admin-ghost-guard");
+  v.setAttribute("inert", "");
+  v.setAttribute("aria-hidden", "true");
+  detachedAdmin = v;
+  v.remove();
+}
+function adminAttach() {
+  if (!detachedAdmin) return;
+  const sc = $("app-scroll");
+  if (!sc) return;
+  sc.appendChild(detachedAdmin);
+  detachedAdmin.classList.remove("admin-ghost-guard");
+  detachedAdmin.removeAttribute("inert");
+  detachedAdmin.removeAttribute("aria-hidden");
+  detachedAdmin = null;
+}
 function showView(name, viaBack) {
   // Phase 146: leaving the profile view forgets the remembered
   // profile — only a reload while still on a profile restores it.
@@ -452,6 +478,11 @@ function showView(name, viaBack) {
   // Phase 23: each view starts at the top of the app shell.
   const sc = $("app-scroll");
   if (sc) sc.scrollTop = 0;
+  // Phase 271: re-attach first — the loop must find #view-admin in
+  // the DOM on EVERY navigation (detached, it is null and the loop
+  // throws partway). Re-detached below unless admin is current;
+  // the node stays hidden throughout, so no paint is possible.
+  adminAttach();
   const navFor = { feed: "nav-feed", videos: "nav-videos",
                    designs: "nav-design",
                    games: "nav-games",
@@ -460,6 +491,7 @@ function showView(name, viaBack) {
   ["feed", "videos", "designs", "search", "tasks", "leaderboard", "profile", "saved", "shared", "games", "game", "admin", "notifications", "messages", "chat", "assistant", "nearby", "qr", "trending", "settings", "blood", "skills", "habits", "services", "challenge90"].forEach(v => {
     $("view-" + v).hidden = v !== name;
   });
+  if (name !== "admin") adminDetach(); // Phase 271: detach after hiding
   // Phase 21: only tab views move the highlight. Views without a tab
   // (search, saved, shared, admin, notifications) keep the previous
   // tab lit, so the bottom bar looks identical on every screen and
@@ -494,6 +526,10 @@ function showView(name, viaBack) {
   syncRainFx();
   moveNavPill();
   updateBackButton();
+  // Phase 271: stale-tile guard — a sync reflow now + one layout
+  // read on the next frame, so the compositor re-issues the paint
+  // with the detached admin gone instead of reusing an old tile.
+  if (sc) { void sc.offsetHeight; requestAnimationFrame(() => { void sc.offsetHeight; }); }
 }
 
 // ---------- Phase 77: the back button stays inside the app ----
@@ -623,8 +659,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=270"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=270")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=271"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=271")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -801,8 +837,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=270"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=270")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=271"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=271")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -8986,6 +9022,7 @@ async function loadMe() {
   entryMode = me.is_new ? "signup" : "login";
   paintEntry();
   applyAdminVisibility();
+  adminDetach(); // Phase 271: admin out of the DOM at boot
   maybeOpenAdmin();
   refreshBell();
   refreshMsgBadge();
@@ -9671,7 +9708,7 @@ function syncSidebarActive() {
     "nearby", "messages", "notifications", "qr", "trending",
     "admin", "chat", "assistant", "settings", "blood", "skills",
     "habits", "services", "challenge90"]
-    .find(v => !$("view-" + v).hidden) || "feed";
+    .find(v => { const el = $("view-" + v); return el && !el.hidden; }) || "feed";
   // Phase 184 (audit L22): "chat" has no sidebar entry of its
   // own — it opens from Messages — so Messages stays highlighted
   // while chatting (same idea as "game" -> "games" above).
@@ -10493,7 +10530,7 @@ $("design-more").onclick = () => loadDesigns(false);
   let startY = null, pull = 0, busy = false;
   const THRESH = 70;
   const current = () => Object.keys(LOADERS)
-    .find(v => !$("view-" + v).hidden);
+    .find(v => { const el = $("view-" + v); return el && !el.hidden; });
 
   // Phase 125: the Videos page scrolls inside its own fixed overlay
   // (#view-videos), so #app-scroll never moves there and the old
@@ -12315,8 +12352,12 @@ async function totpGateAdmin() {
       gate.appendChild(ok);
       setTimeout(() => {
         gate.remove();
+        // Phase 271: unhide ALWAYS (a detached node cannot paint);
+        // only the loadAdmin re-entry is skipped while disconnected.
+        // Skipping the unhide would strand a blank panel on return
+        // (Phase 266 lesson). 265 verify-expands-all is unchanged.
         [...view.children].forEach(el => { el.hidden = false; });
-        loadAdmin();
+        if (view.isConnected) loadAdmin();
       }, 900);
     } catch (e) {
       verifying = false;
@@ -13022,6 +13063,7 @@ function wireCpFold() {
 
 async function loadAdmin() {
   if (!me || !me.is_admin) return;
+  if (!$("view-admin")) return; // Phase 271: detached -> no-op
   if (await totpGateAdmin()) return;
   // Phase 265: panel chrome only — the single /admin/stats call
   // feeds the hero, nav badges, attention strip, dial and DB meter.

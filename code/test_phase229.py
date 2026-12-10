@@ -342,17 +342,17 @@ assert r.status_code == 200, r.text
 print("6. initData 1h window enforced OK")
 
 # --- 7. Version pins + routes + backup + health. --------------------------
-assert HTML.count("?v=270") == 5, HTML.count("?v=270")
-assert "?v=26" + "9" not in HTML
-assert "app.js?v=270" in HTML and "games.js?v=270" in HTML
-assert "style.css?v=270" in HTML
-assert 'menu_url.rstrip("/") + "/?v=270"' in BOT
+assert HTML.count("?v=271") == 5, HTML.count("?v=271")
+assert "?v=27" + "0" not in HTML
+assert "app.js?v=271" in HTML and "games.js?v=271" in HTML
+assert "style.css?v=271" in HTML
+assert 'menu_url.rstrip("/") + "/?v=271"' in BOT
 assert ("/?v=22" + "9") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 231, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-assert _health_version() == 270, _health_version()
-print("7. version ?v=270, routes 231, backup 65, health 230 OK")
+assert _health_version() == 271, _health_version()
+print("7. version ?v=271, routes 231, backup 65, health 230 OK")
 
 # --- 8. Node harness: positive + negative control. ------------------------
 r = subprocess.run(["node",
@@ -385,8 +385,8 @@ print("8b. node harness fails on pre-229 files OK")
 
 # --- 9. Served assets: version + markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=270") == 5, html.count("?v=270")
-assert "?v=26" + "9" not in html
+assert html.count("?v=271") == 5, html.count("?v=271")
+assert "?v=27" + "0" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function mediaUrl", "sessionExpired", "mediaBust",
                "nx-session-expired", "Your session expired"):
@@ -396,7 +396,7 @@ css = c.get("/webapp/style.css").content
 assert css == open(os.path.join(
     ROOT, "code/webapp/style.css"), "rb").read(), \
     "no CSS change in 229 — served bytes must equal local"
-print("9. served assets ?v=270 + markers OK")
+print("9. served assets ?v=271 + markers OK")
 
 print("PHASE 229 OK (media token out of URLs, PIN bound to pin_hash, "
       "initData 1h)")
