@@ -15,7 +15,7 @@ emoji buttons (gradient pills via .chat-bar button) -> quiet icon
 buttons; mic toggle record-dot/mic emoji -> ic-mic (new symbol,
 sprite 57 -> 58); story-posted status camera emoji -> plain text;
 mascot tip still described the preview as camera emoji + "Photo".
-1. Versions ?v=269, routes 231, backup 65, health 269, size ceiling.
+1. Versions ?v=270, routes 231, backup 65, health 270, size ceiling.
 2. Shell: plain Messages title, line-icon buttons, sprite 60.
 3. Client JS: plain previews, mic toggle is an icon, recording +
    story statuses plain, reactions + play glyphs kept.
@@ -110,21 +110,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=269, routes 231, backup 65, health 269. --------
-assert HTML.count("?v=269") == 5, HTML.count("?v=269")
-assert ("?v=26" + "5") not in HTML
-assert JS.count("?v=269") == 4, JS.count("?v=269")
-assert ("?v=26" + "5") not in JS
-assert 'menu_url.rstrip("/") + "/?v=269"' in BOT
+# --- 1. Version pins: ?v=270, routes 231, backup 65, health 270. --------
+assert HTML.count("?v=270") == 5, HTML.count("?v=270")
+assert ("?v=26" + "9") not in HTML
+assert JS.count("?v=270") == 4, JS.count("?v=270")
+assert ("?v=26" + "9") not in JS
+assert 'menu_url.rstrip("/") + "/?v=270"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=269" in HTML
-assert "style.css?v=269" in HTML
-assert _health_version() == 269, _health_version()
+assert "games.js?v=270" in HTML
+assert "style.css?v=270" in HTML
+assert _health_version() == 270, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 231, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
 assert len(JS) < 630000, len(JS)
-print("1. version ?v=269, routes 231, backup 65, health 269, size OK")
+print("1. version ?v=270, routes 231, backup 65, health 270, size OK")
 
 # --- 2. Shell: plain Messages title, line-icon buttons, sprite 60. ------
 # Phase 254: the Messages title is now the big hero title (same
@@ -271,8 +271,8 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the DM strings. --------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=269") == 5, html.count("?v=269")
-assert ("?v=26" + "5") not in html
+assert html.count("?v=270") == 5, html.count("?v=270")
+assert ("?v=26" + "9") not in html
 assert '<h2 class="view-title msg-hero-title">Messages</h2>' in html
 assert "💬 Messages" not in html
 served_js = c.get("/webapp/app.js").text

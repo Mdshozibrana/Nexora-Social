@@ -4473,3 +4473,73 @@ Services; check-in works; the honest ads line shows while no network
 is live) is the live proof. ADS STAY GATED: no ad network is live, so
 rewards must NOT be expected until a network approves rewarded ads in
 writing.
+
+## Phase 270 — Services page wiring fix — Dec 10, 2026
+
+Owner order (main chat, Dec 10 ~08:30 Dhaka): "দাও" — the fix offer
+for this bug was accepted. The 269 coordinator had flagged it as a
+neighbour note (Services page blank until pull-to-refresh); the
+owner said do it.
+
+- Problem: Services page opened BLANK from the sidebar until the
+  user pulled to refresh. Root cause, verified in the live tree
+  (HEAD = fbec617f, ?v=269): showView() fires a loader for every
+  view, but there was NO `if (name === "services")
+  loadServices();` call. loadServices() (app.js:12401, fetches
+  /services and renders the 4 service cards + promotion tiers into
+  #svc-list) was only called from the pull-to-refresh LOADERS map
+  (app.js:10489). Same bug class as Phase 263 (Weekly Challenge:
+  loadChallenge() never called on Tasks open).
+- Fix (one line, wiring only — the 258 model, routes, booking flow,
+  form, and admin service-requests list are untouched): showView
+  now calls loadServices() on Services open, right after the habits
+  loader and before challenge90.
+- Repeat-call safety verified BEFORE the fix: loadServices() clears
+  list.innerHTML = "" before appending cards and loadSvcMine()
+  clears mine.innerHTML = "" before appending rows (no duplicate
+  cards or rows on repeat opens); svcBindPayButtons() assigns
+  onclick = ... (property assignment, not addEventListener — no
+  double-binding); on fetch failure it shows the honest "Could not
+  load services." line instead of a silently blank list. No guard
+  was needed.
+- Numbering: Phase 270, ?v=270 (version follows build order; live
+  was 269). The ghost-fix brief was renumbered 270 -> 271 when this
+  phase took 270; Bot Referral stays Phase 268 (brief
+  phase268_brief.md, still blocked on the verification question).
+- Counts: routes 231, backup tables 65, sprite 60, ceiling 630000 —
+  ALL unchanged (one-line fix). app.js 627,808 -> 627,851 bytes on
+  disk (Python len 625,445 -> 625,488), 43 bytes for the one line.
+- Sweep (old=269 new=270, old-absent 265->269, run once):
+  patch bumped the code version (index.html 5 refs, bot.py menu
+  URL, app.js 4 vendor URLs); the sweep re-pinned test_phase*.py +
+  designs harnesses and verified OK; hand-grep after the sweep
+  found 6x /\?v=270/g in harnesses, 0 stale forms (no "0x ?v=265",
+  no split-neg "5", no /\?v=269/g, no "no ?v=265 left"), 0x ?v=269
+  left in code, no "== 269" left, no "=== 270" corruption.
+  No loader-list re-pins were needed: every suite pins the loader
+  calls as single-line substrings (230/235 habits, 269
+  challenge90), and the view list itself is unchanged (services
+  was already in it — test_phase86's list pin stands as-is).
+- Tests: new code/test_phase270.py + harness
+  ~/workspace/nexora_designs/phase270_proof.js (30 checks: real
+  showView("services") driven in a vm with a stub DOM — fetches
+  GET /services AND GET /me/services on open, renders 6 cards in
+  order with prices, repeat open renders exactly 6 cards + 1 mine
+  row, failed fetch shows the honest line and clears stale cards,
+  empty mine list shows the empty line; negative control pinned to
+  c5af1096 fails on F1/A2/W2 as expected). Targeted suites 9/9
+  green: 86, 201, 224, 230, 235, 258, 263, 269, 270.
+- ছোঁয়া হয়নি: ghost fix (271, CONDITIONAL on the owner's
+  phone-check result — NOT this phase), Bot Referral (268),
+  Monetag/Earn (248), RLS, 90-day challenge (269) logic.
+
+REGRESSION: পূর্ণ রিগ্রেশন 258/258 সবুজ (DONE 2026-12-10 04:13 UTC /
+10:13 Dhaka; RUN EXIT=0; .ok 258/258; test_phase270 PASS — log-এ 6/6
+sections OK)। প্রথম round SIGTERM-killed 92/258-এ (VM restart,
+progress test_phase95 পর্যন্ত); resume round বাকিটা শেষ করে 258/258।
+progress.txt-এর line 83-এর test_phase86 FAIL-টা 269 run-এর stale line
+(269-এই identify করা হয়েছিল) — 270-এর দুই round-এই 86 PASS (line
+341, 599) + .ok আছে। কোনো re-pin লাগেনি।
+
+LIVE VERIFICATION (Dec 10, after push — filled in by second commit):
+[FILL IN]
