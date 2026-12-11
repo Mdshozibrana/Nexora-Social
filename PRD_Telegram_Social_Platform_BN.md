@@ -5315,9 +5315,21 @@ changes: `_habit_out` returns exactly the same keys; routes stay
 
 ### Live verification
 
-[FILL: shell 5x ?v=278, 0x ?v=277; app.js/style.css MD5s;
- /health 200; CSP frame-src; Referrer-Policy; old service 503;
- commits; remote HEAD.]
+Live verification (Dec 11 ~10:45 Dhaka, commit `6d372fc2`): shell
+5x `?v=278`, 0x `?v=277`; served app.js MD5
+`3c0001625d37a9ea795aea98bd4791e2` == commit (641,330 B); served
+style.css MD5 `660e0f44fdcf68cdf2692ebae137d335` == commit; served
+app.js parses; markers in served app.js (`habitWeekFill` 2x,
+`habit-focus` 9x, `c90NodeTap` 2x) and style.css (`habit-focus`
+22x); `/health` 200 `{"ok":true,"app":"Nexora Social"}`; CSP
+frame-src both YouTube hosts; Referrer-Policy
+`strict-origin-when-cross-origin`; old service 503. DECISIVE —
+parse of the SERVED shell with test_phase274's own _NestParser:
+1x #view-admin, 24/24 h3.admin-sec inside #view-admin inside
+#app-scroll, 0 direct children of `<body>`, div balance 320==320,
+0 strays — the Phase 274 ghost fix still stands live under 278.
+Remote HEAD `6d372fc2`; tree clean. Regression 265/265 green
+(fresh `result.txt`; 265 `.ok`; 0 FAIL lines).
 
 ### Phone check (owner)
 
