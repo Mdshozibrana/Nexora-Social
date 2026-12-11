@@ -5230,3 +5230,20 @@ Phone check (owner): tap any day node and its status shows in the
 line under the today card; tap today and the check-in button is one
 step away (scroll + focus, no auto check-in); path, mascot,
 milestones, balance, gift and payout unchanged.
+
+Live verification (Dec 11 ~08:28 Dhaka, commit `a3f59129`): shell
+5x `?v=277`, 0x `?v=276`; served app.js MD5
+`7454910f8a141b71794ce3fc62fc66be` == commit; served style.css MD5
+`ca755172a8662e09e9713e0b74761228` == commit; served app.js parses;
+markers in served app.js (`c90NodeTap` 2x, `c90DayDate` 2x,
+`c90-node-status` 3x, `c90-today-card` 2x, `c90-checkin-btn` 2x,
+`c90-path` 2x, `c90-mascot` 1x, `c90-grid` 0x); `/health` 200
+`{"ok":true,"app":"Nexora Social"}`; CSP frame-src both YouTube
+hosts; Referrer-Policy `strict-origin-when-cross-origin`; old
+service 503. DECISIVE — parse of the SERVED shell with
+test_phase274's own _NestParser: 1x #view-admin, 24/24 h3.admin-sec
+inside #view-admin inside #app-scroll, 0 direct children of
+`<body>`, div balance 321==321, 0 strays — the Phase 274 ghost fix
+still stands live under 277. Remote HEAD `a3f59129`; tree clean.
+Regression 264/264 green (fresh `result.txt`; 264 `.ok`; 0 FAIL
+lines).
