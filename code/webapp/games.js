@@ -77,7 +77,7 @@ function openGame(id) {
 registerGame({
   id: "archery", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#FDE8E8"/><circle cx="29" cy="34" r="20" fill="#fff" stroke="#E5E7EB" stroke-width="2"/><circle cx="29" cy="34" r="15" fill="#E5484D"/><circle cx="29" cy="34" r="10" fill="#fff"/><circle cx="29" cy="34" r="5" fill="#E5484D"/><line x1="29" y1="34" x2="54" y2="12" stroke="#8B5E34" stroke-width="3" stroke-linecap="round"/><path d="M54 12 l-8 1 M54 12 l-1 8" stroke="#8B5E34" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>', name: "Archery",
   title: "Archery — Aim Less, Shoot More",
-  desc: "Level by level, sky by sky: thread the moving bars, hit SUCCESS, climb.",
+  desc: "Thread the bars, hit SUCCESS, climb.",
   help: "Drag to aim — the dotted line previews your shot. Release to loose. Solo is a level climb: score the quota in 10 arrows to advance. Bars speed up, multiply, the target shrinks, starts moving, and wind joins in. 2 Players: 6 arrows each on one phone. Invite: a challenge message to a friend.",
   start(stage, setScore) {
     const W = 340, H = 460, GY = H - 44;
@@ -629,7 +629,7 @@ registerGame({
 registerGame({
   id: "forest-drive", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#BFE3F2"/><circle cx="50" cy="13" r="6" fill="#FFD93D"/><path d="M12 30 l5-10 h4 l5 10z" fill="#2FA84F"/><rect x="16" y="30" width="2" height="6" fill="#8B5E34"/><path d="M46 28 l5-8 h4 l5 8z" fill="#2FA84F"/><rect x="50" y="28" width="2" height="8" fill="#8B5E34"/><rect x="6" y="42" width="52" height="12" rx="6" fill="#6B7280"/><line x1="10" y1="48" x2="54" y2="48" stroke="#F9FAFB" stroke-width="2" stroke-dasharray="6 6"/><path d="M16 42 v-6 h10 l4-6 h8 l4 6 h6 v6z" fill="#E5484D"/><circle cx="22" cy="43" r="4" fill="#1F2937"/><circle cx="22" cy="43" r="1.6" fill="#D1D5DB"/><circle cx="42" cy="43" r="4" fill="#1F2937"/><circle cx="42" cy="43" r="1.6" fill="#D1D5DB"/></svg>', name: "Forest Drive",
   title: "Forest Drive",
-  desc: "Drive the red jeep around the autumn forest — dirt roads, lake views, 90 km/h.",
+  desc: "Drive the red jeep — dirt roads, 90 km/h.",
   help: "WASD or arrow keys to drive. On your phone use the ◀ ▶ steer and GAS / BRAKE buttons below.",
   start(stage, setScore) {
     if (typeof THREE === "undefined" || !window.WebGLRenderingContext) {
@@ -1052,7 +1052,7 @@ registerGame({
 registerGame({
   id: "runner-rush", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#D9F2EC"/><circle cx="18" cy="44" r="7" fill="none" stroke="#1F2937" stroke-width="2.5"/><circle cx="42" cy="44" r="7" fill="none" stroke="#1F2937" stroke-width="2.5"/><path d="M18 44 L27 32 L42 44 M27 32 L35 32 M35 32 L38 26 M27 32 L24 26" stroke="#1F2937" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M48 12 h12 l-3 16 -3 6 -3-6 -3-16z" fill="#F97316"/><path d="M54 12 q-4-6 -8-6 M54 12 q0-7 2-8 M54 12 q4-6 8-5" stroke="#2FA84F" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>', name: "Runner Rush",
   title: "Runner Rush",
-  desc: "Pick your ride — pedal the lagoon track or sprint the sky track. Collect, smash, dodge, finish big.",
+  desc: "Pedal the lagoon track, sprint the sky track — collect, dodge, finish big.",
   help: "← → or swipe to steer. Bike: collect wheels to smash walls. Carrot: dodge the saws. Finish for the multiplier.",
   start(stage, setScore) {
     if (typeof THREE === "undefined" || !window.WebGLRenderingContext) {
@@ -2027,7 +2027,7 @@ function plLandingRating(offX, vy) {
 registerGame({
   id: "plane-landing", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#BFE3F2"/><circle cx="50" cy="14" r="6" fill="#FFD93D"/><path d="M2 44 Q32 38 62 44 L62 62 L2 62z" fill="#1E7A46"/><rect x="28" y="40" width="8" height="22" fill="#0C2115"/><line x1="32" y1="44" x2="32" y2="60" stroke="#F9FAFB" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M32 8 l3 6 -3 22 -3-22z" fill="#0D9488"/><path d="M29 20 h6 l1 4 h-8z" fill="#F59E0B"/><path d="M20 26 l12-4 12 4 -12 3z" fill="#0D9488"/><circle cx="32" cy="14" r="2.4" fill="#F8FAFC"/></svg>', name: "Island Plane Landing",
   title: "Island Plane Landing",
-  desc: "Taxi the teal jet down the island runway, lift off, thread the five golden rings, then land her home — smooth and on the centreline.",
+  desc: "Fly the teal jet down the centreline — thread five golden rings, land smooth.",
   help: "Throttle: drag the slider or hold ↑ / ↓. Steer: drag the yoke or use ← →. Take off, fly the 5 rings, then land gently on the runway.",
   start(stage, setScore) {
     if (typeof THREE === "undefined" || !window.WebGLRenderingContext) {
@@ -2936,6 +2936,16 @@ registerGame({
 });
 
 // Built last: every game above must be registered first.
+// Phase 283: Games Quest Path — scenes are tiny inline SVG
+// (no raster art), reusing each game's own palette from its 64px
+// icon: archery range + target, forest road + red jeep, lagoon
+// track + bicycle, island runway + teal jet + five golden rings.
+const GQP_SCENES = {
+  archery: '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#FDE8E8"/><circle cx="100" cy="14" r="6" fill="#FFD93D"/><path d="M4 56 Q40 48 116 56 L116 62 L4 62 Z" fill="#8FAE6B"/><circle cx="42" cy="32" r="17" fill="#fff" stroke="#E5E7EB" stroke-width="2"/><circle cx="42" cy="32" r="12" fill="#E5484D"/><circle cx="42" cy="32" r="8" fill="#fff"/><circle cx="42" cy="32" r="4" fill="#E5484D"/><line x1="42" y1="32" x2="96" y2="10" stroke="#8B5E34" stroke-width="3" stroke-linecap="round"/><path d="M96 10 l-8 1 M96 10 l-1 8" stroke="#8B5E34" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+  "forest-drive": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#BFE3F2"/><circle cx="104" cy="12" r="6" fill="#FFD93D"/><path d="M14 26 l5-10 h4 l5 10z" fill="#2FA84F"/><rect x="18" y="26" width="2" height="6" fill="#8B5E34"/><path d="M96 24 l5-8 h4 l5 8z" fill="#2FA84F"/><rect x="100" y="24" width="2" height="8" fill="#8B5E34"/><rect x="4" y="40" width="112" height="14" rx="7" fill="#6B7280"/><line x1="8" y1="47" x2="112" y2="47" stroke="#F9FAFB" stroke-width="2" stroke-dasharray="6 6"/><path d="M38 40 v-6 h12 l4-6 h10 l4 6 h8 v6z" fill="#E5484D"/><circle cx="46" cy="41" r="4" fill="#1F2937"/><circle cx="46" cy="41" r="1.6" fill="#D1D5DB"/><circle cx="66" cy="41" r="4" fill="#1F2937"/><circle cx="66" cy="41" r="1.6" fill="#D1D5DB"/></svg>',
+  "runner-rush": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#D9F2EC"/><path d="M2 46 Q30 40 60 46 T118 46 L118 62 L2 62 Z" fill="#7CB8E8"/><circle cx="34" cy="38" r="8" fill="none" stroke="#1F2937" stroke-width="2.5"/><circle cx="62" cy="38" r="8" fill="none" stroke="#1F2937" stroke-width="2.5"/><path d="M34 38 L44 24 L62 38 M44 24 L54 24 M54 24 L58 17 M44 24 L40 17" stroke="#1F2937" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 10 h12 l-3 16 -3 6 -3-6 -3-16z" fill="#F97316"/><path d="M98 10 q-4-6 -8-6 M98 10 q0-7 2-8 M98 10 q4-6 8-5" stroke="#2FA84F" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
+  "plane-landing": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#BFE3F2"/><circle cx="104" cy="12" r="6" fill="#FFD93D"/><path d="M2 44 Q30 38 60 44 T118 44 L118 62 L2 62 Z" fill="#1E7A46"/><rect x="52" y="40" width="16" height="22" fill="#0C2115"/><line x1="60" y1="44" x2="60" y2="60" stroke="#F9FAFB" stroke-width="1.6" stroke-dasharray="3 3"/><g fill="none" stroke="#F5B942" stroke-width="2"><circle cx="14" cy="18" r="4"/><circle cx="30" cy="12" r="4"/><circle cx="46" cy="16" r="4"/><circle cx="78" cy="14" r="4"/><circle cx="92" cy="20" r="4"/></g><path d="M60 8 l3 6 -3 22 -3-22z" fill="#0D9488"/><path d="M57 20 h6 l1 4 h-8z" fill="#F59E0B"/><path d="M48 26 l12-4 12 4 -12 3z" fill="#0D9488"/><circle cx="60" cy="14" r="2.4" fill="#F8FAFC"/></svg>',
+};
 (function buildGrid() {
   const grid = $("game-grid");
   GameRegistry.forEach(g => {
@@ -2953,7 +2963,10 @@ registerGame({
     const pl = document.createElement("span");
     pl.className = "g-play";
     pl.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#ic-play"/></svg> Play';
-    card.append(ic, nm, ds, pl);
+    const sc = document.createElement("div");
+    sc.className = "gqp-scene";
+    sc.innerHTML = GQP_SCENES[g.id] || "";
+    card.append(ic, nm, ds, pl, sc);
     card.onclick = () => openGame(g.id);
     grid.appendChild(card);
   });

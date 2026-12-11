@@ -5811,3 +5811,76 @@ fully visible, rail counts legible, progress bar + mute visible,
 tap pauses and shows the chrome, swipe moves to the next reel,
 YouTube Shorts label still shown, Nexa returns when the chrome is
 shown.
+
+## Phase 283 — Games Quest Path (LIVE Dec 12, 2026)
+
+Owner pick Dec 11 14:05 (Quest Path, 6th of six Games mockups).
+Ceiling stays 680,000 bytes (re-based in 282; app.js 652,823 B at
+live — unchanged by 283, since the app.js change is version-string
+bumps only; games.js grew by the scenes + builder).
+
+Design: the four games are stations on a winding dotted path (a
+dotted S-curve data-URI SVG background on #game-grid), alternating
+left/right; each station shows its illustrated scene (lightweight
+inline SVG, no raster/generated artwork in app), game name, one
+short line, and a Play chip. Scenes: archery range + target,
+forest road + red jeep, lagoon track + bicycle, island runway +
+teal jet + five golden rings. The existing mascot (CSS face, same
+as the 279 map marker) travels the path as marker, sitting at the
+path start (top 12%, left 70%) on the free side — never over a
+station card or its Play button. Mockup text "Following Ramiro •
+4 quests along the path" is sample text, not a progress/follow
+system. Stations are never locked; all four games playable from
+start; no progression/lock/unlock mechanics.
+
+Implementation: the grid keeps exactly 4 direct children, each a
+.game-card whose first two children stay g-icon then g-name (the
+198/212 harnesses pin those); the 44px icon stays in the DOM but
+is hidden by CSS (the scene replaces it); the scene div is
+appended last and shown first by flex order; the Play chip keeps
+its pinned innerHTML line byte-identical and gets min-height 44px
+via CSS; the winding path is a data-URI SVG background on
+#game-grid; the mascot is static HTML in a new .gqp-map wrapper
+around the grid. Cards are 58% wide, alternating via nth-child
+with grid-column 1 / -1 and justify-self start/end, so the path
+has a free strip to wind through. Blurbs are one short line each;
+the 196/209 harness pins forced the runner desc to name both
+tracks (lagoon + sky) and the plane desc to name the teal jet +
+centreline; the 195 pin (jeep + 90 km/h) already held.
+
+Preserved: exactly four games (Archery, Forest Drive, Runner
+Rush, Island Plane Landing), no points, full-screen gameplay,
+plane-game sound, persisted HUD mute, landing rating, five golden
+rings, leaderboard. Every station and Play button opens its game.
+The cut-off Play button, dead card space, and sidebar/mascot
+overlap from the owner's screenshot are fixed. Phase 281 global
+layout fixes hold on the Games page (sidebar hidden on
+sub-pages, 150px bottom pad, nav highlight).
+
+Regression: 270/270 green (result.txt Dec 12, 2026, 270 .ok).
+Regression notes: the first full run was killed by a runtime
+session reap at 102/270 (mid-suite 107) and resumed from the
+surviving .ok markers (app code unchanged since launch, so the
+markers stayed valid). Targeted run: 283/282/281/258/270/279/21/
+23/198/212/208/234/197/195 pass; 196/209 failed once on
+desc-content pins (runner desc had to name both tracks, plane
+desc the teal jet + centreline — blurbs corrected, both pass on
+re-run); 280 failed twice on its L4 check from leftover .db files
+of the targeted runs (run.sh removes test_*.db before each suite,
+so the full run is unaffected; 280 passes on a clean tree).
+Commits: <IMPL> (implementation + PRD addendum) + <LIVE> (live
+numbers). Live verification <DATE>: shell 5x ?v=283, 0x ?v=282;
+served app.js MD5 <MD5JS> == commit; served style.css MD5 <MD5CSS>
+== commit; /health 200; CSP frame-src both YouTube hosts;
+Referrer-Policy strict-origin-when-cross-origin; X-Robots-Tag
+noindex; old service 503; shell nesting 24/24 h3.admin-sec inside
+#view-admin, 0 strays, div balance <DIVS>; Games markers present
+(GQP_SCENES, gqp-scene, gqp-map, gqp-mascot-spot, dotted-path
+background).
+
+Phone check (owner): fully close/reopen; open Games — winding
+dotted path with four stations alternating left/right, each
+station shows its scene + name + one line + Play, mascot sits on
+the path clear of every card and Play button, each station and
+Play opens its game, last station and its Play button fully clear
+of the bottom nav.
