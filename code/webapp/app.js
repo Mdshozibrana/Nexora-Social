@@ -659,8 +659,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=276"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=276")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=277"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=277")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -837,8 +837,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=276"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=276")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=277"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=277")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -8470,6 +8470,7 @@ async function loadChallenge() {
 // Payout only after a full cycle, in TON. Completing a cycle also
 // unlocks a gift, picked by the member: $2 or a 3-month blue tick.
 let c90State = null;
+let c90SelNode = null;
 
 function c90Money(milli) {
   return "$" + ((milli || 0) / 1000).toFixed(3);
@@ -8495,6 +8496,7 @@ function renderChallenge90() {
   const box = $("c90-box");
   if (!box || !c90State) return;
   box.innerHTML = "";
+  c90SelNode = null;
   const s = c90State;
   const ban = chEl("div", "c90-hero");
   const dayLine = s.day > 0 ? "Day " + s.day + " of 90" : "Day 1 starts today";
@@ -8510,6 +8512,7 @@ function renderChallenge90() {
   // action is one glance away at any cycle day.
   // Today: check-in button or today's status.
   const todayCard = chEl("div", "card");
+  todayCard.id = "c90-today-card";
   if (s.today_done) {
     todayCard.appendChild(chEl("p", null, "Day " + s.day + " checked in \u2713"));
     if (s.today_ads_required > 0) {
@@ -8526,10 +8529,17 @@ function renderChallenge90() {
   } else {
     todayCard.appendChild(chEl("p", null, "Today is Day " + s.next_day + " — reward " + c90Money(s.next_reward_milli) + " when the ads finish."));
     const btn = chEl("button", "btn wide", "Check in — Day " + s.next_day);
+    btn.id = "c90-checkin-btn";
     btn.onclick = () => c90Checkin(btn);
     todayCard.appendChild(btn);
   }
   box.appendChild(todayCard);
+  // Phase 277: node status line — tapping a path node shows that
+  // day's status here. A tap never triggers a check-in or a reward.
+  const nodeStatus = chEl("p", "hint c90-node-status",
+    "Tap a day on the path to see its reward and status.");
+  nodeStatus.id = "c90-node-status";
+  box.appendChild(nodeStatus);
   // Phase 276: Journey Path — winding S-curve, one node per day.
   // Node x follows a sine (period 8 days); the SVG polyline samples
   // the same sine, so the spine passes through every node centre.
@@ -8554,13 +8564,17 @@ function renderChallenge90() {
     const wrap = document.createElement("div");
     wrap.className = "c90-node-wrap" + (x >= 50 ? " flip" : "");
     wrap.style.left = x.toFixed(1) + "%";
-    const node = document.createElement("span");
+    const node = document.createElement("button");
+    node.type = "button";
     const done = s.days.indexOf(d) !== -1;
     const mile = d === 7 || d === 30 || d === 60 || d === 90;
     node.className = "c90-node" + (done ? " done" : "") +
       (d === todayDay ? " today" : "") + (mile ? " milestone" : "");
     node.textContent = mile ? "\uD83C\uDFC6" : (done ? "\u2713" : "");
     node.title = "Day " + d;
+    node.setAttribute("aria-label", "Day " + d +
+      (done ? ", completed" : d === todayDay ? ", today" : ", upcoming"));
+    node.onclick = () => c90NodeTap(d, node);
     wrap.appendChild(node);
     const lbl = mile ? "Day " + d + " \u00B7 " + c90Money(d + 2) :
       d === todayDay ? "Day " + d + " \u00B7 Today" :
@@ -8611,6 +8625,63 @@ function renderChallenge90() {
   } else if (s.gift_choice) {
     box.appendChild(chEl("p", "hint", "Gift picked: " + (s.gift_choice === "usd" ? "$2" : "3-month blue tick") + "."));
   }
+}
+
+
+// Phase 277: tapping a path node shows that day's status in the
+// status line under the today card. Today (not yet checked in)
+// scrolls to the check-in button and focuses it — the tap itself
+// never checks in and never credits a reward.
+function c90NodeTap(d, node) {
+  const s = c90State;
+  if (!s) return;
+  if (c90SelNode && c90SelNode !== node) {
+    c90SelNode.className = c90SelNode.className.replace(" sel", "");
+  }
+  c90SelNode = node || null;
+  if (node && node.className.indexOf(" sel") === -1) node.className += " sel";
+  const line = $("c90-node-status");
+  if (!line) return;
+  const todayDay = s.today_done ? s.day : s.next_day;
+  const done = s.days.indexOf(d) !== -1;
+  const mile = d === 7 || d === 30 || d === 60 || d === 90;
+  const amt = c90Money(d + 2);
+  if (d === todayDay && !s.today_done) {
+    line.textContent = "Today is Day " + d + (mile ? " \u00B7 Milestone" : "") +
+      " \u2014 tap Check in above to finish today's check-in.";
+    const tc = $("c90-today-card");
+    if (tc && typeof tc.scrollIntoView === "function") {
+      tc.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    const b = $("c90-checkin-btn");
+    if (b && typeof b.focus === "function") b.focus();
+    return;
+  }
+  if (done) {
+    const tail = d === todayDay ? " today" :
+      " \u00B7 " + c90DayDate(s, d, todayDay);
+    line.textContent = "Day " + d + (mile ? " \u00B7 Milestone" : "") +
+      " \u00B7 Completed" + tail + " \u00B7 " + amt;
+    return;
+  }
+  line.textContent = "Day " + d + (mile ? " \u00B7 Milestone" : "") +
+    " \u00B7 " + amt + " on completion";
+}
+
+function c90DayDate(s, d, todayDay) {
+  // The calendar date day d was checked in: cycle_start + (d - 1)
+  // days when the server knows the cycle start, else today minus
+  // the gap to today. Local dates only (no UTC shift).
+  let base = null;
+  if (s.cycle_start) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s.cycle_start);
+    if (m) base = new Date(+m[1], +m[2] - 1, +m[3] + (d - 1));
+  }
+  if (!base) {
+    base = new Date();
+    base.setDate(base.getDate() - (todayDay - d));
+  }
+  return base.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 function renderC90Ads(slots) {

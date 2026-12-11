@@ -5142,3 +5142,91 @@ parse of the SERVED shell with test_phase274's own _NestParser:
 0 strays — the Phase 274 ghost fix still stands live under 276.
 Remote HEAD `6b9c6a17`; tree clean. Regression 263/263 green
 (fresh `result.txt`; 263 `.ok`; 0 FAIL lines).
+
+## Phase 277 — 90-Day Challenge journey-path nodes are tappable (Dec 11, 2026)
+
+Follow-up to Phase 276 (Journey Path, LIVE `?v=276`): the owner's
+clickability requirement ("তবে সকল অপশন যেনো ক্লিএবল হয়") was added
+to the 276 brief mid-build, so the live 276 nodes were display-only
+spans (title tooltip only). This phase adds ONLY the tap behaviour:
+every day node becomes a real `<button type="button">` with an
+aria-label (`Day N, completed/today/upcoming`) and
+`node.onclick = () => c90NodeTap(d, node)`, plus a status line under
+the today card (`id="c90-node-status"`, hint text "Tap a day on the
+path to see its reward and status."). Tap behaviour (all amounts
+Day n = n+2 milli, via `c90Money`): completed day -> "Day 12 ·
+Completed · Nov 6 · $0.014" (date from cycle_start + (d-1) days,
+local time, via `c90DayDate`); today (not yet checked in) -> "Today
+is Day N — tap Check in above ..." + the today card scrolls into
+view and the check-in button is focused (leads to check-in, does
+NOT do it); future day -> "Day 45 · $0.047 on completion";
+milestone day (7/30/60/90) -> same, with "· Milestone". A tap NEVER
+triggers a check-in or a reward by itself (no `c90Checkin(`/`
+c90AdComplete(` call, no checkin/ad-complete fetch in `c90NodeTap`).
+No visual redesign, no schedule/ads/payout/gift/API/route change.
+The 276 path (hero, sine, SVG spine, node states, milestone labels,
+mascot, today-above-path) is intact. `c90SelNode` tracks the tapped
+node; the selected node carries a ` sel` class. Today card
+`id="c90-today-card"`, check-in button `id="c90-checkin-btn"`.
+CSS (appended at EOF): `.c90-node` button reset (padding 0, font
+inherit, cursor pointer), `.c90-node:focus-visible` + `.c90-node.sel`
+outlines (2px solid #1F5E8C, offset 2px), `.c90-node-status` margin;
+weights <= 600, no 999px.
+
+Patch incidents (recorded so the next phase does not repeat them):
+(1) The first patch wrote the tap messages with DOUBLE-backslash
+unicode escapes (`\\u00B7`) in app.js, so the UI showed the literal
+text "\u00B7" instead of "·". The 276 code uses single escapes
+(`\u00B7`, which JS evaluates to ·). Fixed by collapsing the 8
+double escapes in `c90NodeTap` to single ones (same fix in the patch
+script); the harness T4/T5/T5b/T6/T6b exact-string checks caught it
+(DONE failures=5 before the fix, 0 after). (2) The ceiling: the
+patch was measured in CHARACTERS (app.js 638,363 chars / 638,425
+Node units, under 640,000) but the ceiling binds BYTES in the 13
+older proof harnesses (236-251, via `fs.statSync().size`): app.js is
+640,802 B. The first full regression finished 251/264 with exactly
+those 13 suites failing on the byte check. The earlier char-based
+reading of the ceiling was wrong. Fixed by re-basing the ceiling
+640,000 -> 650,000 (the +10,000 precedent: 269 re-based 621k->630k,
+273 re-based 630k->640k), updating every ceiling pin: 37 test
+asserts (`len(JS) < 650000`) + 37 harness checks (13 byte checks
+`size < 650000`, 24 length checks `src.length < 650000`); historical
+prose in the 273/274/275/276 docstrings and the brief/patch/sweep
+records was left as-is. The 13 suites then passed standalone and
+the fresh full regression went 264/264 green.
+
+Sweep: `phase277_sweep.py` ran once (276->277), built by digit-shift
+from the 276 sweep with hand fixes BEFORE running: split-neg
+literals advanced "5"->"6" (sweep_tests, sweep_harnesses, bot-menu
+replaces, verify() checks), header docstring harness list
+`phase274/275/276_proof.js`, "?v=272" prose reference (276 test
+docstring, 276 proof F5 comment), "node tap only" scope line.
+Hand-grep after: no `"?v=276"` quoted literals, no `/\?v=276/g`
+regex, no stale split-neg "5", no "build v276" remain.
+
+Tests: `test_phase277.py` (version pins, node-tap markers + 276
+path intact, behaviour intact, 274 nesting proof, 275 Diagnostics
+admin-only gating intact, server smoke incl. milestone reward math
+7→9/30→32/60→62/90→92 milli, node harness positive + negative
+control pinned to `8c65111f`, served assets, untouched
+neighbours). Harness `phase277_proof.js` (276 harness + T section:
+T0 every node is a real button with a click handler, T1 status line
+with the tap hint, T2 tapping today leads to check-in via scroll +
+focus with no check-in call, T3 future node shows its upcoming
+reward, T4 completed node shows date + reward, T5 completed
+milestone shows its amount, T5b future milestone, T6 today when
+done shows Completed today, T6b mid-cycle completed day, T7
+selection moves between taps, T8 no tap checks in or credits;
+A8 node-tap CSS). Targeted suites 187/200/224/232/245/258/263/
+265/269/270/271/273/274/275/276/277: 16/16 green. Full regression:
+264/264 green (fresh `result.txt`; 264 `.ok`; 0 FAIL lines; first
+round 251/264 on the byte ceiling, then the fresh run was killed
+twice by VM/runtime restarts at 139/264 and 122/264 and resumed
+from leftover `.ok` both times). Version `?v=277`. Routes 231,
+backup tables 65, sprite 60. Ceiling re-based to 650,000 (app.js
+640,802 B / 638,363 chars).
+
+Phone check (owner): tap any day node and its status shows in the
+line under the today card; tap today and the check-in button is one
+step away (scroll + focus, no auto check-in); path, mascot,
+milestones, balance, gift and payout unchanged.

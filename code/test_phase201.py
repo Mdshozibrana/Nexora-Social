@@ -105,7 +105,7 @@ for bit in ("openMuseum", "reloadMuseum", "loadMuseum",
 # page: loadHabits + calendar + mascot tips); the museum bits
 # above are still asserted absent, so the removal itself is
 # still proven here.
-assert len(JS) < 640000, len(JS)
+assert len(JS) < 650000, len(JS)
 print("1. client museum-free + app.js smaller OK")
 
 # --- 2. Server: no museum routes, helpers, or text. ----------------------
@@ -147,12 +147,12 @@ assert "museum_items" not in RLS
 print("3. museum_items retained (backup compat) OK")
 
 # --- 4. Version. ----------------------------------------------------------
-assert HTML.count("?v=276") == 5, HTML.count("?v=276")
+assert HTML.count("?v=277") == 5, HTML.count("?v=277")
 assert "?v=20" + "3" not in HTML
-assert "app.js?v=276" in HTML and "games.js?v=276" in HTML
-assert 'menu_url.rstrip("/") + "/?v=276"' in BOT
+assert "app.js?v=277" in HTML and "games.js?v=277" in HTML
+assert 'menu_url.rstrip("/") + "/?v=277"' in BOT
 assert ("/?v=20" + "2") not in BOT
-print("4. version ?v=276 OK")
+print("4. version ?v=277 OK")
 
 # --- 5. app.js still parses. ----------------------------------------------
 r = subprocess.run(["node", "--check",

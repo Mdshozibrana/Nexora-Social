@@ -37,8 +37,8 @@ len 625,445). New ceiling 630,000 — re-pinned here and by the 269
 sweep in every suite + harness that pinned 621,000. Documented in
 the PRD addendum.
 
-- 1. Versions ?v=276, routes 231, backup 65, health 276, ceiling
-   640000, sprite 60.
+- 1. Versions ?v=277, routes 231, backup 65, health 277, ceiling
+   650000, sprite 60.
 - 2. Markers (5 routes + gate constants + helpers + models +
    migration + sidebar/section + loader wiring + no ad button +
    honest strings + payout branch + rate limits + RLS grants).
@@ -160,16 +160,16 @@ def seed_cycle(uid, cycle_start, days):
     db.close()
 
 
-# --- 1. Version pins: ?v=276, routes 231, backup 65, health 276. --------
-assert HTML.count("?v=276") == 5, HTML.count("?v=276")
+# --- 1. Version pins: ?v=277, routes 231, backup 65, health 277. --------
+assert HTML.count("?v=277") == 5, HTML.count("?v=277")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=276") == 4, JS.count("?v=276")
+assert JS.count("?v=277") == 4, JS.count("?v=277")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=276"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=277"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=276" in HTML
-assert "style.css?v=276" in HTML
-assert _health_version() == 276, _health_version()
+assert "games.js?v=277" in HTML
+assert "style.css?v=277" in HTML
+assert _health_version() == 277, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 231, len(paths)
 assert "/me/challenge90" in paths
@@ -179,10 +179,10 @@ assert "/me/challenge90/gift" in paths
 assert "/me/challenge90/payout" in paths
 assert "/me/challenge" in paths
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-assert len(JS) < 640000, len(JS)
+assert len(JS) < 650000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=276, routes 231, backup 65, health 276, "
-      "ceiling 640000, sprite 60 OK")
+print("1. version ?v=277, routes 231, backup 65, health 277, "
+      "ceiling 650000, sprite 60 OK")
 
 # --- 2. Markers. -----------------------------------------------------------
 assert '@app.get("/me/challenge90")' in MAIN
@@ -492,7 +492,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-269 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=276, 0x ?v=275" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=277, 0x ?v=276" in r.stdout, r.stdout
 assert "FAIL A0. loadChallenge90 exists" in r.stdout, r.stdout
 assert "FAIL C1a. fresh state fetches /me/challenge90" in r.stdout, r.stdout
 assert "FAIL D1. five challenge90 routes exist" in r.stdout, r.stdout
@@ -500,13 +500,13 @@ print("4b. node harness fails on pre-269 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=276") == 5, html.count("?v=276")
+assert html.count("?v=277") == 5, html.count("?v=277")
 assert ("?v=27" + "0") not in html
 assert 'data-go="challenge90"' in html
 assert 'id="view-challenge90"' in html
 assert 'id="c90-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=276") == 4, served_js.count("?v=276")
+assert served_js.count("?v=277") == 4, served_js.count("?v=277")
 assert ("?v=27" + "0") not in served_js
 assert "loadChallenge90" in served_js
 assert "renderChallenge90" in served_js

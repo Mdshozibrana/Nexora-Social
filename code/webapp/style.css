@@ -5092,3 +5092,9 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .c90-node.today.done { background: #1F5E8C; border-color: #1F5E8C; }
 .c90-node-label { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
 .c90-mascot { position: relative; width: 40px; height: 40px; border-radius: 50%; background: #8ED4F7; flex: none; }
+
+/* Phase 277: 90-Day Challenge path nodes are tappable */
+.c90-node { padding: 0; font-family: inherit; cursor: pointer; }
+.c90-node:focus-visible { outline: 2px solid #1F5E8C; outline-offset: 2px; }
+.c90-node.sel { outline: 2px solid #1F5E8C; outline-offset: 2px; }
+.c90-node-status { margin: 8px 2px 0; }
