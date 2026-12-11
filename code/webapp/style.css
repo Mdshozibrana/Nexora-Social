@@ -5098,3 +5098,35 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .c90-node:focus-visible { outline: 2px solid #1F5E8C; outline-offset: 2px; }
 .c90-node.sel { outline: 2px solid #1F5E8C; outline-offset: 2px; }
 .c90-node-status { margin: 8px 2px 0; }
+
+/* Phase 278: Habits Focus Cards (owner pick Dec 11) — each habit is a
+   tall card in its own soft SOLID tint (4 tints cycle), big streak
+   number, 7-segment Mon-Sun week bar (exactly 7 — the mockup drew 9
+   by mistake), milestone pill, large tick circle. The whole card is
+   tappable and opens the habit calendar; the tick circle stays the
+   tick action. Weights <=600, 12px radii (50% only for circles). */
+#view-habits .habit-head #habit-today { margin-left: auto; display: flex; }
+#view-habits .habit-today-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--ink-dim); background: var(--t-card, #FFFBFC); border: 1px solid var(--t-line, rgba(58,46,51,.12)); border-radius: 12px; padding: 6px 10px; white-space: nowrap; }
+#view-habits .habit-today-chip .ic { width: 14px; height: 14px; }
+#view-habits .habit-focus { border-radius: 12px; padding: 18px 16px 14px; margin-bottom: 14px; cursor: pointer; background: var(--hf-bg); color: var(--hf-ink); }
+#view-habits .habit-focus:focus-visible { outline: 2px solid #1F5E8C; outline-offset: 2px; }
+#view-habits .habit-focus-t0 { --hf-bg: #D3E9FB; --hf-ink: #143A6B; --hf-acc: #5FA8E8; }
+#view-habits .habit-focus-t1 { --hf-bg: #FCE8D2; --hf-ink: #7A3E12; --hf-acc: #EE9B4D; }
+#view-habits .habit-focus-t2 { --hf-bg: #D8F0E2; --hf-ink: #14532D; --hf-acc: #45A573; }
+#view-habits .habit-focus-t3 { --hf-bg: #E7E1F9; --hf-ink: #3B2A6B; --hf-acc: #8A76D6; }
+#view-habits .habit-focus-top { display: flex; align-items: flex-start; gap: 12px; }
+#view-habits .habit-focus-name { flex: 1; min-width: 0; font-size: 22px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; }
+#view-habits .habit-focus-tick { width: 56px; height: 56px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 0; background: var(--hf-acc); color: #fff; cursor: pointer; padding: 0; }
+#view-habits .habit-focus-tick .ic { width: 26px; height: 26px; }
+#view-habits .habit-focus-tick.on { background: var(--hf-ink); box-shadow: 0 0 0 2px var(--hf-bg), 0 0 0 4px var(--hf-ink); }
+#view-habits .habit-focus-tick.pop { animation: habitTickPop .3s ease; }
+#view-habits .habit-focus-num { font-size: 56px; font-weight: 600; line-height: 1; text-align: center; margin-top: 10px; }
+#view-habits .habit-focus-sub { text-align: center; font-size: 15px; margin-top: 4px; }
+#view-habits .habit-focus-week { display: flex; gap: 6px; margin-top: 14px; }
+#view-habits .habit-focus-seg { flex: 1; height: 10px; border-radius: 12px; border: 1.5px solid var(--hf-acc); background: transparent; }
+#view-habits .habit-focus-seg.on { background: var(--hf-acc); }
+#view-habits .habit-focus-pillrow { text-align: center; margin-top: 12px; }
+#view-habits .habit-focus .habit-chip { background: rgba(255,255,255,.55); color: var(--hf-ink); }
+#view-habits .habit-focus .habit-sec { border-top: 1px solid rgba(255,255,255,.55); padding-top: 8px; }
+#view-habits .habit-focus .habit-secbtn { color: var(--hf-ink); opacity: .75; }
+#view-habits .habit-focus .habit-secbtn.on { color: var(--hf-ink); opacity: 1; }

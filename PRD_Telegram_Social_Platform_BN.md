@@ -5247,3 +5247,80 @@ inside #view-admin inside #app-scroll, 0 direct children of
 still stands live under 277. Remote HEAD `a3f59129`; tree clean.
 Regression 264/264 green (fresh `result.txt`; 264 `.ok`; 0 FAIL
 lines).
+
+## Phase 278 — Habits redesign: Focus Cards (owner pick Dec 11, ~01:40 Dhaka)
+
+Owner picked **Focus Cards** from six Habits mockups (Streak Hero,
+Calendar, Focus Cards, Zen Minimal, Timeline, Gamified). Mockup:
+`~/workspace/nexora_designs/habits_redesigns/media-generation-habits-focus-cards-0-6bc9ae5a-394f-438b-a460-e62991aa52d6.webp`
+(the mockup is the design authority; its details are not real
+account state).
+
+### What changed (presentation only)
+
+- Each habit is now a **tall card in its own soft solid tint**:
+  sky-blue, warm peach, mint, lilac — 4 tints maximum, cycling
+  t0/t1/t2/t3 in habit order. No gradients.
+- Each card shows: habit name large, big streak number (56px) with
+  "day streak" beneath it, a **seven-segment Mon–Sun week bar**
+  (exactly 7 segments — the mockup drew 9 by mistake; the 9-segment
+  bar was NOT copied), a milestone pill ("7 more days to 7-day" /
+  "7-day done" / "30-day done"), and a large 56px circular tick
+  button.
+- Top is a compact header: "Habits", "Build a streak, one day at a
+  time.", and a "Today · X of N done" chip (lock icon) in the head
+  row. The Phase 235 hero card (48px best-streak number + 30-day
+  bar) is gone; the Private chip is gone from the header (privacy
+  is still stated in the foot: "Habits are private by default. No
+  points — the streak is the reward.").
+- The week bar is derived from streak + ticked_today only: a
+  segment is filled when that day falls inside the current streak
+  window (streak days ending today if ticked, else yesterday). No
+  new API; the calendar view stays the exact tick record.
+- Clickability (owner requirement, Dec 11 — "তবে সকল অপশন যেনো
+  ক্লিএবল হয়"): the whole card is a real tappable element
+  (onclick + Enter/Space keydown, role=button) that opens that
+  habit's detail/calendar view. The big check circle stays the tick
+  action; every inner button (tick, Calendar, Show on profile,
+  Delete) stops the card tap.
+
+### What stayed identical
+
+Tick/untick (in-place re-render + pop), calendar view, show-on-
+profile toggle, delete, add-habit input + Add button + suggestion
+chips, streak computation (Dhaka-day), milestones, privacy default,
+20-habit cap, no points, same endpoints. No data, API, or route
+changes: `_habit_out` returns exactly the same keys; routes stay
+231, backup tables 65, sprite symbols 60. Unslop A: weights ≤600,
+12px radii (50% only for circles), solid surfaces.
+
+### Tests
+
+- New `code/test_phase278.py` + `~/workspace/nexora_designs/phase278_proof.js`
+  (harness drives the real Habits render in a vm: one themed card
+  per habit, theme cycle, streak numbers, week bar exactly 7
+  segments with streak-derived fill, tick posts + turns on without
+  opening the calendar, card tap + Enter open the calendar, delete/
+  show/add/suggestion wiring, old flat cards gone). Negative control
+  fails on the pre-278 tree (Phase 277 live commit f2e925b5).
+- `code/test_phase235.py` + `phase235_habits_proof.js` updated to
+  pin the Focus Cards frame (Phase 246 precedent: a superseded
+  design's test is rewritten, not left pinning the removed frame).
+- Sweep 277→278 run once; hand-grep of harness regexes clean
+  (no stale /?v=277/g, history strings intact, no === 278
+  corruption, diag "build v278" advanced).
+- Full regression: DONE pass=265 total=265 (result.txt 2026-12-11
+  ~10:40 Dhaka; 265 `.ok`; 0 FAIL lines).
+- Ceiling stays 650,000 (re-based in 277); app.js 641,330 B.
+
+### Live verification
+
+[FILL: shell 5x ?v=278, 0x ?v=277; app.js/style.css MD5s;
+ /health 200; CSP frame-src; Referrer-Policy; old service 503;
+ commits; remote HEAD.]
+
+### Phone check (owner)
+
+Fully close/reopen; open Habits — tall themed cards, big streak
+numbers, 7-segment week bar, check still works, add/calendar/
+profile/delete unchanged.

@@ -659,8 +659,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=277"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=277")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=278"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=278")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -837,8 +837,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=277"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=277")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=278"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=278")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2438,10 +2438,34 @@ async function loadHabits() {
   renderHabits(d);
 }
 
+
+// Phase 278: the Focus Cards week bar — seven Mon-Sun segments. A
+// segment is filled when that day falls inside the current streak
+// window (streak days ending today if ticked, else yesterday).
+// Derived from streak + ticked_today only — no new API; the
+// calendar view stays the exact tick record.
+function habitWeekFill(h) {
+  const fill = [false, false, false, false, false, false, false];
+  const s = h.streak || 0;
+  if (!s) return fill;
+  const now = new Date();
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (!h.ticked_today) end.setDate(end.getDate() - 1);
+  const start = new Date(end);
+  start.setDate(start.getDate() - (s - 1));
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday);
+    d.setDate(d.getDate() + i);
+    fill[i] = d >= start && d <= end;
+  }
+  return fill;
+}
+
 function renderHabits(d, popId) {
   const list = $("habit-list");
   const empty = $("habit-empty");
-  const hero = $("habit-hero");
   const today = $("habit-today");
   if (!list) return;
   const sugg = $("habit-suggest");
@@ -2467,88 +2491,53 @@ function renderHabits(d, popId) {
   empty.hidden = habits.length > 0;
   if (!habits.length) {
     empty.textContent = "No habits yet — add one below, or tap a suggestion.";
-    if (hero) hero.innerHTML = "";
     if (today) today.innerHTML = "";
     return;
   }
-  let best = habits[0];
-  habits.forEach(h => { if ((h.streak || 0) > (best.streak || 0)) best = h; });
-  const s = best.streak || 0;
-  const bb = best.best_streak || 0;
-  let sub;
-  if (s >= 30) sub = "Best " + bb + " · 30-day done";
-  else if (s >= 7) sub = "Best " + bb + " · 7-day done · " + (30 - s) + " days to 30-day";
-  else sub = "Best " + bb + " · " + (7 - s) + " days to 7-day";
-  const pct = Math.min(s, 30) / 30 * 100;
-  if (hero) {
-    const heroCard = document.createElement("div");
-    heroCard.className = "card habit-hero";
-    const num = document.createElement("div");
-    num.className = "habit-hero-num";
-    num.textContent = s;
-    const label = document.createElement("div");
-    label.className = "habit-hero-label";
-    label.textContent = (s === 1 ? "1 day streak" : s + " day streak") + " · " + best.name;
-    const subEl = document.createElement("div");
-    subEl.className = "habit-hero-sub";
-    subEl.textContent = sub;
-    const bar = document.createElement("div");
-    bar.className = "habit-hero-bar";
-    const fill = document.createElement("i");
-    fill.style.width = pct + "%";
-    bar.appendChild(fill);
-    const cap = document.createElement("div");
-    cap.className = "habit-hero-cap";
-    cap.textContent = s >= 30 ? "30-day milestone reached" : s + " of 30 days to the next milestone";
-    heroCard.append(num, label, subEl, bar, cap);
-    hero.innerHTML = "";
-    hero.appendChild(heroCard);
-  }
+  // Phase 278: compact header chip — the hero is gone (Focus Cards
+  // carry the big streak number per habit). The chip keeps the exact
+  // "Today · X of N done" text.
   if (today) {
     const done = habits.filter(h => h.ticked_today).length;
-    const todayRow = document.createElement("div");
-    todayRow.className = "habit-today";
-    const todayLabel = document.createElement("span");
-    todayLabel.textContent = "Today · " + done + " of " + habits.length + " done";
-    const todayBar = document.createElement("span");
-    todayBar.className = "habit-today-bar";
-    const todayFill = document.createElement("i");
-    todayFill.style.width = (habits.length ? Math.round(done / habits.length * 100) : 0) + "%";
-    todayBar.appendChild(todayFill);
-    todayRow.append(todayLabel, todayBar);
-    today.innerHTML = "";
-    today.appendChild(todayRow);
-  }
-  habits.forEach(h => {
-    const card = document.createElement("div");
-    card.className = "card habit-card";
-    const row = document.createElement("div");
-    row.className = "habit-row";
-    const mid = document.createElement("div");
-    mid.className = "habit-mid";
-    const nm = document.createElement("div");
-    nm.className = "habit-name";
-    nm.textContent = h.name;
-    const st = document.createElement("div");
-    st.className = "habit-streak";
-    const numB = document.createElement("b");
-    numB.textContent = h.streak || 0;
-    st.appendChild(numB);
-    st.appendChild(document.createTextNode(" " + habitStreakText(h).replace(/^\d+ /, "")));
-    const chipRow = document.createElement("div");
-    chipRow.className = "habit-chip-row";
-    const ms = habitMilestone(h);
     const chip = document.createElement("span");
-    chip.className = "habit-chip" + (ms.cls ? " " + ms.cls : "");
-    chip.textContent = ms.text;
-    chipRow.appendChild(chip);
-    mid.append(nm, st, chipRow);
+    chip.className = "habit-today-chip";
+    chip.innerHTML = icon("lock");
+    chip.appendChild(document.createTextNode("Today · " + done + " of " + habits.length + " done"));
+    today.innerHTML = "";
+    today.appendChild(chip);
+  }
+  habits.forEach((h, idx) => {
+    // Phase 278: Focus Card — tall card in its own soft tint (4 tints
+    // cycle), big streak number, 7-segment Mon-Sun week bar,
+    // milestone pill, large tick circle. The whole card is tappable
+    // and opens the habit calendar; the tick circle stays the tick
+    // action (inner buttons stop the card tap).
+    const card = document.createElement("div");
+    card.className = "habit-focus habit-focus-t" + (idx % 4);
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", h.name + " — open calendar");
+    card.title = habitStreakText(h);
+    card.onclick = () => openHabitCalendar(h);
+    card.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openHabitCalendar(h);
+      }
+    };
+    const top = document.createElement("div");
+    top.className = "habit-focus-top";
+    const nm = document.createElement("div");
+    nm.className = "habit-focus-name";
+    nm.textContent = h.name;
     const tick = document.createElement("button");
-    tick.className = "habit-tick" + (h.ticked_today ? " on" : "") + (popId === h.id ? " pop" : "");
+    tick.className = "habit-focus-tick" + (h.ticked_today ? " on" : "") +
+      (popId === h.id ? " pop" : "");
     tick.type = "button";
     tick.setAttribute("aria-label", h.ticked_today ? "Ticked today" : "Tick today");
     tick.innerHTML = icon("check");
-    tick.onclick = async () => {
+    tick.onclick = async (e) => {
+      e.stopPropagation();
       try {
         const r = await api("/me/habits/" + h.id +
           (h.ticked_today ? "/untick" : "/tick"), { method: "POST" });
@@ -2560,21 +2549,49 @@ function renderHabits(d, popId) {
         if (calOpen) renderHabitCalendar();
       } catch (e) { setStatus("Could not save that tick — try again."); }
     };
-    row.append(mid, tick);
-    card.appendChild(row);
+    top.append(nm, tick);
+    card.appendChild(top);
+    const num = document.createElement("div");
+    num.className = "habit-focus-num";
+    num.textContent = h.streak || 0;
+    card.appendChild(num);
+    const sub = document.createElement("div");
+    sub.className = "habit-focus-sub";
+    sub.textContent = "day streak";
+    card.appendChild(sub);
+    const fill = habitWeekFill(h);
+    const week = document.createElement("div");
+    week.className = "habit-focus-week";
+    week.setAttribute("aria-label", "This week: " +
+      fill.filter(Boolean).length + " of 7 days");
+    fill.forEach(on => {
+      const seg = document.createElement("span");
+      seg.className = "habit-focus-seg" + (on ? " on" : "");
+      week.appendChild(seg);
+    });
+    card.appendChild(week);
+    const pillRow = document.createElement("div");
+    pillRow.className = "habit-focus-pillrow";
+    const ms = habitMilestone(h);
+    const chip = document.createElement("span");
+    chip.className = "habit-chip" + (ms.cls ? " " + ms.cls : "");
+    chip.textContent = ms.text;
+    pillRow.appendChild(chip);
+    card.appendChild(pillRow);
     const sec = document.createElement("div");
     sec.className = "habit-sec";
     const cal = document.createElement("button");
     cal.className = "habit-secbtn";
     cal.type = "button";
     cal.innerHTML = icon("calendar") + "Calendar";
-    cal.onclick = () => openHabitCalendar(h);
+    cal.onclick = (e) => { e.stopPropagation(); openHabitCalendar(h); };
     const show = document.createElement("button");
     show.className = "habit-secbtn" + (h.show_on_profile ? " on" : "");
     show.type = "button";
     show.innerHTML = icon(h.show_on_profile ? "eye" : "eyeoff") +
       (h.show_on_profile ? "Shown on profile" : "Show on profile");
-    show.onclick = async () => {
+    show.onclick = async (e) => {
+      e.stopPropagation();
       try {
         const r = await api("/me/habits/" + h.id + "/show",
           { method: "POST",
@@ -2589,7 +2606,8 @@ function renderHabits(d, popId) {
     del.innerHTML = icon("trash");
     del.title = "Delete habit";
     del.setAttribute("aria-label", "Delete habit");
-    del.onclick = async () => {
+    del.onclick = async (e) => {
+      e.stopPropagation();
       try {
         await api("/me/habits/" + h.id, { method: "DELETE" });
         setStatus("Habit deleted.");

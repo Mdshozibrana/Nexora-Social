@@ -11,6 +11,16 @@ idempotent semantics. UNCHANGED: data model, endpoints, Dhaka-day
 streak logic, cap 20, NO points (streak is the reward), private by
 default, profile toggle gates name+streak only, all other screens.
 Plain script (run.sh runs it directly).
+
+Phase 278 note (Dec 11): the A-frame hero is SUPERSEDED by the
+owner-picked Focus Cards redesign (Phase 278). The hero slot, the
+48px hero number, the today bar and the flat habit rows are gone;
+each habit is now a tall tinted Focus Card with a big streak number,
+a 7-segment Mon-Sun week bar, a milestone pill and a 56px tick
+circle, and the whole card opens the habit calendar on tap. Sections
+2, 3 and 7 below pin the Focus Cards frame instead. Unchanged:
+tick semantics, calendar, cap 20, NO points, private by default,
+profile toggle, add + suggestions, Dhaka-day streak logic.
 """
 import hashlib
 import hmac
@@ -106,30 +116,36 @@ def mk_habit(headers, name):
     return r.json()
 
 
-# --- 1. Version pins: ?v=277, routes 231, backup 65, health 277. --------
-assert HTML.count("?v=277") == 5, HTML.count("?v=277")
+# --- 1. Version pins: ?v=278, routes 231, backup 65, health 278. --------
+assert HTML.count("?v=278") == 5, HTML.count("?v=278")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=277") == 4, JS.count("?v=277")
+assert JS.count("?v=278") == 4, JS.count("?v=278")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=277"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=278"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=277" in HTML
-assert "style.css?v=277" in HTML
-assert _health_version() == 277, _health_version()
+assert "games.js?v=278" in HTML
+assert "style.css?v=278" in HTML
+assert _health_version() == 278, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 231, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-print("1. version ?v=277, routes 231, backup 65, health 277 OK")
+print("1. version ?v=278, routes 231, backup 65, health 278 OK")
 
-# --- 2. Shell: A-frame markup. -------------------------------------------
+# --- 2. Shell: Focus Cards header (Phase 278 supersedes the A-frame). ------
 HSEC = HTML[HTML.index('<section id="view-habits"'):HTML.index(
     "</section>", HTML.index('<section id="view-habits"'))]
 assert '<div class="habit-head">' in HSEC
-assert '<use href="#ic-lock"/>' in HSEC and "Private</span>" in HSEC
+assert '<div id="habit-today"></div>' in HSEC, \
+    "Today chip slot lives in the head row"
+assert HSEC.index('id="habit-today"') < HSEC.index('class="hint"'), \
+    "Today chip sits in the head row, above the subtitle"
 assert '<p class="hint">Build a streak, one day at a time.</p>' in HSEC
 assert "Streaks are yours alone" not in HSEC, "rules hint must move out"
-assert '<div id="habit-hero"></div>' in HSEC
-assert '<div id="habit-today"></div>' in HSEC
+assert '<div id="habit-hero"></div>' not in HSEC, \
+    "Phase 278 removed the hero slot"
+assert 'habit-priv' not in HSEC, \
+    "Phase 278 removed the Private chip from the header"
+assert "Private</span>" not in HSEC
 assert '<div class="card habit-add-card">' in HSEC
 assert HSEC.index('id="habit-new-name"') < HSEC.index('id="habit-suggest"'), \
     "add row must come before the suggestions"
@@ -142,20 +158,28 @@ assert '<use href="#ic-check"/>' in GB, "sidebar Habits entry is a line icon"
 assert "✅" not in GB, "sidebar Habits entry must not carry the emoji"
 assert 'id="view-habits"' in HTML
 assert 'data-go="habits"' in HTML and "Habits</span>" in HTML
-print("2. shell A-frame markup OK (hero/today slots, add card, foot, cal nav, sidebar icon)")
+print("2. shell Focus Cards header OK (today chip in head row, no hero, no Private chip, add card, foot, cal nav, sidebar icon)")
 
-# --- 3. Client: hero, today row, circle tick, chips, calendar. -----------
+# --- 3. Client: Focus Cards (Phase 278 supersedes the A-frame hero). ------
 assert "let habitData = null;" in JS
 assert "function renderHabits(d, popId)" in JS
 assert "function habitMilestone(h)" in JS
 assert "function habitStreakText(h)" in JS
-assert "habit-hero-num" in JS and "habit-hero-bar" in JS
-assert "of 30 days to the next milestone" in JS
-assert "30-day milestone reached" in JS
-assert '"Today · " + done + " of "' in JS and "habit-today-bar" in JS
-assert 'tick.className = "habit-tick"' in JS
+assert "function habitWeekFill(h)" in JS
+assert "habit-hero-num" not in JS and "habit-hero-bar" not in JS, \
+    "Phase 278 removed the hero"
+assert "habit-today-bar" not in JS, \
+    "Phase 278 replaced the today bar with a chip"
+assert "of 30 days to the next milestone" not in JS
+assert "30-day milestone reached" not in JS
+assert '"Today · " + done + " of "' in JS and "habit-today-chip" in JS
+assert 'card.className = "habit-focus habit-focus-t"' in JS
+assert '"habit-focus-seg"' in JS and '"habit-focus-week"' in JS
+assert 'tick.className = "habit-focus-tick"' in JS
 assert 'tick.innerHTML = icon("check");' in JS
 assert '"Tick today"' in JS and '"Ticked today"' in JS  # aria-labels only
+assert 'card.onclick = () => openHabitCalendar(h);' in JS, \
+    "tapping a Focus Card opens the habit calendar"
 SLICE = JS[JS.index("async function loadHabits()"):
            JS.index("async function loadSuggestedInto")]
 assert " Tick today" not in SLICE and " Done today" not in SLICE, \
@@ -170,13 +194,17 @@ assert '"habit-dow"' in JS and '" today"' in JS
 assert "HABIT_MONTHS[habitCalMonth - 1]" in JS
 assert "ticked today" in JS and "not ticked yet today" in JS
 assert "renderHabits(habitData, h.id)" in JS
-TICK = SLICE[SLICE.index("tick.onclick = async"):SLICE.index("row.append(mid, tick);")]
+TICK = SLICE[SLICE.index("tick.onclick = async"):SLICE.index("top.append(nm, tick);")]
 assert "renderHabits(habitData, h.id)" in TICK
 assert "loadHabits()" not in TICK, "tick must update in place, not reload"
+assert "e.stopPropagation();" in TICK, \
+    "tick must not also trigger the card tap"
+assert "stopPropagation" in SLICE, \
+    "inner buttons stop the card tap (tick / calendar / show / delete)"
 assert "7-day" in JS and "30-day" in JS
 assert not re.search(r"[\U0001F300-\U0001FAFF]", SLICE), "no emoji in the habits slice"
 assert "award_points" not in SLICE, "habits must never award points"
-print("3. client A-frame OK (hero, today, circle tick, chips, calendar, in-place tick)")
+print("3. client Focus Cards OK (no hero, today chip, tinted cards, week bar, 56px tick, card tap, in-place tick)")
 
 # --- 4. Sprite 57 incl. the 3 new Habits symbols. -------------------------
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
@@ -268,7 +296,7 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the feature. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=277") == 5, html.count("?v=277")
+assert html.count("?v=278") == 5, html.count("?v=278")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function renderHabits(d, popId)",
