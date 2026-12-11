@@ -5868,13 +5868,12 @@ desc the teal jet + centreline — blurbs corrected, both pass on
 re-run); 280 failed twice on its L4 check from leftover .db files
 of the targeted runs (run.sh removes test_*.db before each suite,
 so the full run is unaffected; 280 passes on a clean tree).
-Commits: <IMPL> (implementation + PRD addendum) + <LIVE> (live
-numbers). Live verification <DATE>: shell 5x ?v=283, 0x ?v=282;
-served app.js MD5 <MD5JS> == commit; served style.css MD5 <MD5CSS>
+Commits: `219a783b` (implementation + PRD addendum; live numbers filled in by the follow-up commit). Live verification Dec 12, 2026 ~05:35 Dhaka: shell 5x ?v=283, 0x ?v=282;
+served app.js MD5 aa174361c7b8583c6480432c598a0d5a == commit; served style.css MD5 3d339158ca2ebfdfeda7f2a928394fcb
 == commit; /health 200; CSP frame-src both YouTube hosts;
 Referrer-Policy strict-origin-when-cross-origin; X-Robots-Tag
 noindex; old service 503; shell nesting 24/24 h3.admin-sec inside
-#view-admin, 0 strays, div balance <DIVS>; Games markers present
+#view-admin, 0 strays, div balance 0; Games markers present
 (GQP_SCENES, gqp-scene, gqp-map, gqp-mascot-spot, dotted-path
 background).
 
