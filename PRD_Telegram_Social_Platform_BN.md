@@ -5721,17 +5721,20 @@ global fixes `~/workspace/nexora_designs/global_layout_fixes.md`; picked mockup
 
 ### Live verification
 
-- Live TBD Dhaka, commit TBD, remote HEAD TBD (pushed via the
+- Live 2026-12-11 ~21:19 Dhaka, commit `fa928af5`, remote HEAD
+  `fa928af5b57ebfd61f93a19de74b4169f734cbce` (pushed via the
   ssh.github.com:443 wrapper; wrapper shredded after verify).
-- Served shell: TBD× `?v=281`, 0× `?v=280`; `/health` TBD.
-- Served `app.js` MD5 TBD == commit `app.js`; served `style.css`
-  MD5 TBD == commit `style.css`.
-- Served `app.js` TBD bytes (ceiling 650,000).
+- Served shell: 5× `?v=281`, 0× `?v=280`; `/health` 200
+  (`{"ok":true,"app":"Nexora Social"}`).
+- Served `app.js` MD5 `e99fc34a10a5333ab59252c73dd74f91` == commit
+  `app.js`; served `style.css` MD5
+  `c19cbbfba34eba8db6528ba8282fcad1` == commit `style.css`.
+- Served `app.js` 649,768 bytes (ceiling 650,000).
 - Live `/webapp/` headers: CSP `frame-src 'self'
   https://www.youtube-nocookie.com https://www.youtube.com`;
   Referrer-Policy `strict-origin-when-cross-origin`;
   `Cache-Control: no-cache`; `X-Robots-Tag: noindex`.
-- Old service `nexora-9pip` `/health` TBD (still suspended).
+- Old service `nexora-9pip` `/health` 503 (still suspended).
 - Served shell nesting re-proven live: 24/24 `admin-sec` headers
   inside `#view-admin`.
 
