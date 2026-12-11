@@ -487,19 +487,21 @@ function showView(name, viaBack) {
                    designs: "nav-design",
                    games: "nav-games",
                    game: "nav-games", tasks: "nav-tasks",
-                   leaderboard: "nav-ranks", profile: "nav-me" };
+                   leaderboard: "nav-ranks", profile: "nav-me",
+                   qr: "nav-me", saved: "nav-me" };
   ["feed", "videos", "designs", "search", "tasks", "leaderboard", "profile", "saved", "shared", "games", "game", "admin", "notifications", "messages", "chat", "assistant", "nearby", "qr", "trending", "settings", "blood", "skills", "habits", "services", "challenge90"].forEach(v => {
     $("view-" + v).hidden = v !== name;
   });
   if (name !== "admin") adminDetach(); // Phase 271: detach after hiding
-  // Phase 21: only tab views move the highlight. Views without a tab
-  // (search, saved, shared, admin, notifications) keep the previous
-  // tab lit, so the bottom bar looks identical on every screen and
-  // its pink pill never vanishes (owner: the bar must always stay
-  // the same).
+  // Phase 281: highlight follows the view — tabs light their own tab,
+  // My QR/Saved light Me, other sub-pages light nothing (pill hides).
   const activeBtn = navFor[name];
-  if (activeBtn) NAV_IDS.forEach(id =>
+  NAV_IDS.forEach(id =>
     $(id).classList.toggle("active", id === activeBtn));
+  // Phase 281: hide the collapsed sidebar pill on sub-pages.
+  $("glassbar").classList.toggle("gb-subpage", !["feed", "videos",
+    "designs", "games", "tasks", "leaderboard",
+    "profile"].includes(name));
   if (name !== "game" && typeof stopGame === "function") stopGame();
   if (name === "tasks") loadTasks();
   if (name === "qr") loadMyQr();
@@ -659,8 +661,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=280"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=280")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=281"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=281")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -837,8 +839,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=280"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=280")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=281"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=281")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12846,14 +12848,9 @@ async function loadServices() {
       const s = cat.services[key];
       if (s) list.appendChild(svcCard(key, s, null));
     });
-    // Promotion is the "Contact for promotion" option: one card
-    // per tier, so the buyer picks the tier on the card itself.
+    // Phase 281: promotion is ONE quiet row (tier picked in the form).
     const promo = cat.services.promotion;
-    if (promo) {
-      Object.keys(promo.tiers || {}).forEach(tk => {
-        list.appendChild(svcCard("promotion", promo, tk));
-      });
-    }
+    if (promo) list.appendChild(svcCard("promotion", promo, null));
     loadSvcMine();
   } catch (e) {
     list.innerHTML = "";
@@ -12864,27 +12861,82 @@ async function loadServices() {
   }
 }
 
+// Phase 281: Price-First Minimal rows — one tappable row per service
+// (icon, name + blurb, price largest right, "Book →"); promotion is
+// the same builder as a quiet contact row (no price column).
 function svcCard(key, s, tierKey) {
-  const t = tierKey ? s.tiers[tierKey] : s;
-  const card = document.createElement("div");
-  card.className = "card svc-card";
+  const t = s;
+  const promo = key === "promotion";
+  const row = document.createElement("button");
+  row.className = promo ? "svc-row svc-promo" : "svc-row svc-service";
+  row.type = "button";
+  const ic = document.createElement("span");
+  ic.className = promo ? "svc-ic svc-ic-promo" : "svc-ic";
+  ic.innerHTML = icon(promo ? "megaphone" :
+    ({ app_test: "check", play_testers: "play",
+       bug_hunt: "search", uiux: "palette" }[key] || "tag"));
+  const mid = document.createElement("span");
+  mid.className = "svc-mid";
   const title = document.createElement("b");
-  title.textContent = tierKey ? t.name : s.name;
-  const blurb = document.createElement("p");
-  blurb.className = "hint";
-  blurb.textContent = t.blurb || s.blurb || "";
-  const price = document.createElement("div");
-  price.className = "svc-price";
-  price.textContent = t.stars + " Stars · " + t.ton + " TON · ~$" + t.usd;
-  const btn = document.createElement("button");
-  btn.className = "btn wide";
-  btn.type = "button";
-  btn.textContent = "Book this";
-  btn.onclick = () => svcPick(key, tierKey, t);
-  card.append(title, blurb, price, btn);
-  return card;
+  title.className = "svc-name";
+  title.textContent = promo ? "Contact for promotion" : s.name;
+  const blurb = document.createElement("span");
+  blurb.className = "svc-blurb";
+  blurb.textContent = promo
+    ? "A sponsored post in the Nexora feed."
+    : (t.blurb || s.blurb || "");
+  mid.append(title, blurb);
+  if (promo) {
+    row.append(ic, mid);
+    row.onclick = () => svcPickPromo(s);
+  } else {
+    const price = document.createElement("span");
+    price.className = "svc-price-col";
+    const line = document.createElement("span");
+    line.className = "svc-price-line";
+    line.textContent = t.stars + " Stars · " + t.ton + " TON";
+    const usd = document.createElement("span");
+    usd.className = "svc-price-usd";
+    usd.textContent = "~$" + t.usd;
+    const book = document.createElement("span");
+    book.className = "svc-book";
+    book.textContent = "Book \u2192";
+    price.append(line, usd, book);
+    row.append(ic, mid, price);
+    row.onclick = () => svcPick(key, tierKey, t);
+  }
+  return row;
 }
 
+// Phase 281: promotion tiers live in the form; switching keeps typed text.
+function svcPriceLine(t) {
+  return "Fixed price: " + t.stars + " Stars · " + t.ton +
+    " TON · ~$" + t.usd + " — the amount is set, not typed.";
+}
+function svcPickPromo(promo) {
+  svcPick("promotion", "standard", promo.tiers.standard);
+  const box = $("svc-tier-row");
+  if (!box) return;
+  box.innerHTML = "";
+  Object.keys(promo.tiers || {}).forEach(tk => {
+    const t = promo.tiers[tk];
+    const b = document.createElement("button");
+    b.className = "svc-tier-btn" + (tk === "standard" ? " active" : "");
+    b.type = "button";
+    b.dataset.tier = tk;
+    b.textContent = t.name + " · " + t.stars + " Stars · " +
+      t.ton + " TON";
+    b.onclick = () => {
+      svcPicked = { service: "promotion", tier: tk, price: t };
+      $("svc-form-title").textContent = "Book: " + t.name;
+      $("svc-form-price").textContent = svcPriceLine(t);
+      box.querySelectorAll(".svc-tier-btn").forEach(x =>
+        x.classList.toggle("active", x.dataset.tier === tk));
+    };
+    box.appendChild(b);
+  });
+  box.hidden = false;
+}
 function svcPick(key, tierKey, t) {
   svcPicked = { service: key, tier: tierKey || null, price: t };
   const form = $("svc-form");
@@ -12894,11 +12946,12 @@ function svcPick(key, tierKey, t) {
   const payBox = $("svc-pay-box");
   if (!form || !title || !priceEl || !fields) return;
   title.textContent = "Book: " + t.name;
-  priceEl.textContent = "Fixed price: " + t.stars + " Stars · " +
-    t.ton + " TON · ~$" + t.usd + " — the amount is set, not typed.";
+  priceEl.textContent = svcPriceLine(t);
   fields.innerHTML = "";
   payBox.hidden = true;
   payBox.innerHTML = "";
+  const tb = $("svc-tier-row");
+  if (tb) { tb.hidden = true; tb.innerHTML = ""; }
   svcPayMethod = "stars";
   svcSyncPayButtons();
   // Step 2 fields: a link for test services, post text + link
@@ -12980,6 +13033,7 @@ async function svcSubmitRequest() {
 function svcShowPay(r) {
   const box = $("svc-pay-box");
   if (!box) return;
+  $("svc-tier-row").hidden = true;
   box.hidden = false;
   box.innerHTML = "";
   const title = document.createElement("b");

@@ -5158,3 +5158,30 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .tjm-trophy:focus-visible { outline: 2px solid #1F5E8C; outline-offset: 2px; }
 .tjm-trophy svg { width: 120px; height: 52px; display: block; }
 .tjm-trophy-label { font-weight: 600; font-size: 14px; color: var(--ink); background: #FDF3D0; border: 1px solid #E3B76A; border-radius: 12px; padding: 6px 12px; }
+
+/* ---------- Phase 281 — Services Price-First Minimal + global layout fixes
+   Price-First Minimal (owner pick Dec 11): hairline rows, price largest
+   on the right, quiet "Book →", promotion as a distinct contact row
+   (no price column). Global fixes, once: the sidebar pill hides on
+   sub-pages, scroll views clear the bottom nav + mascot, the bottom-nav
+   highlight follows the view. Weights <= 600, 12px radii (unslop A). */
+.svc-trust { display: inline-block; background: #E8F3FB; color: #1F5E8C; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 12px; margin: 2px 0 12px; }
+#svc-list .svc-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 14px 2px; margin-bottom: 0; background: transparent; border: 0; border-bottom: 1px solid #EDE6DA; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+#svc-list .svc-row:last-child { border-bottom: 0; }
+#svc-list .svc-ic { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #E8F3FB; color: #1F5E8C; display: inline-flex; align-items: center; justify-content: center; }
+#svc-list .svc-ic svg.ic { width: 22px; height: 22px; }
+#svc-list .svc-ic-promo { background: #F2F6F9; color: #6b6b76; }
+#svc-list .svc-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#svc-list .svc-name { font-size: 16px; font-weight: 600; }
+#svc-list .svc-blurb { font-size: 13px; opacity: .65; }
+#svc-list .svc-price-col { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+#svc-list .svc-price-line { font-size: 13px; font-weight: 600; white-space: nowrap; }
+#svc-list .svc-price-usd { font-size: 20px; font-weight: 600; }
+#svc-list .svc-book { font-size: 13px; font-weight: 600; color: #2E7FB8; }
+#svc-list .svc-promo { margin-top: 8px; border-top: 1px solid #EDE6DA; }
+#svc-list .svc-promo .svc-name { font-size: 15px; }
+.svc-tier-row { display: flex; gap: 8px; margin: 10px 0; }
+.svc-tier-btn { flex: 1; padding: 10px 8px; border: 1px solid #D8E2EA; border-radius: 12px; background: #fff; font-weight: 600; font-size: 13px; cursor: pointer; }
+.svc-tier-btn.active { background: #2E7FB8; color: #fff; border-color: #2E7FB8; }
+#glassbar.gb-subpage:not(.open) { display: none; }
+#app-scroll > section { padding-bottom: 150px; }
