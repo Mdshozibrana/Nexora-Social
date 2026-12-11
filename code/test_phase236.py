@@ -96,21 +96,21 @@ ALICE, BOB, CAROL, DAVE = H(111, "Alice"), H(222, "Bob"), \
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=279, routes 231, backup 65, health 279. --------
-assert HTML.count("?v=279") == 5, HTML.count("?v=279")
+# --- 1. Version pins: ?v=280, routes 231, backup 65, health 280. --------
+assert HTML.count("?v=280") == 5, HTML.count("?v=280")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=279") == 4, JS.count("?v=279")
+assert JS.count("?v=280") == 4, JS.count("?v=280")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=279"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=280"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=279" in HTML
-assert "style.css?v=279" in HTML
-assert _health_version() == 279, _health_version()
+assert "games.js?v=280" in HTML
+assert "style.css?v=280" in HTML
+assert _health_version() == 280, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 231, len(paths)
 assert "/me/upload-failure" in paths, paths
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-print("1. version ?v=279, routes 231, backup 65, health 279 OK")
+print("1. version ?v=280, routes 231, backup 65, health 280 OK")
 
 # --- 2. Client 401: overlay, never the bare login error. ------------------
 assert "if (res.status === 401) sessionExpired();" in JS, "apiForm 401"
@@ -285,7 +285,7 @@ print("8. harness OK (positive + negative control)")
 
 # --- 9. Served assets carry the feature. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=279") == 5, html.count("?v=279")
+assert html.count("?v=280") == 5, html.count("?v=280")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function showUploadError(el, err, retry, fallbackMsg)",

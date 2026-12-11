@@ -10,7 +10,7 @@ Challenge targets, countdown, prize ladder and rank by completion
 order are unchanged. Scenes are tiny inline SVG (no raster art).
 
 Checks:
-- 1. Version pins: ?v=279, routes 231, backup 65, health 279,
+- 1. Version pins: ?v=280, routes 231, backup 65, health 280,
    app.js < 650,000 (bytes AND chars), sprite 60.
    ?v=272 was never shipped (Phase 272 was an audit with no deploy).
 - 2. Journey Map markers (JS/CSS/shell) + old flat list gone +
@@ -110,19 +110,19 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=279, routes 231, backup 65, health 279. --------
-assert HTML.count("?v=279") == 5, HTML.count("?v=279")
-assert ("?v=27" + "8") not in HTML
+# --- 1. Version pins: ?v=280, routes 231, backup 65, health 280. --------
+assert HTML.count("?v=280") == 5, HTML.count("?v=280")
+assert ("?v=27" + "9") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=279") == 4, JS.count("?v=279")
-assert ("?v=27" + "8") not in JS
+assert JS.count("?v=280") == 4, JS.count("?v=280")
+assert ("?v=27" + "9") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=279"' in BOT
-assert ("/?v=27" + "8") not in BOT
+assert 'menu_url.rstrip("/") + "/?v=280"' in BOT
+assert ("/?v=27" + "9") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=279" in HTML
-assert "style.css?v=279" in HTML
-assert _health_version() == 279, _health_version()
+assert "games.js?v=280" in HTML
+assert "style.css?v=280" in HTML
+assert _health_version() == 280, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 231, len(paths)
 assert "/services" in paths
@@ -131,7 +131,7 @@ assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
 assert len(JS) < 650000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=279, routes 231, backup 65, health 279, sprite 60 OK")
+print("1. version ?v=280, routes 231, backup 65, health 280, sprite 60 OK")
 
 # --- 2a. Journey Map markers (JS). ---------------------------------------
 TJM = JS[JS.index("// Phase 279: Journey Map"):
@@ -369,15 +369,15 @@ print("4b. node harness fails on pre-279 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=279") == 5, html.count("?v=279")
-assert ("?v=27" + "8") not in html
+assert html.count("?v=280") == 5, html.count("?v=280")
+assert ("?v=27" + "9") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-tasks"' in html
 assert 'id="task-list"' in html
 assert 'id="challenge-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=279") == 4, served_js.count("?v=279")
-assert ("?v=27" + "8") not in served_js
+assert served_js.count("?v=280") == 4, served_js.count("?v=280")
+assert ("?v=27" + "9") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "tjmPathPts" in served_js
 assert "tjmGo" in served_js

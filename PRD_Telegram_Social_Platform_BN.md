@@ -5445,3 +5445,111 @@ Remote HEAD `0035aa2a`; tree clean. Regression 266/266 green
 Fully close/reopen; open Tasks — map stations with their scenes,
 mascot on the path, claim still works, Weekly Challenge rows and
 countdown intact.
+
+## Phase 280 — Dec 11 security-audit small fixes L1–L4 (incl. L2) (owner approval Dec 11, 10:41 Dhaka — "L2-সহ সব ছোট ফিক্স করো")
+
+Scope is ONLY the four LOW fixes from the Dec 11 security audit
+(`security_audit_2026-12-11.md`: 1 CRITICAL / 0 HIGH / 0 MEDIUM /
+4 LOW + 2 LOW potential risks). C1 (RLS), R1 (owner secrets file),
+R2 (ad-completion trust) are out of scope. No redesign, no behaviour
+change beyond what each fix states.
+
+### What changed
+
+- L1 — `/media` proxy Content-Type allowlist (defense in depth).
+  New `_media_allowlist_ct()` in `code/app/main.py`, defined ABOVE
+  the `@app.get("/media/{file_id}")` decorator: only `image/*` and
+  `video/*` pass through (parameters stripped); anything else
+  answers `application/octet-stream` with `Content-Disposition:
+  attachment`. Applied in both places that copied the upstream
+  type verbatim: the `?w=` thumbnail fallback and the streaming
+  `StreamingResponse` (header AND `media_type` both set to the
+  allowlisted value). Uploads still pass `filesig` magic-byte
+  checks; Gemini screening stays fail-closed; `nosniff` is set;
+  the 1-hour private cache, range forwarding, and token/visibility
+  gating are unchanged.
+- L2 — `GET /admin/totp/setup` no longer returns the shared secret.
+  The response is now `{"otpauth_url": uri}` only; the endpoint
+  stays gated by admin identity + fresh 5-minute step-up,
+  audit-logged, secret value never logged. TOTP verify stays
+  rate-limited (5/15 min). The client never called setup since
+  Phase 166, so no client change.
+- L2 rotation — NOT done in this phase (no Render API access from
+  the build session). The code fix is the precondition; rotation is
+  an owner step: set a fresh `ADMIN_TOTP_SECRET` in Render (one
+  random base32 value, generated at rotation time, never recorded
+  in repo/chat/PRD), wait for the service restart, then re-enrol —
+  open the app fresh, fetch the new `otpauth_url` from
+  `GET /admin/totp/setup` with fresh initData, add it to the
+  authenticator, enter the new 6-digit code at the gate. This
+  cannot lock the owner out: setup and verify both use
+  `admin_user_bootstrap` (admin identity + fresh step-up, NO TOTP
+  gate), so no valid TOTP is ever needed to re-enrol. Until the
+  rotation + re-enrolment happen, L2 is code-fixed but the old
+  secret stays live — the owner phone check must confirm the
+  re-enrolment before L2 counts as fully done.
+- L3 — `X-Robots-Tag: noindex` on every `/webapp/` response, set
+  in the `webapp_no_cache` middleware inside the `/webapp` branch
+  (before the cache-control/gzip branches, so the re-wrap keeps
+  it). Header-only; shell bytes and Telegram WebView boot
+  unchanged. No `robots.txt` added.
+- L4 — deleted `./test_phase196.db` (~680 KB, 52 tables, 2 users)
+  and `./code/tgsocial.db` (61 tables, 0 users) after verifying
+  on disk that both are test-run leftovers: gitignored (`*.db`),
+  untracked, not served, not referenced by production code
+  (production uses Postgres `DATABASE_URL`). `find . -name "*.db"`
+  returns empty. Nothing else deleted.
+
+### Build notes (lessons)
+
+- A helper inserted between a route decorator and its function
+  BREAKS the route: the first 280 patch put
+  `_media_allowlist_ct()` under `@app.get("/media/{file_id}")`,
+  so FastAPI bound the route to the helper and demanded a `ct`
+  query param (422 on every /media request). The new test caught
+  it; the helper now sits above the decorator, and
+  `test_phase280.py` (2a) + `phase280_proof.js` (L1a) pin that
+  ordering. Never insert a helper between a decorator and its def.
+- The 279→280 sweep needed a fixup (`phase280_sweep_fixup.py`),
+  same shape as 279: section-1 "health 279" trailing text (the
+  sweep bumps `?v=` but not the trailing "health N"), harness
+  split-neg `'?v=27' + '8'`, and diag-facts `'build v279'`.
+- The same thirteen suites as Phase 279 (173–179, 183–186, 199,
+  204) failed the first full run on the stale bot-menu pin
+  (`"/?v=279" in BOT` on a line the sweep blanket skips because
+  it also carries a `not in` negative). Re-pinned to `"/?v=280"`;
+  re-run is all green.
+
+### Regression
+
+- Full regression: DONE pass=267 total=267 (result.txt 2026-12-11;
+  267 `.ok`; 0 FAIL lines in the final run). The 13 stale-pin
+  failures above were fixed and re-passed in the re-run.
+- New `test_phase280.py`: version pins (?v=280, routes 231,
+  backup 65, health 280, app.js < 650,000 bytes AND chars,
+  sprite 60); L1/L2/L3 code markers; L1 allowlist unit table +
+  live proxy with a fake Telegram transport (image/video pass,
+  html -> octet-stream + attachment, thumbnail fallback too);
+  L2 setup shape (no `secret` field, otpauth_url kept) + verify
+  flow (wrong 400, right 200, stale 401, unconfigured 400);
+  L3 header on /webapp/ + assets, absent on /health; L4 the two
+  DB files gone and no other `*.db` exists; node harness
+  positive + negative control pinned to `df5ee6f3` (Phase 279
+  live). Old suites 164/165/166/181 re-pinned: they now assert
+  the setup response carries NO `secret` field.
+- `app.js` 647,612 bytes (ceiling 650,000).
+
+### Live verification
+
+Pending — to be filled after deploy (second commit).
+
+### Phone check (owner)
+
+- L1: open a feed image / video — still loads and plays normally.
+- L2: Settings/Admin → TOTP setup shows the enrolment code WITHOUT
+  exposing the secret text; re-enrol the authenticator with the new
+  code and confirm the admin panel still opens after TOTP verify.
+  (If rotation was deferred to an owner step, say so plainly and do
+  not claim L2 fully done — rotation + re-enrolment are still open.)
+- L3: no visible change (header-only).
+- L4: no visible change.

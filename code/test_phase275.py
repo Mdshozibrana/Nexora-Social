@@ -15,7 +15,7 @@ The overlay itself stays for admins (still needed to verify the
 Phase 274 ghost fix; removal is a later phase). Detach, TOTP gate,
 fold, sidebar, ghost fix and all features untouched. Design unchanged.
 
-- 1. Versions ?v=279, routes 231, backup 65, health 279, size
+- 1. Versions ?v=280, routes 231, backup 65, health 280, size
    ceiling stays 640,000 (app.js ~636,000 B on disk), sprite 60.
    ?v=272 was never shipped (Phase 272 was an audit with no deploy).
 - 2. Admin-only gating (row gated on me.is_admin, overlay guard,
@@ -115,19 +115,19 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=279, routes 231, backup 65, health 279. --------
-assert HTML.count("?v=279") == 5, HTML.count("?v=279")
-assert ("?v=27" + "8") not in HTML
+# --- 1. Version pins: ?v=280, routes 231, backup 65, health 280. --------
+assert HTML.count("?v=280") == 5, HTML.count("?v=280")
+assert ("?v=27" + "9") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=279") == 4, JS.count("?v=279")
-assert ("?v=27" + "8") not in JS
+assert JS.count("?v=280") == 4, JS.count("?v=280")
+assert ("?v=27" + "9") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=279"' in BOT
-assert ("/?v=27" + "8") not in BOT
+assert 'menu_url.rstrip("/") + "/?v=280"' in BOT
+assert ("/?v=27" + "9") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=279" in HTML
-assert "style.css?v=279" in HTML
-assert _health_version() == 279, _health_version()
+assert "games.js?v=280" in HTML
+assert "style.css?v=280" in HTML
+assert _health_version() == 280, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 231, len(paths)
 assert "/services" in paths
@@ -136,7 +136,7 @@ assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
 assert len(JS) < 650000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=279, routes 231, backup 65, health 279, sprite 60 OK")
+print("1. version ?v=280, routes 231, backup 65, health 280, sprite 60 OK")
 
 # --- 2. Diagnostics overlay markers (read-only, temporary). --------------
 # --- 2a. Nesting proof: the root cause, verified by PARSING. --------
@@ -352,26 +352,26 @@ r = subprocess.run(
 assert r.returncode != 0, "harness must FAIL on pre-275 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 # D1b/D5d are NOT asserted here: the harness stub supplies the
-# script src ('app.js?v=279'), so settingsVersion() reads v275 even
+# script src ('app.js?v=280'), so settingsVersion() reads v275 even
 # on pre-275 files and those checks pass there. The version
 # discrimination is F1/F2/F3; the gating discrimination is S3/S4.
-assert "FAIL F1. shell 5x ?v=279, 0x ?v=278" in r.stdout, r.stdout
-assert "FAIL F2. app.js 4x ?v=279, 0x ?v=278" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=280, 0x ?v=279" in r.stdout, r.stdout
+assert "FAIL F2. app.js 4x ?v=280, 0x ?v=279" in r.stdout, r.stdout
 assert "FAIL S3. member hub has NO Diagnostics row (16 rows, rest intact)" in r.stdout, r.stdout
 assert "FAIL S4. diagOpenOverlay() no-ops for a member (no panel created)" in r.stdout, r.stdout
 print("4b. node harness fails on pre-275 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=279") == 5, html.count("?v=279")
-assert ("?v=27" + "8") not in html
+assert html.count("?v=280") == 5, html.count("?v=280")
+assert ("?v=27" + "9") not in html
 assert ("?v=27" + "2") not in html
 assert 'class="admin-ghost-guard"' in html
 assert 'inert aria-hidden="true" hidden' in html
 assert 'id="view-admin"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=279") == 4, served_js.count("?v=279")
-assert ("?v=27" + "8") not in served_js
+assert served_js.count("?v=280") == 4, served_js.count("?v=280")
+assert ("?v=27" + "9") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "function diagCollect() {" in served_js
 assert "const DIAG_LABELS" in served_js

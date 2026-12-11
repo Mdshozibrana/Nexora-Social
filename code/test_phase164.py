@@ -447,7 +447,7 @@ with TestClient(app) as c:
     assert r.status_code == 200, r.text
     r = c.get("/admin/totp/setup", headers=ADMIN)
     assert r.status_code == 200, r.text
-    assert r.json()["secret"] == secret
+    assert "secret" not in r.json(), r.json()  # Phase 280 (audit L2)
     assert r.json()["otpauth_url"].startswith("otpauth://totp/"), r.json()
     r = c.get("/admin/totp/setup", headers=stale_admin)
     assert r.status_code == 401, r.status_code
@@ -481,9 +481,9 @@ with TestClient(app) as c:
 
     # --- neighbours + version + routes ---
     html = c.get("/webapp/").text
-    assert html.count("?v=279") == 5, html.count("?v=279")
+    assert html.count("?v=280") == 5, html.count("?v=280")
     assert "?v=16" + "3" not in html
-    assert "app.js?v=279" in html and "style.css?v=279" in html
+    assert "app.js?v=280" in html and "style.css?v=280" in html
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
                    "refreshMediaToken", "bloodDistance", "photo_file_id",
@@ -502,7 +502,7 @@ with TestClient(app) as c:
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 279, h
-    print("neighbours + version + routes OK (166 routes, ?v=279)")
+    assert h["version"] == 280, h
+    print("neighbours + version + routes OK (166 routes, ?v=280)")
 
 print("PHASE 164 OK")

@@ -324,6 +324,10 @@ async def webapp_no_cache(request, call_next):
     response = await call_next(request)
     path = request.url.path
     if path.startswith("/webapp"):
+        # Phase 280 (audit L3): the public Mini App shell is not
+        # indexed — noindex on every /webapp/ response. Header-only;
+        # the shell bytes and the Telegram WebView boot are unchanged.
+        response.headers["X-Robots-Tag"] = "noindex"
         if path.endswith((".js", ".css")):
             response.headers["Cache-Control"] = \
                 "public, max-age=604800"
@@ -9035,12 +9039,16 @@ def admin_totp_setup(request: Request,
         name="Nexora Admin", issuer_name="Nexora Social")
     # Phase 181 (audit H10): every fetch is audit-logged (who +
     # when) — the secret value itself is NEVER written to the log.
-    # The endpoint KEEPS returning the secret: it is the owner
-    # recovery path (Phase 166 removed the client display only).
+    # Phase 280 (audit L2): the response no longer returns the
+    # secret — the otpauth_url is the whole enrolment path (the
+    # client never called setup since Phase 166). Recovery after a
+    # rotation is the same endpoint with fresh initData: setup and
+    # verify both use admin_user_bootstrap, so no valid TOTP is
+    # ever needed to re-enrol — the owner cannot lock himself out.
     _audit(db, admin, "totp_setup_fetch",
            detail="TOTP setup fetched (secret not logged)")
     db.commit()
-    return {"otpauth_url": uri, "secret": secret}
+    return {"otpauth_url": uri}
 
 
 @app.post("/admin/totp/verify")
@@ -12140,6 +12148,21 @@ def my_delete_account(body: DeleteAccountIn,
     return {"ok": True, "deleted": user.telegram_id}
 
 
+def _media_allowlist_ct(ct):
+    """Phase 280 (audit L1): /media Content-Type allowlist (defense in
+    depth). The proxy copied Telegram's upstream content-type verbatim;
+    a scriptable type served from the app origin could execute in the
+    Mini App WebView. Only image/* and video/* pass through; anything
+    else answers application/octet-stream (served with
+    Content-Disposition: attachment by the callers). Parameters
+    (e.g. charset) are stripped — they carry nothing for images."""
+    if ct:
+        base = ct.split(";", 1)[0].strip().lower()
+        if base.startswith("image/") or base.startswith("video/"):
+            return base
+    return "application/octet-stream"
+
+
 @app.get("/media/{file_id}")
 async def media_proxy(file_id: str, request: Request):
     """Stream a Telegram-hosted file to the Mini App. The bot token is used
@@ -12301,11 +12324,16 @@ async def media_proxy(file_id: str, request: Request):
                                          "private, max-age=3600, "
                                          "immutable"})
             if _data:
+                # Phase 280 (audit L1): allowlist the fallback type too.
+                _fb_ct = _media_allowlist_ct(_orig_ct)
+                _fb_headers = {"cache-control":
+                               "private, max-age=3600, immutable"}
+                if _fb_ct == "application/octet-stream":
+                    _fb_headers["content-disposition"] = "attachment"
                 return Response(
                     content=_data,
-                    media_type=_orig_ct or "application/octet-stream",
-                    headers={"cache-control":
-                             "private, max-age=3600, immutable"})
+                    media_type=_fb_ct,
+                    headers=_fb_headers)
             raise HTTPException(
                 502, "Media upstream unavailable — please try again")
 
@@ -12336,9 +12364,15 @@ async def media_proxy(file_id: str, request: Request):
     # (Phase 164), so a private 1-hour cache is safe: repeat visits
     # serve from the browser cache instead of re-fetching.
     headers["cache-control"] = "private, max-age=3600, immutable"
+    # Phase 280 (audit L1): allowlist the proxied Content-Type —
+    # upstream claims nothing scriptable into the WebView.
+    _stream_ct = _media_allowlist_ct(resp.headers.get("content-type"))
+    headers["content-type"] = _stream_ct
+    if _stream_ct == "application/octet-stream":
+        headers["content-disposition"] = "attachment"
     return StreamingResponse(body(), status_code=resp.status_code,
                              headers=headers,
-                             media_type=resp.headers.get("content-type"))
+                             media_type=_stream_ct)
 
 
 if WEBAPP_DIR.exists():

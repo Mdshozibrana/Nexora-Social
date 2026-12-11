@@ -249,13 +249,13 @@ with TestClient(app) as c:
     # --- 2. H10: setup still returns the secret; fetch audit-logged ---
     r = c.get("/admin/totp/setup", headers=ADMIN)
     assert r.status_code == 200, r.text
-    assert r.json()["secret"] == secret, r.json()
+    assert "secret" not in r.json(), r.json()  # Phase 280 (audit L2)
     assert r.json()["otpauth_url"].startswith("otpauth://totp/"), r.json()
     fetches = audit_actions("totp_setup_fetch")
     assert len(fetches) == 1, fetches
     assert all(secret not in (d or "") for _a, d in
                audit_actions()), "secret must never appear in the audit log"
-    print("H10 TOTP setup still returns secret + fetch audit-logged OK")
+    print("H10 TOTP setup returns otpauth_url only (no secret) + fetch audit-logged OK")
 
     # --- 3. H11: GET /admin/backup forces step-up; other GETs don't ----
     stale_admin = H(1909, "Admin", auth_date=int(time.time()) - 301)
@@ -475,7 +475,7 @@ with TestClient(app) as c:
     bk = r.json()
     assert len(bk["tables"]) == 65, len(bk["tables"])
     assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-    assert HTML.count("?v=279") == 5, HTML.count("?v=279")
+    assert HTML.count("?v=280") == 5, HTML.count("?v=280")
     assert "?v=18" + "0" not in HTML
     for m in ("totp_verify_failed", "totp_setup_fetch",
               "delivered_targets", "Encrypted backup required",
@@ -485,7 +485,7 @@ with TestClient(app) as c:
     assert "Last public IP" in GEOIP and "_public_ip" in GEOIP, GEOIP
     r = c.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
-    assert r.json()["version"] == 279, r.json()
-    print("backup 52 tables + markers + ?v=279 OK")
+    assert r.json()["version"] == 280, r.json()
+    print("backup 52 tables + markers + ?v=280 OK")
 
 print("PHASE 181 OK")
