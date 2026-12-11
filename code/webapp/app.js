@@ -659,8 +659,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=278"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=278")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=279"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=279")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -837,8 +837,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=278"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=278")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=279"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=279")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -8244,6 +8244,53 @@ function goFeedToFirstComment() {
   tick();
 }
 
+// Phase 279: Journey Map — daily tasks as stations on a winding
+// dotted path across an illustrated map. Scenes are tiny inline
+// SVG (no raster art). The mascot sits at the next station; the
+// gold trophy island ends the path and opens the Weekly Challenge
+// detail below. Presentation only: definitions, points, claim
+// flow, ad honesty unchanged.
+const TJM_X = [28, 72, 28, 72, 28, 50];
+const TJM_ROW_H = 176, TJM_H = 6 * TJM_ROW_H;
+const TJM_SCENES = {
+  checkin: '<svg viewBox="0 0 120 52"><circle cx="60" cy="24" r="13" fill="#F5B942"/><path d="M60 4v5M42 10l-3-4M78 10l3-4" stroke="#F5B942" stroke-width="2" stroke-linecap="round"/><path d="M6 52Q30 32 60 46T114 52Z" fill="#8FAE6B"/><path d="M38 52Q60 38 82 52Z" fill="#6E9A52"/></svg>',
+  follow3: '<svg viewBox="0 0 120 52"><circle cx="90" cy="14" r="13" fill="#7CB86B"/><rect x="87" y="24" width="6" height="20" fill="#8B5E3C"/><circle cx="42" cy="16" r="6" fill="#F2C49B"/><circle cx="62" cy="16" r="6" fill="#F2C49B"/><path d="M36 44Q42 30 48 44Z" fill="#5FA8E8"/><path d="M56 44Q62 30 68 44Z" fill="#EE8FA8"/><circle cx="18" cy="44" r="3" fill="#E87A7A"/><circle cx="106" cy="44" r="3" fill="#F5B942"/></svg>',
+  comment5: '<svg viewBox="0 0 120 52"><circle cx="42" cy="20" r="14" fill="#7CB86B"/><rect x="39" y="30" width="6" height="14" fill="#8B5E3C"/><rect x="70" y="4" width="42" height="17" rx="8" fill="#FFF" stroke="#D8E6F2"/><path d="M79 12h19" stroke="#3E8FD0" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 7"/><rect x="8" y="32" width="30" height="14" rx="7" fill="#E8F3FB"/><circle cx="23" cy="39" r="2" fill="#3E8FD0"/></svg>',
+  react6: '<svg viewBox="0 0 120 52"><path d="M6 52Q34 26 60 40T114 52Z" fill="#8FAE6B"/><path d="M60 34C48 24 42 14 50 10c4-2 8 1 10 5 2-4 6-7 10-5 8 4 2 14-10 24Z" fill="#E85D6B"/></svg>',
+  adwatch: '<svg viewBox="0 0 120 52"><path d="M60 4 96 48H24Z" fill="#5FA8E8"/><path d="M60 4 78 48H60Z" fill="#3E8FD0"/><path d="M60 4 42 48H24Z" fill="#8ED4F7"/><path d="M52 48h16l-3-12h-10Z" fill="#2E2A33"/><rect x="14" y="38" width="16" height="10" fill="#F5B942"/><rect x="94" y="38" width="14" height="10" fill="#E87A7A"/></svg>',
+};
+const TJM_TROPHY = '<svg viewBox="0 0 120 52"><ellipse cx="60" cy="44" rx="46" ry="8" fill="#8FAE6B"/><path d="M46 8h28v8c0 9-6 13-14 13s-14-4-14-13Z" fill="#F5B942"/><path d="M46 10h-5c0 8 3 11 8 11M74 10h5c0 8-3 11-8 11" fill="none" stroke="#D99A1F" stroke-width="2"/><rect x="55" y="29" width="10" height="5" fill="#D99A1F"/><rect x="49" y="34" width="22" height="4" fill="#C9930A"/></svg>';
+function tjmPathPts() {
+  const pts = [];
+  const cy = r => r * TJM_ROW_H + 26;
+  for (let y = 0; y <= TJM_H; y += 12) {
+    let x;
+    if (y <= cy(0)) x = TJM_X[0];
+    else if (y >= cy(5)) x = TJM_X[5];
+    else {
+      const r = Math.floor((y - cy(0)) / TJM_ROW_H);
+      const f = (y - cy(r)) / TJM_ROW_H;
+      const e = (1 - Math.cos(f * Math.PI)) / 2;
+      x = TJM_X[r] + (TJM_X[r + 1] - TJM_X[r]) * e;
+    }
+    pts.push(x.toFixed(1) + "," + y);
+  }
+  return pts.join(" ");
+}
+function tjmGo(t, btn, doClaim) {
+  // Phase 279: station tap = the Phase 278 card tap, verbatim
+  // (pinned by test_phase124). Claimed stations go nowhere;
+  // check-in runs its claim; Follow scrolls to the people-to-follow
+  // card; Comments opens the first comment box; React opens the
+  // feed; Watch ad opens the ad flow (honestly unavailable while
+  // no provider is live).
+  if (t.claimed) return;
+  if (t.key === "checkin" && doClaim) { doClaim(); return; }
+  if (t.key === "follow3") { goFeedTo("#suggest-card"); return; }
+  if (t.key === "comment5") { goFeedToFirstComment(); return; }
+  if (t.key === "react6") { showView("feed"); return; }
+  if (t.key === "adwatch" && !btn.disabled) showTaskAd(btn);
+}
 async function loadTasks() {
   // Phase 263: also load the Weekly Challenge box below the
   // daily cards (fire-and-forget, so it never blocks them).
@@ -8253,26 +8300,48 @@ async function loadTasks() {
   try {
     const data = await api("/me/tasks");
     box.innerHTML = "";
-    data.tasks.forEach(t => {
+    const done = data.tasks.filter(t => t.claimed).length;
+    const pts = data.tasks.reduce((s, t) => s + (t.claimed ? t.points : 0), 0);
+    const head = document.createElement("div");
+    head.className = "card tjm-head";
+    head.append(
+      chEl("span", "tjm-head-star", "\u2B50"),
+      chEl("span", "tjm-head-text",
+        "Today: " + done + " of " + data.tasks.length +
+        " done \u00B7 +" + pts + " pts"));
+    box.appendChild(head);
+    const map = document.createElement("div");
+    map.className = "tjm-map";
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    line.setAttribute("class", "tjm-path-line");
+    line.setAttribute("viewBox", "0 0 100 " + TJM_H);
+    line.setAttribute("preserveAspectRatio", "none");
+    const pl = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    pl.setAttribute("points", tjmPathPts());
+    line.appendChild(pl);
+    map.appendChild(line);
+    const next = data.tasks.findIndex(t => !t.claimed);
+    data.tasks.forEach((t, i) => {
+      const row = document.createElement("div");
+      row.className = "tjm-step";
+      const wrap = document.createElement("div");
+      wrap.className = "tjm-wrap";
+      wrap.style.left = TJM_X[i] + "%";
+      const scene = document.createElement("div");
+      scene.className = "tjm-scene tjm-scene-" + t.key;
+      scene.innerHTML = TJM_SCENES[t.key];
+      wrap.appendChild(scene);
       const card = document.createElement("div");
-      card.className = "task-card";
-      if (!t.claimed) card.classList.add("task-go");
+      card.className = "task-card tjm-label";
       const top = document.createElement("div");
       top.className = "task-top";
-      const icon = document.createElement("span");
-      icon.className = "task-icon";
-      icon.textContent = t.icon;
-      const title = document.createElement("span");
-      title.className = "task-title";
-      title.textContent = t.title;
-      const pts = document.createElement("span");
-      pts.className = "task-points";
-      pts.textContent = "+" + t.points + " pts";
-      top.append(icon, title, pts);
+      top.append(
+        chEl("span", "task-title", t.title),
+        chEl("span", "task-points", "+" + t.points + " pts"));
       if (!t.claimed) {
         const chev = document.createElement("span");
         chev.className = "task-go-chev";
-        chev.textContent = "›";
+        chev.textContent = "\u203A";
         top.appendChild(chev);
       }
       const bar = document.createElement("div");
@@ -8284,11 +8353,11 @@ async function loadTasks() {
       meta.className = "task-meta";
       const prog = document.createElement("span");
       prog.textContent = t.progress + " / " + t.target +
-        (t.streak != null ? " · 🔥 " + t.streak + " day streak" : "");
+        (t.streak != null ? " \u00B7 \uD83D\uDD25 " + t.streak + " day streak" : "");
       const btn = document.createElement("button");
       let doClaim = null;
       if (t.claimed) {
-        btn.textContent = "✓ Claimed";
+        btn.textContent = "\u2713 Claimed";
         btn.className = "task-claim claimed btn";
         btn.disabled = true;
       } else if (t.claimable) {
@@ -8319,31 +8388,75 @@ async function loadTasks() {
         btn.onclick = () => showTaskAd(btn);
       } else {
         btn.textContent = "In progress";
+        // Phase 279: HEAD left this branch classless (unstyled native
+        // button); the station label keeps the claim-button look.
+        btn.className = "task-claim btn";
         btn.disabled = true;
       }
       meta.append(prog, btn);
       card.append(top, bar, meta);
-      card.onclick = (ev) => {
-        // Phase 124: a tap on a button keeps that button's own
-        // handler; a tap anywhere else on an incomplete card goes
-        // where the task is done. Claimed cards go nowhere.
-        if (ev.target.closest("button")) return;
-        if (t.claimed) return;
-        if (t.key === "checkin" && doClaim) { doClaim(); return; }
-        if (t.key === "follow3") { goFeedTo("#suggest-card"); return; }
-        if (t.key === "comment5") { goFeedToFirstComment(); return; }
-        if (t.key === "react6") { showView("feed"); return; }
-        // adwatch: the same flow as its Watch ad button (showTaskAd
-        // disables the button first, so a second tap — card or
-        // button — cannot start another show).
-        if (t.key === "adwatch" && !btn.disabled) showTaskAd(btn);
+      wrap.appendChild(card);
+      if (!t.claimed) {
+        wrap.classList.add("task-go");
+        wrap.setAttribute("role", "button");
+        wrap.tabIndex = 0;
+      }
+      wrap.onclick = (ev) => { if (ev.target.closest("button")) return; tjmGo(t, btn, doClaim); };
+      wrap.onkeydown = (ev) => {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tjmGo(t, btn, doClaim); }
       };
-      box.appendChild(card);
+      row.appendChild(wrap);
+      if (i === next) {
+        const m = document.createElement("div");
+        m.className = "tjm-mascot-spot";
+        m.style.left = (100 - TJM_X[i]) + "%";
+        const mm = document.createElement("span");
+        mm.className = "c90-mascot";
+        mm.append(
+          chEl("span", "mf-eye mf-eye-l"),
+          chEl("span", "mf-eye mf-eye-r"),
+          chEl("span", "mf-smile"));
+        m.appendChild(mm);
+        row.appendChild(m);
+      }
+      map.appendChild(row);
     });
-  } catch (e) { box.textContent = "Could not load tasks."; }
+    const trow = document.createElement("div");
+    trow.className = "tjm-step";
+    const twrap = document.createElement("div");
+    twrap.className = "tjm-wrap tjm-trophy-wrap";
+    twrap.style.left = "50%";
+    const tb = document.createElement("button");
+    tb.type = "button";
+    tb.className = "tjm-trophy";
+    tb.setAttribute("aria-label", "Weekly Challenge \u2014 open details");
+    tb.innerHTML = TJM_TROPHY + '<span class="tjm-trophy-label">Weekly Challenge</span>';
+    tb.onclick = () => {
+      const cb = $("challenge-box");
+      if (cb && typeof cb.scrollIntoView === "function")
+        cb.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    twrap.appendChild(tb);
+    if (next === -1) {
+      const m = document.createElement("div");
+      m.className = "tjm-mascot-spot";
+      m.style.left = "88%";
+      const mm = document.createElement("span");
+      mm.className = "c90-mascot";
+      mm.append(
+        chEl("span", "mf-eye mf-eye-l"),
+        chEl("span", "mf-eye mf-eye-r"),
+        chEl("span", "mf-smile"));
+      m.appendChild(mm);
+      trow.appendChild(m);
+    }
+    trow.appendChild(twrap);
+    map.appendChild(trow);
+    box.appendChild(map);
+  } catch (e) {
+    box.textContent = "Could not load tasks.";
+  }
 }
-
-
 // --------------------------------------- Phase 260: Weekly Challenge ----
 // At the bottom of the Tasks page: 7 daily tasks + 1 weekly task.
 // Everyone who finishes ALL tasks wins a blue tick (1st: 3 months,

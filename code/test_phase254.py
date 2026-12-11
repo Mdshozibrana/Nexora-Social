@@ -12,7 +12,7 @@ avatar, name, last message, time + unread count), "+" opens
 viewer's own cover photo when set (plain theme surface when none),
 search filters chats by name/message (client-side filter over the
 loaded conversations). The thread view (#view-chat) is UNTOUCHED.
-1. Versions ?v=278, routes 231, backup 65, health 278, size
+1. Versions ?v=279, routes 231, backup 65, health 279, size
    ceiling, sprite 60.
 2. Client markers: hero + search + pills + sheet in HTML, list
    functions in JS; old "Chats" heading, Favorites/Groups pills
@@ -118,22 +118,22 @@ r = c.post(f"/messages/{BOB}", headers=HA, json={"text": "hi Bob"})
 assert r.status_code == 200, r.text
 print("0. seed OK (official + Alice + Bob + Carol, Alice follows Bob/Carol, 1 DM)")
 
-# --- 1. Version pins: ?v=278, routes 231, backup 65, health 278. --------
-assert HTML.count("?v=278") == 5, HTML.count("?v=278")
+# --- 1. Version pins: ?v=279, routes 231, backup 65, health 279. --------
+assert HTML.count("?v=279") == 5, HTML.count("?v=279")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=278") == 4, JS.count("?v=278")
+assert JS.count("?v=279") == 4, JS.count("?v=279")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=278"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=279"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=278" in HTML
-assert "style.css?v=278" in HTML
-assert _health_version() == 278, _health_version()
+assert "games.js?v=279" in HTML
+assert "style.css?v=279" in HTML
+assert _health_version() == 279, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 231, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
 assert len(JS) < 650000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=278, routes 231, backup 65, health 278, sprite 60 OK")
+print("1. version ?v=279, routes 231, backup 65, health 279, sprite 60 OK")
 
 # --- 2. Client markers: redesigned list; old bits gone. ------------------
 for bit in ('id="msg-hero"', 'id="msg-unread-sub"', 'id="msg-new"',
@@ -259,16 +259,16 @@ assert "FAIL B3. search by name finds Mahsa only" in r.stdout, r.stdout
 assert "FAIL B5. + opens the People sheet" in r.stdout, r.stdout
 assert "FAIL B6. cover photo paints the hero image + photo class" in r.stdout, r.stdout
 assert "FAIL C1. hero + search + pills + sheet markers in HTML/JS" in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=278, 0x ?v=277" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=279, 0x ?v=278" in r.stdout, r.stdout
 assert "FAIL F1. Phase 254 CSS block exists (hero, search, pills, sheet)" in r.stdout, r.stdout
 print("4b. node harness fails on pre-254 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=278") == 5, html.count("?v=278")
+assert html.count("?v=279") == 5, html.count("?v=279")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=278") == 4, served_js.count("?v=278")
+assert served_js.count("?v=279") == 4, served_js.count("?v=279")
 assert ("?v=27" + "0") not in served_js
 assert "renderConversations" in served_js
 assert "loadMsgCover" in served_js

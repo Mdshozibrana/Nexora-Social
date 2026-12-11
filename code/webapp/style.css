@@ -5130,3 +5130,31 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 #view-habits .habit-focus .habit-sec { border-top: 1px solid rgba(255,255,255,.55); padding-top: 8px; }
 #view-habits .habit-focus .habit-secbtn { color: var(--hf-ink); opacity: .75; }
 #view-habits .habit-focus .habit-secbtn.on { color: var(--hf-ink); opacity: 1; }
+
+/* Phase 279: Tasks Journey Map (owner pick Dec 11) — daily tasks as
+   stations on a winding dotted path; scenes are tiny inline SVG;
+   the mascot sits at the next station; the gold trophy island ends
+   the path and opens the Weekly Challenge detail. Presentation
+   only. Weights <=600, 12px radii (50% only for circles). */
+.tjm-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; margin-bottom: 4px; }
+.tjm-head-star { font-size: 20px; }
+.tjm-head-text { font-weight: 600; font-size: 15px; }
+.tjm-map { position: relative; margin: 8px 0 4px; }
+.tjm-path-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tjm-path-line polyline { fill: none; stroke: #7FB6D9; stroke-width: 3; stroke-dasharray: 1 9; stroke-linejoin: round; stroke-linecap: round; }
+.tjm-step { position: relative; height: 176px; }
+.tjm-wrap { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; width: 176px; }
+.tjm-wrap.task-go { cursor: pointer; }
+.tjm-wrap:focus-visible { outline: 2px solid #1F5E8C; outline-offset: 2px; }
+.tjm-scene { height: 52px; display: flex; align-items: flex-end; justify-content: center; }
+.tjm-scene svg { width: 120px; height: 52px; display: block; }
+.tjm-label { width: 100%; margin-top: 4px; }
+.tjm-label .task-top { gap: 6px; }
+.tjm-label .task-title { font-size: 14px; }
+.tjm-label .task-points { padding: 2px 7px; font-size: 12px; }
+.tjm-label .task-meta { flex-wrap: wrap; gap: 4px; }
+.tjm-mascot-spot { position: absolute; top: 6px; transform: translateX(-50%); }
+.tjm-trophy { background: none; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: inherit; }
+.tjm-trophy:focus-visible { outline: 2px solid #1F5E8C; outline-offset: 2px; }
+.tjm-trophy svg { width: 120px; height: 52px; display: block; }
+.tjm-trophy-label { font-weight: 600; font-size: 14px; color: var(--ink); background: #FDF3D0; border: 1px solid #E3B76A; border-radius: 12px; padding: 6px 12px; }

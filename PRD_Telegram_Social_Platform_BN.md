@@ -5336,3 +5336,98 @@ Remote HEAD `6d372fc2`; tree clean. Regression 265/265 green
 Fully close/reopen; open Habits — tall themed cards, big streak
 numbers, 7-segment week bar, check still works, add/calendar/
 profile/delete unchanged.
+
+## Phase 279 — Tasks redesign: Journey Map (owner pick Dec 11, ~02:20 Dhaka)
+
+### What changed
+
+- Daily tasks are now stations on a winding dotted path across an
+  illustrated map (replaces the flat card list). Five stations,
+  alternating sides (28% / 72%), each with its own inline-SVG scene:
+  sunrise station (Daily check-in), friends garden (Follow 3
+  people), chat tree (Write 5 comments), heart hill (React to 6
+  posts), cinema tent (Watch an ad). The path is a cosine-
+  interpolated SVG polyline (89 points) through the six anchors;
+  the mascot (existing `.c90-mascot`) travels the path and sits at
+  the next unclaimed station (opposite side); when all five are
+  done it stands at the gold trophy island (centred, 50%) that
+  ends the path. Header card: "Today: N of 5 done · +X pts".
+- Clickability (owner requirement, Dec 11 — "তবে সকল অপশন যেনো
+  ক্লিএবল হয়"): every station is a real tappable element
+  (onclick + Enter/Space keydown, role=button). Tapping a station
+  takes the user to that task's action — check-in runs its claim;
+  Follow scrolls to the people-to-follow card; Comments opens the
+  first comment box; React opens the feed; Watch ad opens the ad
+  flow. A tap starting on the claim button never navigates
+  (button guard). Claimed stations and the unavailable ad station
+  go nowhere. The trophy island tap scrolls to the Weekly
+  Challenge box (`#challenge-box`, smooth).
+- Scenes are tiny inline SVG only (no raster images, no generated
+  artwork inside the app). Unslop A: weights ≤600, 12px radii
+  (50% only for circles), solid surfaces, dashed path
+  (`stroke-dasharray: 1 9`).
+- One-line presentation fix: HEAD left the "In progress" button
+  classless (an unstyled native button); it now carries
+  `task-claim btn` like its siblings. Behaviour-neutral.
+
+### Draft-base incident (lesson)
+
+The working tree carried an uncommitted draft `loadTasks` that
+differed from the live HEAD code (it called undefined globals
+`doClaim(t.key, btn)`, `openDiscover()`, `showToast()`, had no
+"Watch ad" button and no chevron). The first 279 patch preserved
+the draft's behaviour and would have failed test_phase124/113/180.
+It was corrected to a HEAD-faithful `loadTasks` + `tjmGo` before
+any test ran. Lesson: never trust the working-tree function as the
+behaviour baseline — diff the function against `git show HEAD:`
+first, and check every function a rewrite calls is defined.
+
+### What stayed identical
+
+Task definitions, points (20/10/5/10/20), progress, streak,
+claim flow (per-task local `doClaim`, POST `/me/tasks/{key}/claim`,
+"+N points! Balance: M", then `loadMe()` + `loadTasks()`),
+ad-unavailable honesty ("No ad available", "▶️ Watch ad" only when
+a provider is live, `/ads/shown` 410, no fake views or rewards),
+Weekly Challenge targets, countdown, prize ladder, rank by
+completion order, `loadChallenge()` firing first on Tasks open.
+No data, API, or route changes: routes stay 231, backup tables
+65, sprite symbols 60. Ceiling stays 650,000 (re-based in 277);
+app.js 647,612 B.
+
+### Tests
+
+- New `code/test_phase279.py` + `~/workspace/nexora_designs/phase279_proof.js`
+  (harness drives the real `loadTasks()` in a vm: 6 steps, station
+  titles/points/progress/fills, 5 distinct SVG scenes, path
+  interpolation to anchors, alternating sides, header, claim
+  states, chevron, mascot at next station, station taps navigate,
+  claim posts + status + header update, ad available → honest
+  "Ads are not available right now." with no `/ads/shown` call,
+  all-claimed → mascot at trophy + header 5 of 5, neighbours
+  intact). Negative control fails on the pre-279 tree (Phase 278
+  live commit `3fe22acb`): FAIL A0, C1, D1, D2.
+- Sweep 278→279 run once, plus a fix-up for three gaps the sweep
+  template misses: tests' `"health NNN"` prose, harness pass 2
+  old-absent split advance, single-quote diag facts. Hand-grep of
+  harness regexes clean (no stale /?v=278, history strings
+  intact, no === 279 corruption).
+- `phase263_proof.js` stub gained `createElementNS` (the 279 path
+  line is inline SVG; the 263 harness was the only loadTasks-driving
+  harness without it — W4/W6 failed until the stub was fixed).
+- Thirteen older suites (173–179, 183–186, 199, 204) pinned the
+  bot menu URL as `"/?v=278" in BOT` — a form the sweep does not
+  bump. Fixed to `"/?v=279"`; first full run was 253/266 on those
+  thirteen alone; re-run is all green (see below).
+- Full regression: DONE pass=266 total=266 (result.txt 2026-12-11;
+  266 `.ok`; 0 FAIL lines).
+
+### Live verification
+
+(Pending deploy — filled after live verification.)
+
+### Phone check (owner)
+
+Fully close/reopen; open Tasks — map stations with their scenes,
+mascot on the path, claim still works, Weekly Challenge rows and
+countdown intact.
