@@ -5424,7 +5424,21 @@ app.js 647,612 B.
 
 ### Live verification
 
-(Pending deploy — filled after live verification.)
+Live verification (Dec 11 ~14:53 Dhaka, commit `0035aa2a`): shell
+5x `?v=279`, 0x `?v=278`; served app.js MD5
+`304aeb43ce323dcb59ede83840bdca09` == commit (647,612 B); served
+style.css MD5 `aa9e7dde22958dd9f2e10e413d4e0159` == commit; served
+app.js parses; markers in served app.js (`tjmPathPts` 2x, `tjmGo`
+3x, `TJM_SCENES` 2x, `tjm-trophy` 3x) and style.css (`.tjm-map`
+1x, `.tjm-label` 5x, `.tjm-trophy` 4x, `.habit-focus` 22x);
+`/health` 200; CSP frame-src both YouTube hosts; Referrer-Policy
+`strict-origin-when-cross-origin`; old service 503. DECISIVE —
+parse of the SERVED shell with test_phase274's own _NestParser:
+1x #view-admin, 24/24 h3.admin-sec inside #view-admin inside
+#app-scroll, 0 direct children of `<body>`, div balance 320==320,
+0 strays — the Phase 274 ghost fix still stands live under 279.
+Remote HEAD `0035aa2a`; tree clean. Regression 266/266 green
+(fresh `result.txt`; 266 `.ok`; 0 FAIL lines).
 
 ### Phone check (owner)
 
