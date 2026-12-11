@@ -513,6 +513,9 @@ function showView(name, viaBack) {
   if (name === "messages") loadMessages();
   if (name !== "chat") stopChatPoll();
   if (name === "videos") { loadVideos(true); maybeShowAd(); }
+  // Phase 282: cinema chrome — hidden while watching, back elsewhere.
+  if (name === "videos") videosChromeHide();
+  else videosChromeShow();
   if (name === "leaderboard") loadRanks();
   if (name === "designs") loadDesigns(true);
   if (name === "trending") loadTrending();
@@ -661,8 +664,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=281"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=281")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=282"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=282")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -839,8 +842,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=281"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=281")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=282"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=282")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2861,12 +2864,51 @@ let vtab = "explore";
 let vCursor = null;
 let reelMuted = true;
 
+// Phase 282: True Full-Screen Cinema — while a reel plays, the app
+// chrome (bottom nav, sidebar pill, Nexa) hides; a tap on the video
+// pauses/resumes and reveals it, and it hides again after a short
+// idle. The in-reel UI (pills, rail, author) always stays.
+let vidChromeTimer = null;
+function videosChromeHide() {
+  clearTimeout(vidChromeTimer);
+  document.body.classList.add("vid-chrome-hidden");
+  if (typeof mascotSync === "function") mascotSync();
+}
+function videosChromeShow() {
+  clearTimeout(vidChromeTimer);
+  document.body.classList.remove("vid-chrome-hidden");
+  if (typeof mascotSync === "function") mascotSync();
+}
+function videosChromeIdle() {
+  clearTimeout(vidChromeTimer);
+  vidChromeTimer = setTimeout(() => {
+    if (currentView === "videos") videosChromeHide();
+  }, 3000);
+}
+function toggleReelMute() {
+  reelMuted = !reelMuted;
+  document.querySelectorAll("#video-list video").forEach(v => { v.muted = reelMuted; });
+  // Phase 257: a mounted YouTube Short hears the same toggle
+  // (enablejsapi=1 on the embed); a Short mounted later reads
+  // reelMuted from its URL instead.
+  document.querySelectorAll("#video-list .yt-reel iframe").forEach(fr => {
+    try { fr.contentWindow.postMessage(JSON.stringify({ event: "command", func: reelMuted ? "mute" : "unMute", args: "" }), "*"); } catch (e) {}
+  });
+  paintReelMuteButtons();
+}
+function paintReelMuteButtons() {
+  document.querySelectorAll(".reel-mute").forEach(b => {
+    b.textContent = reelMuted ? "🔇" : "🔊";
+  });
+}
+
 const reelObserver = new IntersectionObserver(entries => {
   entries.forEach(en => {
     const v = en.target.querySelector("video");
     if (!v) return;
     if (en.isIntersecting) {
       v.play().catch(() => {});
+      videosChromeHide();
       // Phase 31: a reel on screen is a view (unique per member).
       if (en.target.dataset.pid) {
         markViewed("posts", en.target.dataset.pid, views => {
@@ -2884,7 +2926,7 @@ const reelObserver = new IntersectionObserver(entries => {
 // scrolled away, so at most one Short plays at a time.
 const ytObserver = new IntersectionObserver(entries => {
   entries.forEach(en => {
-    if (en.isIntersecting) ytMountPlayer(en.target);
+    if (en.isIntersecting) { ytMountPlayer(en.target); videosChromeHide(); }
     else ytUnmountPlayer(en.target);
   });
 }, { root: document.getElementById("view-videos"), threshold: 0.6 });
@@ -2920,8 +2962,41 @@ function reelCard(p) {
   vid.playsInline = true;
   vid.preload = "metadata";
   if (p.thumb_file_id) vid.poster = mediaUrl(p.thumb_file_id);
-  vid.onclick = () => { if (vid.paused) vid.play().catch(() => {}); else vid.pause(); };
+  // Phase 282: tap toggles pause/resume and reveals the chrome;
+  // it hides again after a short idle (only while playing — a
+  // paused reel keeps the chrome up).
+  vid.onclick = () => {
+    if (vid.paused) {
+      vid.play().catch(() => {});
+      videosChromeShow();
+      videosChromeIdle();
+    } else {
+      vid.pause();
+      videosChromeShow();
+    }
+  };
   el.appendChild(vid);
+
+  // Phase 282: cinema progress bar + mute, bottom edge of the reel.
+  const prog = document.createElement("div");
+  prog.className = "reel-progress";
+  const progFill = document.createElement("i");
+  prog.appendChild(progFill);
+  el.appendChild(prog);
+  const paintProg = () => {
+    const d = vid.duration;
+    progFill.style.width = (d && isFinite(d) && d > 0)
+      ? Math.min(100, (vid.currentTime / d) * 100) + "%" : "0%";
+  };
+  vid.addEventListener("timeupdate", paintProg);
+  vid.addEventListener("loadedmetadata", paintProg);
+  const muteBtn = document.createElement("button");
+  muteBtn.className = "reel-mute";
+  muteBtn.type = "button";
+  muteBtn.title = "Sound on/off";
+  muteBtn.textContent = reelMuted ? "🔇" : "🔊";
+  muteBtn.onclick = () => { toggleReelMute(); };
+  el.appendChild(muteBtn);
 
   const shade = document.createElement("div");
   shade.className = "reel-shade";
@@ -3012,15 +3087,26 @@ function reelCard(p) {
     } catch (e) { setStatus("Could not repost."); }
   };
   rWrap.append(rBtn, rCount);
-  // Phase 133: Stars tip on the reel rail.
-  const tWrap = document.createElement("div");
-  tWrap.className = "reel-act";
-  const tBtn = document.createElement("button");
-  tBtn.innerHTML = icon("star");
-  tBtn.title = "Tip";
-  tBtn.onclick = () => openTipSheet({
-    postId: p.id, name: p.author_name });
-  tWrap.appendChild(tBtn);
+  // Phase 282: save on the rail (bookmark, visible saved state);
+  // the Stars tip moved to the options sheet.
+  const sWrap = document.createElement("div");
+  sWrap.className = "reel-act";
+  const sBtn = document.createElement("button");
+  const paintSave = () => {
+    sBtn.innerHTML = icon("bookmark");
+    sBtn.classList.toggle("saved", !!p.saved);
+    sBtn.title = p.saved ? "Saved — tap to remove" : "Save";
+  };
+  paintSave();
+  sBtn.onclick = async () => {
+    try {
+      const r = await api("/posts/" + p.id + "/save", { method: "POST" });
+      p.saved = r.saved;
+      paintSave();
+      setStatus(r.saved ? "Saved to your collection." : "Removed from Saved.");
+    } catch (e) { setStatus("Could not save."); }
+  };
+  sWrap.appendChild(sBtn);
   // Phase 31: the unique-view count, under comments.
   const vWrap = document.createElement("div");
   vWrap.className = "reel-act";
@@ -3038,8 +3124,7 @@ function reelCard(p) {
   mBtn.title = "Options";
   mBtn.onclick = () => openReelMenu(p, el);
   mWrap.appendChild(mBtn);
-  const rail = [likeWrap, cWrap, rWrap];
-  if (!me || p.author_id !== me.telegram_id) rail.push(tWrap);
+  const rail = [likeWrap, cWrap, rWrap, sWrap];
   rail.push(vWrap, mWrap);
   side.append(...rail);
   el.appendChild(side);
@@ -3329,6 +3414,9 @@ async function openReelMenu(p, reelEl) {
     } catch (e) { setStatus("Could not save."); }
   });
   row(icon("folder"), "Save to collection", () => openSaveToCollection(p));
+  // Phase 282: the Stars tip moved here from the reel rail.
+  if (!mine) row(icon("star"), "Tip", () => openTipSheet({
+    postId: p.id, name: p.author_name }));
   row(icon("send"), "Share", () => openSharePicker(p));
   // Phase 118: repost — a post to your own feed.
   if (!mine) row(icon("repeat"), p.reposted_by_me ? "Reposted — tap to remove" : "Repost", async () => {
@@ -4130,6 +4218,15 @@ function ytReelCard(s) {
   dur.className = "yt-dur";
   dur.textContent = ytDur(s.duration_s);
   el.appendChild(dur);
+  // Phase 282: Shorts get the same mute toggle (no progress bar —
+  // the Shorts player shows its own).
+  const yMute = document.createElement("button");
+  yMute.className = "reel-mute";
+  yMute.type = "button";
+  yMute.title = "Sound on/off";
+  yMute.textContent = reelMuted ? "🔇" : "🔊";
+  yMute.onclick = () => { toggleReelMute(); };
+  el.appendChild(yMute);
   el.appendChild(shade);
   return el;
 }
@@ -9823,21 +9920,9 @@ $("nav-me").onclick = () => { if (me) openProfile(me.telegram_id); };
 $("vtab-explore").onclick = () => setVTab("explore");
 $("vtab-following").onclick = () => setVTab("following");
 $("video-more").onclick = () => loadVideos(false);
-$("reel-close").onclick = () => showView("feed");
 $("reel-sheet-backdrop").onclick = () => closeReelMenu();
 $("saved-back").onclick = () => { if (me) openProfile(me.telegram_id); };
 $("shared-back").onclick = () => { if (me) openProfile(me.telegram_id); };
-$("reel-sound").onclick = () => {
-  reelMuted = !reelMuted;
-  document.querySelectorAll("#video-list video").forEach(v => { v.muted = reelMuted; });
-  // Phase 257: a mounted YouTube Short hears the same toggle
-  // (enablejsapi=1 on the embed); a Short mounted later reads
-  // reelMuted from its URL instead.
-  document.querySelectorAll("#video-list .yt-reel iframe").forEach(fr => {
-    try { fr.contentWindow.postMessage(JSON.stringify({ event: "command", func: reelMuted ? "mute" : "unMute", args: "" }), "*"); } catch (e) {}
-  });
-  $("reel-sound").textContent = reelMuted ? "🔇" : "🔊";
-};
 
 // Phase 114: a scanned profile QR opens the app with a start
 // parameter (t.me startapp link, or the WebApp URL's ?startapp=).

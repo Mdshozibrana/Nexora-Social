@@ -43,11 +43,11 @@ padding 2/6, search white wash, foot margin-top 14 + padding
 10/8/4, foot name weight over 600; mascot button shadow, bubble
 radius 14 + padding 10/30/10/12 + heavy shadow. New symbol
 ic-log-out — sprite 60 -> 61.
-1. Versions ?v=281, routes 231, backup 65, health 281, size ceiling.
+1. Versions ?v=282, routes 231, backup 65, health 282, size ceiling.
 2. Shell: sidebar items are line icons, Blood/Skills stay, sprite 60.
 3. Client JS: composer statuses plain, attach chip + reelCard +
    Tip / Insights / follow-list titles are icons, mascot tips plain,
-   vendor URLs ?v=281.
+   vendor URLs ?v=282.
 4. CSS 243 block: no wash/pills/heavy weights, key rules; old
    Phase 143/150/221 rules byte-identical; kept items stay.
 5. Live composer probe: draft save/list/delete + schedule
@@ -153,21 +153,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=281, routes 231, backup 65, health 281. --------
-assert HTML.count("?v=281") == 5, HTML.count("?v=281")
+# --- 1. Version pins: ?v=282, routes 231, backup 65, health 282. --------
+assert HTML.count("?v=282") == 5, HTML.count("?v=282")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=281") == 4, JS.count("?v=281")
+assert JS.count("?v=282") == 4, JS.count("?v=282")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=281"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=282"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=281" in HTML
-assert "style.css?v=281" in HTML
-assert _health_version() == 281, _health_version()
+assert "games.js?v=282" in HTML
+assert "style.css?v=282" in HTML
+assert _health_version() == 282, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 231, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-assert len(JS) < 650000, len(JS)
-print("1. version ?v=281, routes 231, backup 65, health 281, size OK")
+assert len(JS) < 680000, len(JS)
+print("1. version ?v=282, routes 231, backup 65, health 282, size OK")
 
 # --- 2. Shell: sidebar items are line icons, sprite 60. ------------------
 _gb = HTML[HTML.index('<aside id="glassbar">'):HTML.index("</aside>", HTML.index('<aside id="glassbar">'))]
@@ -262,7 +262,7 @@ assert '    rp.append(rpIc, document.createTextNode(" " + p.reposted_by_name + "
 assert '    likeBtn.innerHTML = icon("heart");' in JS
 assert '  cBtn.innerHTML = icon("message-circle");' in JS
 assert '    rBtn.innerHTML = icon("repeat");' in JS
-assert '  tBtn.innerHTML = icon("star");' in JS
+assert '    sBtn.innerHTML = icon("bookmark");' in JS  # 282: rail tip star -> save bookmark
 assert '  vBtn.innerHTML = icon("eye");' in JS
 for _old in ('    rp.textContent = "🔁 " + p.reposted_by_name + " reposted";',
              '    likeBtn.textContent = p.liked ? "❤️" : "🤍";',
@@ -308,10 +308,10 @@ assert '    "The rail on the right is for liking and commenting — tap ❤️ o
 assert '"Tap 🤝 Connect on a card — the member is notified and a DM opens to arrange the swap.",' in JS
 # Vendor URLs ride the new version (4: Leaflet x2, Mapillary x2);
 # vendor loading itself is untouched (214).
-for _u in ("vendor/leaflet/leaflet.js?v=281",
-           "vendor/leaflet/leaflet.css?v=281",
-           "vendor/mapillary/mapillary.js?v=281",
-           "vendor/mapillary/mapillary.css?v=281"):
+for _u in ("vendor/leaflet/leaflet.js?v=282",
+           "vendor/leaflet/leaflet.css?v=282",
+           "vendor/mapillary/mapillary.js?v=282",
+           "vendor/mapillary/mapillary.css?v=282"):
     assert _u in JS, _u
 print("3. client statuses plain, chips/rails/sheets are icons OK")
 
@@ -480,7 +480,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the composer strings. -------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=281") == 5, html.count("?v=281")
+assert html.count("?v=282") == 5, html.count("?v=282")
 assert ("?v=27" + "0") not in html
 assert '<use href="#ic-log-out"/></svg></span><span class="gb-label">Log out</span></button>' in html
 assert '<use href="#ic-search"/></svg></span><span class="gb-label">Search pages</span></button>' in html
@@ -491,14 +491,14 @@ assert '<span class="gb-ic">🤝</span><span class="gb-label">Skills</span>' in 
 served_js = c.get("/webapp/app.js").text
 for marker in ('    likeBtn.innerHTML = icon("heart");',
                '  cBtn.innerHTML = icon("message-circle");',
-               '  tBtn.innerHTML = icon("star");',
+               '    sBtn.innerHTML = icon("bookmark");',
                '  vBtn.innerHTML = icon("eye");',
                '      done.innerHTML = icon("star") + " Invoice sent — pay in the bot chat";',
                '  title.innerHTML = icon("chart-bar") + " Insights";',
                '  title.innerHTML = kind === "followers" ? icon("users") + " Followers"',
                'composerStatus("Write something first, then save it as a draft");',
                'composerStatus("Draft saved ✓ — find it under My drafts in Settings.");',
-               "vendor/mapillary/mapillary.js?v=281"):
+               "vendor/mapillary/mapillary.js?v=282"):
     assert marker in served_js, marker
 for gone in ('    likeBtn.textContent = p.liked ? "❤️" : "🤍";',
              '  cBtn.textContent = "💬";',

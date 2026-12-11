@@ -5749,3 +5749,59 @@ global fixes `~/workspace/nexora_designs/global_layout_fixes.md`; picked mockup
   highlight correct (Me lit on My QR/Saved, none lit on
   Notifications from the bell); last item on every scroll view
   clears the Nexa button.
+
+## Phase 282 — Videos True Full-Screen Cinema (LIVE Dec 12, 2026)
+
+Owner pick Dec 11 13:52 (True Full-Screen Cinema, 1st of three Videos
+mockups). Ceiling RE-BASED 650,000 -> 680,000 bytes (owner decision
+Dec 11 ~23:47, after the diet audit found only 1,479 B reclaimable:
+apiForm 728 B, Weekly Challenge watch cluster 544 B, nbDestroyEngine
+207 B — see phase282_diet_audit.md; the three dead items were left
+in the code on the owner's word, no diet was applied). app.js
+652,823 B at live (ceiling 680,000).
+
+Design: while a reel plays, the app chrome (bottom nav, sidebar
+pill, Nexa) hides (body.vid-chrome-hidden); a tap pauses/resumes
+and reveals it, and it hides again after a short idle (3 s, only
+while playing — a paused reel keeps the chrome up). The in-reel UI
+(pills, rail, author) always stays. Floating X close removed (exit
+is the Telegram back button); top-corner sound removed (sound is
+the per-reel mute button, bottom-right). Each member reel has a thin
+progress bar (timeupdate + loadedmetadata); Shorts get the same
+mute toggle (postMessage mute/unMute; later mounts read reelMuted
+from the URL; no progress bar — the Shorts player shows its own).
+Pills sit on a soft dark scrim (rgba(0,0,0,.55), 12px radius);
+rail counts get a text shadow; save moves onto the rail as a
+bookmark with a visible saved state (POST /posts/{id}/save, feed
+"saved" flag follows); the Stars tip moves into the options sheet.
+The Phase 21 shade clearance (96px) is restored — a later padding
+shorthand had reset it to 20px, clipping the reposted line behind
+the bottom nav. That shorthand reset was the root cause of the
+owner's "reposted line clipped" screenshot complaint.
+
+Preserved: muted autoplay on snap-in (member videos + interleaved
+YouTube Shorts 1:1), pause/stop on scroll-away, tap pause/resume,
+sound toggle, like/comment/repost/save/share with live counts,
+Explore/Following pills, "YouTube Shorts" label always visible,
+11-char ID validation, 25-pool funny Indian Shorts (primary
+search.list, fallback mostPopular), <=180 s, cache TTL 3600 s.
+Phase 281 global layout fixes hold on the Videos page (sidebar
+hidden on sub-pages, 150px bottom pad, nav highlight).
+
+Regression: 269/269 green (result.txt Dec 12, 2026, 269 .ok).
+Commits: <IMPL> (implementation + PRD addendum) + <LIVE> (live
+numbers). Live verification <DATE>: shell 5x ?v=282, 0x ?v=281;
+served app.js MD5 <MD5JS> == commit; served style.css MD5 <MD5CSS>
+== commit; /health 200; CSP frame-src both YouTube hosts;
+Referrer-Policy strict-origin-when-cross-origin; X-Robots-Tag
+noindex; old service 503; shell nesting 24/24 h3.admin-sec inside
+#view-admin, 0 strays, div balance <DIVS>; Videos markers present
+(videosChromeHide, toggleReelMute, reel-progress, reel-mute,
+paintSave, vid-chrome-hidden CSS).
+
+Phone check (owner): fully close/reopen; open Videos — video fills
+the whole screen, pills readable, author + caption + reposted line
+fully visible, rail counts legible, progress bar + mute visible,
+tap pauses and shows the chrome, swipe moves to the next reel,
+YouTube Shorts label still shown, Nexa returns when the chrome is
+shown.

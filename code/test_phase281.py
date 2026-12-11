@@ -19,7 +19,7 @@ Global fixes (once, pinned here): sidebar N card hidden on sub-pages
 sub-pages (Me for My QR/Saved, none for Notifications).
 
 Checks:
-- 1. Version pins: ?v=281, routes 231, backup 65, health 281,
+- 1. Version pins: ?v=282, routes 231, backup 65, health 282,
    app.js < 650,000 (bytes AND chars), sprite 60.
 - 2. 281 code markers: row builder, promo branch, tier picker,
    trust strip, global layout fixes; old behaviour gone
@@ -117,29 +117,29 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=281, routes 231, backup 65, health 281. --------
-assert HTML.count("?v=281") == 5, HTML.count("?v=281")
-assert ("?v=28" + "0") not in HTML
+# --- 1. Version pins: ?v=282, routes 231, backup 65, health 282. --------
+assert HTML.count("?v=282") == 5, HTML.count("?v=282")
+assert ("?v=28" + "1") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=281") == 4, JS.count("?v=281")
-assert ("?v=28" + "0") not in JS
+assert JS.count("?v=282") == 4, JS.count("?v=282")
+assert ("?v=28" + "1") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=281"' in BOT
-assert ("/?v=28" + "0") not in BOT
+assert 'menu_url.rstrip("/") + "/?v=282"' in BOT
+assert ("/?v=28" + "1") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=281" in HTML
-assert "style.css?v=281" in HTML
-assert _health_version() == 281, _health_version()
+assert "games.js?v=282" in HTML
+assert "style.css?v=282" in HTML
+assert _health_version() == 282, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 231, len(paths)
 assert "/services" in paths
 assert "/me/services" in paths
 assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-assert len(JS) < 650000, len(JS)
-assert len(JS.encode("utf-8")) < 650000, len(JS.encode("utf-8"))
+assert len(JS) < 680000, len(JS)
+assert len(JS.encode("utf-8")) < 680000, len(JS.encode("utf-8"))
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=281, routes 231, backup 65, health 281, sprite 60 OK")
+print("1. version ?v=282, routes 231, backup 65, health 282, sprite 60 OK")
 
 # --- 2a. Services rows: one tappable button per row. ------------------
 assert "function svcCard(key, s, tierKey) {" in JS
@@ -359,7 +359,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-281 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=281" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=282" in r.stdout, r.stdout
 assert "FAIL R1. five service rows in order" in r.stdout, r.stdout
 assert "FAIL R2. exact prices on service rows" in r.stdout, r.stdout
 assert "FAIL R3. promotion row shows no price" in r.stdout, r.stdout
@@ -368,15 +368,15 @@ print("4b. node harness fails on pre-281 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=281") == 5, html.count("?v=281")
-assert ("?v=28" + "0") not in html
+assert html.count("?v=282") == 5, html.count("?v=282")
+assert ("?v=28" + "1") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-tasks"' in html
 assert 'id="task-list"' in html
 assert 'id="challenge-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=281") == 4, served_js.count("?v=281")
-assert ("?v=28" + "0") not in served_js
+assert served_js.count("?v=282") == 4, served_js.count("?v=282")
+assert ("?v=28" + "1") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "tjmPathPts" in served_js
 assert "tjmGo" in served_js

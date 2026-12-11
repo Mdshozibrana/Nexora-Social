@@ -529,10 +529,10 @@ with TestClient(app) as c:
 
     # 4. Served assets: version + markers + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=281") == 5, html.count("?v=281")
+    assert html.count("?v=282") == 5, html.count("?v=282")
     assert "?v=19" + "5" not in html
-    assert "app.js?v=281" in html and "style.css?v=281" in html
-    assert "games.js?v=281" in html and "three.min.js?v=281" in html
+    assert "app.js?v=282" in html and "style.css?v=282" in html
+    assert "games.js?v=282" in html and "three.min.js?v=282" in html
     served_games = c.get("/webapp/games.js").text
     for marker in ("runner-rush", "Runner Rush", "rr-picker", "rr-hud",
                    "rr-progress", "nx_runnerrush_best", "tide gate",
@@ -555,12 +555,12 @@ with TestClient(app) as c:
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 231, len(paths)
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 281, h
+    assert h["version"] == 282, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 65, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=281"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=281)")
+    assert 'menu_url.rstrip("/") + "/?v=282"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=282)")
 
 print("PHASE 196 OK")

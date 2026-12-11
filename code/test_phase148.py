@@ -13,7 +13,7 @@ markers (no 3D helper survives; Leaflet wiring intact);
 flat-map style; menu-button URL versioning (start_bot only,
 /start button keeps the bare URL); sharing toggle server
 behaviour unchanged; CSP served live carries worker-src but
-NOT the tile host; backup still 61 tables; ?v=281 x5, no
+NOT the tile host; backup still 61 tables; ?v=282 x5, no
 ?v=147; neighbouring markers intact.
 """
 import hashlib, hmac, json, os, re, subprocess, sys, tempfile, time, urllib.parse
@@ -76,7 +76,7 @@ for m in ("nb3DWhy", "nbPaint3DNote", "NB_3D_NOTES", "nb3DFailKind",
 for m in ("nbInit2D", "nbEnsureMap", "nbDestroyEngine", "nbGoTo",
           "nbOpenPersonPopup", "nbWirePopupEl", "nbMePinHTML",
           "L.map(\"nearby-map\"", "tile.openstreetmap.org",
-          "loadVendor(\"vendor/leaflet/leaflet.js?v=281\")"):
+          "loadVendor(\"vendor/leaflet/leaflet.js?v=282\")"):
     assert m in JS, m
 print("148 client markers OK")
 # 3. Style: the flat-map rules the view uses.
@@ -84,7 +84,7 @@ assert "#nearby-map" in CSS
 assert ".nb-pin::after" in CSS
 print("flat-map style OK")
 # 4. Menu-button URL versioning (bot.py, start_bot only).
-assert 'menu_url.rstrip("/") + "/?v=281"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=282"' in BOT
 assert "web_app=WebAppInfo(url=menu_url)" in BOT
 # The /start inline button keeps the bare URL (exactly one bare
 # WebAppInfo left — the menu button now uses menu_url).
@@ -135,7 +135,7 @@ with TestClient(app) as c:
 # behaviour is covered by the Phase 147 harness.
 print("no 3D helpers left to run OK")
 # 9. Client markers + asset version.
-assert HTML.count("?v=281") == 5, HTML.count("?v=281")
+assert HTML.count("?v=282") == 5, HTML.count("?v=282")
 assert "?v=14" + "7" not in HTML
 for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "loadProfilePosts", "openProfile", "loadMe",
@@ -155,6 +155,6 @@ for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "followedTags", "/me/hashtags", "/feed/hashtags",
           "nbInit2D", "nbGoTo", "nbOpenPersonPopup", "nbWirePopupEl",
           "nbMePinHTML"):    assert m in JS, m
-print("client markers + ?v=281 OK")
+print("client markers + ?v=282 OK")
 
 print("PHASE-148 TESTS PASSED")

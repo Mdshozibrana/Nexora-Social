@@ -5185,3 +5185,28 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .svc-tier-btn.active { background: #2E7FB8; color: #fff; border-color: #2E7FB8; }
 #glassbar.gb-subpage:not(.open) { display: none; }
 #app-scroll > section { padding-bottom: 150px; }
+
+/* ---------- Phase 282 — Videos True Full-Screen Cinema --------------
+   While a reel plays, the app chrome (bottom nav, sidebar pill,
+   Nexa) hides; a tap pauses/resumes and reveals it, and it hides
+   again after a short idle. The in-reel UI (pills, rail, author)
+   always stays. Pills sit on a soft dark scrim; rail counts get a
+   shadow for contrast; the save button shows a filled state; each
+   reel has a thin progress bar and a mute button at bottom-right.
+   The floating X close and the top-corner sound button are gone —
+   exit is the Telegram back button, sound is the per-reel mute.
+   Also restores the Phase 21 shade clearance (96px): a later
+   padding shorthand had reset it to 20px, clipping the reposted
+   line behind the bottom nav. */
+body.vid-chrome-hidden .bottom-nav { opacity: 0; visibility: hidden; pointer-events: none; }
+body.vid-chrome-hidden #glassbar,
+body.vid-chrome-hidden #mascot-wrap { display: none; }
+.bottom-nav { transition: opacity .25s ease, visibility .25s ease; }
+.reel-tabs { background: rgba(0,0,0,.55); border-radius: 12px; padding: 3px; box-shadow: 0 1px 8px rgba(0,0,0,.35); }
+.reel-tabs button { text-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.reel-shade { padding-bottom: 96px; }
+.reel-act span { text-shadow: 0 1px 3px rgba(0,0,0,.85); }
+.reel-act button.saved { background: var(--t-acctext, #2F7FBF); }
+.reel-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 3; background: rgba(255,255,255,.25); }
+.reel-progress i { display: block; height: 100%; width: 0; background: #fff; }
+.reel-mute { position: absolute; right: 8px; bottom: 10px; z-index: 3; width: 38px; height: 38px; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; font-size: 16px; padding: 0; }

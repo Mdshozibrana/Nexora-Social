@@ -10,7 +10,7 @@ with Follow the one solid primary (the Phase 219 pair), the wave
 kept as a quiet hairline divider (its glow is gone — the wave shape
 is the owner's Nov 13 design). Also fixes the two Phase 221
 leftovers: the post options sheet rows (all 15 emoji rows become
-line icons) and the drafts empty-state hint (plain text), plus the
+line icons; Phase 282 adds a 16th row, Tip, also icon()) and the drafts empty-state hint (plain text), plus the
 Edit-post sheet's Save button (check icon).
 
 Blood / Skills untouched (the blood drop stays on the donor badge);
@@ -189,19 +189,19 @@ assert "#reel-sheet .sheet-row { padding: 12px 8px; font-size: 15px; }" in CSS, 
 print("2. Phase 222 CSS block OK")
 
 # --- 4. Version pins + routes + backup + health + sprite. --------------
-assert HTML.count("?v=281") == 5, HTML.count("?v=281")
+assert HTML.count("?v=282") == 5, HTML.count("?v=282")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=281" in HTML and "games.js?v=281" in HTML
-assert "style.css?v=281" in HTML
-assert JS.count("?v=281") == 4, JS.count("?v=281")
+assert "app.js?v=282" in HTML and "games.js?v=282" in HTML
+assert "style.css?v=282" in HTML
+assert JS.count("?v=282") == 4, JS.count("?v=282")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=281"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=282"' in BOT
 assert ("/?v=22" + "1") not in BOT
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 231, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-assert _health_version() == 281, _health_version()
+assert _health_version() == 282, _health_version()
 print("3. version pins + routes + backup + health + sprite OK")
 
 # --- 5. app.js parses + the Node harness proves the Me screen. ---------
