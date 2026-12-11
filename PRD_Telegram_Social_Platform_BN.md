@@ -5541,7 +5541,23 @@ change beyond what each fix states.
 
 ### Live verification
 
-Pending — to be filled after deploy (second commit).
+- Live 2026-12-11 ~18:34 Dhaka, commit `dce2c732`, remote HEAD
+  `dce2c7327d43ca45a0a12ba1e9833f083af4d910` (pushed via the
+  ssh.github.com:443 wrapper; wrapper shredded after verify).
+- Served shell: 5× `?v=280`, 0× `?v=279`; `/health` 200.
+- Served `app.js` MD5 `d6ce83eea81898ca873db61423423744` == commit
+  `app.js`; served `style.css` MD5
+  `aa9e7dde22958dd9f2e10e413d4e0159` == commit `style.css`.
+- Served `app.js` 647,612 bytes (ceiling 650,000).
+- Live `/webapp/` headers: `X-Robots-Tag: noindex` present;
+  CSP `frame-src 'self' https://www.youtube-nocookie.com
+  https://www.youtube.com`; Referrer-Policy
+  `strict-origin-when-cross-origin`; `Cache-Control: no-cache`.
+- Old service `nexora-9pip` `/health` 503 (still suspended).
+- Served shell nesting re-proven live: 24/24 `admin-sec` headers
+  inside `#view-admin` (the 274 ghost fix still holds; the first
+  live parse read 0/24 only because the check looked for a
+  `<div id="view-admin">` while the shell uses a `<section>`).
 
 ### Phone check (owner)
 
