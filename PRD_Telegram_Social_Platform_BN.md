@@ -5789,13 +5789,19 @@ Phase 281 global layout fixes hold on the Videos page (sidebar
 hidden on sub-pages, 150px bottom pad, nav highlight).
 
 Regression: 269/269 green (result.txt Dec 12, 2026, 269 .ok).
-Commits: <IMPL> (implementation + PRD addendum) + <LIVE> (live
-numbers). Live verification <DATE>: shell 5x ?v=282, 0x ?v=281;
-served app.js MD5 <MD5JS> == commit; served style.css MD5 <MD5CSS>
-== commit; /health 200; CSP frame-src both YouTube hosts;
+Regression notes: the first full run was killed by a runtime
+restart at 214/269 and resumed from the surviving .ok markers
+(app code unchanged since launch, so the markers stayed valid).
+Two pin fixes landed mid-run: 222 (options sheet now 16 icon
+rows — the 282 Tip row) and 246 (mascotSync call sites 2 -> 4 —
+the 282 chrome Hide/Show pair). Suites 251-256 failed once on a
+readonly-DB race from a standalone 246 run made while the
+regression was still going; all six passed on clean re-runs.
+Commits: `c6c6f757` (implementation + PRD addendum; live numbers filled in by the follow-up commit). Live verification Dec 12, 2026 ~02:45 Dhaka: shell 5x ?v=282, 0x ?v=281;
+served app.js MD5 559efe956068e12be9efdf2069e2a1f1 == commit; served style.css MD5 4ba41bc3a4a5523931c2ad7c35ed2159 == commit; /health 200; CSP frame-src both YouTube hosts;
 Referrer-Policy strict-origin-when-cross-origin; X-Robots-Tag
 noindex; old service 503; shell nesting 24/24 h3.admin-sec inside
-#view-admin, 0 strays, div balance <DIVS>; Videos markers present
+#view-admin, 0 strays, div balance 0; Videos markers present
 (videosChromeHide, toggleReelMute, reel-progress, reel-mute,
 paintSave, vid-chrome-hidden CSS).
 
