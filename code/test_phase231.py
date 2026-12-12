@@ -9,7 +9,7 @@ wore a fixed-blue outline; .notif-ic was fixed cream; .notif-dot was
 title weight 700. New: ic-reply symbol (sprite 39 -> 40). Blood /
 Skills keep their emoji by the owner's Phase 220 carve-out.
 UNCHANGED (guarded here): deep-link inputs (Phase 206), types and
-delivery, routes 232, backup 65 tables.
+delivery, routes 236, backup 67 tables.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -87,17 +87,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 
-# --- 1. Version pins: ?v=285, routes 232, backup 65, health 231. --------
-assert HTML.count("?v=285") == 5, HTML.count("?v=285")
+# --- 1. Version pins: ?v=286, routes 236, backup 67, health 231. --------
+assert HTML.count("?v=286") == 5, HTML.count("?v=286")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=285") == 4, JS.count("?v=285")
+assert JS.count("?v=286") == 4, JS.count("?v=286")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=285"' in BOT
-assert _health_version() == 285, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=286"' in BOT
+assert _health_version() == 286, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 232, len(paths)
-assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-print("1. version ?v=285, routes 232, backup 65, health 231 OK")
+assert len(paths) == 236, len(paths)
+assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+print("1. version ?v=286, routes 236, backup 67, health 231 OK")
 
 # --- 2. Shell copy + sprite (ic-reply added, 39 -> 40). ------------------
 assert '<h2 class="view-title">Notifications</h2>' in HTML
@@ -125,11 +125,11 @@ emoji_block = re.search(r"const NOTIF_EMOJI = \{(.*?)\};", JS).group(1)
 assert "🩸" in emoji_block and "🤝" in emoji_block
 assert "blood_request" in emoji_block and "blood_respond" in emoji_block
 assert "skill_connect" in emoji_block
-assert 'ic.innerHTML = icon(NOTIF_ICONS[n.type] || "bell")' in JS
-assert 'ic.textContent = NOTIF_ICONS[n.type] || "🔔"' not in JS
-assert "if (NOTIF_EMOJI[n.type]) ic.textContent = NOTIF_EMOJI[n.type];" in JS
-assert "t.textContent = n.text;" in JS
-assert '(NOTIF_ICONS[n.type] || "🔔") + " " + n.text' not in JS
+assert 'ic.innerHTML = icon(NOTIF_ICONS[it.type] || "bell")' in JS
+assert 'ic.textContent = NOTIF_ICONS[it.type] || "🔔"' not in JS
+assert "if (NOTIF_EMOJI[it.type]) ic.textContent = NOTIF_EMOJI[it.type];" in JS
+assert "t.textContent = it.text;" in JS
+assert '(NOTIF_ICONS[it.type] || "🔔") + " " + it.text' not in JS
 print("3. client icon map + tile + plain text OK")
 
 # --- 4. Server text: tip phrase, post_live record, tip record split. -----
@@ -222,11 +222,11 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=285") == 5, html.count("?v=285")
+assert html.count("?v=286") == 5, html.count("?v=286")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
-for marker in ("const NOTIF_EMOJI =", 'ic.innerHTML = icon(NOTIF_ICONS[n.type] || "bell")',
-               "t.textContent = n.text;", "Phase 231: notification type"):
+for marker in ("const NOTIF_EMOJI =", 'ic.innerHTML = icon(NOTIF_ICONS[it.type] || "bell")',
+               "t.textContent = it.text;", "Phase 231: notification type"):
     assert marker in served_js, marker
 served_css = c.get("/webapp/style.css").text
 assert served_css.count("Phase 231 — Notifications unslop") == 1

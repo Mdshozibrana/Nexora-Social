@@ -1091,3 +1091,40 @@ class Challenge90Ledger(Base):
     ref_id = Column(Integer, nullable=True)
     # day row id (reward/gift) or payout request id (payout)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class Announcement(Base):
+    """Phase 286: an admin-controlled announcement shown in every
+    member's Notifications (All + Announcements tabs) from creation
+    until expires_at (creation + show_days), then it disappears on
+    its own. The admin writes title + message free-form; nothing is
+    added. Expired rows stay for the admin list and can be
+    re-activated/extended (edit sets a fresh expiry). is_active is
+    the on/off toggle — off hides it immediately, whatever the
+    expiry says."""
+    __tablename__ = "announcements"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    title = Column(String(120), nullable=False, default="")
+    message = Column(Text, nullable=False, default="")
+    action_label = Column(String(60), nullable=False, default="")
+    action_target = Column(String(64), nullable=False, default="")
+    show_days = Column(Integer, nullable=False, default=7)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_by = Column(BigInteger, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    expires_at = Column(DateTime, nullable=True)
+    updated_at = Column(DateTime, nullable=True)
+
+
+class AnnouncementRead(Base):
+    """Phase 286: one row per member per announcement they have
+    seen — drives the unread dot on the announcement card and the
+    bell badge count."""
+    __tablename__ = "announcement_reads"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    announcement_id = Column(Integer, ForeignKey("announcements.id"),
+                             index=True, nullable=False)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"),
+                     index=True, nullable=False)
+    read_at = Column(DateTime, default=datetime.utcnow)
+    __table_args__ = (UniqueConstraint("announcement_id", "user_id"),)

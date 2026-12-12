@@ -17,7 +17,7 @@ routing); no 3D helper survives anywhere in the client;
 flat-map style rules; CSP header served live carries
 worker-src but NOT the tile host; sharing toggle server
 behaviour (on/off, 500 m, off deletes); backup still 61
-tables (no schema change); ?v=285 x5, no ?v=146;
+tables (no schema change); ?v=286 x5, no ?v=146;
 neighbouring markers intact.
 """
 import hashlib, hmac, json, os, re, subprocess, sys, tempfile, time, urllib.parse
@@ -71,8 +71,8 @@ assert "maplibre" not in HTML
 assert "maplibre" not in JS
 assert "vendor/leaflet/leaflet.js" not in HTML
 assert "vendor/leaflet/leaflet.css" not in HTML
-assert 'loadVendor("vendor/leaflet/leaflet.js?v=285")' in JS
-assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=285")' in JS
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=286")' in JS
+assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=286")' in JS
 assert os.path.getsize("webapp/vendor/leaflet/leaflet.js") > 100000
 # No mode switch markup: no button, no diagnostic div.
 assert 'id="nearby-mode"' not in HTML
@@ -146,7 +146,7 @@ with TestClient(app) as c:
     # 7. Backup still 42 tables (no schema change).
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 65, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 67, len(r.json()["tables"])
     print("backup: 42 tables OK")
 
 
@@ -182,8 +182,8 @@ function check(cond, msg) { if (!cond) { console.error("FAIL: " + msg); process.
 // First call loads Leaflet (and only Leaflet) and inits the 2D map.
 let ok = await nbEnsureMap();
 check(ok === true, "ensure returns true");
-check(loaded.indexOf("vendor/leaflet/leaflet.js?v=285") !== -1, "leaflet js loaded, got " + JSON.stringify(loaded));
-check(loaded.indexOf("vendor/leaflet/leaflet.css?v=285") !== -1, "leaflet css loaded");
+check(loaded.indexOf("vendor/leaflet/leaflet.js?v=286") !== -1, "leaflet js loaded, got " + JSON.stringify(loaded));
+check(loaded.indexOf("vendor/leaflet/leaflet.css?v=286") !== -1, "leaflet css loaded");
 check(!loaded.some(u => u.indexOf("maplibre") !== -1), "no maplibre load, got " + JSON.stringify(loaded));
 check(nbMap !== null && nbMap.id === "nearby-map", "2D map created");
 // Second call reuses the map (no second load).
@@ -208,7 +208,7 @@ print(r.stdout.strip())
 assert r.returncode == 0, r.stderr or r.stdout
 print("node harness: nbEnsureMap flat-only OK")
 # 9. Client markers + asset version.
-assert HTML.count("?v=285") == 5, HTML.count("?v=285")
+assert HTML.count("?v=286") == 5, HTML.count("?v=286")
 assert "?v=14" + "6" not in HTML
 for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "loadProfilePosts", "openProfile", "loadMe",
@@ -229,6 +229,6 @@ for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "nbInit2D", "nbGoTo", "nbOpenPersonPopup", "nbWirePopupEl",
           "nbMePinHTML"):
     assert m in JS, m
-print("client markers + ?v=285 OK")
+print("client markers + ?v=286 OK")
 
 print("PHASE-147 TESTS PASSED")

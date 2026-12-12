@@ -582,16 +582,16 @@ with TestClient(app) as c:
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     bk = r.json()
-    assert len(bk["tables"]) == 65, len(bk["tables"])
+    assert len(bk["tables"]) == 67, len(bk["tables"])
     assert "task_follow_events" in bk["tables"], list(bk["tables"])
-    assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-    assert HTML.count("?v=285") == 5, HTML.count("?v=285")
+    assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+    assert HTML.count("?v=286") == 5, HTML.count("?v=286")
     assert "?v=17" + "9" not in HTML
     for m in ("_find_adoptable_post", "ADS_PROVIDER_LIVE",
               "_stamp_auto_backup_attempt", "_last_manual_backup_at",
               "auto-backup loop failed", "scheduled-posts sweep failed",
               "_DHAKA_TZ", "TaskFollowEvent"):
         assert m in MAIN, m
-    print("backup 52 tables + markers + ?v=285 OK")
+    print("backup 52 tables + markers + ?v=286 OK")
 
 print("PHASE 180 OK")

@@ -93,7 +93,7 @@ CP_TARGETS = ("cp-sec-overview", "cp-sec-site", "cp-sec-backup",
 
 def test_obsidian_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=285") == 5, html.count("?v=285")
+    assert html.count("?v=286") == 5, html.count("?v=286")
     assert "?v=120" not in html
     # Phase 232: the eyebrow, greeting, accent span and subtitle are
     # gone — the hero title is plain "Admin panel" and the dial
@@ -122,7 +122,7 @@ def test_obsidian_markers():
         n = html.count('id="%s"' % fid)
         assert n == 1, (fid, n)
     # All 24 Control Panel nav buttons + their targets.
-    assert html.count('data-target="cp-sec-') == 24, \
+    assert html.count('data-target="cp-sec-') == 25, \
         html.count('data-target="cp-sec-')
     for tgt in CP_TARGETS:
         assert 'data-target="%s"' % tgt in html, tgt
@@ -209,7 +209,7 @@ def test_admin_endpoints_still_work():
     assert r.status_code == 200, r.text
     b = r.json()
     assert b["format"] == "nexora-backup" and b["version"] == 1, b
-    assert len(b["tables"]) == 65, len(b["tables"])
+    assert len(b["tables"]) == 67, len(b["tables"])
     print("maintenance + announcement + backup endpoints OK")
 
 

@@ -664,8 +664,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=285"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=285")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=286"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=286")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -842,8 +842,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=285"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=285")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=286"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=286")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -10581,10 +10581,11 @@ async function refreshBell() {
 }
 
 let notifCursor = null;
+let notifFilter = "all";
 // Phase 231: notification type -> line-icon name. Blood + Skills keep
 // their emoji by the owner's Phase 220 carve-out; everything else uses
 // the icon() set (the 🩸/🤝 tiles keep textContent, the rest get an
-// inline SVG - see the tile branch in loadNotifications).
+// inline SVG - see the tile branch in notifSingleRow).
 const NOTIF_ICONS = {
   like: "heart", comment: "message-circle", follow: "users",
   follow_request: "users", share: "send", post_live: "film",
@@ -10593,76 +10594,245 @@ const NOTIF_ICONS = {
   payout: "coins",
 };
 const NOTIF_EMOJI = { blood_request: "🩸", blood_respond: "🩸", skill_connect: "🤝" };
+// Phase 286: count detail under a grouped row ("5 likes").
+const NOTIF_COUNT_LABEL = { like: "likes", comment: "comments",
+  reply: "replies", repost: "reposts", share: "shares",
+  mention: "mentions", tip: "tips" };
+const NOTIF_EMPTY = {
+  all: ["No notifications yet",
+        "Likes, comments, follows and announcements will show here."],
+  likes: ["No likes yet", "When someone likes your post, it shows here."],
+  comments: ["No comments yet",
+             "Comments and replies on your posts show here."],
+  follows: ["No follows yet", "New followers show here."],
+  announcements: ["No announcements",
+                  "Announcements from Nexora Social show here."],
+};
+function notifName(actor) {
+  const nm = document.createElement("span");
+  nm.className = "vname";
+  const t = document.createElement("b");
+  t.className = "vname-text";
+  t.textContent = actor.name || "?";
+  nm.appendChild(t);
+  if (actor.verified) nm.appendChild(verifiedBadge());
+  return nm;
+}
+function notifStack(actors) {
+  const st = document.createElement("div");
+  st.className = "notif-stack";
+  actors.slice(0, 2).forEach(a =>
+    st.appendChild(avatarEl(a.name || "?", a.id, false, a.photo)));
+  return st;
+}
+function notifThumb(it) {
+  if (!it.post_thumb) return null;
+  const th = document.createElement("img");
+  th.className = "notif-thumb";
+  th.src = mediaUrl(it.post_thumb, {thumb: true});
+  th.alt = "";
+  th.loading = "lazy";
+  th.draggable = false;
+  th.onerror = () => th.remove();
+  return th;
+}
+function notifDot() {
+  const d = document.createElement("span");
+  d.className = "notif-dot";
+  return d;
+}
+function notifAnnounceRow(it) {
+  const card = document.createElement("div");
+  card.className = "notif-announce" + (it.is_read ? "" : " unread");
+  const ic = document.createElement("span");
+  ic.className = "notif-announce-ic";
+  ic.innerHTML = icon("megaphone");
+  const info = document.createElement("div");
+  info.className = "notif-info";
+  const t = document.createElement("div");
+  t.className = "notif-announce-title";
+  t.textContent = it.title;
+  const m = document.createElement("div");
+  m.className = "notif-announce-msg";
+  m.textContent = it.message;
+  const s = document.createElement("div");
+  s.className = "admin-sub";
+  s.textContent = "Nexora Social · Announcement · " +
+    relTime(it.created_at);
+  info.append(t, m, s);
+  card.append(ic, info);
+  if (it.action_label) {
+    const b = document.createElement("span");
+    b.className = "notif-announce-btn";
+    b.textContent = it.action_label;
+    card.appendChild(b);
+  }
+  if (!it.is_read) card.appendChild(notifDot());
+  card.style.cursor = "pointer";
+  card.onclick = () => {
+    card.classList.remove("unread");
+    const dot = card.querySelector(".notif-dot");
+    if (dot) dot.remove();
+    api("/me/announcements/" + it.id + "/read",
+        { method: "POST" }).catch(() => {});
+    if (it.action_target) showView(it.action_target);
+  };
+  return card;
+}
+function notifGroupRow(it) {
+  const row = document.createElement("div");
+  row.className = "notif-item" + (it.is_read ? "" : " unread");
+  row.appendChild(notifStack(it.actors));
+  const info = document.createElement("div");
+  info.className = "notif-info";
+  const t = document.createElement("div");
+  t.className = "notif-text";
+  it.actors.forEach((a, i) => {
+    if (i) t.appendChild(document.createTextNode(", "));
+    t.appendChild(notifName(a));
+  });
+  if (it.others > 0) {
+    t.appendChild(document.createTextNode(
+      (it.actors.length ? " and " : "") + it.others +
+      (it.others === 1 ? " other" : " others")));
+  }
+  t.appendChild(document.createTextNode(" " + it.text));
+  const s = document.createElement("div");
+  s.className = "admin-sub";
+  s.textContent = relTime(it.created_at) + (it.count > 1
+    ? " · " + it.count + " " +
+      (NOTIF_COUNT_LABEL[it.type] || "notifications") : "");
+  info.append(t, s);
+  if (it.preview) {
+    const p = document.createElement("div");
+    p.className = "notif-preview";
+    p.textContent = (it.preview_by ? it.preview_by + ": " : "") +
+      "“" + it.preview + "”";
+    info.appendChild(p);
+  }
+  row.appendChild(info);
+  if (!it.is_read) row.appendChild(notifDot());
+  const th = notifThumb(it);
+  if (th) row.appendChild(th);
+  row.style.cursor = "pointer";
+  row.onclick = () => openTopPost(it.post_id);
+  return row;
+}
+function notifSingleRow(it) {
+  const row = document.createElement("div");
+  row.className = "notif-item" + (it.is_read ? "" : " unread");
+  if (it.actor) {
+    row.appendChild(avatarEl(it.actor.name || "?", it.actor.id,
+                             false, it.actor.photo));
+  } else {
+    const ic = document.createElement("div");
+    ic.className = "avatar notif-ic";
+    if (NOTIF_EMOJI[it.type]) ic.textContent = NOTIF_EMOJI[it.type];
+    else ic.innerHTML = icon(NOTIF_ICONS[it.type] || "bell");
+    row.appendChild(ic);
+  }
+  const info = document.createElement("div");
+  info.className = "notif-info";
+  const t = document.createElement("div");
+  t.className = "notif-text";
+  if (it.actor) {
+    t.append(notifName(it.actor),
+             document.createTextNode(" " + it.text));
+  } else {
+    t.textContent = it.text;
+  }
+  const s = document.createElement("div");
+  s.className = "admin-sub";
+  s.textContent = relTime(it.created_at);
+  info.append(t, s);
+  row.appendChild(info);
+  if (!it.is_read) row.appendChild(notifDot());
+  const th = notifThumb(it);
+  if (th) row.appendChild(th);
+  // Phase 286: Follow back on follow rows (real follow state from
+  // the server; a private account gets a follow request instead).
+  if ((it.type === "follow" || it.type === "follow_request") &&
+      it.actor && it.follow_state !== "following") {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "notif-follow";
+    b.textContent = it.follow_state === "requested"
+      ? "Requested" : "Follow back";
+    b.disabled = it.follow_state === "requested";
+    b.onclick = async e => {
+      e.stopPropagation();
+      b.disabled = true;
+      try {
+        await api("/users/" + it.actor.id + (it.actor.is_private
+          ? "/follow-request" : "/follow"), { method: "POST" });
+        b.textContent = it.actor.is_private
+          ? "Requested" : "Following";
+        setStatus(it.actor.is_private
+          ? "Follow request sent." : "Following " +
+            (it.actor.name || "them") + ".");
+      } catch (err) {
+        b.disabled = false;
+        setStatus("Could not follow. Try again.");
+      }
+    };
+    row.appendChild(b);
+  }
+  // Phase 206: a notification whose target is a post opens the
+  // post, not the actor's profile.
+  if (it.post_id) {
+    row.style.cursor = "pointer";
+    row.onclick = () => openTopPost(it.post_id);
+  } else if (it.actor) {
+    row.style.cursor = "pointer";
+    row.onclick = () => openProfile(it.actor.id);
+  }
+  return row;
+}
+function paintNotifFilters() {
+  document.querySelectorAll("#notif-filters [data-nfilter]")
+    .forEach(b => b.classList.toggle(
+      "active", b.dataset.nfilter === notifFilter));
+}
+function wireNotifFilters() {
+  const box = $("notif-filters");
+  if (!box || box.dataset.wired) return;
+  box.dataset.wired = "1";
+  box.querySelectorAll("[data-nfilter]").forEach(b => {
+    b.onclick = () => {
+      if (notifFilter === b.dataset.nfilter) return;
+      notifFilter = b.dataset.nfilter;
+      loadNotifications(true);
+    };
+  });
+}
 async function loadNotifications(reset) {
+  wireNotifFilters();
+  paintNotifFilters();
   const box = $("notif-list");
   if (reset) { box.innerHTML = ""; notifCursor = null; }
   try {
-    const r = await api("/me/notifications?limit=30" +
-      (notifCursor ? "&cursor=" + notifCursor : ""));
+    const r = await api("/me/notifications?limit=50&filter=" +
+      notifFilter + (notifCursor ? "&cursor=" + notifCursor : ""));
     notifCursor = r.next_cursor;
     $("notif-more").hidden = !notifCursor;
-    $("notif-empty").hidden = box.children.length > 0 ||
-      r.notifications.length > 0;
-    r.notifications.forEach(n => {
-      const row = document.createElement("div");
-      row.className = "card notif-row" + (n.is_read ? "" : " unread");
-      if (n.actor_id) {
-        row.appendChild(avatarEl(n.actor_name || "?", n.actor_id,
-                                 false, n.actor_photo));
-      } else {
-        const ic = document.createElement("div");
-        ic.className = "avatar notif-ic";
-        // Phase 231: actor-less rows get a line icon; Blood / Skills keep
-        // their emoji by the owner's Phase 220 carve-out.
-        if (NOTIF_EMOJI[n.type]) ic.textContent = NOTIF_EMOJI[n.type];
-        else ic.innerHTML = icon(NOTIF_ICONS[n.type] || "bell");
-        row.appendChild(ic);
-      }
-      const info = document.createElement("div");
-      info.className = "admin-info";
-      const t = document.createElement("div");
-      t.className = "notif-text";
-      if (n.actor_name) {
-        const nm = document.createElement("span");
-        nm.className = "vname";
-        const nmText = document.createElement("b");
-        nmText.className = "vname-text";
-        nmText.textContent = n.actor_name;
-        nm.appendChild(nmText);
-        if (n.actor_verified) nm.appendChild(verifiedBadge());
-        t.append(nm, document.createTextNode(" " + n.text));
-      } else {
-        t.textContent = n.text;
-      }
-      const s = document.createElement("div");
-      s.className = "admin-sub";
-      s.textContent = relTime(n.created_at);
-      info.append(t, s);
-      row.appendChild(info);
-      if (!n.is_read) {
-        const dot = document.createElement("span");
-        dot.className = "notif-dot";
-        row.appendChild(dot);
-      }
-      // Phase 206: a notification whose target is a post opens
-      // the post, not the actor's profile. like / comment / reply /
-      // repost / mention / post share / post_live all carry post_id;
-      // follow / follow_request / message / blood / skill rows have
-      // no post_id and keep opening the actor's profile.
-      if (n.post_id) {
-        row.style.cursor = "pointer";
-        row.onclick = () => openTopPost(n.post_id);
-      } else if (n.actor_id) {
-        row.style.cursor = "pointer";
-        row.onclick = () => openProfile(n.actor_id);
-      }
-      box.appendChild(row);
+    (r.items || []).forEach(it => {
+      box.appendChild(it.kind === "announcement"
+        ? notifAnnounceRow(it)
+        : it.kind === "group" ? notifGroupRow(it)
+        : notifSingleRow(it));
     });
+    const empty = NOTIF_EMPTY[notifFilter] || NOTIF_EMPTY.all;
+    $("notif-empty-title").textContent = empty[0];
+    $("notif-empty-sub").textContent = empty[1];
+    $("notif-empty").hidden = box.children.length > 0;
     fitVerifiedNames(box);
     // Opening the list marks everything read.
     await api("/me/notifications/read", { method: "POST" });
     paintBell(0);
-  } catch (e) { box.textContent = "Could not load notifications."; }
+  } catch (e) {
+    if (reset) box.textContent = "Could not load notifications.";
+    else setStatus("Could not load notifications.");
+  }
 }
 $("notif-more").onclick = () => loadNotifications(false);
 $("hero-bell").onclick = () => showView("notifications");
@@ -12583,6 +12753,87 @@ async function loadBroadcasts() {
 }
 
 
+// Phase 286: admin-controlled announcements (Notifications page).
+let annEditId = null;
+function annFillForm(a) {
+  annEditId = a ? a.id : null;
+  $("ann-title").value = a ? a.title : "";
+  $("ann-message").value = a ? a.message : "";
+  $("ann-action-label").value = a ? (a.action_label || "") : "";
+  $("ann-action-target").value = a ? (a.action_target || "") : "";
+  $("ann-days").value = a ? a.show_days : 7;
+  $("ann-active").checked = a ? !!a.is_active : true;
+  $("ann-save").textContent = a
+    ? "Save changes" : "Publish announcement";
+  $("ann-cancel").hidden = !a;
+  $("ann-status").textContent = a
+    ? "Editing — saving restarts the show window from today."
+    : "";
+}
+async function loadAnnouncements() {
+  const box = $("admin-announcements");
+  if (!box) return;
+  box.innerHTML = "";
+  try {
+    const r = await api("/admin/announcements");
+    if (!r.announcements.length) {
+      box.innerHTML = '<p class="hint">No announcements yet.</p>';
+      return;
+    }
+    r.announcements.forEach(a => {
+      const row = document.createElement("div");
+      row.className = "audit-row ann-row";
+      const t = document.createElement("div");
+      t.className = "admin-title";
+      t.textContent = a.title;
+      const m = document.createElement("div");
+      m.className = "admin-sub";
+      m.textContent = a.message;
+      const s = document.createElement("div");
+      s.className = "admin-sub";
+      s.textContent = (a.expired ? "Expired"
+        : a.is_active ? "Active" : "Off") +
+        " · shows " + a.show_days + " days" +
+        (a.expired ? " — Edit and save to show it again"
+          : a.days_remaining !== null
+            ? " · " + a.days_remaining + " days left" : "") +
+        (a.action_label ? " · button: " + a.action_label : "");
+      const btns = document.createElement("div");
+      btns.className = "ann-btns";
+      const mk = (label, fn) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "ann-btn";
+        b.textContent = label;
+        b.onclick = fn;
+        btns.appendChild(b);
+      };
+      mk("Edit", () => { annFillForm(a);
+        $("cp-sec-announce").scrollIntoView({ behavior: "smooth" }); });
+      mk(a.is_active ? "Turn off" : "Turn on", async () => {
+        try {
+          await api("/admin/announcements/" + a.id,
+            { method: "POST",
+              body: JSON.stringify({ is_active: !a.is_active }) });
+          loadAnnouncements();
+        } catch (e) { setStatus("Could not update announcement."); }
+      });
+      mk("Delete", async () => {
+        if (!confirm("Delete this announcement?")) return;
+        try {
+          await api("/admin/announcements/" + a.id + "/delete",
+            { method: "POST" });
+          if (annEditId === a.id) annFillForm(null);
+          loadAnnouncements();
+          setStatus("Announcement deleted.");
+        } catch (e) { setStatus("Could not delete announcement."); }
+      });
+      row.append(t, m, s, btns);
+      box.appendChild(row);
+    });
+  } catch (e) { box.textContent = "Could not load announcements."; }
+}
+
 let secKind = "";
 let secEntries = [];
 async function loadSecurityLog() {
@@ -13760,6 +14011,7 @@ const CP_FOLD_LOADERS = {
   "cp-sec-designs-top": [loadAdminOverview],
   "cp-sec-designs": [loadAdminDesigns],
   "cp-sec-broadcast": [loadBroadcasts],
+  "cp-sec-announce": [loadAnnouncements],
   "cp-sec-audit": [loadAuditLog],
   "cp-sec-banned": [loadBannedWords],
   "cp-sec-security": [loadSecurityLog],
@@ -14767,6 +15019,40 @@ $("admin-bc-send").onclick = async () => {
   } catch (e) { $("admin-bc-result").textContent = "Broadcast failed."; }
   $("admin-bc-send").disabled = false;
 };
+
+$("ann-save").onclick = async () => {
+  const body = {
+    title: $("ann-title").value.trim(),
+    message: $("ann-message").value.trim(),
+    action_label: $("ann-action-label").value.trim(),
+    action_target: $("ann-action-target").value,
+    show_days: parseInt($("ann-days").value, 10) || 0,
+    is_active: $("ann-active").checked,
+  };
+  if (!body.title || !body.message) {
+    $("ann-status").textContent = "Title and message are needed.";
+    return;
+  }
+  if (body.show_days < 1 || body.show_days > 365) {
+    $("ann-status").textContent = "Show for 1 to 365 days.";
+    return;
+  }
+  $("ann-save").disabled = true;
+  try {
+    await api("/admin/announcements" +
+      (annEditId ? "/" + annEditId : ""),
+      { method: "POST", body: JSON.stringify(body) });
+    setStatus(annEditId ? "Announcement updated."
+                        : "Announcement published.");
+    annFillForm(null);
+    loadAnnouncements();
+  } catch (e) {
+    $("ann-status").textContent =
+      "Could not save the announcement.";
+  }
+  $("ann-save").disabled = false;
+};
+$("ann-cancel").onclick = () => annFillForm(null);
 
 // ------------------------------------------------------------------ ads --
 // AdsGram (Telegram Mini App ad network). Active only when the owner has

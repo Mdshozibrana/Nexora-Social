@@ -37,7 +37,8 @@ GRANT USAGE ON SCHEMA public TO nexora_app;
 --    added habits + habit_ticks (60 tables). Phase 258 added
 --    service_requests (61 tables).)
 GRANT SELECT, INSERT, UPDATE, DELETE ON
-  ad_events, admin_audit_logs, app_settings, banned_words,
+  ad_events, admin_audit_logs, announcement_reads, announcements,
+  app_settings, banned_words,
   blood_requests, broadcasts, challenge90_days,
   challenge90_ledger, challenge_completions,
   challenge_watch_events, comment_likes, comments,

@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=285">
-<link rel="preload" as="script" href="app.js?v=285">
+<link rel="stylesheet" href="style.css?v=286">
+<link rel="preload" as="script" href="app.js?v=286">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -387,8 +387,19 @@
 <section id="view-notifications" hidden>
   <h2 class="view-title">Notifications</h2>
   <p class="hint">Likes, comments, follows, shares and announcements</p>
+  <div id="notif-filters" class="notif-filters">
+    <button type="button" class="ph-chip active" data-nfilter="all">All</button>
+    <button type="button" class="ph-chip" data-nfilter="likes">Likes</button>
+    <button type="button" class="ph-chip" data-nfilter="comments">Comments</button>
+    <button type="button" class="ph-chip" data-nfilter="follows">Follows</button>
+    <button type="button" class="ph-chip" data-nfilter="announcements">Announcements</button>
+  </div>
   <main id="notif-list"></main>
-  <p id="notif-empty" class="empty" hidden>No notifications yet</p>
+  <div id="notif-empty" class="notif-empty" hidden>
+    <span class="notif-empty-icon"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg></span>
+    <p id="notif-empty-title">No notifications yet</p>
+    <p id="notif-empty-sub" class="hint">Likes, comments, follows and announcements will show here.</p>
+  </div>
   <button id="notif-more" class="wide" hidden>Load more</button>
 </section>
 
@@ -614,6 +625,7 @@
     <button type="button" data-target="cp-sec-verify"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg> Verify by Username</button>
     <button type="button" data-target="cp-sec-content"><svg class="ic" aria-hidden="true"><use href="#ic-edit"/></svg> Content</button>
     <button type="button" data-target="cp-sec-broadcast"><svg class="ic" aria-hidden="true"><use href="#ic-megaphone"/></svg> Broadcast</button>
+    <button type="button" data-target="cp-sec-announce"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg> Announcements</button>
     <button type="button" data-target="cp-sec-audit"><svg class="ic" aria-hidden="true"><use href="#ic-file-text"/></svg> Audit Log</button>
     <button type="button" data-target="cp-sec-banned"><svg class="ic" aria-hidden="true"><use href="#ic-ban"/></svg> Banned words</button>
     <button type="button" data-target="cp-sec-security"><svg class="ic" aria-hidden="true"><use href="#ic-lock"/></svg> Security Log</button>
@@ -927,6 +939,43 @@
     <div id="admin-bc-history"></div>
   </div>
   </div>
+  <h3 class="admin-sec" id="cp-sec-announce"><span class="cp-chev">›</span> Announcements</h3>
+  <div class="cp-body" id="cp-body-announce" hidden>
+  <div class="card bc-card">
+    <p class="hint">Shown in every member's Notifications for the number of days you set, then it disappears on its own. Write it in your own words.</p>
+    <input id="ann-title" type="text" maxlength="120" placeholder="Title">
+    <textarea id="ann-message" rows="3" maxlength="2000" placeholder="Message"></textarea>
+    <input id="ann-action-label" type="text" maxlength="60" placeholder="Button label (optional)">
+    <select id="ann-action-target">
+      <option value="">Button opens: nothing</option>
+      <option value="tasks">Tasks / Weekly Challenge</option>
+      <option value="videos">Videos</option>
+      <option value="designs">Design gallery</option>
+      <option value="games">Games</option>
+      <option value="services">Services</option>
+      <option value="feed">Feed</option>
+      <option value="profile">Profile</option>
+      <option value="saved">Saved</option>
+      <option value="leaderboard">Ranks</option>
+      <option value="challenge90">90-Day Challenge</option>
+      <option value="blood">Blood donors</option>
+      <option value="skills">Skill Swap</option>
+      <option value="habits">Habits</option>
+      <option value="messages">Messages</option>
+      <option value="nearby">Nearby</option>
+      <option value="trending">Trending</option>
+      <option value="settings">Settings</option>
+      <option value="notifications">Notifications</option>
+    </select>
+    <label class="ann-days-label">Show for <input id="ann-days" type="number" min="1" max="365" value="7"> days</label>
+    <label class="ann-active-label"><input id="ann-active" type="checkbox" checked> Active</label>
+    <button id="ann-save" type="button" class="wide">Publish announcement</button>
+    <button id="ann-cancel" type="button" class="wide" hidden>Cancel edit</button>
+    <p class="hint" id="ann-status"></p>
+    <div class="admin-title">Announcements</div>
+    <div id="admin-announcements"></div>
+  </div>
+  </div>
   <h3 class="admin-sec" id="cp-sec-audit"><span class="cp-chev">›</span> Audit Log</h3>
   <div class="cp-body" id="cp-body-audit" hidden>
   <div class="card bc-card">
@@ -1177,9 +1226,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=285"></script>
+<script src="vendor/three/three.min.js?v=286"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=285"></script>
-<script src="games.js?v=285"></script>
+<script src="app.js?v=286"></script>
+<script src="games.js?v=286"></script>
 </body>
 </html>

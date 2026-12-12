@@ -19,7 +19,7 @@ photo "received" wording on 202. Upload-id dedupe still replays
 the stored result, never a duplicate post. Album staging
 (/posts/upload-media) keeps the synchronous path — it needs the
 file_id back at once (noted as a follow-up in the PRD).
-1. Versions ?v=285, routes 232, backup 65, health 285, size
+1. Versions ?v=286, routes 236, backup 67, health 286, size
    ceiling, sprite 60.
 2. Server markers: _finish_photo_post + defer_photo + kind photo
    in main.py; photo wording + res.kind check in app.js; bootOk
@@ -32,7 +32,7 @@ file_id back at once (noted as a follow-up in the PRD).
 4. Node harness: positive (real composer submit in a vm, stub DOM).
 5. Node harness fails on pre-255 files (pinned to 202a8e0).
 6. Served assets carry the markers.
-UNCHANGED (guarded here): routes 232, backup 65; the video 202
+UNCHANGED (guarded here): routes 236, backup 67; the video 202
 path; the 251 welcome DM; the 252 suggest auto-scroll; the 253
 Verify By Name fix; the 254 Messages redesign; album staging
 (/posts/upload-media) stays synchronous.
@@ -167,22 +167,22 @@ PNG = ("pic.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 64, "image/png")
 JPEG = ("a.jpg", b"\xff\xd8\xff\xe0" + b"\x00" * 64, "image/jpeg")
 MP4 = ("clip.mp4", b"\x00\x00\x00\x18ftypmp42 fake", "video/mp4")
 
-# --- 1. Version pins: ?v=285, routes 232, backup 65, health 285. --------
-assert HTML.count("?v=285") == 5, HTML.count("?v=285")
+# --- 1. Version pins: ?v=286, routes 236, backup 67, health 286. --------
+assert HTML.count("?v=286") == 5, HTML.count("?v=286")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=285") == 4, JS.count("?v=285")
+assert JS.count("?v=286") == 4, JS.count("?v=286")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=285"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=286"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=285" in HTML
-assert "style.css?v=285" in HTML
-assert _health_version() == 285, _health_version()
+assert "games.js?v=286" in HTML
+assert "style.css?v=286" in HTML
+assert _health_version() == 286, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 232, len(paths)
-assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
+assert len(paths) == 236, len(paths)
+assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=285, routes 232, backup 65, health 285, sprite 60 OK")
+print("1. version ?v=286, routes 236, backup 67, health 286, sprite 60 OK")
 
 # --- 2. Server + client markers. ------------------------------------------
 for bit in ("async def _finish_photo_post(",
@@ -329,15 +329,15 @@ assert r.returncode != 0, "harness must FAIL on pre-255 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL B1. photo 202 shows Processing photo + Photo received" in r.stdout, r.stdout
 assert "FAIL D1. photo markers in JS" in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=285, 0x ?v=284" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=286, 0x ?v=285" in r.stdout, r.stdout
 print("4b. node harness fails on pre-255 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=285") == 5, html.count("?v=285")
+assert html.count("?v=286") == 5, html.count("?v=286")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=285") == 4, served_js.count("?v=285")
+assert served_js.count("?v=286") == 4, served_js.count("?v=286")
 assert ("?v=27" + "0") not in served_js
 assert "Processing photo…" in served_js
 assert 'res.kind === "photo"' in served_js

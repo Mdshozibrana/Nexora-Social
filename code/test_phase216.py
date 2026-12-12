@@ -214,23 +214,23 @@ print("6. games untouched (4 kept games) OK")
 # --- 7. Phase 215 markers intact ----------------------------------------
 assert JS.count("setBtnState") == 13, JS.count("setBtnState")
 assert JS.count("loadVendor") == 6, JS.count("loadVendor")
-assert JS.count("{thumb: true}") == 12, JS.count("{thumb: true}")
+assert JS.count("{thumb: true}") == 13, JS.count("{thumb: true}")
 print("7. Phase 214/215 markers intact OK")
 
 # --- 8. Version pins + routes + backup + health -------------------------
-assert HTML.count("?v=285") == 5, HTML.count("?v=285")
+assert HTML.count("?v=286") == 5, HTML.count("?v=286")
 assert "?v=21" + "5" not in HTML, "shell still on the previous version"
-assert "app.js?v=285" in HTML and "games.js?v=285" in HTML
-assert "style.css?v=285" in HTML
-assert 'menu_url.rstrip("/") + "/?v=285"' in BOT
+assert "app.js?v=286" in HTML and "games.js?v=286" in HTML
+assert "style.css?v=286" in HTML
+assert 'menu_url.rstrip("/") + "/?v=286"' in BOT
 assert ("/?v=21" + "5") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 232, len(paths)
-assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-assert _health_version() == 285, _health_version()
+assert len(paths) == 236, len(paths)
+assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+assert _health_version() == 286, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
-print("8. version ?v=285, routes 196, backup 55, health 216 OK")
+print("8. version ?v=286, routes 196, backup 55, health 216 OK")
 
 # --- 9. Negative control: harness must fail on pre-216 app.js -----------
 # Pinned to the fixed Phase 215 commit eb47b4c (NOT HEAD — HEAD moves

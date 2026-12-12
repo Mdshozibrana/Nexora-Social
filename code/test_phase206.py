@@ -133,18 +133,15 @@ def check_post_rows(rows, ntype, pid, actor):
 
 
 # --- 1. Client: post rows open the post, person rows open the profile.
-NEW_BLOCK = """      // Phase 206: a notification whose target is a post opens
-      // the post, not the actor's profile. like / comment / reply /
-      // repost / mention / post share / post_live all carry post_id;
-      // follow / follow_request / message / blood / skill rows have
-      // no post_id and keep opening the actor's profile.
-      if (n.post_id) {
-        row.style.cursor = "pointer";
-        row.onclick = () => openTopPost(n.post_id);
-      } else if (n.actor_id) {
-        row.style.cursor = "pointer";
-        row.onclick = () => openProfile(n.actor_id);
-      }
+NEW_BLOCK = """  // Phase 206: a notification whose target is a post opens the
+  // post, not the actor's profile.
+  if (it.post_id) {
+    row.style.cursor = "pointer";
+    row.onclick = () => openTopPost(it.post_id);
+  } else if (it.actor) {
+    row.style.cursor = "pointer";
+    row.onclick = () => openProfile(it.actor.id);
+  }
 """
 assert NEW_BLOCK in JS, "Phase 206 routing block missing from app.js"
 OLD_BLOCK = """      if (n.actor_id) {
@@ -155,11 +152,13 @@ OLD_BLOCK = """      if (n.actor_id) {
 assert OLD_BLOCK not in JS, "old unconditional profile tap still in app.js"
 # The routing is data-driven (post_id presence), not a type list:
 # loadNotifications must not branch on n.type for the tap target.
-m = re.search(r"async function loadNotifications\(reset\) \{.*?\n\}\n\$\(\"notif-more\"\)",
+m = re.search(r"function notifSingleRow\(it\) \{.*?\n\}\nfunction paintNotifFilters",
               JS, re.S)
-assert m, "loadNotifications not found"
-assert "n.type ===" not in m.group(0), "tap routes on type, not post_id"
-assert "openTopPost" in m.group(0), "loadNotifications never opens a post"
+assert m, "notifSingleRow not found"
+assert "openTopPost(it.post_id)" in m.group(0), "row never opens a post"
+assert m.group(0).index("if (it.post_id)") < \
+    m.group(0).index("else if (it.actor)"), \
+    "tap must route on post_id before actor"
 # The Phase 134 single-post opener is what the tap uses.
 assert "async function openTopPost(postId)" in JS
 assert 'api("/posts/" + postId)' in JS
@@ -248,17 +247,17 @@ for _src in (MAIN, SERVICES):
 print("3. API returns post_id; record() post_id inventory clean OK")
 
 # --- 4. Version pins + routes + backup + health. -----------------------
-assert HTML.count("?v=285") == 5, HTML.count("?v=285")
+assert HTML.count("?v=286") == 5, HTML.count("?v=286")
 assert "?v=20" + "7" not in HTML
-assert "app.js?v=285" in HTML and "games.js?v=285" in HTML
-assert "style.css?v=285" in HTML
-assert 'menu_url.rstrip("/") + "/?v=285"' in BOT
+assert "app.js?v=286" in HTML and "games.js?v=286" in HTML
+assert "style.css?v=286" in HTML
+assert 'menu_url.rstrip("/") + "/?v=286"' in BOT
 assert ("/?v=20" + "7") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 232, len(paths)
-assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-assert _health_version() == 285, _health_version()
-print("4. version ?v=285, routes 191, backup 55, health 206 OK")
+assert len(paths) == 236, len(paths)
+assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+assert _health_version() == 286, _health_version()
+print("4. version ?v=286, routes 191, backup 55, health 206 OK")
 
 # --- 5. app.js still parses + the Node harness proves the tap routing. -
 r = subprocess.run(["node", "--check",

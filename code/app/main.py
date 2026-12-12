@@ -8536,10 +8536,68 @@ _NOTIF_PHRASES = {
 }
 
 
+# Phase 286: filter tabs over the same records. Types not listed
+# (share, repost, tip, post_live, verification, blood, skills,
+# challenge, payout, message) live in All only — nothing vanishes.
+_NOTIF_FILTERS = {
+    "likes": ("like",),
+    "comments": ("comment", "reply", "mention"),
+    "follows": ("follow", "follow_request"),
+    "announcements": ("announcement",),
+}
+# Phase 286: these group by (type, post) — "A, B and 2 others liked
+# your post" instead of one identical row per actor.
+_NOTIF_GROUP_TYPES = ("like", "comment", "reply", "repost", "share",
+                      "mention", "tip")
+
+
+def _announce_visible(db):
+    """Phase 286: announcements members see right now — active and
+    not past their show-for-N-days expiry."""
+    now = datetime.utcnow()
+    return db.query(models.Announcement).filter(
+        models.Announcement.is_active == True,  # noqa: E712
+        (models.Announcement.expires_at.is_(None)) |
+        (models.Announcement.expires_at > now)) \
+        .order_by(models.Announcement.id.desc()).all()
+
+
+def _announce_read_ids(db, user_id, ann_ids):
+    if not ann_ids:
+        return set()
+    return {r.announcement_id for r in db.query(
+        models.AnnouncementRead).filter(
+        models.AnnouncementRead.user_id == user_id,
+        models.AnnouncementRead.announcement_id.in_(ann_ids)).all()}
+
+
+def _announce_item(a, is_read):
+    return {
+        "kind": "announcement", "id": a.id, "title": a.title,
+        "message": a.message, "action_label": a.action_label or "",
+        "action_target": a.action_target or "",
+        "is_read": bool(is_read),
+        "created_at": a.created_at.isoformat() if a.created_at else None,
+    }
+
+
+def _notif_actor(actor):
+    if actor is None:
+        return None
+    return {"id": actor.telegram_id, "name": actor.first_name,
+            "username": actor.username,
+            "photo": actor.photo_file_id,
+            "verified": _verified(actor),
+            "is_private": bool(getattr(actor, "is_private", False))}
+
+
 @app.get("/me/notifications")
 def my_notifications(cursor: int = 0, limit: int = 30,
+                     filter: str = "all",
                      user: models.User = Depends(current_user),
                      db: Session = Depends(get_db)):
+    if filter != "all" and filter not in _NOTIF_FILTERS:
+        raise HTTPException(400, "Unknown notification filter")
     # Phase 182 (audit L15): notifications from a muted actor
     # are hidden from the viewer — the rows AND the unread
     # count, so the bell badge cannot inflate from a member
@@ -8558,17 +8616,54 @@ def my_notifications(cursor: int = 0, limit: int = 30,
             models.Notification.user_id == user.telegram_id,
             models.Notification.is_read == False,
             models.Notification.actor_id.in_(hidden)).count()
+    # Phase 286: unread announcement cards count toward the bell
+    # badge too (the badge reflects unread items, cards included).
+    visible_ann = _announce_visible(db)
+    ann_read = _announce_read_ids(
+        db, user.telegram_id, [a.id for a in visible_ann])
+    unread += sum(1 for a in visible_ann if a.id not in ann_read)
     q = db.query(models.Notification).filter_by(
         user_id=user.telegram_id)
+    if filter != "all":
+        q = q.filter(models.Notification.type.in_(
+            _NOTIF_FILTERS[filter]))
     if cursor:
         q = q.filter(models.Notification.id < cursor)
     rows = q.order_by(models.Notification.id.desc()) \
         .limit(max(1, min(limit, 50))).all()
+    # Cursor/length semantics stay the pre-286 ones: based on the
+    # raw page, before muted/blocked actors are hidden.
+    raw_last = rows[-1].id if rows else None
+    raw_len = len(rows)
+    rows = [n for n in rows
+            if not (n.actor_id is not None and n.actor_id in hidden)]
+    actor_ids = {n.actor_id for n in rows if n.actor_id}
+    actors = {}
+    if actor_ids:
+        actors = {u.telegram_id: u for u in db.query(models.User)
+                  .filter(models.User.telegram_id.in_(actor_ids))
+                  .all()}
+    # Phase 286: post thumbnails for the rows (photo media, else the
+    # video poster; a repost shows the original; deleted = none).
+    post_ids = {n.post_id for n in rows if n.post_id}
+    thumbs = {}
+    if post_ids:
+        posts = {p.id: p for p in db.query(models.Post)
+                 .filter(models.Post.id.in_(post_ids)).all()}
+        orig_ids = {p.repost_of_id for p in posts.values()
+                    if p.repost_of_id}
+        origs = {}
+        if orig_ids:
+            origs = {p.id: p for p in db.query(models.Post)
+                     .filter(models.Post.id.in_(orig_ids)).all()}
+        for pid, p in posts.items():
+            src = origs.get(p.repost_of_id, p) if p.repost_of_id else p
+            if src is not None and not src.is_deleted:
+                thumbs[pid] = src.thumb_file_id or (
+                    src.media_file_id if src.type == "photo" else None)
     out = []
     for n in rows:
-        if n.actor_id is not None and n.actor_id in hidden:
-            continue
-        actor = db.get(models.User, n.actor_id) if n.actor_id else None
+        actor = actors.get(n.actor_id) if n.actor_id else None
         out.append({
             "id": n.id, "type": n.type, "post_id": n.post_id,
             "text": n.text or _NOTIF_PHRASES.get(n.type, ""),
@@ -8580,8 +8675,86 @@ def my_notifications(cursor: int = 0, limit: int = 30,
             "actor_verified": _verified(actor) if actor else False,
             "created_at": n.created_at.isoformat() if n.created_at else None,
         })
-    return {"notifications": out, "unread_count": unread,
-            "next_cursor": rows[-1].id if len(rows) == limit else None}
+    # Phase 286: grouped items for the redesigned list. Grouping is
+    # over this page of real records — every count is a real record
+    # count, every named actor a real actor.
+    follow_state = {}
+    if actor_ids:
+        follow_state = {fid: "following" for (fid,) in db.query(
+            models.Follow.following_id).filter(
+            models.Follow.follower_id == user.telegram_id,
+            models.Follow.following_id.in_(actor_ids)).all()}
+        for (tid,) in db.query(models.FollowRequest.target_id).filter(
+                models.FollowRequest.requester_id == user.telegram_id,
+                models.FollowRequest.target_id.in_(actor_ids),
+                models.FollowRequest.status == "pending").all():
+            follow_state.setdefault(tid, "requested")
+    items = []
+    groups = {}
+    for n in rows:
+        actor = actors.get(n.actor_id) if n.actor_id else None
+        if n.type in _NOTIF_GROUP_TYPES and n.post_id:
+            key = (n.type, n.post_id)
+            g = groups.get(key)
+            if g is None:
+                g = {"kind": "group", "type": n.type,
+                     "post_id": n.post_id, "count": 0,
+                     "actors": [], "others": 0, "actor_count": 0,
+                     "is_read": True,
+                     "text": _NOTIF_PHRASES.get(n.type, ""),
+                     "post_thumb": thumbs.get(n.post_id),
+                     "preview": None, "preview_by": None,
+                     "created_at": (n.created_at.isoformat()
+                                    if n.created_at else None),
+                     "_seen": set()}
+                groups[key] = g
+                items.append(g)
+            g["count"] += 1
+            if not n.is_read:
+                g["is_read"] = False
+            if n.actor_id and n.actor_id not in g["_seen"]:
+                g["_seen"].add(n.actor_id)
+                g["actor_count"] += 1
+                if len(g["actors"]) < 2 and actor is not None:
+                    g["actors"].append(_notif_actor(actor))
+        else:
+            items.append({
+                "kind": "single", "id": n.id, "type": n.type,
+                "post_id": n.post_id,
+                "text": n.text or _NOTIF_PHRASES.get(n.type, ""),
+                "is_read": bool(n.is_read),
+                "actor": _notif_actor(actor),
+                "post_thumb": thumbs.get(n.post_id),
+                "follow_state": follow_state.get(n.actor_id),
+                "created_at": (n.created_at.isoformat()
+                               if n.created_at else None),
+            })
+    for g in groups.values():
+        seen = g.pop("_seen")
+        g["others"] = max(0, g["actor_count"] - len(g["actors"]))
+        # Phase 286: the newest real comment behind a comment/reply
+        # group rides as the preview pill — never invented text.
+        if g["type"] in ("comment", "reply") and seen:
+            c = db.query(models.Comment).filter(
+                models.Comment.post_id == g["post_id"],
+                models.Comment.user_id.in_(seen)) \
+                .order_by(models.Comment.id.desc()).first()
+            if c is not None and c.text:
+                g["preview"] = c.text[:140]
+                by = actors.get(c.user_id)
+                g["preview_by"] = (("@" + by.username)
+                                   if by is not None and by.username
+                                   else (by.first_name if by else None))
+    # Phase 286: announcement cards merge into the first page of
+    # All / Announcements, newest first with everything else.
+    if not cursor and filter in ("all", "announcements"):
+        items += [_announce_item(a, a.id in ann_read)
+                  for a in visible_ann]
+        items.sort(key=lambda it: it["created_at"] or "",
+                   reverse=True)
+    return {"notifications": out, "items": items, "filter": filter,
+            "unread_count": unread,
+            "next_cursor": raw_last if raw_len == limit else None}
 
 
 @app.post("/me/notifications/read")
@@ -8590,8 +8763,34 @@ def my_notifications_read(user: models.User = Depends(current_user),
     db.query(models.Notification).filter_by(
         user_id=user.telegram_id, is_read=False) \
         .update({"is_read": True})
+    # Phase 286: opening the list also clears the announcement
+    # dots — every currently visible card counts as seen.
+    visible = _announce_visible(db)
+    done = _announce_read_ids(db, user.telegram_id,
+                              [a.id for a in visible])
+    for a in visible:
+        if a.id not in done:
+            db.add(models.AnnouncementRead(
+                announcement_id=a.id, user_id=user.telegram_id))
     db.commit()
     return {"ok": True, "unread_count": 0}
+
+
+@app.post("/me/announcements/{ann_id}/read")
+def my_announcement_read(ann_id: int,
+                         user: models.User = Depends(current_user),
+                         db: Session = Depends(get_db)):
+    """Phase 286: tapping an announcement card marks just that
+    card read (idempotent)."""
+    if db.get(models.Announcement, ann_id) is None:
+        raise HTTPException(404, "Announcement not found")
+    exists = db.query(models.AnnouncementRead).filter_by(
+        announcement_id=ann_id, user_id=user.telegram_id).first()
+    if exists is None:
+        db.add(models.AnnouncementRead(
+            announcement_id=ann_id, user_id=user.telegram_id))
+        db.commit()
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------------------
@@ -10123,6 +10322,147 @@ def admin_broadcasts(limit: int = 20,
         "delivered_count": r.delivered_count,
         "total_count": r.total_count,
     } for r in rows]}
+
+
+# Phase 286: admin-controlled announcements for the Notifications
+# page. The admin writes title + message free-form, picks how many
+# days it shows, and can toggle/edit/delete it. Expired rows stay
+# listed (marked expired) for re-activation.
+_ANNOUNCE_TARGETS = {
+    "", "feed", "videos", "designs", "tasks", "games", "services",
+    "saved", "notifications", "profile", "leaderboard", "blood",
+    "skills", "habits", "challenge90", "messages", "nearby",
+    "trending", "settings",
+}
+
+
+class AnnouncementIn(BaseModel):
+    title: str = Field(max_length=120)
+    message: str = Field(max_length=2000)
+    action_label: str = Field(default="", max_length=60)
+    action_target: str = Field(default="", max_length=64)
+    show_days: int = 7
+    is_active: bool = True
+
+
+class AnnouncementEditIn(BaseModel):
+    title: Optional[str] = Field(default=None, max_length=120)
+    message: Optional[str] = Field(default=None, max_length=2000)
+    action_label: Optional[str] = Field(default=None, max_length=60)
+    action_target: Optional[str] = Field(default=None, max_length=64)
+    show_days: Optional[int] = None
+    is_active: Optional[bool] = None
+
+
+def _announce_check(title, message, action_target, show_days):
+    if not (title or "").strip():
+        raise HTTPException(400, "Announcement title is empty")
+    if not (message or "").strip():
+        raise HTTPException(400, "Announcement message is empty")
+    if action_target not in _ANNOUNCE_TARGETS:
+        raise HTTPException(400, "Unknown announcement target")
+    if show_days is None or not (1 <= int(show_days) <= 365):
+        raise HTTPException(400, "Show for 1 to 365 days")
+
+
+def _announce_admin_row(a):
+    now = datetime.utcnow()
+    expired = bool(a.expires_at and a.expires_at <= now)
+    days_left = None
+    if a.expires_at and not expired:
+        days_left = max(0, (a.expires_at - now).days)
+    return {
+        "id": a.id, "title": a.title, "message": a.message,
+        "action_label": a.action_label or "",
+        "action_target": a.action_target or "",
+        "show_days": a.show_days, "is_active": bool(a.is_active),
+        "expired": expired, "days_remaining": days_left,
+        "created_at": a.created_at.isoformat() if a.created_at else None,
+        "expires_at": a.expires_at.isoformat() if a.expires_at else None,
+    }
+
+
+@app.get("/admin/announcements")
+def admin_announcements(admin: models.User = Depends(admin_user),
+                        db: Session = Depends(get_db)):
+    rows = db.query(models.Announcement) \
+        .order_by(models.Announcement.id.desc()).all()
+    return {"announcements": [_announce_admin_row(a) for a in rows]}
+
+
+@app.post("/admin/announcements")
+def admin_announcement_create(body: AnnouncementIn,
+                              admin: models.User = Depends(admin_user),
+                              db: Session = Depends(get_db)):
+    _enforce_rate("admin_mutation", f"a{admin.telegram_id}")
+    _announce_check(body.title, body.message, body.action_target,
+                    body.show_days)
+    now = datetime.utcnow()
+    a = models.Announcement(
+        title=body.title.strip(), message=body.message.strip(),
+        action_label=(body.action_label or "").strip(),
+        action_target=body.action_target or "",
+        show_days=int(body.show_days), is_active=bool(body.is_active),
+        created_by=admin.telegram_id, created_at=now,
+        expires_at=now + timedelta(days=int(body.show_days)))
+    db.add(a)
+    db.flush()
+    _audit(db, admin, "announcement_create", target_id=a.id,
+           detail=f"{a.title} ({a.show_days}d)")
+    db.commit()
+    return {"announcement": _announce_admin_row(a)}
+
+
+@app.post("/admin/announcements/{ann_id}")
+def admin_announcement_edit(ann_id: int, body: AnnouncementEditIn,
+                            admin: models.User = Depends(admin_user),
+                            db: Session = Depends(get_db)):
+    _enforce_rate("admin_mutation", f"a{admin.telegram_id}")
+    a = db.get(models.Announcement, ann_id)
+    if a is None:
+        raise HTTPException(404, "Announcement not found")
+    title = a.title if body.title is None else body.title
+    message = a.message if body.message is None else body.message
+    target = (a.action_target if body.action_target is None
+              else body.action_target)
+    days = a.show_days if body.show_days is None else body.show_days
+    _announce_check(title, message, target, days)
+    a.title = title.strip()
+    a.message = message.strip()
+    if body.action_label is not None:
+        a.action_label = body.action_label.strip()
+    a.action_target = target or ""
+    if body.is_active is not None:
+        a.is_active = bool(body.is_active)
+    # Setting the days (re)starts the show window from now — that is
+    # how an expired announcement is extended / re-activated.
+    if body.show_days is not None:
+        a.show_days = int(body.show_days)
+        a.expires_at = datetime.utcnow() + timedelta(
+            days=int(body.show_days))
+    a.updated_at = datetime.utcnow()
+    _audit(db, admin, "announcement_edit", target_id=a.id,
+           detail=a.title)
+    db.commit()
+    return {"announcement": _announce_admin_row(a)}
+
+
+@app.post("/admin/announcements/{ann_id}/delete")
+def admin_announcement_delete(ann_id: int,
+                              admin: models.User = Depends(admin_user),
+                              db: Session = Depends(get_db)):
+    _enforce_rate("admin_mutation", f"a{admin.telegram_id}")
+    a = db.get(models.Announcement, ann_id)
+    if a is None:
+        raise HTTPException(404, "Announcement not found")
+    title = a.title
+    db.query(models.AnnouncementRead).filter_by(
+        announcement_id=ann_id).delete()
+    db.delete(a)
+    _audit(db, admin, "announcement_delete", target_id=ann_id,
+           detail=title)
+    db.commit()
+    return {"ok": True}
 
 
 @app.get("/admin/tips")
@@ -11839,6 +12179,9 @@ _BACKUP_TABLES = [
     # Phase 269: 90-day check-in challenge — day rows + USD ledger.
     ("challenge90_days", models.Challenge90Day),
     ("challenge90_ledger", models.Challenge90Ledger),
+    # Phase 286: admin announcements + per-member read rows.
+    ("announcements", models.Announcement),
+    ("announcement_reads", models.AnnouncementRead),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
 _BACKUP_MAX_BYTES = 50 * 1024 * 1024

@@ -33,7 +33,7 @@ suite + harness that pinned 615,000. Documented in the PRD addendum.
 This is Phase 264 (version follows build order). Bot Referral is
 now Phase 265 (brief phase265_brief.md, still blocked).
 
-- 1. Versions ?v=285, routes 232, backup 65, health 285, ceiling
+- 1. Versions ?v=286, routes 236, backup 67, health 286, ceiling
    680000, sprite 60.
 - 2. Markers (route + gate + rank order + limit 100; section after
    Services; loader wired into loadAdmin; no write endpoint; no
@@ -133,24 +133,24 @@ AYESHA = H(601, "Ayesha", "ayesha")
 BILAL = H(602, "Bilal", "bilal")
 CHANDNI = H(603, "Chandni", "chandni")
 
-# --- 1. Version pins: ?v=285, routes 232, backup 65, health 285. --------
-assert HTML.count("?v=285") == 5, HTML.count("?v=285")
+# --- 1. Version pins: ?v=286, routes 236, backup 67, health 286. --------
+assert HTML.count("?v=286") == 5, HTML.count("?v=286")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=285") == 4, JS.count("?v=285")
+assert JS.count("?v=286") == 4, JS.count("?v=286")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=285"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=286"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=285" in HTML
-assert "style.css?v=285" in HTML
-assert _health_version() == 285, _health_version()
+assert "games.js?v=286" in HTML
+assert "style.css?v=286" in HTML
+assert _health_version() == 286, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 232, len(paths)
+assert len(paths) == 236, len(paths)
 assert "/admin/challenge/completions" in paths
 assert "/me/challenge" in paths
-assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=285, routes 232, backup 65, health 285, "
+print("1. version ?v=286, routes 236, backup 67, health 286, "
       "ceiling 680000, sprite 60 OK")
 
 # --- 2. Markers. -----------------------------------------------------------
@@ -166,7 +166,7 @@ assert 'id="cp-sec-challenge"' in HTML
 assert 'id="admin-challenge"' in HTML
 assert HTML.index('id="admin-challenge"') > HTML.index('id="admin-services"')
 assert HTML.index('id="cp-sec-challenge"') > HTML.index('id="cp-sec-services"')
-# No jump-menu entry (Services precedent, 258) — nav stays 24 targets.
+# No jump-menu entry (Services precedent, 258) — nav stays 25 targets.
 assert 'data-target="cp-sec-challenge"' not in HTML
 # Loader + helpers + loadAdmin wiring.
 assert "async function loadAdminChallenge(week) {" in JS
@@ -276,7 +276,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-264 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=285, 0x ?v=284" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=286, 0x ?v=285" in r.stdout, r.stdout
 assert "FAIL A0. loadAdminChallenge exists" in r.stdout, r.stdout
 assert "FAIL C1a. default week fetches /admin/challenge/completions (no week param)" in r.stdout, r.stdout
 assert "FAIL D2. server route is admin-gated, rank-ordered, capped at 100" in r.stdout, r.stdout
@@ -284,12 +284,12 @@ print("4b. node harness fails on pre-264 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=285") == 5, html.count("?v=285")
+assert html.count("?v=286") == 5, html.count("?v=286")
 assert ("?v=27" + "0") not in html
 assert 'id="admin-challenge"' in html
 assert 'id="cp-sec-challenge"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=285") == 4, served_js.count("?v=285")
+assert served_js.count("?v=286") == 4, served_js.count("?v=286")
 assert ("?v=27" + "0") not in served_js
 assert "loadAdminChallenge" in served_js
 assert "No completions this week yet." in served_js
@@ -316,10 +316,10 @@ assert "applyVbu" in JS
 assert "loadServices" in JS
 assert "/admin/services" in MAIN
 assert 'id="admin-services"' in HTML
-# 224: Admin Panel jump menu still 24 targets (no nav entry added).
+# 224: Admin Panel jump menu still 25 targets (no nav entry added).
 _nav = HTML[HTML.index('class="cp-nav"'):]
 _nav = _nav[:_nav.index("</div>")]
-assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 24
+assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 25
 # 253: Verify By Name has a 30 s timeout and a truthful wake-up line.
 assert "const VBU_TIMEOUT_MS = 30000;" in JS
 assert "Server is waking up" in JS

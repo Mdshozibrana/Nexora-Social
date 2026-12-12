@@ -24,7 +24,7 @@ returns exactly the same keys. The 235 test + harness were updated
 to pin the Focus Cards frame (246 precedent: a superseded design's
 test is rewritten, not left pinning the removed frame).
 
-- 1. Versions ?v=285, routes 232, backup 65, health 285, size
+- 1. Versions ?v=286, routes 236, backup 67, health 286, size
    ceiling 650,000 (bytes AND chars), sprite 60.
    ?v=272 was never shipped (Phase 272 was an audit with no deploy).
 - 2. Focus Cards markers (JS/CSS/shell) + hero gone + old flat
@@ -123,28 +123,28 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=285, routes 232, backup 65, health 285. --------
-assert HTML.count("?v=285") == 5, HTML.count("?v=285")
-assert ("?v=28" + "4") not in HTML
+# --- 1. Version pins: ?v=286, routes 236, backup 67, health 286. --------
+assert HTML.count("?v=286") == 5, HTML.count("?v=286")
+assert ("?v=28" + "5") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=285") == 4, JS.count("?v=285")
-assert ("?v=28" + "4") not in JS
+assert JS.count("?v=286") == 4, JS.count("?v=286")
+assert ("?v=28" + "5") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=285"' in BOT
-assert ("/?v=28" + "4") not in BOT
+assert 'menu_url.rstrip("/") + "/?v=286"' in BOT
+assert ("/?v=28" + "5") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=285" in HTML
-assert "style.css?v=285" in HTML
-assert _health_version() == 285, _health_version()
+assert "games.js?v=286" in HTML
+assert "style.css?v=286" in HTML
+assert _health_version() == 286, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 232, len(paths)
+assert len(paths) == 236, len(paths)
 assert "/services" in paths
 assert "/me/services" in paths
 assert "/me/challenge90" in paths
-assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=285, routes 232, backup 65, health 285, sprite 60 OK")
+print("1. version ?v=286, routes 236, backup 67, health 286, sprite 60 OK")
 
 # --- 2a. Focus Cards markers (JS). ---------------------------------------
 assert "function habitWeekFill(h)" in JS
@@ -279,7 +279,7 @@ class _NestParser(HTMLParser):
 _np = _NestParser()
 _np.feed(HTML)
 assert _np.admin == 1, _np.admin
-assert len(_np.h3s) == 24, len(_np.h3s)
+assert len(_np.h3s) == 25, len(_np.h3s)
 assert all("view-admin" in ids and "app-scroll" in ids
            for ids in _np.h3s), \
     [ids for ids in _np.h3s if "view-admin" not in ids][:3]
@@ -397,8 +397,8 @@ print("4b. node harness fails on pre-278 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=285") == 5, html.count("?v=285")
-assert ("?v=28" + "4") not in html
+assert html.count("?v=286") == 5, html.count("?v=286")
+assert ("?v=28" + "5") not in html
 assert ("?v=27" + "2") not in html
 assert 'data-go="habits"' in html
 assert 'id="view-habits"' in html
@@ -406,8 +406,8 @@ assert 'id="habit-today"' in html
 assert 'id="habit-hero"' not in html
 assert 'habit-priv' not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=285") == 4, served_js.count("?v=285")
-assert ("?v=28" + "4") not in served_js
+assert served_js.count("?v=286") == 4, served_js.count("?v=286")
+assert ("?v=28" + "5") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "habit-focus" in served_js
 assert "habitWeekFill" in served_js
@@ -422,7 +422,7 @@ assert "const DIAG_LABELS" in served_js
 # not just the repo file).
 _np2 = _NestParser()
 _np2.feed(html)
-assert _np2.admin == 1 and len(_np2.h3s) == 24, (_np2.admin, len(_np2.h3s))
+assert _np2.admin == 1 and len(_np2.h3s) == 25, (_np2.admin, len(_np2.h3s))
 assert all("view-admin" in ids for ids in _np2.h3s)
 assert _np2.strays == [], _np2.strays
 served_css = c.get("/webapp/style.css").text
@@ -499,10 +499,10 @@ assert "applyVbu" in JS
 assert "/admin/services" in MAIN
 assert 'id="admin-services"' in HTML
 assert "SERVICE_CATALOG" in MAIN
-# 224: Admin Panel jump menu still 24 targets (no nav entry added).
+# 224: Admin Panel jump menu still 25 targets (no nav entry added).
 _nav = HTML[HTML.index('class="cp-nav"'):]
 _nav = _nav[:_nav.index("</div>")]
-assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 24
+assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 25
 # 253: Verify By Name has a 30 s timeout and a truthful wake-up line.
 assert "const VBU_TIMEOUT_MS = 30000;" in JS
 assert "Server is waking up" in JS

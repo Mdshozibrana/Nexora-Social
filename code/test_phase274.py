@@ -17,7 +17,7 @@ included the panel's own rendered label lines). The 273 overlay is
 KEPT for phone verification; detach, TOTP gate, fold, sidebar and all
 features are untouched.
 
-- 1. Versions ?v=285, routes 232, backup 65, health 285, size
+- 1. Versions ?v=286, routes 236, backup 67, health 286, size
    ceiling stays 640,000 (app.js ~635,500 B on disk), sprite 60.
    ?v=272 was never shipped (Phase 272 was an audit with no deploy).
 - 2. Nesting proof (parse the shell: 1x #view-admin, 24/24 h3 inside
@@ -118,35 +118,35 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=285, routes 232, backup 65, health 285. --------
-assert HTML.count("?v=285") == 5, HTML.count("?v=285")
-assert ("?v=28" + "4") not in HTML
+# --- 1. Version pins: ?v=286, routes 236, backup 67, health 286. --------
+assert HTML.count("?v=286") == 5, HTML.count("?v=286")
+assert ("?v=28" + "5") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=285") == 4, JS.count("?v=285")
-assert ("?v=28" + "4") not in JS
+assert JS.count("?v=286") == 4, JS.count("?v=286")
+assert ("?v=28" + "5") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=285"' in BOT
-assert ("/?v=28" + "4") not in BOT
+assert 'menu_url.rstrip("/") + "/?v=286"' in BOT
+assert ("/?v=28" + "5") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=285" in HTML
-assert "style.css?v=285" in HTML
-assert _health_version() == 285, _health_version()
+assert "games.js?v=286" in HTML
+assert "style.css?v=286" in HTML
+assert _health_version() == 286, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 232, len(paths)
+assert len(paths) == 236, len(paths)
 assert "/services" in paths
 assert "/me/services" in paths
 assert "/me/challenge90" in paths
-assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=285, routes 232, backup 65, health 285, sprite 60 OK")
+print("1. version ?v=286, routes 236, backup 67, health 286, sprite 60 OK")
 
 # --- 2. Diagnostics overlay markers (read-only, temporary). --------------
 # --- 2a. Nesting proof: the root cause, verified by PARSING. --------
 # Phase 272's audit checked source LINE RANGES (558-991) and assumed
 # nesting from them; line ranges do not establish parentage. Parse the
 # shell with a real parser and assert the ancestor chains: exactly one
-# #view-admin, all 24 h3.admin-sec inside it, #view-admin inside
+# #view-admin, all 25 h3.admin-sec inside it, #view-admin inside
 # #app-scroll, no h3 a direct child of <body>, div balance 0, no
 # stray </div> anywhere in the file.
 class _NestParser(HTMLParser):
@@ -201,7 +201,7 @@ class _NestParser(HTMLParser):
 _np = _NestParser()
 _np.feed(HTML)
 assert _np.admin == 1, _np.admin
-assert len(_np.h3s) == 24, len(_np.h3s)
+assert len(_np.h3s) == 25, len(_np.h3s)
 assert all("view-admin" in ids and "app-scroll" in ids
            for ids in _np.h3s), \
     [ids for ids in _np.h3s if "view-admin" not in ids][:3]
@@ -335,23 +335,23 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-274 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=285, 0x ?v=284" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=286, 0x ?v=285" in r.stdout, r.stdout
 assert "FAIL D0. diag markers (collect/render/open/close/tap + Settings row + CSS + 274 subtraction)" in r.stdout, r.stdout
-assert "FAIL N1b. all 24 h3.admin-sec inside #view-admin inside #app-scroll" in r.stdout, r.stdout
+assert "FAIL N1b. all 25 h3.admin-sec inside #view-admin inside #app-scroll" in r.stdout, r.stdout
 assert "FAIL N2a. refresh on feed keeps every label at 0 (panel text excluded)" in r.stdout, r.stdout
 print("4b. node harness fails on pre-274 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=285") == 5, html.count("?v=285")
-assert ("?v=28" + "4") not in html
+assert html.count("?v=286") == 5, html.count("?v=286")
+assert ("?v=28" + "5") not in html
 assert ("?v=27" + "2") not in html
 assert 'class="admin-ghost-guard"' in html
 assert 'inert aria-hidden="true" hidden' in html
 assert 'id="view-admin"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=285") == 4, served_js.count("?v=285")
-assert ("?v=28" + "4") not in served_js
+assert served_js.count("?v=286") == 4, served_js.count("?v=286")
+assert ("?v=28" + "5") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "function diagCollect() {" in served_js
 assert "const DIAG_LABELS" in served_js
@@ -361,7 +361,7 @@ assert "document.elementFromPoint" in served_js
 # not just the repo file).
 _np2 = _NestParser()
 _np2.feed(html)
-assert _np2.admin == 1 and len(_np2.h3s) == 24, (_np2.admin, len(_np2.h3s))
+assert _np2.admin == 1 and len(_np2.h3s) == 25, (_np2.admin, len(_np2.h3s))
 assert all("view-admin" in ids for ids in _np2.h3s)
 assert _np2.strays == [], _np2.strays
 assert "Math.max(0, inBody - inPanel)" in served_js
@@ -416,10 +416,10 @@ assert "applyVbu" in JS
 assert "/admin/services" in MAIN
 assert 'id="admin-services"' in HTML
 assert "SERVICE_CATALOG" in MAIN
-# 224: Admin Panel jump menu still 24 targets (no nav entry added).
+# 224: Admin Panel jump menu still 25 targets (no nav entry added).
 _nav = HTML[HTML.index('class="cp-nav"'):]
 _nav = _nav[:_nav.index("</div>")]
-assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 24
+assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 25
 # 253: Verify By Name has a 30 s timeout and a truthful wake-up line.
 assert "const VBU_TIMEOUT_MS = 30000;" in JS
 assert "Server is waking up" in JS

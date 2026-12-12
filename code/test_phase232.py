@@ -19,7 +19,7 @@ in 219/221) for the wide / searchbar / earn-rate buttons — with
 :not(.danger-btn) so the red delete button survives.
 UNCHANGED (guarded here): the Phase 194 glassy TOTP gate (byte-
 identical region vs commit 2d6104a); the 15 sections' CONTENT and
-ORDER; all admin behaviour, routes 232, backup 65 tables; the 4 games.
+ORDER; all admin behaviour, routes 236, backup 67 tables; the 4 games.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -97,19 +97,19 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=285, routes 232, backup 65, health 232. --------
-assert HTML.count("?v=285") == 5, HTML.count("?v=285")
+# --- 1. Version pins: ?v=286, routes 236, backup 67, health 232. --------
+assert HTML.count("?v=286") == 5, HTML.count("?v=286")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=285") == 4, JS.count("?v=285")
+assert JS.count("?v=286") == 4, JS.count("?v=286")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=285"' in BOT
-assert _health_version() == 285, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=286"' in BOT
+assert _health_version() == 286, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 232, len(paths)
-assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-print("1. version ?v=285, routes 232, backup 65, health 232 OK")
+assert len(paths) == 236, len(paths)
+assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+print("1. version ?v=286, routes 236, backup 67, health 232 OK")
 
-# --- 2. Shell: hero plain, nav 24 icon buttons in order, headers plain,
+# --- 2. Shell: hero plain, nav 25 icon buttons in order, headers plain,
 # sprite 45 incl. the 5 new admin symbols. --------------------------------
 ADMIN_SEC = HTML[HTML.index('id="view-admin"'):]
 assert '<div class="obs-greet">Admin panel</div>' in ADMIN_SEC
@@ -118,7 +118,7 @@ assert "in harmony" not in HTML and "obs-eyebrow" not in HTML
 assert "obs-sub" not in HTML and 'stroke="#A78BFA"' not in HTML
 NAV = ["Overview", "Site Controls", "Backup", "Earnings", "Payouts",
        "Reports", "Members", "Verifications", "Verify by Username",
-       "Content", "Broadcast", "Audit Log", "Banned words", "Security Log",
+       "Content", "Broadcast", "Announcements", "Audit Log", "Banned words", "Security Log",
        "System Health", "Dashboard", "Growth",
        "Top posts &amp; members", "Scheduled posts", "Top designs",
        "Official account", "Managed users", "Recent comments", "Designs"]
@@ -126,7 +126,7 @@ nav_block = ADMIN_SEC[ADMIN_SEC.index('class="cp-nav"'):]
 nav_block = nav_block[:nav_block.index("</div>")]
 btns = re.findall(r'<button[^>]*data-target="([^"]+)"[^>]*>(.*?)</button>',
                   nav_block, re.S)
-assert len(btns) == 24, len(btns)
+assert len(btns) == 25, len(btns)
 for i, (target, inner) in enumerate(btns):
     assert "<svg class=\"ic\"" in inner and "<use href=\"#ic-" in inner, target
     label = re.sub(r"<[^>]+>", "", inner).strip()
@@ -285,7 +285,7 @@ print("4. CSS Phase 232 block + TOTP region byte-identical OK")
 # comparison is gone because HEAD is the pre-258 tree and can never
 # match a 258 list.
 SEC_IDS = re.findall(r'id="(cp-sec-[a-z-]+)"', ADMIN_SEC)
-assert len(SEC_IDS) == 27, SEC_IDS
+assert len(SEC_IDS) == 28, SEC_IDS
 assert SEC_IDS == ["cp-sec-overview", "cp-sec-db", "cp-sec-site",
                    "cp-sec-backup", "cp-sec-earnings", "cp-sec-payouts",
                    "cp-sec-services", "cp-sec-challenge", "cp-sec-dash", "cp-sec-growth",
@@ -293,7 +293,7 @@ assert SEC_IDS == ["cp-sec-overview", "cp-sec-db", "cp-sec-site",
                    "cp-sec-members", "cp-sec-verifs", "cp-sec-verify",
                    "cp-sec-official", "cp-sec-managed", "cp-sec-content",
                    "cp-sec-comments", "cp-sec-designs-top",
-                   "cp-sec-designs", "cp-sec-broadcast", "cp-sec-audit",
+                   "cp-sec-designs", "cp-sec-broadcast", "cp-sec-announce", "cp-sec-audit",
                    "cp-sec-banned", "cp-sec-security",
                    "cp-sec-health"], SEC_IDS
 assert "if (await totpGateAdmin()) return;" in JS
@@ -309,7 +309,7 @@ for h in (ALICE, BOB, ADMIN):
     r = c.post("/auth", json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 285, r.text
+assert r.status_code == 200 and r.json()["version"] == 286, r.text
 r = c.get("/admin/stats", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert r.json()["users"] == 4, r.json()  # Alice + Bob + Admin + seeded official (id 1)
@@ -348,7 +348,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=285") == 5, html.count("?v=285")
+assert html.count("?v=286") == 5, html.count("?v=286")
 assert ("?v=27" + "0") not in html
 assert '<div class="obs-greet">Admin panel</div>' in html
 served_js = c.get("/webapp/app.js").text

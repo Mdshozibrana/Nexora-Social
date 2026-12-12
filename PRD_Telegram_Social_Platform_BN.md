@@ -6014,3 +6014,70 @@ Phone check: open Saved — small tiles with real collections and
 counts, Recently saved thumbnails open posts, + New creates a
 collection, All saved/collection lists still work, correct
 bottom-nav highlight (Me), no sidebar/Nexa overlap.
+
+## Phase 286 — Notifications Grouped + Filter Tabs + admin announcements (?v=286)
+
+Owner confirmation Dec 11, 2026 14:32 (expert combo; brief
+phase286_brief.md). The Notifications page gets filter pills
+(All / Likes / Comments / Follows / Announcements, All default)
+and grouped rows: like/comment/reply/repost/share/mention/tip
+records group by (action, post) — up to two named actors with
+stacked avatars, then "and N others" — with the real post
+thumbnail on the right, a real comment preview pill on comment
+groups, a count detail ("5 likes"), unread sky-blue dots, and
+compact hairline-divided rows. Follow rows carry a Follow back
+button driven by the real follow state (Following / Requested /
+Follow back; a private account gets a follow request). Designed
+empty state per tab ("No notifications yet" / "No likes yet" / …).
+The mockup's sample names, comment text and "win 500 credits"
+announcement are invented and were never built as data; the owner
+explicitly rejected the credits text — Nexora has no credits.
+
+Announcements are admin-controlled: a new collapsible Admin Panel
+section (Announcements, after Broadcast; admin sections 24 -> 25)
+with create/edit/delete — title + message in the admin's own
+words, optional button label + target view, "show for N days"
+(1–365), active on/off toggle. The card (blue, megaphone icon)
+appears in every member's Notifications (All + Announcements
+tabs) from creation until N days pass, then disappears
+automatically; expired announcements stay in the admin list
+marked expired and can be re-activated/extended (saving new days
+restarts the window from now). Stored in the database (new tables
+announcements + announcement_reads; backup 65 -> 67), never
+hardcoded; no invented reward/credit/point/prize text. Unread
+cards count toward the bell badge; opening the list clears all
+dots; tapping a card marks it read and opens its target if set.
+
+Server: GET /me/notifications gains filter= (all/likes/comments/
+follows/announcements; unknown filter 400) and returns grouped
+items alongside the legacy notifications list (bell + older
+clients untouched); muted/blocked actors stay hidden from rows,
+groups and the unread count (Phases 182/183). New routes:
+GET/POST /admin/announcements, POST /admin/announcements/{id}
+(edit/toggle/extend), POST /admin/announcements/{id}/delete,
+POST /me/announcements/{id}/read (routes 232 -> 236). Admin
+mutations are audit-logged and rate-limited like other admin
+writes. Legacy broadcast announcement rows keep working as
+single rows.
+
+Preserved: like/comment tap opens the post; follow tap opens the
+profile; Follow back follows; bell badge reflects unread;
+Load more paging (announcement cards ride the first page only);
+existing notification types all still list (unlisted types live
+in All). Every row, pill, button and card is tappable (owner
+clickability rule). The 281 global layout fixes hold on this
+page (sidebar hidden on sub-pages, 150px bottom pad, no
+bottom-nav tab lit for Notifications). New CSS uses weights
+<= 600 and 12px radii (unslop suites slice to EOF).
+
+Regression: 273/273 green (result.txt Dec 12, 2026, 273 .ok).
+Commits: IMPLEMENTATION_COMMIT (implementation + PRD addendum;
+live numbers filled in by the follow-up commit).
+Live verification: LIVE_NUMBERS
+
+Phone check: open Notifications — grouped rows with real counts
+and thumbnails, tabs filter correctly, unread dots clear on
+open, announcement card shows the admin's text. Admin Panel ->
+Announcements: create an announcement with "show for 2 days",
+see it appear in Notifications, then delete it and see it
+disappear.
