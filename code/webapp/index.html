@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play classic games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-9pip.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=284">
-<link rel="preload" as="script" href="app.js?v=284">
+<link rel="stylesheet" href="style.css?v=285">
+<link rel="preload" as="script" href="app.js?v=285">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -356,14 +356,20 @@
 </section>
 
 <section id="view-saved" hidden>
-  <h2 class="view-title">🔖 Saved</h2>
-  <p class="hint">Posts and videos you saved from the options menu.</p>
-  <div id="saved-collections" class="saved-collections"></div>
+  <h2 class="view-title saved-title">Saved</h2>
+  <p class="hint saved-sub">Posts and videos you saved</p>
+  <div id="saved-collections" class="saved-tiles"></div>
+  <div id="saved-recent-wrap" hidden>
+    <h3 class="saved-recent-title">Recently saved</h3>
+    <div id="saved-recent" class="saved-recent"></div>
+  </div>
   <main id="saved-list"></main>
   <h3 id="saved-designs-title" class="view-subtitle" hidden><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg> Saved designs</h3>
   <div id="saved-designs" class="design-grid"></div>
-  <p id="saved-empty" class="empty" hidden>Nothing saved yet. Open a video,
-  tap ⋮ and choose Save.</p>
+  <div id="saved-empty" class="saved-empty" hidden>
+    <span class="saved-empty-icon"><svg class="ic" aria-hidden="true"><use href="#ic-bookmark"/></svg></span>
+    <p>Nothing saved yet — tap ⋮ on any post to save it</p>
+  </div>
   <button id="saved-back" class="wide">← Back to my profile</button>
 </section>
 
@@ -1171,9 +1177,9 @@ window.__nxBootWatchdog = setTimeout(function () {
   if (go) { go.disabled = false; go.textContent = "\u21bb RETRY"; go.onclick = function () { location.reload(); }; }
 }, 60000);
 </script>
-<script src="vendor/three/three.min.js?v=284"></script>
+<script src="vendor/three/three.min.js?v=285"></script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=284"></script>
-<script src="games.js?v=284"></script>
+<script src="app.js?v=285"></script>
+<script src="games.js?v=285"></script>
 </body>
 </html>

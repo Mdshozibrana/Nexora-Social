@@ -202,7 +202,8 @@ assert 'img.loading = "eager"' in block, "related img is not eager"
 assert 'img.loading = "lazy"' not in block, "related img still lazy"
 assert 'media.append(img, shield, retry)' in block, block
 # Feed + story images keep lazy (they work — do not touch them).
-assert JS.count('img.loading = "lazy"') == 5, \
+# Phase 285: +2 lazy imgs (saved tile cover + recent thumb) 5 -> 7.
+assert JS.count('img.loading = "lazy"') == 7, \
     JS.count('img.loading = "lazy"')
 assert JS.count('img.loading = "eager"') == 2, \
     JS.count('img.loading = "eager"')
@@ -265,20 +266,20 @@ assert len(body["dead"]) == 1, body
 print("designs health OK (live ok, dead reported with getFile 404)")
 
 # --- 7. Client markers, version, routes, backup --------------------
-assert "app.js?v=284" in HTML
+assert "app.js?v=285" in HTML
 assert ("?v=18" + "9") not in HTML
-assert "style.css?v=284" in HTML
-assert "games.js?v=284" in HTML
+assert "style.css?v=285" in HTML
+assert "games.js?v=285" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 232, len(paths)
 assert "/admin/designs/health" in paths
 assert "/designs" in paths
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 284, h
+assert h["version"] == 285, h
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 65, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-print("client + version + routes + backup OK (184 routes, 52 tables, ?v=284)")
+print("client + version + routes + backup OK (184 routes, 52 tables, ?v=285)")
 
 print("PHASE 189 OK")

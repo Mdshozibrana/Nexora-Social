@@ -3748,7 +3748,32 @@ def _clean_collection_name(db, user_id, name, exclude_id=None):
     return name
 
 
-def _collection_dict(db, coll, has_post=None):
+def _saved_cover_file_id(db, viewer_id, post_ids):
+    """Phase 285: the tile cover — the newest visible item's image
+    (album first photo, photo file, or a video's thumbnail). Rows
+    the viewer may no longer see (blocked/muted/private/deleted)
+    never become a cover."""
+    for pid in post_ids:
+        p = db.get(models.Post, pid)
+        if p is None or p.is_deleted:
+            continue
+        if not _post_visible_to(db, viewer_id, p):
+            continue
+        eff = db.get(models.Post, p.repost_of_id) \
+            if getattr(p, "repost_of_id", None) else p
+        if eff is None or eff.is_deleted:
+            continue
+        for m in _post_media_list(db, eff):
+            if m["media_type"] == "photo":
+                return m["file_id"]
+        if eff.type == "photo" and eff.media_file_id:
+            return eff.media_file_id
+        if getattr(eff, "thumb_file_id", None):
+            return eff.thumb_file_id
+    return None
+
+
+def _collection_dict(db, coll, has_post=None, viewer_id=None):
     # Phase 184 (audit L2): the count joins Post.is_deleted, so it
     # matches the list get_collection shows (deleted posts are
     # filtered there — the chip used to count them too).
@@ -3757,7 +3782,13 @@ def _collection_dict(db, coll, has_post=None):
         models.SavedCollectionPost.post_id == models.Post.id).filter(
         models.SavedCollectionPost.collection_id == coll.id,
         models.Post.is_deleted == False).count()
+    cover_ids = [r[0] for r in db.query(
+        models.SavedCollectionPost.post_id).filter_by(
+        collection_id=coll.id).order_by(
+        models.SavedCollectionPost.id.desc()).limit(50).all()]
     d = {"id": coll.id, "name": coll.name, "post_count": n,
+         "cover_file_id": _saved_cover_file_id(
+             db, viewer_id, cover_ids),
          "created_at": coll.created_at.isoformat()
          if coll.created_at else None}
     if has_post is not None:
@@ -3780,7 +3811,7 @@ def create_collection(body: CollectionIn,
     db.add(coll)
     db.commit()
     db.refresh(coll)
-    return _collection_dict(db, coll)
+    return _collection_dict(db, coll, viewer_id=me)
 
 
 @app.get("/saved/collections")
@@ -3803,8 +3834,24 @@ def list_collections(post_id: int = 0,
             models.SavedCollectionPost.post_id == post_id,
             models.SavedCollectionPost.collection_id.in_(
                 [c.id for c in rows] or [-1])).all()}
-    return {"collections": [_collection_dict(db, c, has_post)
-                            for c in rows]}
+    # Phase 285: the All saved tile needs its real count + cover.
+    all_n = db.query(models.SavedPost).join(
+        models.Post,
+        models.SavedPost.post_id == models.Post.id).filter(
+        models.SavedPost.user_id == user.telegram_id,
+        models.Post.is_deleted == False).count()
+    all_ids = [r[0] for r in db.query(models.SavedPost.post_id)
+               .filter_by(user_id=user.telegram_id)
+               .order_by(models.SavedPost.id.desc())
+               .limit(50).all()]
+    return {"collections": [
+                _collection_dict(db, c, has_post,
+                                 viewer_id=user.telegram_id)
+                for c in rows],
+            "all_saved": {
+                "post_count": all_n,
+                "cover_file_id": _saved_cover_file_id(
+                    db, user.telegram_id, all_ids)}}
 
 
 @app.get("/saved/collections/{cid}")
@@ -3832,7 +3879,7 @@ def get_collection(cid: int,
     # inside _visible_post_page (Phase 184, audit L3).
     kept, next_cursor = _visible_post_page(
         db, user.telegram_id, _batch, cursor)
-    out = _collection_dict(db, coll)
+    out = _collection_dict(db, coll, viewer_id=user.telegram_id)
     out["posts"] = _post_list(
         db, [p for _, p in kept], user.telegram_id)
     out["next_cursor"] = next_cursor
@@ -3849,7 +3896,7 @@ def rename_collection(cid: int, body: CollectionIn,
         db, user.telegram_id, body.name, exclude_id=cid)
     db.commit()
     db.refresh(coll)
-    return _collection_dict(db, coll)
+    return _collection_dict(db, coll, viewer_id=user.telegram_id)
 
 
 @app.delete("/saved/collections/{cid}")

@@ -97,17 +97,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=284, routes 232, backup 65, health 232. --------
-assert HTML.count("?v=284") == 5, HTML.count("?v=284")
+# --- 1. Version pins: ?v=285, routes 232, backup 65, health 232. --------
+assert HTML.count("?v=285") == 5, HTML.count("?v=285")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=284") == 4, JS.count("?v=284")
+assert JS.count("?v=285") == 4, JS.count("?v=285")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=284"' in BOT
-assert _health_version() == 284, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=285"' in BOT
+assert _health_version() == 285, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 232, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-print("1. version ?v=284, routes 232, backup 65, health 232 OK")
+print("1. version ?v=285, routes 232, backup 65, health 232 OK")
 
 # --- 2. Shell: hero plain, nav 24 icon buttons in order, headers plain,
 # sprite 45 incl. the 5 new admin symbols. --------------------------------
@@ -309,7 +309,7 @@ for h in (ALICE, BOB, ADMIN):
     r = c.post("/auth", json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 284, r.text
+assert r.status_code == 200 and r.json()["version"] == 285, r.text
 r = c.get("/admin/stats", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert r.json()["users"] == 4, r.json()  # Alice + Bob + Admin + seeded official (id 1)
@@ -348,7 +348,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=284") == 5, html.count("?v=284")
+assert html.count("?v=285") == 5, html.count("?v=285")
 assert ("?v=27" + "0") not in html
 assert '<div class="obs-greet">Admin panel</div>' in html
 served_js = c.get("/webapp/app.js").text

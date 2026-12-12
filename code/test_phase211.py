@@ -124,7 +124,8 @@ assert 'img.loading = "eager"' in block, "card img is not eager"
 assert 'media.append(img, shield, retry)' in block, "no retry in card"
 assert 'img.onload = () => media.classList.remove("design-img-failed")' in block
 assert JS.count('img.loading = "eager"') == 2, JS.count('img.loading = "eager"')
-assert JS.count('img.loading = "lazy"') == 5, JS.count('img.loading = "lazy"')
+# Phase 285: +2 lazy imgs (saved tile cover + recent thumb) 5 -> 7.
+assert JS.count('img.loading = "lazy"') == 7, JS.count('img.loading = "lazy"')
 assert 'delete dsImg.dataset.mtok; delete dsImg.dataset.mr;' in JS
 assert '$("ds-retry").onclick = () => retryDesignImg($("ds-img"));' in JS
 assert '$("ds-img").onload = () => {' in JS
@@ -147,21 +148,21 @@ assert "#design-grid, .design-grid { columns: 2; column-gap: 10px; }" in CSS
 print("neighbours OK (189/202/108/109/110/99/115)")
 
 # --- 5. Version pins + routes + backup + health. ------------------
-assert HTML.count("?v=284") == 5, HTML.count("?v=284")
+assert HTML.count("?v=285") == 5, HTML.count("?v=285")
 assert "?v=21" + "0" not in HTML
-assert "app.js?v=284" in HTML and "games.js?v=284" in HTML
-assert "style.css?v=284" in HTML
-assert 'menu_url.rstrip("/") + "/?v=284"' in BOT
+assert "app.js?v=285" in HTML and "games.js?v=285" in HTML
+assert "style.css?v=285" in HTML
+assert 'menu_url.rstrip("/") + "/?v=285"' in BOT
 assert ("/?v=21" + "0") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 232, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
-assert _health_version() == 284, _health_version()
-print("5. version ?v=284, routes 196, backup 55, health 211 OK")
+assert _health_version() == 285, _health_version()
+print("5. version ?v=285, routes 196, backup 55, health 211 OK")
 
 # --- 6. Served assets carry the fix. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=284") == 5, html.count("?v=284")
+assert html.count("?v=285") == 5, html.count("?v=285")
 assert ("?v=21" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("let designPressed = null;", "let dsFullSeq = 0;",

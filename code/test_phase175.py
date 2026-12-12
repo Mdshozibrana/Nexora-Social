@@ -237,16 +237,16 @@ print("5. isolation + bad targets OK")
 # 6. Client markers, version, routes, backup tables.
 JS_MARKS = ["savedCollectionOpen", "loadSavedCollections",
             "openSaveToCollection", "Save to collection",
-            "saved-collections", "saved-chip", "saved-coll-head",
+            "saved-collections", "saved-tile", "saved-coll-head",
             "New collection", "saved-new-row"]
 for m in JS_MARKS:
     assert m in JS, f"missing JS marker: {m}"
 assert 'id="saved-collections"' in HTML
 assert ".saved-collections" in CSS and ".saved-chip" in CSS
-assert HTML.count("?v=284") == 5, HTML.count("?v=284")
+assert HTML.count("?v=285") == 5, HTML.count("?v=285")
 assert "?v=17" + "4" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=284" in BOT and "/?v=17" + "4" not in BOT
+assert "/?v=285" in BOT and "/?v=17" + "4" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)

@@ -664,8 +664,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=284"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=284")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=285"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=285")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -842,8 +842,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=284"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=284")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=285"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=285")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -3943,63 +3943,152 @@ async function openFollowList(userId, kind) {
 }
 
 // ---------------------------------------------------------------- saved ---
-let savedCollectionOpen = null; // Phase 175: open collection id, or null = All saved
+// Phase 285: Saved Minimal Tiles (owner pick Dec 11). The home is
+// small square collection tiles (real cover, name, "N items") four
+// across, a dashed "+ New" tile, then "Recently saved" — one row of
+// four real thumbnails, newest first, tap opens the post. Tapping
+// All saved / a collection opens the existing post-card list below
+// (rename/delete/load-more/save/unsave/move untouched).
+let savedCollectionOpen = null; // null = tiles home, "all" = All saved list, else collection id
 let savedCursor = null; // Phase 184 (audit L3): Saved "Load more" cursor
 let sharedCursor = null; // Phase 184 (audit L3): Shared "Load more" cursor
+function savedCountLabel(n) {
+  return n + (n === 1 ? " item" : " items");
+}
+function savedThumbId(p) {
+  const items = albumItems(p);
+  for (const it of items) {
+    if (it.media_type === "photo") return it.file_id;
+  }
+  return p.thumb_file_id || null;
+}
+function savedCoverEl(fileId, fallbackIcon) {
+  const cov = document.createElement("span");
+  cov.className = "saved-tile-cover";
+  if (fileId) {
+    const img = document.createElement("img");
+    img.src = mediaUrl(fileId, { thumb: true });
+    img.loading = "lazy";
+    img.alt = "";
+    cov.appendChild(img);
+  } else {
+    cov.innerHTML = icon(fallbackIcon);
+  }
+  return cov;
+}
 async function loadSavedCollections() {
   const bar = $("saved-collections");
-  if (!bar) return;
+  if (!bar) return null;
   bar.innerHTML = "";
-  const mkChip = (label, active, fn) => {
+  const mkTile = (name, count, cover, active, fn, fallback) => {
     const b = document.createElement("button");
-    b.className = "saved-chip" + (active ? " active" : "");
-    b.textContent = label;
+    b.className = "saved-tile" + (active ? " active" : "");
+    const nm = document.createElement("span");
+    nm.className = "saved-tile-name";
+    nm.textContent = name;
+    const ct = document.createElement("span");
+    ct.className = "saved-tile-count";
+    ct.textContent = count === null ? "" : savedCountLabel(count);
+    b.append(savedCoverEl(cover, fallback || "folder"), nm, ct);
     b.onclick = fn;
     bar.appendChild(b);
     return b;
   };
-  mkChip("📌 All saved", savedCollectionOpen === null, () => {
-    savedCollectionOpen = null; loadSaved();
-  });
-  try {
-    const d = await api("/saved/collections");
+  let d = null;
+  try { d = await api("/saved/collections"); } catch (e) { /* tiles degrade */ }
+  const all = (d && d.all_saved) || null;
+  mkTile("All saved", all ? all.post_count : null,
+    all ? all.cover_file_id : null,
+    savedCollectionOpen === "all", () => {
+      savedCollectionOpen = "all"; loadSaved();
+    }, "bookmark");
+  if (d) {
     d.collections.forEach(coll => {
-      mkChip("📁 " + coll.name + " (" + coll.post_count + ")",
+      mkTile(coll.name, coll.post_count, coll.cover_file_id,
         savedCollectionOpen === coll.id, () => {
           savedCollectionOpen = coll.id; loadSaved();
         });
     });
-    mkChip("+ New", false, () => {
-      const row = document.createElement("div");
-      row.className = "saved-new-row";
-      const inp = document.createElement("input");
-      inp.type = "text"; inp.maxLength = 50;
-      inp.placeholder = "Collection name";
-      const ok = document.createElement("button");
-      ok.textContent = "Create";
-      ok.onclick = async () => {
-        if (!inp.value.trim()) return;
-        try {
-          const r = await api("/saved/collections", { method: "POST",
-            body: JSON.stringify({ name: inp.value.trim() }) });
-          savedCollectionOpen = r.id;
-          setStatus("Collection created.");
-          loadSaved();
-        } catch (e) { setStatus("Could not create the collection."); }
-      };
-      const cx = document.createElement("button");
-      cx.textContent = "Cancel";
-      cx.onclick = () => loadSavedCollections();
-      row.append(inp, ok, cx);
-      bar.appendChild(row);
-      inp.focus();
-    });
-  } catch (e) { /* collections stay hidden; All saved still works */ }
+  }
+  const nb = document.createElement("button");
+  nb.className = "saved-tile saved-tile-new";
+  nb.innerHTML = icon("plus") + "<span>+ New</span>";
+  nb.onclick = () => {
+    const row = document.createElement("div");
+    row.className = "saved-new-row";
+    const inp = document.createElement("input");
+    inp.type = "text"; inp.maxLength = 50;
+    inp.placeholder = "Collection name";
+    const ok = document.createElement("button");
+    ok.textContent = "Create";
+    ok.onclick = async () => {
+      if (!inp.value.trim()) return;
+      try {
+        const r = await api("/saved/collections", { method: "POST",
+          body: JSON.stringify({ name: inp.value.trim() }) });
+        savedCollectionOpen = r.id;
+        setStatus("Collection created.");
+        loadSaved();
+      } catch (e) { setStatus("Could not create the collection."); }
+    };
+    const cx = document.createElement("button");
+    cx.textContent = "Cancel";
+    cx.onclick = () => loadSavedCollections();
+    row.append(inp, ok, cx);
+    bar.appendChild(row);
+    inp.focus();
+  };
+  bar.appendChild(nb);
+  return d;
+}
+function renderSavedRecent(posts) {
+  const wrap = $("saved-recent-wrap");
+  const row = $("saved-recent");
+  if (!wrap || !row) return;
+  row.innerHTML = "";
+  const recent = (posts || []).slice(0, 4);
+  wrap.hidden = savedCollectionOpen !== null || recent.length === 0;
+  recent.forEach(p => {
+    const b = document.createElement("button");
+    b.className = "saved-recent-thumb";
+    b.title = p.caption || "Saved post";
+    const fid = savedThumbId(p);
+    if (fid) {
+      const img = document.createElement("img");
+      img.src = mediaUrl(fid, { thumb: true });
+      img.loading = "lazy";
+      img.alt = "";
+      b.appendChild(img);
+    } else {
+      b.innerHTML = icon(p.type === "video" ? "play" : "bookmark");
+    }
+    if (p.type === "video") {
+      const badge = document.createElement("span");
+      badge.className = "saved-recent-badge";
+      badge.textContent = "▶";
+      b.appendChild(badge);
+    }
+    b.onclick = () => openTopPost(p.id);
+    row.appendChild(b);
+  });
+}
+function savedListHead(title) {
+  const head = document.createElement("div");
+  head.className = "saved-coll-head";
+  const back = document.createElement("button");
+  back.className = "saved-coll-back";
+  back.textContent = "← Saved";
+  back.onclick = () => { savedCollectionOpen = null; loadSaved(); };
+  const nm = document.createElement("span");
+  nm.className = "saved-coll-name";
+  nm.textContent = title;
+  head.append(back, nm);
+  return head;
 }
 async function loadSaved(more) {
   const box = $("saved-list");
   if (!more) {
-    box.innerHTML = "Loading…";
+    box.innerHTML = "";
     savedCursor = null;
     await loadSavedCollections();
   } else {
@@ -4009,11 +4098,26 @@ async function loadSaved(more) {
   let shownPosts = 0;
   try {
     if (savedCollectionOpen === null) {
+      // Tiles home: only the Recently saved row (newest first).
+      const data = await api("/me/saved");
+      renderSavedRecent(data.posts);
+      shownPosts = data.posts.length;
+    } else if (savedCollectionOpen === "all") {
+      renderSavedRecent([]);
       const data = await api("/me/saved"
         + (savedCursor ? "?cursor=" + savedCursor : ""));
-      if (!more) box.innerHTML = "";
+      if (!more) {
+        box.innerHTML = "";
+        box.appendChild(savedListHead("All saved"));
+      }
       data.posts.forEach(p => box.appendChild(postCard(p)));
       shownPosts = data.posts.length;
+      if (!more && shownPosts === 0) {
+        const none = document.createElement("p");
+        none.className = "hint";
+        none.textContent = "Nothing here yet.";
+        box.appendChild(none);
+      }
       savedCursor = data.next_cursor;
       if (savedCursor) {
         const mb = document.createElement("button");
@@ -4024,15 +4128,12 @@ async function loadSaved(more) {
         box.appendChild(mb);
       }
     } else {
+      renderSavedRecent([]);
       const data = await api("/saved/collections/" + savedCollectionOpen
         + (savedCursor ? "?cursor=" + savedCursor : ""));
       if (!more) box.innerHTML = "";
-      const head = document.createElement("div");
-      head.className = "saved-coll-head";
-      const nm = document.createElement("span");
-      nm.className = "saved-coll-name";
-      nm.textContent = "📁 " + data.name + " (" + data.post_count + ")";
-      head.appendChild(nm);
+      const head = savedListHead(
+        data.name + " · " + savedCountLabel(data.post_count));
       const ren = document.createElement("button");
       ren.textContent = "Rename";
       ren.onclick = () => {
@@ -4076,6 +4177,12 @@ async function loadSaved(more) {
       if (!more) box.appendChild(head);
       data.posts.forEach(p => box.appendChild(postCard(p)));
       shownPosts = data.posts.length;
+      if (!more && shownPosts === 0) {
+        const none = document.createElement("p");
+        none.className = "hint";
+        none.textContent = "Nothing here yet.";
+        box.appendChild(none);
+      }
       savedCursor = data.next_cursor;
       if (savedCursor) {
         const mb = document.createElement("button");
@@ -4092,8 +4199,9 @@ async function loadSaved(more) {
     grid.innerHTML = "";
     dd.designs.forEach(d => grid.appendChild(designCard(d)));
     $("saved-designs-title").hidden = dd.designs.length === 0;
-    $("saved-empty").hidden =
-      shownPosts > 0 || dd.designs.length > 0;
+    // Phase 285: designed empty state on the tiles home only.
+    $("saved-empty").hidden = !(savedCollectionOpen === null
+      && shownPosts === 0 && dd.designs.length === 0);
   } catch (e) {
     if (!more) box.textContent = "Could not load your saved posts.";
     else setStatus("Could not load more saved posts.");

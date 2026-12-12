@@ -5258,3 +5258,53 @@ body.vid-chrome-hidden #mascot-wrap { display: none; }
 .game-grid { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M70 2 L70 12 C70 22 30 28 30 37.3 C30 47 70 53 70 62.7 C70 72 30 78 30 88 L30 98' fill='none' stroke='%237FB6D9' stroke-width='2' stroke-dasharray='0.1 4' stroke-linecap='round'/%3E%3C/svg%3E"); background-size: 100% 100%; background-repeat: no-repeat; }
 .gqp-map { position: relative; }
 .gqp-mascot-spot { position: absolute; top: 12%; left: 70%; transform: translateX(-50%); z-index: 2; }
+
+/* ---------- Phase 285 — Saved Minimal Tiles ---------------------------
+   Owner pick Dec 11 (design #8): small square collection tiles four
+   across (real cover, name, "N items"), dashed "+ New" tile, then
+   "Recently saved" — one row of four tiny thumbnails. Generous white
+   space, no big cards. Weights <= 600, radii 12px (unslop rules). */
+#view-saved .saved-title { font-weight: 600; }
+.saved-sub { margin: 2px 2px 0; }
+.saved-tiles { display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 10px; margin: 16px 0 4px; }
+.saved-tile { display: flex; flex-direction: column; align-items: center;
+  gap: 4px; min-width: 0; padding: 10px 4px 8px; border-radius: 12px;
+  background: #fff; border: 1px solid rgba(58,46,51,.12);
+  color: inherit; font: inherit; cursor: pointer; }
+.saved-tile.active { border-color: #2F7FBF; }
+.saved-tile-cover { width: 44px; height: 44px; border-radius: 12px;
+  overflow: hidden; display: flex; align-items: center;
+  justify-content: center; background: #E3EFFA; color: #2F7FBF; }
+.saved-tile-cover img { width: 100%; height: 100%; object-fit: cover;
+  display: block; }
+.saved-tile-cover svg.ic { width: 22px; height: 22px; }
+.saved-tile-name { font-size: 12px; font-weight: 600; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved-tile-count { font-size: 11px; color: var(--ink-dim); }
+.saved-tile-new { border: 1.5px dashed #7FB6D9; background: transparent;
+  color: #2F7FBF; font-weight: 600; font-size: 13px;
+  justify-content: center; gap: 6px; }
+.saved-tile-new svg.ic { width: 20px; height: 20px; }
+.saved-tiles .saved-new-row { grid-column: 1 / -1; }
+.saved-recent-title { font-size: 15px; font-weight: 600;
+  margin: 22px 2px 10px; }
+.saved-recent { display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 10px; }
+.saved-recent-thumb { position: relative; padding: 0; border: 0;
+  border-radius: 12px; overflow: hidden; aspect-ratio: 1;
+  background: #E3EFFA; color: #2F7FBF; display: flex;
+  align-items: center; justify-content: center; cursor: pointer; }
+.saved-recent-thumb img { width: 100%; height: 100%;
+  object-fit: cover; display: block; }
+.saved-recent-thumb svg.ic { width: 24px; height: 24px; }
+.saved-recent-badge { position: absolute; right: 5px; bottom: 5px;
+  background: rgba(0,0,0,.55); color: #fff; border-radius: 12px;
+  font-size: 10px; padding: 2px 6px; }
+.saved-coll-back { font-weight: 600; }
+.saved-empty { text-align: center; padding: 28px 16px 8px; }
+.saved-empty-icon { display: inline-flex; align-items: center;
+  justify-content: center; width: 52px; height: 52px;
+  border-radius: 12px; background: #E3EFFA; color: #2F7FBF; }
+.saved-empty-icon svg.ic { width: 26px; height: 26px; }
+.saved-empty p { margin: 12px 0 0; color: var(--ink-dim); }

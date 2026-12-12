@@ -5965,3 +5965,52 @@ old service 503; shell nesting 24/24 h3.admin-sec inside
 Phone check: open My QR — profile row with real stats, QR
 scannable and opening his profile, link fully visible, Copy /
 Download / Share all work, correct bottom-nav highlight (Me).
+
+## Phase 285 — Saved Minimal Tiles (?v=285)
+
+Owner pick Dec 11, 2026 14:22 (design #8, Minimal Tiles; brief
+phase285_brief.md). The Saved page is rebuilt as a tiles home:
+small "Saved" title + "Posts and videos you saved"; collections as
+small square tiles four across on phone width — All saved first,
+then the member's real collections, then a dashed "+ New" tile —
+each tile a real cover thumbnail with the name and "N items" in
+full underneath (singular "1 item"); below, "Recently saved" with
+one row of four tiny real thumbnails, newest first, tap opens the
+post (openTopPost); generous white space. The mockup's sample
+collections/counts/dates (Recipes, 8/1/3) are invented and were
+never built as data — only real collections, counts, covers and
+recent items render.
+
+Server: GET /saved/collections now also returns all_saved
+{post_count, cover_file_id} and each collection carries
+cover_file_id. The cover is the newest VISIBLE saved photo (album:
+first photo), else a video thumbnail, else none (client shows the
+bookmark/play icon) — blocked, muted, private-and-not-followed or
+deleted posts never become covers (_saved_cover_file_id gates on
+_post_visible_to, reposts resolve to the original). All-saved
+count excludes deleted posts, matching the collection-count
+convention. No new route (routes stay 232); no new tables (backup
+stays 65).
+
+Preserved: All saved / a collection tile opens the existing
+post-card list with Load more; rename/delete for named collections
+(delete returns to the tiles home, posts stay saved); "+ New"
+creates a collection inline and opens it; save/unsave and
+move-between-collections paths untouched (unsave still drops the
+post from every collection); saved designs still list below;
+designed empty state ("Nothing saved yet — tap ⋮ on any post to
+save it") when nothing is saved. Every tile, "+ New" and thumbnail
+is tappable (owner clickability rule). The 281 global layout fixes
+hold on this page (sidebar hidden on sub-pages, 150px bottom pad,
+Me highlighted in the bottom nav for Saved). New CSS uses weights
+<= 600 and 12px radii (unslop suites slice to EOF).
+
+Regression: 272/272 green (result.txt Dec 12, 2026, 272 .ok). Regression notes: first full run 269/272 — test_phase189/202/211 pinned the img.loading="lazy" call-site count (5 -> 7 with the new saved tile cover + recent thumbnail images); re-pinned, the three suites re-run green, final DONE pass=272 total=272. Commits: __COMMIT__ (implementation +
+PRD addendum; live numbers filled in by the follow-up commit).
+Live verification: __LIVE__ app.js 661,064 B under the 680,000
+ceiling (18,936 B headroom).
+
+Phone check: open Saved — small tiles with real collections and
+counts, Recently saved thumbnails open posts, + New creates a
+collection, All saved/collection lists still work, correct
+bottom-nav highlight (Me), no sidebar/Nexa overlap.

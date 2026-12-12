@@ -25,7 +25,7 @@ on the restated example):
 - SCOPE: client-only (app.js + style.css). No server change, no new
   endpoint, no new table. The follow API behaviour is untouched
   (guarded in section 3 below).
-1. Versions ?v=284, routes 232, backup 65, health 284, size
+1. Versions ?v=285, routes 232, backup 65, health 285, size
    ceiling, sprite 60.
 2. Client markers: suggestAdvance helper + SUGGEST_LEAVE_MS + hook
    in the follow success branch + CSS leaving rule; Phase 95
@@ -102,22 +102,22 @@ def H(uid, name):
     return {"X-Init-Data": make_init_data({"id": uid, "first_name": name})}
 
 
-# --- 1. Version pins: ?v=284, routes 232, backup 65, health 284. --------
-assert HTML.count("?v=284") == 5, HTML.count("?v=284")
+# --- 1. Version pins: ?v=285, routes 232, backup 65, health 285. --------
+assert HTML.count("?v=285") == 5, HTML.count("?v=285")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=284") == 4, JS.count("?v=284")
+assert JS.count("?v=285") == 4, JS.count("?v=285")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=284"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=285"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=284" in HTML
-assert "style.css?v=284" in HTML
-assert _health_version() == 284, _health_version()
+assert "games.js?v=285" in HTML
+assert "style.css?v=285" in HTML
+assert _health_version() == 285, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 232, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=284, routes 232, backup 65, health 284, sprite 60 OK")
+print("1. version ?v=285, routes 232, backup 65, health 285, sprite 60 OK")
 
 # --- 2. Client markers: the advance helper + hook + leaving rule. --------
 assert "function suggestAdvance(scroll, person)" in JS
@@ -204,15 +204,15 @@ assert "FAIL B2c. followed card removed" in r.stdout, r.stdout
 assert "FAIL B8. following the last person removes the whole card" in r.stdout, r.stdout
 assert "FAIL C1. CSS leaving rule" in r.stdout, r.stdout
 assert "FAIL D1. hook in the follow success branch" in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=284" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=285" in r.stdout, r.stdout
 print("4b. node harness fails on pre-252 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. -------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=284") == 5, html.count("?v=284")
+assert html.count("?v=285") == 5, html.count("?v=285")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=284") == 4, served_js.count("?v=284")
+assert served_js.count("?v=285") == 4, served_js.count("?v=285")
 assert ("?v=27" + "0") not in served_js
 assert "suggestAdvance" in served_js
 print("5. served shell + app.js carry the markers OK")
