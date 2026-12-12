@@ -6219,9 +6219,10 @@ harness fails on the dead trigger. No behavioural re-pins were
 needed in older suites (none pinned the absence of a caller);
 the version sweep re-pinned tests and harnesses 287 → 288.
 
-Regression: REGRESSION_LINE
-Commits: COMMIT_LINE
-Live verification: LIVE_LINE
+Regression: 275/275 green (result.txt Dec 12, 2026, 275 .ok).
+Commits: fcd8ffb6 (implementation + PRD addendum;
+live numbers filled in by the follow-up commit).
+Live verification: shell 5 fetches 25x ?v=288 / 0x ?v=287; /health 200; served app.js MD5 e8a11ffe63321393538824b383ac21d0 == commit (671,494 B, 8,506 B headroom under the 680,000 ceiling); style.css MD5 34170070e7ab67906423ab5c2e7d07b6 == commit; CSP frame-src self + youtube-nocookie + youtube.com; Referrer-Policy strict-origin-when-cross-origin; X-Robots-Tag noindex; old service /health 503; nesting 25/25 h3.admin-sec inside #view-admin, div balance 0; routes 236, backup tables 67, sprite 60.
 
 Phone check: watch one member reel for 20 s or more, then open
 Tasks → Weekly Challenge and confirm the watch count moved by 1.
