@@ -664,8 +664,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=287"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=287")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=288"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=288")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -842,8 +842,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=287"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=287")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=288"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=288")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2909,6 +2909,11 @@ const reelObserver = new IntersectionObserver(entries => {
     if (en.isIntersecting) {
       v.play().catch(() => {});
       videosChromeHide();
+      // Phase 288: a member reel on screen starts the Weekly
+      // Challenge 20s watch timer (Phase 260) — it had no caller,
+      // so the watch task could never complete. YouTube Shorts
+      // go through ytObserver and never count.
+      chWatchStart(en.target);
       // Phase 31: a reel on screen is a view (unique per member).
       if (en.target.dataset.pid) {
         markViewed("posts", en.target.dataset.pid, views => {
@@ -2916,7 +2921,14 @@ const reelObserver = new IntersectionObserver(entries => {
         });
       }
     }
-    else v.pause();
+    else {
+      v.pause();
+      // Phase 288: leaving before 20s cancels the watch timer —
+      // unless a newer reel already owns it (observer batches can
+      // deliver the new intersect before the old leave).
+      if (chWatchPid && chWatchPid === en.target.dataset.pid)
+        chWatchStop();
+    }
   });
 }, { root: document.getElementById("view-videos"), threshold: 0.6 });
 
@@ -2968,10 +2980,14 @@ function reelCard(p) {
   vid.onclick = () => {
     if (vid.paused) {
       vid.play().catch(() => {});
+      // Phase 288: resume restarts the 20s watch timer, so only
+      // a full 20s of actual playing credits the challenge task.
+      chWatchStart(el);
       videosChromeShow();
       videosChromeIdle();
     } else {
       vid.pause();
+      chWatchStop();
       videosChromeShow();
     }
   };
@@ -8676,12 +8692,19 @@ let chTab = "week";
 let chState = null;
 const chWatched = new Set();
 let chWatchT = null;
-function chWatchStop() { if (chWatchT) { clearTimeout(chWatchT); chWatchT = null; } }
+let chWatchPid = null;
+function chWatchStop() {
+  if (chWatchT) { clearTimeout(chWatchT); chWatchT = null; }
+  chWatchPid = null;
+}
 function chWatchStart(el) {
   chWatchStop();
   const pid = el && el.dataset ? el.dataset.pid : null;
   if (!pid || chWatched.has(pid)) return;
+  chWatchPid = pid;
   chWatchT = setTimeout(() => {
+    chWatchT = null;
+    chWatchPid = null;
     const v = el.querySelector("video");
     if (v && v.paused) return;
     chWatched.add(pid);

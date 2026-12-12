@@ -6160,3 +6160,71 @@ second photo right after; check no duplicate appears. Post an
 album (2 photos) — posts as one album, no screening delay. Post
 a video — still goes through the background path and appears
 after processing.
+
+## Phase 288 — Weekly Challenge "watch videos" task trigger fix (?v=288)
+
+Finding (Dec 11, 2026 diet audit): the Weekly Challenge "watch
+videos ≥20 s" daily task (target 30, Phase 260) had no live
+client trigger — `chWatchStart(el)` in webapp/app.js had zero
+callers, so `POST /me/challenge/watch` was never posted and the
+watch task could never complete by watching. No member could
+finish ALL Weekly Challenge tasks and win the blue tick (1st 3
+months / 2nd 2 months / rest 1 month) while this was broken.
+The server endpoint existed and was correct all along (one row
+per member, video and day; refuses non-video or not-visible
+posts; rate-limited like views). Owner approved the fix Dec 12
+and fixed the queue position: last, after Phase 287 — accepting
+that the Monday Dec 14 challenge week might start unwinnable if
+288 landed late.
+
+Fix (client-only): the existing 20 s timer is wired into
+`reelObserver` (threshold 0.6, root #view-videos). When a member
+reel becomes intersecting and starts playing, `chWatchStart`
+starts the timer for that post; when the reel leaves before
+20 s, the timer is cancelled — guarded by the owning post id
+(`chWatchPid`), so an observer batch that delivers the new
+reel's intersect entry before the old reel's leave entry cannot
+cancel the new reel's timer. Member reels only: `reelCard` sets
+`dataset.pid`, which is what the timer reads. YouTube Shorts go
+through `ytObserver` and never count (a Short's play time is not
+visible to the app — the Phase 260 rule stands). Feed inline
+videos (`feedVidObserver`) stay out of scope.
+
+Pause handling (improvement over the brief's minimum): tap-to-
+pause (Phase 282 chrome) stops the timer and tap-resume restarts
+it, so only a full 20 s of actual playing credits the task — a
+mostly-paused watch never counts. The existing check at fire
+time (video paused → no credit, and the reel is not burned for
+the session) stays. Session dedupe (`chWatched`) and the
+server-side per-day dedupe are unchanged.
+
+Unchanged: the 30-per-day target, tick prizes, week window
+(Monday 00:00 → Sunday 23:59 per-member timezone), rank by
+completion order, History, the Admin completions list, and the
+server endpoint. No backfill: watches members did while the
+trigger was dead left no server record and cannot be credited
+retroactively.
+
+Tests: new test_phase288.py (version/count pins, wiring markers,
+Shorts and feed paths carry no watch call, targets unchanged,
+server watch endpoint behaviour: progress 0 → 1 of 30, duplicate
+deduped, non-video 400 / missing 404 / unauthenticated 401) with
+a Node harness running the real reelObserver + ytObserver +
+timer code in a vm on a manual clock (credit at exactly 20 s,
+session dedupe, scroll-away cancels, stale leave entry cannot
+cancel the new timer, paused-at-fire does not credit or burn,
+Shorts never credit, leave-and-return restarts) and a negative
+control pinned to the Phase 287 tree (d11da380), where the
+harness fails on the dead trigger. No behavioural re-pins were
+needed in older suites (none pinned the absence of a caller);
+the version sweep re-pinned tests and harnesses 287 → 288.
+
+Regression: REGRESSION_LINE
+Commits: COMMIT_LINE
+Live verification: LIVE_LINE
+
+Phone check: watch one member reel for 20 s or more, then open
+Tasks → Weekly Challenge and confirm the watch count moved by 1.
+Scroll away from another reel before 20 s and confirm it does
+not count. Watch a YouTube Short for 20 s and confirm it does
+not count either.
