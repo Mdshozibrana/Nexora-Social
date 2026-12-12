@@ -6150,8 +6150,9 @@ photo contract (16/26/27/28/32/81/128/186/243 + 25 neighbour
 guards) re-pinned to the Phase 287 contract.
 
 Regression: 274/274 green (result.txt Dec 12, 2026, 274 .ok).
-Commits: implementation + PRD addendum; live numbers filled in by the follow-up commit.
-Live verification: filled in by the follow-up commit after deploy verification.
+Commits: 78e359bc (implementation + PRD addendum;
+live numbers filled in by the follow-up commit).
+Live verification: shell 5 fetches 25x ?v=287 / 0x ?v=286; /health 200; served app.js MD5 5c43afdd73f48876225e748814bf74fd == commit (670,643 B, 9,357 B headroom under the 680,000 ceiling); style.css MD5 34170070e7ab67906423ab5c2e7d07b6 == commit; CSP frame-src self + youtube-nocookie + youtube.com; Referrer-Policy strict-origin-when-cross-origin; X-Robots-Tag noindex; old service /health 503; nesting 25/25 h3.admin-sec inside #view-admin, div balance 0; routes 236, backup tables 67, sprite 60.
 
 Phone check: post a photo from the phone — it appears in the
 Feed immediately, no "received" wait, no bot DM needed. Post a
