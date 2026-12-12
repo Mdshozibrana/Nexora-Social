@@ -5951,15 +5951,16 @@ dropped — CSS ellipsis is the baseline), then failed 'sidebar open
 ends on the hub' because the serial fresh-profile await held the
 Settings hub paint (fixed by paint-from-me + in-place refresh).
 Two SIGTERM kills mid-run (79/271, 198/271) resumed from .ok
-markers; final run 271/271. Commits: <IMPL>
-(implementation + PRD addendum) + <LIVE> (live numbers). Live
-verification <DATE>: shell 5x ?v=284, 0x ?v=283; served app.js
-MD5 <MD5JS> == commit; served style.css MD5 <MD5CSS> == commit;
-/health 200; CSP frame-src both YouTube hosts; Referrer-Policy
+markers; final run 271/271. Commits: `eadbd447` (implementation + PRD addendum; live numbers
+filled in by the follow-up commit). Live verification Dec 12, 2026
+~10:14 Dhaka: shell 5 fetches 25x ?v=284, 0x ?v=283; served
+app.js MD5 26f34bb06b2637221bf63663d018da00 == commit; served
+style.css MD5 3ccc27ce06c76f2d3900a142bf4f3b7e == commit; /health
+200; CSP frame-src both YouTube hosts; Referrer-Policy
 strict-origin-when-cross-origin; X-Robots-Tag noindex on /webapp/;
 old service 503; shell nesting 24/24 h3.admin-sec inside
-#view-admin, div balance 0; app.js <MD5JS-BYTES> B under the 680,000
-ceiling.
+#view-admin, div balance 0 (323/323); app.js 657,319 B under the
+680,000 ceiling.
 
 Phone check: open My QR — profile row with real stats, QR
 scannable and opening his profile, link fully visible, Copy /
