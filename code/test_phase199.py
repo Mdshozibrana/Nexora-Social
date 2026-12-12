@@ -414,15 +414,15 @@ assert '(currentTab === "portfolio" ? "Portfolio" : "Profile") + " ▾"' in JS
 assert "pf-cover" in CSS and ".pf-work-grid" in CSS
 assert ".pf-dd-menu" in CSS and ".pf-edit-row" in CSS
 assert ".pf-work-card" in CSS and ".pf-picker" in CSS
-assert HTML.count("?v=283") == 5, HTML.count("?v=283")
+assert HTML.count("?v=284") == 5, HTML.count("?v=284")
 assert "?v=20" + "0" not in HTML
-assert "app.js?v=283" in HTML and "games.js?v=283" in HTML
+assert "app.js?v=284" in HTML and "games.js?v=284" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=283" in BOT and "/?v=19" + "8" not in BOT
+assert "/?v=284" in BOT and "/?v=19" + "8" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
-assert len(paths) == 231, len(paths)
+assert len(paths) == 232, len(paths)
 for want in ("/users/{telegram_id}/portfolio", "/me/portfolio",
              "/me/portfolio/items",
              "/me/portfolio/items/{item_id}",

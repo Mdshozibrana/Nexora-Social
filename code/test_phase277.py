@@ -28,7 +28,7 @@ the 8 double escapes in c90NodeTap to single ones (same fix in
 the patch script); the harness T4/T5/T5b/T6/T6b exact-string
 checks caught it (DONE failures=5 before the fix, 0 after).
 
-- 1. Versions ?v=283, routes 231, backup 65, health 283, size
+- 1. Versions ?v=284, routes 232, backup 65, health 284, size
    ceiling RE-BASED 640,000 -> 650,000 (app.js 640,802 B /
    638,363 chars on disk), sprite 60. The 640,000-byte ceiling
    bound BYTES in the 13 older proof harnesses (236-251, via
@@ -140,28 +140,28 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=283, routes 231, backup 65, health 283. --------
-assert HTML.count("?v=283") == 5, HTML.count("?v=283")
-assert ("?v=28" + "2") not in HTML
+# --- 1. Version pins: ?v=284, routes 232, backup 65, health 284. --------
+assert HTML.count("?v=284") == 5, HTML.count("?v=284")
+assert ("?v=28" + "3") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=283") == 4, JS.count("?v=283")
-assert ("?v=28" + "2") not in JS
+assert JS.count("?v=284") == 4, JS.count("?v=284")
+assert ("?v=28" + "3") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=283"' in BOT
-assert ("/?v=28" + "2") not in BOT
+assert 'menu_url.rstrip("/") + "/?v=284"' in BOT
+assert ("/?v=28" + "3") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=283" in HTML
-assert "style.css?v=283" in HTML
-assert _health_version() == 283, _health_version()
+assert "games.js?v=284" in HTML
+assert "style.css?v=284" in HTML
+assert _health_version() == 284, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 231, len(paths)
+assert len(paths) == 232, len(paths)
 assert "/services" in paths
 assert "/me/services" in paths
 assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=283, routes 231, backup 65, health 283, sprite 60 OK")
+print("1. version ?v=284, routes 232, backup 65, health 284, sprite 60 OK")
 
 # --- 2a. Node-tap markers (277) + Journey Path intact (276). -----------
 # Nodes are real buttons: createElement("button"), type="button",
@@ -442,7 +442,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-277 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=283, 0x ?v=282" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=284, 0x ?v=283" in r.stdout, r.stdout
 assert "FAIL T0. every node is a real button with a click handler" in r.stdout, r.stdout
 assert "FAIL T1. status line exists under the today card with the tap hint" in r.stdout, r.stdout
 assert "FAIL A8. node-tap CSS" in r.stdout, r.stdout
@@ -450,15 +450,15 @@ print("4b. node harness fails on pre-277 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=283") == 5, html.count("?v=283")
-assert ("?v=28" + "2") not in html
+assert html.count("?v=284") == 5, html.count("?v=284")
+assert ("?v=28" + "3") not in html
 assert ("?v=27" + "2") not in html
 assert 'data-go="challenge90"' in html
 assert 'id="view-challenge90"' in html
 assert 'id="c90-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=283") == 4, served_js.count("?v=283")
-assert ("?v=28" + "2") not in served_js
+assert served_js.count("?v=284") == 4, served_js.count("?v=284")
+assert ("?v=28" + "3") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "c90-path" in served_js
 assert "createElementNS" in served_js

@@ -697,6 +697,111 @@ def _build_profile_qr_png(link: str) -> bytes:
     return buf.getvalue()
 
 
+def _build_profile_card_png(user, link, followers, following, posts):
+    """Phase 284: the full profile card as one shareable PNG — avatar +
+    display name + verified tick + @username, three stat pills with
+    the caller's REAL counts, the branded QR, "Scan to open my
+    profile", NEXORA SOCIAL. Same fonts as _build_profile_qr_png
+    (DejaVu Bold first). The avatar comes from Telegram via
+    moderation.fetch_file_bytes; a missing photo falls back to an
+    initials tile, never a broken image."""
+    import io as _io
+    import qrcode
+    from PIL import Image, ImageDraw, ImageFont
+    W, H = 1080, 1500
+    CREAM = (251, 243, 223)
+    INK = (58, 46, 51)
+    MUTED = (120, 105, 95)
+    PILL = (169, 207, 245)
+    TICK = (66, 135, 245)
+    canvas = Image.new("RGB", (W, H), CREAM)
+    draw = ImageDraw.Draw(canvas)
+
+    def _font(size, bold=True):
+        names = (("DejaVuSans-Bold.ttf", "DejaVuSans.ttf") if bold
+                 else ("DejaVuSans.ttf", "DejaVuSans-Bold.ttf"))
+        for name in names:
+            try:
+                return ImageFont.truetype(
+                    "/usr/share/fonts/truetype/dejavu/" + name, size)
+            except Exception:
+                continue
+        return ImageFont.load_default()
+
+    def _fit(text, size, bold, max_w):
+        f = _font(size, bold)
+        while size > 20 and draw.textlength(text, font=f) > max_w:
+            size -= 2
+            f = _font(size, bold)
+        return f
+
+    # --- profile card. ---
+    draw.rounded_rectangle((60, 50, 1020, 480), radius=48, fill="white")
+    av = None
+    if getattr(user, "photo_file_id", None):
+        try:
+            raw = moderation.fetch_file_bytes(user.photo_file_id)
+            if raw:
+                av = Image.open(_io.BytesIO(raw)).convert("RGB")
+        except Exception:
+            av = None
+    if av is not None:
+        side = min(av.size)
+        av = av.crop(((av.size[0] - side) // 2, (av.size[1] - side) // 2,
+                      (av.size[0] + side) // 2, (av.size[1] + side) // 2))
+        av = av.resize((180, 180))
+        mask = Image.new("L", (180, 180), 0)
+        ImageDraw.Draw(mask).ellipse((0, 0, 180, 180), fill=255)
+        canvas.paste(av, (110, 120), mask)
+    else:
+        draw.ellipse((110, 120, 290, 300), fill=PILL)
+        parts = (user.first_name or "?").strip().split()
+        initials = (parts[0][0] if parts else "?") + (
+            parts[-1][0] if len(parts) > 1 else "")
+        f = _font(72)
+        draw.text((200, 210), initials, fill="white", font=f, anchor="mm")
+    name = user.first_name or "Member"
+    name_f = _fit(name, 64, True, 560)
+    draw.text((330, 165), name, fill=INK, font=name_f)
+    if _verified(user):
+        nx = 330 + draw.textlength(name, font=name_f) + 44
+        draw.ellipse((nx - 26, 165, nx + 26, 217), fill=TICK)
+        draw.line((nx - 12, 191, nx - 2, 201, nx + 13, 179),
+                  fill="white", width=6, joint="curve")
+    handle = ("@" + user.username) if getattr(user, "username", None) else ""
+    if handle:
+        draw.text((330, 245), handle, fill=MUTED, font=_font(44, False))
+    # --- stat pills. ---
+    for i, (num, label) in enumerate(
+            ((followers, "Followers"), (posts, "Posts"),
+             (following, "Following"))):
+        x0 = 60 + i * 330
+        draw.rounded_rectangle((x0, 520, x0 + 300, 690), radius=40,
+                               fill=PILL)
+        nf = _fit(str(num), 58, True, 260)
+        draw.text((x0 + 150, 575), str(num), fill=INK, font=nf,
+                  anchor="mm")
+        draw.text((x0 + 150, 640), label, fill=INK, font=_font(34, False),
+                  anchor="mm")
+    # --- QR card. ---
+    draw.rounded_rectangle((60, 730, 1020, 1350), radius=48, fill="white")
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_Q,
+                       box_size=10, border=1)
+    qr.add_data(link)
+    qr.make(fit=True)
+    qimg = qr.make_image(fill_color="black",
+                         back_color="white").convert("RGB")
+    qw = qimg.size[0]
+    canvas.paste(qimg, ((W - qw) // 2, 770))
+    draw.text((W // 2, 1265), "Scan to open my profile", fill=INK,
+              font=_font(40, False), anchor="mm")
+    draw.text((W // 2, 1425), "NEXORA SOCIAL", fill=INK,
+              font=_font(44, True), anchor="mm")
+    buf = _io.BytesIO()
+    canvas.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def _media_token_ok(token: str):
     """Phase 164 (P1): verify a media token; returns (user_id,
     issued_at) or None. Mirrors _qr_token_ok (Phase 114)."""
@@ -6243,6 +6348,35 @@ def my_qr(qt: str = ""):
     if not settings.BOT_USERNAME:
         raise HTTPException(503, "Bot username is not configured")
     png = _build_profile_qr_png(_profile_link(user_id))
+    return Response(content=png, media_type="image/png",
+                    headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.get("/me/qr-card")
+def my_qr_card(qt: str = "", db: Session = Depends(get_db)):
+    """Phase 284: the full profile card as one PNG (avatar + name +
+    QR + NEXORA SOCIAL) for Download — a shared image must carry its
+    context. Same user-bound ?qt= token auth as /me/qr, same 7-day
+    expiry; counts are the caller's real ones."""
+    user_id = _qr_token_ok(qt)
+    if user_id is None:
+        raise HTTPException(401, "Invalid QR token")
+    if not settings.BOT_USERNAME:
+        raise HTTPException(503, "Bot username is not configured")
+    user = db.get(models.User, user_id)
+    if user is None:
+        raise HTTPException(404, "User not found")
+    followers = db.query(models.Follow).filter_by(
+        following_id=user_id).count()
+    if user_id == OFFICIAL_ID:
+        followers += OFFICIAL_FOLLOWER_BASE
+    following = db.query(models.Follow).filter_by(
+        follower_id=user_id).count()
+    posts = db.query(models.Post).filter_by(
+        user_id=user_id, is_deleted=False).filter(
+            models.Post.type != "repost").count()
+    png = _build_profile_card_png(
+        user, _profile_link(user_id), followers, following, posts)
     return Response(content=png, media_type="image/png",
                     headers={"Cache-Control": "private, max-age=86400"})
 

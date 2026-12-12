@@ -664,8 +664,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=283"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=283")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=284"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=284")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -842,8 +842,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=283"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=283")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=284"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=284")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9012,63 +9012,155 @@ async function loadMyQrInto(boxId) {
     box.innerHTML = "";
     const card = document.createElement("div");
     card.className = "card qr-card";
-    const head = document.createElement("div");
-    head.className = "qr-head";
-    head.appendChild(avatarEl(me.first_name, me.telegram_id, false,
+    // Phase 284: the profile card paints at once from the boot-time
+    // `me`; a fresh /users fetch then refreshes the real stats, tick
+    // and handle in place. Never awaited — loadSettings awaits this
+    // loader, and a slow /users must not hold the Settings hub.
+    // Counts are never invented.
+    // --- profile card: tappable row + three stat pills (mockup #2). --
+    const pc = document.createElement("div");
+    pc.className = "qr-profile-card";
+    const prow = document.createElement("button");
+    prow.className = "qr-profile-row";
+    prow.type = "button";
+    prow.onclick = () => openProfile(me.telegram_id);
+    prow.appendChild(avatarEl(me.first_name, me.telegram_id, false,
                               me.photo_file_id));
+    const idCol = document.createElement("div");
+    idCol.className = "qr-profile-id";
     const nm = document.createElement("div");
-    nm.className = "qr-name";
-    nm.textContent = me.first_name || "Member";
-    head.appendChild(nm);
+    nm.className = "qr-name vname";
+    const nmText = document.createElement("span");
+    nmText.className = "vname-text";
+    nmText.textContent = me.first_name || "Member";
+    nm.appendChild(nmText);
+    let badgeEl = null;
+    if (me.is_verified) { badgeEl = verifiedBadge(); nm.appendChild(badgeEl); }
+    const handle = document.createElement("div");
+    handle.className = "qr-handle";
+    handle.textContent = me.username ? "@" + me.username : "";
+    idCol.append(nm, handle);
+    prow.append(idCol);
+    pc.appendChild(prow);
+    const stats = document.createElement("div");
+    stats.className = "qr-stats";
+    const statNums = {};
+    const mkStat = (num, label, kind) => {
+      const b = document.createElement("button");
+      b.className = "qr-stat";
+      b.type = "button";
+      const n = document.createElement("span");
+      n.className = "qr-stat-num";
+      n.textContent = String(num);
+      statNums[kind] = n;
+      const l = document.createElement("span");
+      l.className = "qr-stat-label";
+      l.textContent = label;
+      b.append(n, l);
+      b.onclick = () => {
+        if (kind === "posts") openProfile(me.telegram_id);
+        else openFollowList(me.telegram_id, kind);
+      };
+      return b;
+    };
+    stats.append(
+      mkStat(me.followers == null ? 0 : me.followers, "Followers", "followers"),
+      mkStat(me.posts == null ? 0 : me.posts, "Posts", "posts"),
+      mkStat(me.following == null ? 0 : me.following, "Following", "following"));
+    pc.appendChild(stats);
+    card.appendChild(pc);
+    // --- QR card: the same QR, same link — only the page is new. -----
+    const qc = document.createElement("div");
+    qc.className = "qr-code-card";
     const img = document.createElement("img");
     img.className = "qr-img";
     img.alt = "My Nexora profile QR code";
     img.src = qrUrl;
+    const cap = document.createElement("p");
+    cap.className = "qr-caption";
+    cap.textContent = "Scan to open my profile";
+    qc.append(img, cap);
+    card.appendChild(qc);
+    // --- link pill: full link, cleanly wrapped, Copy beside it. ------
+    const pill = document.createElement("div");
+    pill.className = "qr-link-pill";
     const a = document.createElement("a");
     a.className = "qr-link";
     a.href = link;
     a.textContent = link;
-    const row = document.createElement("div");
-    row.className = "qr-actions";
     const copy = document.createElement("button");
-    copy.className = "btn";
-    copy.textContent = "📋 Copy link";
+    copy.className = "btn qr-copy";
+    copy.innerHTML = icon("copy") + " Copy";
     copy.onclick = () => {
       if (navigator.clipboard) navigator.clipboard.writeText(link);
       setStatus("Profile link copied.");
     };
+    pill.append(a, copy);
+    card.appendChild(pill);
+    // --- Download + Share only: the pill already has Copy, so the
+    // third "Copy link" button was a duplicate (expert note, Dec 11).
+    const acts = document.createElement("div");
+    acts.className = "qr-actions";
     const dl = document.createElement("button");
     dl.className = "btn";
     dl.id = boxId === "qr-box" ? "qr-download" : "settings-qr-download";
-    dl.textContent = "⬇️ Download";
+    dl.innerHTML = icon("download") + " Download";
     dl.onclick = () => downloadQr(dl, qrUrl);
-    row.append(copy, dl);
+    const sh = document.createElement("button");
+    sh.className = "btn";
+    sh.innerHTML = icon("send") + " Share";
+    sh.onclick = () => shareQrLink(link);
+    acts.append(dl, sh);
+    card.appendChild(acts);
     const note = document.createElement("p");
     note.className = "hint qr-note";
     note.textContent = "Scan this with any phone camera or Telegram — " +
       "it opens your profile in Nexora Social.";
-    card.append(head, img, a, row, note);
+    card.appendChild(note);
     box.appendChild(card);
+    api("/users/" + me.telegram_id).then((prof) => {
+      if (!prof) return;
+      if (prof.followers != null)
+        statNums.followers.textContent = String(prof.followers);
+      if (prof.posts != null)
+        statNums.posts.textContent = String(prof.posts);
+      const fol = prof.following_count == null
+        ? prof.following : prof.following_count;
+      if (fol != null) statNums.following.textContent = String(fol);
+      if (prof.first_name) nmText.textContent = prof.first_name;
+      if (prof.username) handle.textContent = "@" + prof.username;
+      if (prof.is_verified && !badgeEl) {
+        badgeEl = verifiedBadge();
+        nm.appendChild(badgeEl);
+      } else if (!prof.is_verified && badgeEl) {
+        badgeEl.remove();
+        badgeEl = null;
+      }
+    }).catch(() => {});
   } catch (e) { box.textContent = "Could not load your QR code."; }
 }
 
 async function downloadQr(btn, qrUrl) {
-  if (btn.textContent !== "⬇️ Download") return; // double-tap guard
-  btn.textContent = "⬇️ Downloading…";
+  // Phase 284: Download exports the FULL profile card (avatar + name
+  // + QR + NEXORA SOCIAL branding) as one image, not the bare QR.
+  // The card URL carries the same ?qt= token as /me/qr, and the card
+  // is always a PNG, so no HEAD probe is needed (the old HEAD would
+  // have rendered the whole card just to check the content type).
+  // QR284_CARD: the card URL is derived from the QR URL by path.
+  if (/Downloading/.test(btn.textContent)) return; // double-tap guard
+  btn.innerHTML = icon("download") + " Downloading…";
   try {
-    const head = await fetch(qrUrl, { method: "HEAD" });
-    const ct = (head.headers.get("content-type") || "").toLowerCase();
-    const ext = ct.indexOf("png") >= 0 ? "png" : "jpg";
-    const fileName = "nexora-qr-" +
+    const cardUrl = qrUrl.replace("/me/qr?", "/me/qr-card?");
+    const fileName = "nexora-profile-card-" +
       String(me.first_name || "profile").toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "." + ext;
-    const fullUrl = location.origin + qrUrl;
+        .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".png";
+    const fullUrl = location.origin + cardUrl;
     if (window.Telegram && tg && tg.downloadFile) {
       try {
         await tg.downloadFile({ url: fullUrl, file_name: fileName });
-        btn.textContent = "✅ Downloaded!";
-        setStatus("QR code downloaded ✓ — check your gallery / Downloads.");
-        setTimeout(() => { btn.textContent = "⬇️ Download"; }, 4000);
+        btn.textContent = "Downloaded ✓";
+        setStatus("Profile card downloaded ✓ — check your gallery / Downloads.");
+        setTimeout(() => { btn.innerHTML = icon("download") + " Download"; }, 4000);
         return;
       } catch (e) { /* fall through to openLink below */ }
     }
@@ -9082,10 +9174,19 @@ async function downloadQr(btn, qrUrl) {
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setStatus("QR code downloaded.");
+      setStatus("Profile card downloaded.");
     }
-  } catch (e) { setStatus("Could not download the QR code."); }
-  btn.textContent = "⬇️ Download";
+  } catch (e) { setStatus("Could not download the profile card."); }
+  btn.innerHTML = icon("download") + " Download";
+}
+
+function shareQrLink(link) {
+  // Phase 284: Share opens Telegram's share sheet with the profile
+  // link (same t.me/share pattern as shareViaTelegram).
+  const url = "https://t.me/share/url?url=" + encodeURIComponent(link) +
+    "&text=" + encodeURIComponent("Find me on Nexora Social");
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+  else window.open(url, "_blank");
 }
 
 // ----------------------------------------------------------------- init ---

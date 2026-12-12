@@ -27,7 +27,7 @@ Ruled OUT (proven in the harness, not assumed): the invisible
 on a design — backdrop is a sibling, the document click handler
 only hides the mascot tip) — it is left untouched on purpose.
 
-1. Versions ?v=283, routes 231, backup 65, health 283, size ceiling.
+1. Versions ?v=284, routes 232, backup 65, health 284, size ceiling.
 2. Client JS: capture-phase press-origin flag + swallow branches
    (gallery + strip), like guards intact, ds-like untouched;
    CSS: hit-zone + stacking rules intact, 244 marker block present.
@@ -37,7 +37,7 @@ only hides the mascot tip) — it is left untouched on purpose.
 UNCHANGED (guarded here): like toggle behaviour + counts; sheet
 open on taps elsewhere on the card; long-press popup; the compact
 12px like chip + 44px invisible hit zone; the sheet Like handler;
-sprite 60; routes 231, backup 65.
+sprite 60; routes 232, backup 65.
 Plain script (run.sh runs it directly).
 """
 import datetime
@@ -124,21 +124,21 @@ ADMIN = H(777, "Admin")
 PNG = ("poster.png", b"\x89PNG\r\n\x1a\n fakeimg", "image/png")
 
 
-# --- 1. Version pins: ?v=283, routes 231, backup 65, health 283. --------
-assert HTML.count("?v=283") == 5, HTML.count("?v=283")
+# --- 1. Version pins: ?v=284, routes 232, backup 65, health 284. --------
+assert HTML.count("?v=284") == 5, HTML.count("?v=284")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=283") == 4, JS.count("?v=283")
+assert JS.count("?v=284") == 4, JS.count("?v=284")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=283"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=284"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=283" in HTML
-assert "style.css?v=283" in HTML
-assert _health_version() == 283, _health_version()
+assert "games.js?v=284" in HTML
+assert "style.css?v=284" in HTML
+assert _health_version() == 284, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 231, len(paths)
+assert len(paths) == 232, len(paths)
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
-print("1. version ?v=283, routes 231, backup 65, health 283, size OK")
+print("1. version ?v=284, routes 232, backup 65, health 284, size OK")
 
 # --- 2. Client JS: capture-phase press-origin guard. ----------------------
 assert "let designPressOnBtn = false;" in JS
@@ -255,14 +255,14 @@ print("4b. node harness fails on pre-244 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the fix markers. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=283") == 5, html.count("?v=283")
+assert html.count("?v=284") == 5, html.count("?v=284")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("let designPressOnBtn = false;",
                'e.target.closest(".design-like, .design-retry")',
                'e.target.closest(".design-retry")',
                "if (designPressOnBtn) {",
-               "vendor/mapillary/mapillary.js?v=283"):
+               "vendor/mapillary/mapillary.js?v=284"):
     assert marker in served_js, marker
 for gone in ('el.addEventListener("pointerdown", () => { designPressed = d; });',
              'card.addEventListener("pointerdown", () => { designPressed = rel; });',

@@ -16,7 +16,7 @@ Members browse, admin detail, Nearby list, story author +
 viewers); the old text-" ✓" ticks are gone (blue badge
 everywhere); 360px geometry for the 6 main sites with the
 owner's long name; Trending reuses postCard; neighbours; backup
-44 tables; routes 163; ?v=283 x10, no old-version literals.
+44 tables; routes 163; ?v=284 x10, no old-version literals.
 """
 import hashlib, hmac, json, os, re, subprocess, time, urllib.parse
 
@@ -185,7 +185,7 @@ assert 'ct.classList.add("vname")' in JS, "DM chat header"
 assert 'sa.classList.add("vname")' in JS, "story author"
 assert '<b class="vname">' in JS, "Nearby list"
 assert JS.count("vname-text") >= 17, JS.count("vname-text")
-assert JS.count("verifiedBadge()") == 20, "1 def + 19 call sites (20th: Phase 216 visiting card)"
+assert JS.count("verifiedBadge()") == 22, "1 def + 21 call sites (22nd: Phase 284 My QR refresh)"
 print("all sites OK (shared pair at every name+tick render)")
 
 # 5. The old text-" ✓" ticks are gone at every name site — the
@@ -294,16 +294,16 @@ with TestClient(app) as c:
     assert len(r.json()["tables"]) == 65, len(r.json()["tables"])
     print("backup: 44 tables OK")
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 231, len(paths)
+assert len(paths) == 232, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 12. Version.
-assert HTML.count("?v=283") == 5, HTML.count("?v=283")
+assert HTML.count("?v=284") == 5, HTML.count("?v=284")
 assert "?v=15" + "9" not in HTML
-assert "app.js?v=283" in HTML and "games.js?v=283" in HTML
-assert 'menu_url.rstrip("/") + "/?v=283"' in BOT
+assert "app.js?v=284" in HTML and "games.js?v=284" in HTML
+assert 'menu_url.rstrip("/") + "/?v=284"' in BOT
 assert "Phase 160" in CSS and "Phase 160" in JS and "Phase 160" in HTML
-print("version OK (?v=283 x10, no old-version literals)")
+print("version OK (?v=284 x10, no old-version literals)")
 
 # 13. Phase 162: the tick HUGS the name (owner: "blu tick naam
 # theke dure keno?"). Phase 160's .vname-text had flex-grow 1,
@@ -358,8 +358,8 @@ assert size == 12, size
 assert tick_left == 139, tick_left
 # Resize re-fit: a wider line re-grows the name to its base size.
 assert fit_size(em_width(LONG), 16, 300) == 16, "re-grow on resize"
-# Version: shell on ?v=283, no ?v=283 literal left anywhere.
-assert HTML.count("?v=283") == 5, HTML.count("?v=283")
+# Version: shell on ?v=284, no ?v=284 literal left anywhere.
+assert HTML.count("?v=284") == 5, HTML.count("?v=284")
 assert "?v=16" + "1" not in HTML
 print("Phase 162 hug OK (tick 5px after the name at all 6 sites)")
 

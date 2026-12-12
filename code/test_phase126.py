@@ -16,7 +16,7 @@ Tests: (a) source asserts the buggy pattern is gone and the ALTER
 carries DEFAULT FALSE; (b) functional — import app.main on a fresh
 sqlite file (create_all + _migrate run at import), assert the posts
 table has is_pinned, drop the column, re-run _migrate() directly
-and assert the patched ALTER re-adds it; (c) asset version ?v=283
+and assert the patched ALTER re-adds it; (c) asset version ?v=284
 (x5), ?v=125 gone; (d) Phase 123-125 client markers intact.
 No auth, no make_init_data — none needed here.
 """
@@ -75,14 +75,14 @@ main_mod._migrate()
 cols = {c["name"] for c in inspect(engine).get_columns("posts")}
 assert "is_pinned" in cols
 
-# (c) Asset version bumped to ?v=283 (x5), ?v=125 gone from the shell.
-assert HTML.count("?v=283") == 5, HTML.count("?v=283")
+# (c) Asset version bumped to ?v=284 (x5), ?v=125 gone from the shell.
+assert HTML.count("?v=284") == 5, HTML.count("?v=284")
 assert "?v=125" not in HTML
-assert "app.js?v=283" in HTML and "style.css?v=283" in HTML
+assert "app.js?v=284" in HTML and "style.css?v=284" in HTML
 
 # (d) Phase 123-125 client markers intact in the served files.
 for marker in ("topScroller", "pollBlock", "loadDrafts",
                "renderPh", "goFeedTo", "loadTrending"):
     assert marker in JS, marker
 
-print("phase126: source + migration + ?v=283 + markers OK")
+print("phase126: source + migration + ?v=284 + markers OK")

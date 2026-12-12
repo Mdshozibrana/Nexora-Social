@@ -27,7 +27,7 @@ behaviour (verify expands all sections) is pinned as-is; the Phase
 266 gate fix is NOT in this tree (owner ordered 266+267 removed,
 V265 redeployed Dec 9).
 
-- 1. Versions ?v=283, routes 231, backup 65, health 283, size
+- 1. Versions ?v=284, routes 232, backup 65, health 284, size
    ceiling (app.js 629,897 B on disk, Python len 627,528 — 103 B
    headroom under the 630,000 ceiling), sprite 60.
 - 2. Detach markers (helpers, showView attach/detach, boot detach,
@@ -124,25 +124,25 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=283, routes 231, backup 65, health 283. --------
-assert HTML.count("?v=283") == 5, HTML.count("?v=283")
+# --- 1. Version pins: ?v=284, routes 232, backup 65, health 284. --------
+assert HTML.count("?v=284") == 5, HTML.count("?v=284")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=283") == 4, JS.count("?v=283")
+assert JS.count("?v=284") == 4, JS.count("?v=284")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=283"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=284"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=283" in HTML
-assert "style.css?v=283" in HTML
-assert _health_version() == 283, _health_version()
+assert "games.js?v=284" in HTML
+assert "style.css?v=284" in HTML
+assert _health_version() == 284, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 231, len(paths)
+assert len(paths) == 232, len(paths)
 assert "/services" in paths
 assert "/me/services" in paths
 assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 65, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=283, routes 231, backup 65, health 283, sprite 60 OK")
+print("1. version ?v=284, routes 232, backup 65, health 284, sprite 60 OK")
 
 # --- 2. Detach markers. -----------------------------------------------------
 # Helpers + showView attach-then-detach + boot detach + loadAdmin
@@ -232,7 +232,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-271 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=283, 0x ?v=282" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=284, 0x ?v=283" in r.stdout, r.stdout
 assert "FAIL H0. detach markers (helpers, showView, guards, boot)" in r.stdout, r.stdout
 assert "FAIL B2b. timer does NOT re-enter loadAdmin after navigation" in r.stdout, r.stdout
 assert "FAIL H6. full-page matrix: admin detached on all 24 non-admin views" in r.stdout, r.stdout
@@ -240,13 +240,13 @@ print("4b. node harness fails on pre-271 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=283") == 5, html.count("?v=283")
+assert html.count("?v=284") == 5, html.count("?v=284")
 assert ("?v=27" + "0") not in html
 assert 'class="admin-ghost-guard"' in html
 assert 'inert aria-hidden="true" hidden' in html
 assert 'id="view-admin"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=283") == 4, served_js.count("?v=283")
+assert served_js.count("?v=284") == 4, served_js.count("?v=284")
 assert ("?v=27" + "0") not in served_js
 assert "let detachedAdmin = null;" in served_js
 assert "if (view.isConnected) loadAdmin();" in served_js

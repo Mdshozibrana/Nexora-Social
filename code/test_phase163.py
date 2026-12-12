@@ -140,7 +140,7 @@ assert "fitVerifiedNamesSoon(box);" in BLOOD, "re-fit after render"
 assert "Phase 163" in BLOOD, "client marker missing"
 assert JS.count('className = "blood-name vname"') == 1, \
     "only the donor card uses the vname line"
-assert JS.count("verifiedBadge()") == 20, "1 def + 19 call sites (20th: Phase 216 visiting card)"
+assert JS.count("verifiedBadge()") == 22, "1 def + 21 call sites (22nd: Phase 284 My QR refresh)"
 assert JS.count("vname-text") >= 18, JS.count("vname-text")
 print("donor card code OK (shared .vname line, conditional badge)")
 
@@ -261,14 +261,14 @@ with TestClient(app) as c:
     assert len(r.json()["tables"]) == 65, len(r.json()["tables"])
     print("backup: 44 tables OK")
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 231, len(paths)
+assert len(paths) == 232, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 10. Version.
-assert HTML.count("?v=283") == 5, HTML.count("?v=283")
+assert HTML.count("?v=284") == 5, HTML.count("?v=284")
 assert "?v=16" + "2" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=283"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=284"' in BOT
 assert "Phase 163" in CSS and "Phase 163" in JS and "Phase 163" in MAIN
-print("version OK (?v=283 x10, no old-version literals)")
+print("version OK (?v=284 x10, no old-version literals)")
 
 print("PHASE 163 OK")

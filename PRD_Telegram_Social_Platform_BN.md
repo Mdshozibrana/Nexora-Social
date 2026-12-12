@@ -5883,3 +5883,84 @@ station shows its scene + name + one line + Play, mascot sits on
 the path clear of every card and Play button, each station and
 Play opens its game, last station and its Play button fully clear
 of the bottom nav.
+
+## Phase 284 — My QR redesign: Profile Card with Stats (LIVE Dec 12, 2026)
+
+Owner pick Dec 11 14:11 ("২ নাম্বার টা করো", design #2, Profile Card
+with Stats, from the first My QR round). Ceiling stays 680,000 bytes
+(re-based in 282; app.js 657,319 B at live).
+
+Design: two white cards on the cream page. Top card — profile row
+(avatar, display name with verified tick, real @username) with a
+stats row under it: three light-blue pills, Followers / Posts /
+Following, with the viewing user's REAL counts. Below — a large QR
+code in a clean white card with "Scan to open my profile" under it.
+Under the card: the profile link in a pill with a Copy button, then
+a row of two quiet buttons: Download and Share. The mockup's stats
+(1.2K Followers, 34 Posts, 217 Following) and handle (@mdshozibrana)
+are invented samples — never built as data.
+
+Implementation: loadMyQrInto paints the profile card at once from
+the boot-time `me`, then refreshes the stats, tick and handle in
+place from a non-awaited /users/<me.telegram_id> fetch (never
+awaited — loadSettings awaits this loader, and a slow /users must
+not hold the Settings hub; counts are never invented), renders the
+tappable profile row (tap
+opens the user's own profile; the avatar itself still opens the
+photo viewer), three stat pills (Followers/Following open the
+follow-list sheet, Posts opens the profile), the QR card (same QR
+image from /me/qr, same link — only the page around it is
+redesigned), the link pill (flex with min-width: 0 so the full link
+wraps cleanly beside Copy), and Download + Share only. Expert
+refinement (Dec 11): the pill already has Copy, so the third "Copy
+link" button was a duplicate control and is dropped. Download
+exports the FULL profile card (avatar + name + QR + NEXORA SOCIAL
+branding) as one image: new server endpoint GET /me/qr-card (same
+user-bound ?qt= token auth as /me/qr, 7-day expiry) renders a
+1080x1500 PIL card — cream background, avatar circle (Telegram
+photo via moderation.fetch_file_bytes, initials tile fallback),
+name + blue verified tick + @username, three stat pills with the
+caller's real counts (official account keeps the 10,000 follower
+base, same as the profile page), the QR, "Scan to open my
+profile", NEXORA SOCIAL. The client downloads that URL with the
+same tg.downloadFile pattern as before (file
+nexora-profile-card-<name>.png); /me/qr itself is unchanged
+(geometry h == w + 100, same QR + label). Share opens Telegram's
+share sheet (t.me/share/url, same pattern as shareViaTelegram).
+New route: route count 231 -> 232; no new tables (backup stays 65).
+The Settings inline QR (settings-qr-box) shares the same loader
+and gets the same layout. New CSS uses weights <= 600 and 12px
+radii (unslop suites slice to EOF).
+
+Preserved: scanning the QR opens the user's Nexora profile;
+Copy copies the link; Download downloads (now the full card);
+Share opens the share sheet; the page is the viewing user's own
+QR. The verified tick shows only when _verified(). The owner's
+screenshot problems are fixed: the profile link is no longer
+clipped at the right edge (wraps in the pill with Copy beside
+it), the Download button is reachable, and the 281 global layout
+fixes hold on this page (sidebar hidden on sub-pages, 150px
+bottom pad, Me highlighted in the bottom nav for My QR).
+
+Regression: 271/271 green (result.txt Dec 12, 2026, 271 .ok).
+Regression notes: first full run 266/271 — 160/163 pinned the
+verifiedBadge() call-site count (20 -> 22 with the new profile-card
+and refresh sites); 200/205/245 harnesses crashed on the new
+fitVerifiedNamesSoon call (no getComputedStyle in their stub DOM;
+dropped — CSS ellipsis is the baseline), then failed 'sidebar open
+ends on the hub' because the serial fresh-profile await held the
+Settings hub paint (fixed by paint-from-me + in-place refresh).
+Two SIGTERM kills mid-run (79/271, 198/271) resumed from .ok
+markers; final run 271/271. Commits: <IMPL>
+(implementation + PRD addendum) + <LIVE> (live numbers). Live
+verification <DATE>: shell 5x ?v=284, 0x ?v=283; served app.js
+MD5 <MD5JS> == commit; served style.css MD5 <MD5CSS> == commit;
+/health 200; CSP frame-src both YouTube hosts; Referrer-Policy
+strict-origin-when-cross-origin; X-Robots-Tag noindex on /webapp/;
+old service 503; shell nesting 24/24 h3.admin-sec inside
+#view-admin, div balance 0; app.js <MD5JS-BYTES> B under the 680,000
+ceiling.
+
+Phone check: open My QR — profile row with real stats, QR
+scannable and opening his profile, link fully visible, Copy /
+Download / Share all work, correct bottom-nav highlight (Me).
