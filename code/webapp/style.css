@@ -1386,8 +1386,13 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
 /* ================================================================
    Phase 138 — DM photos + message reactions
    ================================================================ */
-.bubble-photo { display: block; max-width: 100%; border-radius: 12px;
-  margin-bottom: 4px; cursor: pointer; }
+/* Phase 289: cap DM photo height — a tall portrait photo filled
+   the 78% bubble width at full aspect height and took the whole
+   screen (owner report Dec 12). Aspect ratio preserved, no crop;
+   tap still opens the full photo. */
+.bubble-photo { display: block; max-width: 100%;
+  max-height: 340px; width: auto; height: auto;
+  border-radius: 12px; margin-bottom: 4px; cursor: pointer; }
 .saved-collections { display: flex; flex-wrap: wrap; gap: 6px;
   margin-bottom: 10px; }
 .saved-chip { border: 1px solid var(--hatch-widget-border);

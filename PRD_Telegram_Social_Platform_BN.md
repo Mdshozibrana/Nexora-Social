@@ -6229,3 +6229,49 @@ Tasks → Weekly Challenge and confirm the watch count moved by 1.
 Scroll away from another reel before 20 s and confirm it does
 not count. Watch a YouTube Short for 20 s and confirm it does
 not count either.
+
+## Phase 289 — DM photo bubble size cap (?v=289)
+
+Owner report Dec 12, 2026 ~22:12 Dhaka (screenshot
+Screenshot_20261212_221147_Telegram.jpg): "ছবি সেন্ড করলে এতো বড়
+কেনো? পুরো স্ক্রিন নিয়ে নিছে ১টা ছবি" — one DM photo takes the
+whole screen. Root cause (verified in code): `.bubble` is
+max-width 78% and `.bubble-photo` (Phase 138) was max-width 100%
+with no max-height, so a tall portrait photo rendered at full
+bubble width with its full aspect height — taller than the
+screen (a 9:16 photo in a ~300 px bubble displayed ~300x533).
+
+Fix (client CSS only): `.bubble-photo` is capped at
+max-height 340px alongside the existing max-width 100%, with
+width/height auto so the aspect ratio is preserved and nothing
+is cropped — the same 9:16 photo now displays ~191x340.
+Landscape, square and small photos display exactly as before.
+Tap still opens the full photo (the existing openPhotoViewer
+handler in buildChatBubble, cursor: pointer kept). Caption
+text, .bubble-time, the reactions row and voice bubbles are
+unchanged; Feed/Design/Videos image sizing is untouched —
+`.bubble-photo` is assigned exactly once in app.js, in the DM
+thread (#view-chat) only. Bubble padding around the photo was
+kept as-is (the brief's optional edge-to-edge change was not
+needed once the height is bounded).
+
+Tests: new test_phase289.py (version/count pins, CSS cap
+markers, tap handler wired, neighbours intact, server DM photo
+upload round-trip with caption + receiver thread + reaction +
+text DM + unauthenticated 401) with a Node harness checking the
+cap rule, the replaced-element geometry (portrait capped at
+340 tall, landscape/square/small unchanged), tap wiring and
+DM-only scope, and a negative control pinned to the Phase 288
+tree (21574064), where the harness fails on the missing cap.
+No behavioural re-pins were needed in older suites (existing
+bubble-photo checks are presence-only); the version sweep
+re-pinned tests and harnesses 288 → 289.
+
+Regression: REGRESSION_LINE
+Commits: COMMIT_LINE
+Live verification: LIVE_LINE
+
+Phone check: send a tall portrait photo in a DM — the bubble
+stays bounded (no taller than about a third of the screen) and
+tapping it opens the full photo. A landscape photo should look
+the same as before.
