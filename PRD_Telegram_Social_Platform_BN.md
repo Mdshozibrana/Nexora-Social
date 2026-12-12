@@ -6071,9 +6071,9 @@ bottom-nav tab lit for Notifications). New CSS uses weights
 <= 600 and 12px radii (unslop suites slice to EOF).
 
 Regression: 273/273 green (result.txt Dec 12, 2026, 273 .ok).
-Commits: IMPLEMENTATION_COMMIT (implementation + PRD addendum;
+Commits: 922cff68 (implementation + PRD addendum;
 live numbers filled in by the follow-up commit).
-Live verification: LIVE_NUMBERS
+Live verification: shell 5 fetches 25x ?v=286 / 0x ?v=285; /health 200; served app.js MD5 dd9f62b4059225fafbf8463e6b43ff3c == commit (670,915 B, 9,085 B headroom under the 680,000 ceiling); style.css MD5 34170070e7ab67906423ab5c2e7d07b6 == commit; CSP frame-src self + youtube-nocookie + youtube.com; Referrer-Policy strict-origin-when-cross-origin; X-Robots-Tag noindex; old service /health 503; nesting 25/25 h3.admin-sec inside #view-admin (25th = Announcements), div balance 0; routes 236, backup tables 67, sprite 60.
 
 Phone check: open Notifications — grouped rows with real counts
 and thumbnails, tabs filter correctly, unread dots clear on
