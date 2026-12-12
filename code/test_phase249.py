@@ -21,7 +21,7 @@ security_audit_2026-12-04.md (13 PASS / 2 Partial / 1 FAIL):
 RLS is NOT in this phase (separate enablement step, still
 blocked). Phase 248 (Earn page) is untouched.
 
-1. Versions ?v=286, routes 236, backup 67, health 286, size
+1. Versions ?v=287, routes 236, backup 67, health 287, size
    ceiling, sprite 60.
 2. Server: daily-backup due logic + one due run end-to-end.
 3. Server: media carriers — header/cookie open the file,
@@ -204,22 +204,22 @@ def get_setting(key):
         return row.value if row is not None else None
 
 
-# --- 1. Version pins: ?v=286, routes 236, backup 67, health 286. --------
-assert HTML.count("?v=286") == 5, HTML.count("?v=286")
+# --- 1. Version pins: ?v=287, routes 236, backup 67, health 287. --------
+assert HTML.count("?v=287") == 5, HTML.count("?v=287")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=286") == 4, JS.count("?v=286")
+assert JS.count("?v=287") == 4, JS.count("?v=287")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=286"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=287"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=286" in HTML
-assert "style.css?v=286" in HTML
-assert _health_version() == 286, _health_version()
+assert "games.js?v=287" in HTML
+assert "style.css?v=287" in HTML
+assert _health_version() == 287, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=286, routes 236, backup 67, health 286, sprite 60 OK")
+print("1. version ?v=287, routes 236, backup 67, health 287, sprite 60 OK")
 
 # --- 2. Server: daily-backup due logic + one due run. ----------------------
 for h in (ALICE, BOB):
@@ -328,8 +328,8 @@ assert '"on (weekly)"' not in JS, "weekly status line remains"
 assert "Weekly auto-backup" not in JS, "weekly backup label in app.js"
 assert "vendor/maplibre" not in JS, "maplibre path in app.js"
 assert "vendor/maplibre" not in HTML, "maplibre path in shell"
-assert 'loadVendor("vendor/leaflet/leaflet.js?v=286")' in JS
-assert 'loadVendor("vendor/mapillary/mapillary.js?v=286")' in JS
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=287")' in JS
+assert 'loadVendor("vendor/mapillary/mapillary.js?v=287")' in JS
 assert "if (days > 7)" in JS, "the >7-day no-backup alarm moved"
 assert "_AUTO_BACKUP_PERIOD = timedelta(days=1)" in MAIN
 assert "Nexora daily auto-backup" in MAIN
@@ -344,7 +344,7 @@ r = c.get("/health")
 assert r.status_code == 200, r.status_code
 assert r.json()["ok"] is True, r.text
 html_live = c.get("/webapp/").text
-assert html_live.count("?v=286") == 5, html_live.count("?v=286")
+assert html_live.count("?v=287") == 5, html_live.count("?v=287")
 assert ("?v=27" + "0") not in html_live
 print("5. live /health + /webapp/ OK")
 
@@ -381,17 +381,17 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. auto-backup period is 1 day" in r.stdout, r.stdout
 assert "FAIL B1. vendor/maplibre/ is gone from disk" in r.stdout, r.stdout
 assert "FAIL C1. no query-param token read in media_proxy" in r.stdout, r.stdout
-assert "FAIL D1. shell 5x ?v=286, 0x ?v=285" in r.stdout, r.stdout
+assert "FAIL D1. shell 5x ?v=287, 0x ?v=286" in r.stdout, r.stdout
 print("6b. node harness fails on pre-249 files OK (reproduction proven)")
 
 # --- 7. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=286") == 5, html.count("?v=286")
+assert html.count("?v=287") == 5, html.count("?v=287")
 assert ("?v=27" + "0") not in html
 assert "Daily auto-backup to my Telegram" in html
 served_js = c.get("/webapp/app.js").text
-for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=286")',
-               'loadVendor("vendor/mapillary/mapillary.js?v=286")',
+for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=287")',
+               'loadVendor("vendor/mapillary/mapillary.js?v=287")',
                '"on (daily)"',
                "function mediaUrl",
                "if (days > 7)"):

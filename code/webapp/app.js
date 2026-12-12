@@ -664,8 +664,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=286"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=286")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=287"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=287")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -842,8 +842,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=286"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=286")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=287"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=287")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9927,8 +9927,8 @@ $("composer-post").onclick = async () => {
   composerStatus("");
   try {
     if (composerFiles.length > 1) {
-      // Phase 171: album — stage each photo (screened, no post
-      // yet), then create one album post with the file_ids.
+      // Phase 171: album — stage each photo (Phase 287: no
+      // screening, no post yet), then create one album post.
       btn.textContent = "Uploading…";
       const bar = $("composer-progress"),
             fill = $("composer-progress-fill"),
@@ -9976,8 +9976,8 @@ $("composer-post").onclick = async () => {
       form.append("caption", text);
       // Phase 83 (owner): a visible progress bar, not just the
       // button text — real % while the bytes go up, an animated
-      // "Posting…" state while the server finishes (Telegram send
-      // + safety check), then the outcome.
+      // "Posting…" state while the server finishes (Telegram
+      // send), then the outcome.
       const bar = $("composer-progress"),
             fill = $("composer-progress-fill"),
             lab = $("composer-progress-label");
@@ -9998,16 +9998,12 @@ $("composer-post").onclick = async () => {
         }
       }, composerUploadId);
       if (res && res.status === "processing") {
-        // Phase 255: photos take the same 202 background path as
-        // videos — the server's kind field picks the wording.
-        const isPhoto = res.kind === "photo";
-        lab.textContent = isPhoto ? "Processing photo…" : "Processing video…";
-        setStatus(isPhoto
-          ? "Photo received! It's being processed — the bot will message you when it's live in the Feed."
-          : "Video received! It's being processed — the bot will message you when it's live in Videos.");
-        composerStatus(isPhoto
-          ? "Photo received — the bot will message you when it's live in the Feed."
-          : "Video received — the bot will message you when it's live in Videos.");
+        // Phase 287: only videos answer 202 now — a photo posts
+        // synchronously and lands in the else branch (Posted ✓,
+        // then the Feed reload below shows it at once).
+        lab.textContent = "Processing video…";
+        setStatus("Video received! It's being processed — the bot will message you when it's live in Videos.");
+        composerStatus("Video received — the bot will message you when it's live in Videos.");
       } else {
         fill.classList.remove("busy");
         fill.classList.add("done");

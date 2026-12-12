@@ -81,9 +81,8 @@ OFFICIAL = H(999, "Owner", act_as=1)
 MEMBER = H(850, "Mina")
 GHOST = H(851, "Ghost")
 
-# Phase 255: photo jobs are collected + drained — photos answer
-# 202 now and post from the background job (video jobs run the
-# same way; case 5 still calls _finish_video_post directly).
+# Phase 287: photos post synchronously — no photo job exists
+# (case 5 still calls _finish_video_post directly).
 JOBS32 = []
 def _collect_job32(coro):
     JOBS32.append(coro)
@@ -106,8 +105,7 @@ with TestClient(app) as c:
     # 1) A normal member's upload goes via her own chat (unchanged).
     r = c.post("/posts/upload", headers=MEMBER, files={"file": PNG},
                data={"caption": "member photo"})
-    assert r.status_code == 202, r.text
-    _drain32()
+    assert r.status_code == 200, r.text
     assert SENT_CHATS[-1] == 850, SENT_CHATS
     feed = c.get("/feed", headers=MEMBER).json()["posts"]
     mine = [p for p in feed if p["caption"] == "member photo"]
@@ -118,8 +116,7 @@ with TestClient(app) as c:
     # owner's real chat (999), the post belongs to Official (1).
     r = c.post("/posts/upload", headers=OFFICIAL, files={"file": PNG},
                data={"caption": "official photo"})
-    assert r.status_code == 202, r.text
-    _drain32()
+    assert r.status_code == 200, r.text
     assert SENT_CHATS[-1] == 999, SENT_CHATS
     feed = c.get("/feed", headers=MEMBER).json()["posts"]
     mine = [p for p in feed if p["caption"] == "official photo"]
@@ -142,10 +139,10 @@ with TestClient(app) as c:
     # friendly Start message (behaviour preserved).
     r = c.post("/posts/upload", headers=GHOST, files={"file": PNG},
                data={"caption": "ghost photo"})
-    assert r.status_code == 202, r.text
-    _drain32()
-    assert DMS and DMS[-1][0] == 851, DMS
-    assert "press Start" in DMS[-1][1], DMS
+    # Phase 287: synchronous — the friendly press-Start error is
+    # the response itself, no bot DM.
+    assert r.status_code == 400, r.text
+    assert "press Start" in r.json()["detail"], r.text
     feed = c.get("/feed", headers=MEMBER).json()["posts"]
     assert not [p for p in feed if p["caption"] == "ghost photo"], feed
     print("not-started member message preserved OK")

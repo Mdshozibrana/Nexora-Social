@@ -33,9 +33,8 @@ async def _fake_upload(chat_id, filename, data, content_type):
 
 tgupload.upload_media = _fake_upload
 
-# Phase 255: photo jobs are collected + drained — photos answer
-# 202 now and post from the background job. The job's DM is faked
-# (no Telegram network in this suite).
+# Phase 287: photos post synchronously — no photo job exists.
+# The DM sender is faked (no Telegram network in this suite).
 from app import notify
 
 SENT28 = []
@@ -152,10 +151,9 @@ with TestClient(app) as c:
                data={"caption": "real header"},
                files={"file": ("ok.jpg", b"\xff\xd8\xff\xe0jpegbytes",
                                "image/jpeg")})
-    # Phase 255: photos answer 202; the background job posts.
-    assert r.status_code == 202, r.text
-    assert r.json()["kind"] == "photo", r.json()
-    _drain28()
+    # Phase 287: photos post synchronously — 200 with the post.
+    assert r.status_code == 200, r.text
+    assert r.json()["type"] == "photo", r.json()
     feed = c.get("/feed", headers=MEMBER).json()["posts"]
     mine = [p for p in feed if p["caption"] == "real header"]
     assert len(mine) == 1, mine

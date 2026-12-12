@@ -6081,3 +6081,81 @@ open, announcement card shows the admin's text. Admin Panel ->
 Announcements: create an announcement with "show for 2 days",
 see it appear in Notifications, then delete it and see it
 disappear.
+
+
+## Phase 287 — Feed photo upload synchronous like Design, screening off (?v=287)
+
+Owner order Dec 12, 2026 (~04:45 + ~04:52 Dhaka): "make the Feed
+upload the same as Design's" + "but turn screening off". Background:
+Dec 12 ~04:34 a Feed photo post failed with "Couldn't reach the
+server" (network-level; the server was Live the whole time, one
+upload accepted 202 at 04:33:27). Design uploads go smoothly
+because they are one synchronous round-trip — Telegram send
+in-request, 200, posted = live, no screening. Feed photos were
+202 + background job (Gemini screening, then Telegram send, then
+post creation — Phase 255). This phase supersedes Phase 255 for
+photos.
+
+Server: POST /posts/upload for a photo no longer defers — the file
+is read, HEIC converted if needed, sent to Telegram synchronously
+with screening disabled through the same _upload_screen opt-out
+designs use, the post is created, and the response is 200 with the
+post. "Posted" means live in the Feed at that moment; no "now
+live" bot DM for synchronous photo posts (the Phase 255 background
+job _finish_photo_post and the defer_photo flag are removed
+entirely). Album photo staging (/posts/upload-media) and album
+creation (POST /posts media_file_ids) skip screening too — the
+screening step is gone from the whole album flow, which is
+otherwise unchanged (stage each photo, then create one album
+post). Consequence, the owner's explicit decision: member photos
+go live with no automatic AI check. The backstops that remain are
+the Report button on posts and admin moderation. Screening is
+not to be re-added without his word.
+
+Videos are unchanged: 202 background path (transcoding needs it)
+with the existing 3-frame screening in the job, which never reads
+the opt-out flag. The JSON single-file_id endpoint (POST /posts
+media_file_id) and the bot-chat route keep their screening;
+designs keep their exemption. Preserved: upload-id dedupe (the
+retry replays the stored 200, no duplicate post), the client's
+XHR-then-fetch retry, rate limit, file caps, magic-byte check,
+HEIC-to-JPEG conversion, caption handling, banned-user check,
+Design upload untouched.
+
+Client: the composer single-file flow is unchanged in shape —
+progress bar with real %, then the animated "Posting…" state
+while the server finishes the Telegram send, Post button disabled
+in flight. On the photo 200 it shows "Posted ✓", clears the
+composer and reloads Feed Explore with the new post visible. The
+"Photo received — the bot will message you" 202 wording is gone;
+only videos show the "Video received" wording now. Tradeoff (told
+to the owner before the order): the synchronous request stays
+open through the Telegram send (~5-25 s after the bytes arrive);
+on a slow connection the WebView may drop it — the automatic
+fetch retry plus upload-id dedupe recover it without a duplicate.
+The 281 global layout fixes hold (no layout change this phase);
+app.js shrank slightly (dead photo-received wording removed).
+
+Tests: new test_phase287.py (photo 200 + points + no job + no DM,
+dedupe replay, screening-active adult verdict still posts with
+classify never called, album staging + creation unscreened,
+video 202 unchanged, not-started 400 press-Start, design and
+JSON-endpoint neighbours) with a Node harness driving the real
+composer submit (photo 200 -> Posted ✓ + Explore reload, video
+202 wording, album stage-then-create) and a negative control
+pinned to the Phase 286 tree (76e47c75). test_phase255.py is
+rewritten as a superseded guard (old path absent, video 202 and
+album staging guards kept); older suites that asserted the 202
+photo contract (16/26/27/28/32/81/128/186/243 + 25 neighbour
+guards) re-pinned to the Phase 287 contract.
+
+Regression: 274/274 green (result.txt Dec 12, 2026, 274 .ok).
+Commits: implementation + PRD addendum; live numbers filled in by the follow-up commit.
+Live verification: filled in by the follow-up commit after deploy verification.
+
+Phone check: post a photo from the phone — it appears in the
+Feed immediately, no "received" wait, no bot DM needed. Post a
+second photo right after; check no duplicate appears. Post an
+album (2 photos) — posts as one album, no screening delay. Post
+a video — still goes through the background path and appears
+after processing.

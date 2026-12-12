@@ -28,7 +28,7 @@ the 8 double escapes in c90NodeTap to single ones (same fix in
 the patch script); the harness T4/T5/T5b/T6/T6b exact-string
 checks caught it (DONE failures=5 before the fix, 0 after).
 
-- 1. Versions ?v=286, routes 236, backup 67, health 286, size
+- 1. Versions ?v=287, routes 236, backup 67, health 287, size
    ceiling RE-BASED 640,000 -> 650,000 (app.js 640,802 B /
    638,363 chars on disk), sprite 60. The 640,000-byte ceiling
    bound BYTES in the 13 older proof harnesses (236-251, via
@@ -140,19 +140,19 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=286, routes 236, backup 67, health 286. --------
-assert HTML.count("?v=286") == 5, HTML.count("?v=286")
-assert ("?v=28" + "5") not in HTML
+# --- 1. Version pins: ?v=287, routes 236, backup 67, health 287. --------
+assert HTML.count("?v=287") == 5, HTML.count("?v=287")
+assert ("?v=28" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=286") == 4, JS.count("?v=286")
-assert ("?v=28" + "5") not in JS
+assert JS.count("?v=287") == 4, JS.count("?v=287")
+assert ("?v=28" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=286"' in BOT
-assert ("/?v=28" + "5") not in BOT
+assert 'menu_url.rstrip("/") + "/?v=287"' in BOT
+assert ("/?v=28" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=286" in HTML
-assert "style.css?v=286" in HTML
-assert _health_version() == 286, _health_version()
+assert "games.js?v=287" in HTML
+assert "style.css?v=287" in HTML
+assert _health_version() == 287, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 assert "/services" in paths
@@ -161,7 +161,7 @@ assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=286, routes 236, backup 67, health 286, sprite 60 OK")
+print("1. version ?v=287, routes 236, backup 67, health 287, sprite 60 OK")
 
 # --- 2a. Node-tap markers (277) + Journey Path intact (276). -----------
 # Nodes are real buttons: createElement("button"), type="button",
@@ -442,7 +442,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-277 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=286, 0x ?v=285" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=287, 0x ?v=286" in r.stdout, r.stdout
 assert "FAIL T0. every node is a real button with a click handler" in r.stdout, r.stdout
 assert "FAIL T1. status line exists under the today card with the tap hint" in r.stdout, r.stdout
 assert "FAIL A8. node-tap CSS" in r.stdout, r.stdout
@@ -450,15 +450,15 @@ print("4b. node harness fails on pre-277 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=286") == 5, html.count("?v=286")
-assert ("?v=28" + "5") not in html
+assert html.count("?v=287") == 5, html.count("?v=287")
+assert ("?v=28" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'data-go="challenge90"' in html
 assert 'id="view-challenge90"' in html
 assert 'id="c90-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=286") == 4, served_js.count("?v=286")
-assert ("?v=28" + "5") not in served_js
+assert served_js.count("?v=287") == 4, served_js.count("?v=287")
+assert ("?v=28" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "c90-path" in served_js
 assert "createElementNS" in served_js
@@ -536,9 +536,9 @@ assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 25
 # 253: Verify By Name has a 30 s timeout and a truthful wake-up line.
 assert "const VBU_TIMEOUT_MS = 30000;" in JS
 assert "Server is waking up" in JS
-# 255: photo uploads answer 202 at once, job posts them.
-assert "async def _finish_photo_post(" in MAIN
-assert '"status": "processing", "kind": "photo"' in MAIN
+# 287: photo uploads synchronous + unscreened (255 superseded).
+assert "_finish_photo_post" not in MAIN
+assert "defer_photo" not in MAIN
 # 251: the exact owner-approved welcome DM text.
 assert "Welcome to Nexora Social! We're glad you're here." in USERS
 # 261: funny Indian comedy Shorts source + 25-pool.

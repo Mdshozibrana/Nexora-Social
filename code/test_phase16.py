@@ -40,16 +40,12 @@ tgupload.upload_media = fake_upload
 
 # Phase 27: videos are scheduled as background jobs; swallow them
 # in this suite (the fake clip bytes are not a real video).
-# Phase 255: photo jobs are collected + drained instead — photos
-# answer 202 now and post from the background job.
+# Phase 287: photos post synchronously — no photo job exists.
 import asyncio as _asyncio
 import app.main as _main_mod
 _JOBS16 = []
 def _collect_job16(coro):
-    if coro.cr_code.co_name == "_finish_photo_post":
-        _JOBS16.append(coro)
-    else:
-        coro.close()
+    coro.close()
 _main_mod._schedule_video_job = _collect_job16
 _DRAIN16 = None
 def _drain16():
@@ -182,10 +178,10 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=AMY, data={"caption": "hello #sun"},
                files={"file": ("pic.jpg", b"\xff\xd8\xff\xe0jpegbytes",
                                "image/jpeg")})
-    assert r.status_code == 202, r.text
-    assert r.json()["status"] == "processing", r.json()
-    assert r.json()["kind"] == "photo", r.json()
-    _drain16()
+    # Phase 287: synchronous — 200 with the post itself.
+    assert r.status_code == 200, r.text
+    assert r.json()["type"] == "photo", r.json()
+    assert r.json()["caption"] == "hello #sun", r.json()
     feed = c.get("/feed", headers=AMY).json()["posts"]
     mine = [p for p in feed if p["caption"] == "hello #sun"]
     assert len(mine) == 1, mine
@@ -217,11 +213,11 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=AMY, data={"caption": "x"},
                files={"file": ("p.jpg", b"\xff\xd8\xff\xe0" + b"\x00" * 16,
                                "image/jpeg")})
-    # Phase 255: the Telegram send now happens in the background job,
-    # so the request answers 202 and the member hears "press Start"
-    # from the bot instead of a 400 — and no post is created.
-    assert r.status_code == 202, r.text
-    _drain16()
+    # Phase 287: the Telegram send is synchronous, so a member who
+    # never started the bot gets the friendly 400 press-Start error
+    # at once — and no post is created.
+    assert r.status_code == 400, r.text
+    assert "press Start" in r.json()["detail"], r.text
     feed = c.get("/feed", headers=AMY).json()["posts"]
     assert not [p for p in feed if p["caption"] == "x"], feed
     STATE["mode"] = "ok"

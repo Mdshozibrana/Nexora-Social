@@ -8,6 +8,11 @@ endpoint (file_id fetched and screened), and the bot-chat route.
 Verdicts other than "clean" create NO post and tell the member
 why. With no key configured, screening is off and posting works
 exactly as before. Designs (admin-only) skip screening.
+
+Phase 287 (owner Dec 12) supersedes the Feed-photo part: Feed
+photo uploads (single + album) are synchronous and UNSCREENED,
+exactly like designs. Video, JSON-endpoint and bot-route
+screening below is unchanged.
 """
 import asyncio, hashlib, hmac, json, os, urllib.parse
 
@@ -103,8 +108,7 @@ assert moderation.block_message("photo", "adult").startswith("🚫")
 assert "graphic" in moderation.block_message("video", "gore")
 print("parsing OK")
 
-# Phase 255: photo jobs are collected + drained — photos answer
-# 202 now and post from the background job.
+# Phase 287: photos post synchronously — no photo job exists.
 JOBS81 = []
 def _collect_job81(coro):
     JOBS81.append(coro)
@@ -133,35 +137,32 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=H(555, "Member"),
                files={"file": ("a.jpg", JPEG, "image/jpeg")},
                data={"caption": "hello"})
-    assert r.status_code == 202, r.text
-    _drain81()
+    assert r.status_code == 200, r.text
     assert post_count() == n0 + 1
     print("inactive OK")
 
-    # --- 3. active: bad photo uploads are refused, no post --------
+    # --- 3. active: Feed photos UNSCREENED since Phase 287 --------
     settings.GEMINI_API_KEY = "test-key"
     moderation.classify_image = fake_classify
     assert moderation.active()
-    for verdict, word in (("adult", "adult"), ("gore", "graphic"),
-                          ("error", "couldn't")):
+    # Phase 287 (owner Dec 12): Feed photos skip screening like
+    # designs — even with screening active and a bad verdict
+    # queued, the photo posts synchronously and classify_image
+    # is never called for it.
+    calls = []
+    moderation.classify_image = lambda data, mime="image/jpeg": (
+        calls.append(1), VERDICT["v"])[1]
+    for verdict in ("adult", "gore", "error"):
         VERDICT["v"] = verdict
         n0 = post_count()
         r = c.post("/posts/upload", headers=H(555, "Member"),
                    files={"file": ("a.jpg", JPEG, "image/jpeg")},
                    data={"caption": "bad"})
-        # Phase 255: the request answers 202; the background job
-        # screens and DMs the rejection reason — no post is created.
-        assert r.status_code == 202, (verdict, r.text)
-        _drain81()
-        assert any(word in text for _, text in SENT), (verdict, SENT)
-        assert post_count() == n0, verdict
-    VERDICT["v"] = "clean"
-    r = c.post("/posts/upload", headers=H(555, "Member"),
-               files={"file": ("a.jpg", JPEG, "image/jpeg")},
-               data={"caption": "fine"})
-    assert r.status_code == 202, r.text
-    _drain81()
-    print("photo upload screening OK")
+        assert r.status_code == 200, (verdict, r.text)
+        assert post_count() == n0 + 1, verdict
+    assert calls == [], calls
+    moderation.classify_image = fake_classify
+    print("photo upload unscreened (Phase 287) OK")
 
     # --- 4. JSON endpoint: file_id is fetched and screened --------
     moderation.fetch_file_bytes = lambda fid: JPEG

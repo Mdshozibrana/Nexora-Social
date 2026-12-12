@@ -10,7 +10,7 @@ Challenge targets, countdown, prize ladder and rank by completion
 order are unchanged. Scenes are tiny inline SVG (no raster art).
 
 Checks:
-- 1. Version pins: ?v=286, routes 236, backup 67, health 286,
+- 1. Version pins: ?v=287, routes 236, backup 67, health 287,
    app.js < 650,000 (bytes AND chars), sprite 60.
    ?v=272 was never shipped (Phase 272 was an audit with no deploy).
 - 2. Journey Map markers (JS/CSS/shell) + old flat list gone +
@@ -110,19 +110,19 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=286, routes 236, backup 67, health 286. --------
-assert HTML.count("?v=286") == 5, HTML.count("?v=286")
-assert ("?v=28" + "5") not in HTML
+# --- 1. Version pins: ?v=287, routes 236, backup 67, health 287. --------
+assert HTML.count("?v=287") == 5, HTML.count("?v=287")
+assert ("?v=28" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=286") == 4, JS.count("?v=286")
-assert ("?v=28" + "5") not in JS
+assert JS.count("?v=287") == 4, JS.count("?v=287")
+assert ("?v=28" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=286"' in BOT
-assert ("/?v=28" + "5") not in BOT
+assert 'menu_url.rstrip("/") + "/?v=287"' in BOT
+assert ("/?v=28" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=286" in HTML
-assert "style.css?v=286" in HTML
-assert _health_version() == 286, _health_version()
+assert "games.js?v=287" in HTML
+assert "style.css?v=287" in HTML
+assert _health_version() == 287, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 assert "/services" in paths
@@ -131,7 +131,7 @@ assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=286, routes 236, backup 67, health 286, sprite 60 OK")
+print("1. version ?v=287, routes 236, backup 67, health 287, sprite 60 OK")
 
 # --- 2a. Journey Map markers (JS). ---------------------------------------
 TJM = JS[JS.index("// Phase 279: Journey Map"):
@@ -369,15 +369,15 @@ print("4b. node harness fails on pre-279 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=286") == 5, html.count("?v=286")
-assert ("?v=28" + "5") not in html
+assert html.count("?v=287") == 5, html.count("?v=287")
+assert ("?v=28" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-tasks"' in html
 assert 'id="task-list"' in html
 assert 'id="challenge-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=286") == 4, served_js.count("?v=286")
-assert ("?v=28" + "5") not in served_js
+assert served_js.count("?v=287") == 4, served_js.count("?v=287")
+assert ("?v=28" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "tjmPathPts" in served_js
 assert "tjmGo" in served_js
@@ -481,9 +481,9 @@ assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 25
 # 253: Verify By Name has a 30 s timeout and a truthful wake-up line.
 assert "const VBU_TIMEOUT_MS = 30000;" in JS
 assert "Server is waking up" in JS
-# 255: photo uploads answer 202 at once, job posts them.
-assert "async def _finish_photo_post(" in MAIN
-assert '"status": "processing", "kind": "photo"' in MAIN
+# 287: photo uploads synchronous + unscreened (255 superseded).
+assert "_finish_photo_post" not in MAIN
+assert "defer_photo" not in MAIN
 # 251: the exact owner-approved welcome DM text.
 assert "Welcome to Nexora Social! We're glad you're here." in USERS
 # 261: funny Indian comedy Shorts source + 25-pool.

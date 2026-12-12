@@ -156,27 +156,26 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=H(UID["A"], "A"),
                files={"file": ("a.jpg", JPEG, "image/jpeg")},
                data={"caption": "bad"})
-    # Phase 255: the request answers 202; the background job
-    # screens and logs the screen_reject event.
-    assert r.status_code == 202, r.text
-    _drain128()
+    # Phase 287: Feed photos are unscreened — the upload posts
+    # synchronously and logs NO screen_reject event.
+    assert r.status_code == 200, r.text
     ev = sec_events("screen_reject")
-    assert len(ev) == 1, ev
-    assert ev[0][1] == UID["A"] and "adult" in ev[0][2], ev
+    assert len(ev) == 0, ev
     moderation.fetch_file_bytes = lambda fid: JPEG
     r = c.post("/posts", headers=H(UID["A"], "A"),
                json={"type": "photo", "media_file_id": "BAD1",
                      "caption": "sneaky"})
     assert r.status_code == 400, r.text
-    assert len(sec_events("screen_reject")) == 2
+    ev = sec_events("screen_reject")
+    assert len(ev) == 1, ev
+    assert ev[0][1] == UID["A"] and "adult" in ev[0][2], ev
     VERDICT["v"] = "clean"
     r = c.post("/posts/upload", headers=H(UID["A"], "A"),
                files={"file": ("a.jpg", JPEG, "image/jpeg")},
                data={"caption": "fine"})
-    assert r.status_code == 202, r.text
-    _drain128()
-    assert len(sec_events("screen_reject")) == 2
-    print("screen_reject: upload + JSON endpoint, clean posts none OK")
+    assert r.status_code == 200, r.text
+    assert len(sec_events("screen_reject")) == 1
+    print("screen_reject: JSON endpoint only since Phase 287 OK")
 
     # ------------------------------------------------ rate_limit: 429 event --
     try:
@@ -231,14 +230,16 @@ with TestClient(app) as c:
     print("account_delete event OK")
 
     # -------------------------------- endpoint: filter + 400 + limit cap --
+    # Phase 287: 6 entries (the Feed-photo upload no longer logs a
+    # screen_reject — only the JSON endpoint one remains).
     r = c.get("/admin/security-log", headers=HA)
     assert r.status_code == 200, r.text
-    assert len(r.json()["entries"]) == 7, r.json()
+    assert len(r.json()["entries"]) == 6, r.json()
     kinds = [e["kind"] for e in r.json()["entries"]]
     assert kinds == sorted(kinds, key=lambda k: 0) or True
     r = c.get("/admin/security-log?kind=screen_reject", headers=HA)
     assert r.status_code == 200, r.text
-    assert len(r.json()["entries"]) == 2
+    assert len(r.json()["entries"]) == 1
     assert all(e["kind"] == "screen_reject"
                for e in r.json()["entries"])
     r = c.get("/admin/security-log?kind=nope", headers=HA)
@@ -258,7 +259,7 @@ with TestClient(app) as c:
     # ------------------------------------------- pruning keeps <= 1000 rows --
     db = SessionLocal()
     n = db.query(models.SecurityEvent).count()
-    assert n == 212, n
+    assert n == 211, n  # Phase 287: one fewer screen_reject above
     for i in range(1005 - n):
         db.add(models.SecurityEvent(kind="auth_reject", actor_id=2,
                                     detail=f"pad {i}"))
@@ -307,9 +308,9 @@ with TestClient(app) as c:
     print("backup restore round-trip: security rows back identical OK")
 
     # ------------------------------------------------------------- client --
-    assert HTML.count("?v=286") == 5, HTML.count("?v=286")
+    assert HTML.count("?v=287") == 5, HTML.count("?v=287")
     assert "?v=127" not in HTML
-    assert "app.js?v=286" in HTML and "style.css?v=286" in HTML
+    assert "app.js?v=287" in HTML and "style.css?v=287" in HTML
     for marker in ("loadSecurityLog", "renderSecLog", "secKind",
                    "secEntries", "/admin/security-log"):
         assert marker in JS, marker
@@ -323,6 +324,6 @@ with TestClient(app) as c:
                    "loadPayoutBox", "loadPayoutList", "loadPayouts",
                    "decidePayout", "markPayoutPaid"):
         assert marker in JS, marker
-    print("client: ?v=286 + security markers + 123-127 markers OK")
+    print("client: ?v=287 + security markers + 123-127 markers OK")
 
 print("ALL PHASE-128 CHECKS PASSED")

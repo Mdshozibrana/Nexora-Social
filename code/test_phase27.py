@@ -49,8 +49,8 @@ import asyncio
 _DRAIN_LOOP = None
 
 def drain_jobs():
-    # Phase 255: photo jobs are drained deterministically (Phase 19
-    # pattern) — the request only answers 202 now.
+    # Video jobs are drained deterministically (Phase 19 pattern).
+    # Phase 287: photos post synchronously, no job to drain.
     global _DRAIN_LOOP
     jobs, JOBS[:] = JOBS[:], []
     if not jobs:
@@ -95,21 +95,19 @@ with TestClient(app) as c:
     c.post("/auth", json={"initData": H(777, "Owner")["X-Init-Data"]})
 
     # --- photo dedupe: same upload id replays, never duplicates ----------------
-    # Phase 255: photos take the 202 background path now — the
-    # request answers at once and the job posts.
+    # Phase 287: photos post synchronously — 200 with the post, no
+    # background job; the retry replays the stored 200.
     h1 = H(601, "Ayesha", upload_id="up-photo-1")
     r1 = c.post("/posts/upload", headers=h1, files={"file": PNG},
                 data={"caption": "dedupe me"})
-    assert r1.status_code == 202, r1.text
-    assert r1.json()["status"] == "processing", r1.json()
-    assert r1.json()["kind"] == "photo", r1.json()
-    assert len(JOBS) == 1, JOBS
+    assert r1.status_code == 200, r1.text
+    assert r1.json()["type"] == "photo", r1.json()
+    assert len(JOBS) == 0, JOBS
     r2 = c.post("/posts/upload", headers=h1, files={"file": PNG},
                 data={"caption": "dedupe me"})
-    assert r2.status_code == 202, r2.text
+    assert r2.status_code == 200, r2.text
     assert r2.json() == r1.json(), (r2.json(), r1.json())
-    assert len(JOBS) == 1, "retry must not schedule a second job"
-    drain_jobs()
+    assert len(JOBS) == 0, "retry must not schedule a job"
     r = c.get("/feed", headers=MEMBER)
     mine = [p for p in r.json()["posts"]
             if p["caption"] == "dedupe me"]
@@ -119,8 +117,7 @@ with TestClient(app) as c:
     h2 = H(601, "Ayesha", upload_id="up-photo-2")
     r3 = c.post("/posts/upload", headers=h2, files={"file": PNG},
                 data={"caption": "dedupe me"})
-    assert r3.status_code == 202, r3.text
-    drain_jobs()
+    assert r3.status_code == 200, r3.text
     r = c.get("/feed", headers=MEMBER)
     mine = [p for p in r.json()["posts"]
             if p["caption"] == "dedupe me"]

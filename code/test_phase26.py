@@ -46,15 +46,11 @@ tgupload.upload_media = fake_upload_media
 
 # Phase 27 schedules video jobs in the background; swallow them so
 # the fake video bytes never reach the transcoder in this suite.
-# Phase 255: photo jobs are collected + drained instead — photos
-# answer 202 now and post from the background job.
+# Phase 287: photos post synchronously — no photo job exists.
 import asyncio as _asyncio
 _JOBS26 = []
 def _collect_job26(coro):
-    if coro.cr_code.co_name == "_finish_photo_post":
-        _JOBS26.append(coro)
-    else:
-        coro.close()
+    coro.close()
 main_mod._schedule_video_job = _collect_job26
 _DRAIN26 = None
 def _drain26():
@@ -112,9 +108,9 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=MEMBER,
                files={"file": ("IMG_2041.HEIC", heic_bytes, "image/heic")},
                data={"caption": "my heic photo"})
-    assert r.status_code == 202, r.text
-    assert r.json()["kind"] == "photo", r.json()
-    _drain26()
+    # Phase 287: synchronous — 200 with the post itself.
+    assert r.status_code == 200, r.text
+    assert r.json()["type"] == "photo", r.json()
     feed = c.get("/feed", headers=MEMBER).json()["posts"]
     mine = [p for p in feed if p["caption"] == "my heic photo"]
     assert len(mine) == 1 and mine[0]["type"] == "photo", mine
@@ -138,8 +134,7 @@ with TestClient(app) as c:
                files={"file": ("pic.png", b"\x89PNG\r\n\x1a\n fake",
                                "application/octet-stream")},
                data={"caption": "generic mime photo"})
-    assert r.status_code == 202, r.text
-    _drain26()
+    assert r.status_code == 200, r.text
     feed = c.get("/feed", headers=MEMBER).json()["posts"]
     mine = [p for p in feed if p["caption"] == "generic mime photo"]
     assert len(mine) == 1 and mine[0]["type"] == "photo", mine
