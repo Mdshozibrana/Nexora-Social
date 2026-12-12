@@ -6005,9 +6005,9 @@ hold on this page (sidebar hidden on sub-pages, 150px bottom pad,
 Me highlighted in the bottom nav for Saved). New CSS uses weights
 <= 600 and 12px radii (unslop suites slice to EOF).
 
-Regression: 272/272 green (result.txt Dec 12, 2026, 272 .ok). Regression notes: first full run 269/272 — test_phase189/202/211 pinned the img.loading="lazy" call-site count (5 -> 7 with the new saved tile cover + recent thumbnail images); re-pinned, the three suites re-run green, final DONE pass=272 total=272. Commits: __COMMIT__ (implementation +
+Regression: 272/272 green (result.txt Dec 12, 2026, 272 .ok). Regression notes: first full run 269/272 — test_phase189/202/211 pinned the img.loading="lazy" call-site count (5 -> 7 with the new saved tile cover + recent thumbnail images); re-pinned, the three suites re-run green, final DONE pass=272 total=272. Commits: `377d3c3e` (implementation +
 PRD addendum; live numbers filled in by the follow-up commit).
-Live verification: __LIVE__ app.js 661,064 B under the 680,000
+Live verification: Dec 12, 2026 ~14:38 Dhaka: shell 5 fetches 25x ?v=285, 0x ?v=284; served app.js MD5 03caa47dc3ea9502d858772755baedaa == commit; served style.css MD5 5452380a06ccf8e4b5e60be326bfc6ea == commit; /health 200; CSP frame-src both YouTube hosts; Referrer-Policy strict-origin-when-cross-origin; X-Robots-Tag noindex on /webapp/; old service 503; shell nesting 24/24 h3.admin-sec inside #view-admin, div balance 0 (326/326); app.js 661,064 B under the 680,000
 ceiling (18,936 B headroom).
 
 Phone check: open Saved — small tiles with real collections and
