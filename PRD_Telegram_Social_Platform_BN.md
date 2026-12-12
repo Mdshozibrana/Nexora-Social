@@ -6267,9 +6267,14 @@ No behavioural re-pins were needed in older suites (existing
 bubble-photo checks are presence-only); the version sweep
 re-pinned tests and harnesses 288 → 289.
 
-Regression: REGRESSION_LINE
-Commits: COMMIT_LINE
-Live verification: LIVE_LINE
+Regression: 276/276 green (result.txt Dec 13, 2026, 276 .ok;
+first full run 275/276 — test_phase217 geometry pin c_body
+== 288 was swept to 289 by the health-pin regex, restored by
+hand, suite re-run green; .ok timestamps touched for the
+test-pin-only fix, code unchanged).
+Commits: e979c526 (implementation + PRD addendum;
+live numbers filled in by the follow-up commit).
+Live verification: shell 5 fetches 25x ?v=289 / 0x ?v=288; /health 200; served app.js MD5 425b427814f3ed3a332194d38bb496c5 == commit (671,494 B, 8,506 B headroom under the 680,000 ceiling); style.css MD5 62b44abc561147ae9d0a24a4ce5fceb5 == commit, 340px cap present; CSP frame-src self + youtube-nocookie + youtube.com; Referrer-Policy strict-origin-when-cross-origin; X-Robots-Tag noindex; old service /health 503; nesting 25/25 h3.admin-sec inside #view-admin, div balance 0; routes 236, backup tables 67, sprite 60.
 
 Phone check: send a tall portrait photo in a DM — the bubble
 stays bounded (no taller than about a third of the screen) and
