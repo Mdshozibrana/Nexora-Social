@@ -21,7 +21,6 @@ import subprocess
 
 TARGET_MAX_BYTES = 19 * 1024 * 1024  # safely under Telegram's 20 MB
 MAX_VIDEO_SECONDS = 240              # social clips; longer is rejected
-MAX_HEIGHT = 720                     # social/Reels resolution is plenty
 
 
 def find_ffmpeg():

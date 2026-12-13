@@ -73,13 +73,7 @@ body { font-family: system-ui, sans-serif; margin: 0; padding: 0 12px 84px;
 .reel .comments { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
   max-height: 58%; overflow-y: auto; border-radius: 16px 16px 0 0;
   padding: 12px; background: var(--tg-theme-bg-color, #fff);
-  color: var(--tg-theme-text-color, #111); }
-.reel-corner { position: fixed; top: 10px; z-index: 65; width: 38px;
-  height: 38px; border-radius: 50%; background: rgba(30,30,30,.5);
-  color: #fff; font-size: 15px; padding: 0; }
-.reel-corner.left { left: 10px; }
-.reel-corner.right { right: 10px; }
-.reel-tabs { position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
+  color: var(--tg-theme-text-color, #111); }.reel-tabs { position: fixed; top: 8px; left: 50%; transform: translateX(-50%);
   z-index: 65; margin: 0; background: rgba(30,30,30,.5); }
 .reel-tabs button { color: #eee; }
 .reel-tabs button.active { color: #fff; }
@@ -137,10 +131,7 @@ img.avatar { object-fit: cover; width: 42px; height: 42px;
 #game-stage { display: flex; flex-direction: column; align-items: center;
   gap: 12px; margin-top: 12px; }
 #game-stage canvas { border-radius: 12px; max-width: 100%;
-  box-shadow: 0 4px 18px rgba(30,27,75,.18); touch-action: none; }
-.dpad { display: grid; grid-template-columns: repeat(3, 58px);
-  grid-template-rows: repeat(2, 48px); gap: 6px; justify-content: center; }
-.dpad button, .grow button { border-radius: 12px; font-size: 18px;
+  box-shadow: 0 4px 18px rgba(30,27,75,.18); touch-action: none; } .grow button { border-radius: 12px; font-size: 18px;
   background: var(--tg-theme-secondary-bg-color, #e9eaf2); padding: 0; }
 .grow { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
 .grow button { padding: 10px 16px; font-size: 15px; }
@@ -200,9 +191,7 @@ input, textarea { font: inherit; width: 100%; padding: 10px; border-radius: 10px
                color: #F1F5F9; max-width: 55%; overflow: hidden;
                text-overflow: ellipsis; white-space: nowrap; }
 .attach-chip .attach-x { background: transparent; color: #EC4899;
-                         padding: 0 4px; font-weight: 700; }
-.photo-change { margin-top: 10px; }
-.composer textarea { flex: 1; resize: none; border: 0; background: transparent; }
+                         padding: 0 4px; font-weight: 700; }.composer textarea { flex: 1; resize: none; border: 0; background: transparent; }
 .composer button { background: linear-gradient(135deg, #4f46e5, #7c3aed);
                    color: #fff; font-weight: 600; padding: 8px 18px; }
 .tabs { display: flex; gap: 4px; margin: 12px 0; padding: 4px;
@@ -264,9 +253,7 @@ input, textarea { font: inherit; width: 100%; padding: 10px; border-radius: 10px
 .extras { margin-top: 14px; }
 .extras h3 { margin: 12px 0 6px; font-size: 15px; }
 .extras a { word-break: break-all; display: block; margin-bottom: 6px;
-            color: var(--tg-theme-link-color, #2481cc); }
-.ledger { margin: 4px 0; padding-left: 18px; font-size: 13px; opacity: .85; }
-.mon-card { padding: 12px; margin-top: 12px; }
+            color: var(--tg-theme-link-color, #2481cc); }.mon-card { padding: 12px; margin-top: 12px; }
 .mon-head { display: flex; justify-content: space-between; align-items: center; }
 .mon-badge { padding: 4px 10px; border-radius: 999px; font-size: 12px;
              font-weight: 700; background: #fde68a; color: #92400e; }
@@ -436,70 +423,12 @@ button.wide {
 .entry-btn:disabled { opacity: .5; }
 .entry-switch { margin: 2px 0 0; font-size: 13px; color: #7a7a86; }
 .entry-switch a { color: #d81b60; font-weight: 700; text-decoration: none; }
-.entry-note { margin: 0; font-size: 11.5px; color: #9a9aa5; text-align: center; }
-
-/* ==========================================================================
-   Side drawer menu + floating pill bottom-nav (owner's reference design,
-   Oct 31): a soft glass panel like the Netflix menu screenshot, and the
+.entry-note { margin: 0; font-size: 11.5px; color: #9a9aa5; text-align: center; }/* ==========================================================================
+   Floating pill bottom-nav (owner's reference design, Oct 31): the
    bottom navigation as a capsule with a raised glossy active pill.
+   (Phase 293: the side-drawer rules that lived here are removed —
+   the sidebar replaced the drawer; no drawer markup remains.)
    ========================================================================== */
-#drawer-wrap { position: fixed; inset: 0; z-index: 75; }
-#drawer-wrap[hidden] { display: none; }
-#drawer-backdrop { position: absolute; inset: 0;
-  background: rgba(24, 18, 46, .34);
-  -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
-#drawer {
-  position: absolute; left: 10px; top: 10px; bottom: 10px;
-  width: min(80vw, 302px); border-radius: 28px; padding: 18px 14px;
-  overflow-y: auto;
-  background: linear-gradient(165deg, rgba(255,255,255,.88), rgba(243,244,249,.8));
-  -webkit-backdrop-filter: blur(20px) saturate(1.3);
-  backdrop-filter: blur(20px) saturate(1.3);
-  border: 1px solid rgba(255,255,255,.7);
-  box-shadow: 18px 24px 48px rgba(31,27,75,.28),
-              inset 1px 1px 0 rgba(255,255,255,.9);
-  transform: translateX(-112%); transition: transform .28s ease;
-}
-#drawer-wrap.open #drawer { transform: translateX(0); }
-.drawer-head { display: flex; align-items: center; gap: 11px; padding: 2px 4px 14px; }
-.drawer-logo {
-  width: 44px; height: 44px; border-radius: 14px; flex: none;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 21px; font-weight: 800; color: #fff;
-  background: linear-gradient(135deg, #4f46e5, #7c3aed, #db2777);
-  box-shadow: 4px 6px 14px rgba(124,58,237,.35),
-              -3px -3px 8px rgba(255,255,255,.8);
-}
-.drawer-name { font-size: 17px; font-weight: 800; color: #26262e; }
-.drawer-tag { font-size: 10px; letter-spacing: 1.6px; color: #9a9aa5; margin-top: 1px; }
-#drawer-close { margin-left: auto; width: 34px; height: 34px; flex: none;
-  border-radius: 50%; font-size: 20px; color: #6b6b76; padding: 0;
-  background: rgba(255,255,255,.7);
-  box-shadow: 3px 3px 8px rgba(163,177,198,.45), -3px -3px 8px rgba(255,255,255,.9); }
-.drawer-sec { font-size: 12px; font-weight: 700; letter-spacing: 1.2px;
-  color: #9a9aa5; padding: 8px 10px 6px; }
-.drawer-div { height: 1px; margin: 10px 8px;
-  background: linear-gradient(90deg, transparent, rgba(120,120,140,.3), transparent); }
-.drawer-item {
-  width: 100%; display: flex; align-items: center; gap: 12px;
-  padding: 12px 14px; margin: 2px 0; border-radius: 15px;
-  font-size: 15px; font-weight: 600; color: #55555f; text-align: left;
-  background: transparent;
-}
-.drawer-item .di-ic { font-size: 17px; width: 22px; text-align: center; }
-.drawer-item:active { background: rgba(255,255,255,.75);
-  box-shadow: inset 3px 3px 7px rgba(163,177,198,.4),
-              inset -3px -3px 7px rgba(255,255,255,.9); }
-.drawer-item.active {
-  color: #fff;
-  background: linear-gradient(120deg, #4f46e5, #7c3aed, #db2777);
-  box-shadow: 6px 8px 18px rgba(124,58,237,.35);
-}
-.drawer-badge { margin-left: auto; min-width: 21px; height: 21px;
-  padding: 0 6px; border-radius: 999px; background: #e11d48; color: #fff;
-  font-size: 11.5px; font-weight: 700; display: inline-flex;
-  align-items: center; justify-content: center; }
-.drawer-badge[hidden] { display: none; }
 
 /* Bottom navigation: floating capsule, raised glossy pill for the
    active tab (like the owner's navbar screenshot). */
@@ -678,8 +607,7 @@ button { background: #334155; color: var(--ink); }
 .mon-badge { background: rgba(100,116,139,.28); color: #CBD5E1; }
 .mon-badge.open { background: rgba(236,72,153,.20); color: #EC4899; }
 .pick-send { background: #EC4899; color: #121212; }
-.pick-send.sent { background: #334155; color: var(--ink); }
-.dpad button, .grow button { background: #334155; color: var(--ink); }
+.pick-send.sent { background: #334155; color: var(--ink); } .grow button { background: #334155; color: var(--ink); }
 .bottom-nav { background: rgba(31,41,55,.85);
   border-top: 1px solid rgba(241,245,249,.10);
   box-shadow: 0 14px 34px rgba(0,0,0,.5),
@@ -690,23 +618,7 @@ button { background: #334155; color: var(--ink); }
               -2px -2px 8px rgba(241,245,249,.06),
               inset 0 1px 0 rgba(241,245,249,.14); }
 #reel-sheet { background: rgba(31,41,55,.96); color: var(--ink); }
-.reel-act button.liked { background: #EC4899; }
-/* Drawer in palette */
-#drawer { background: linear-gradient(165deg, rgba(51,65,85,.94), rgba(18,18,18,.97));
-  border-color: rgba(241,245,249,.12); }
-.drawer-name { color: var(--ink); }
-.drawer-tag { color: var(--ink-faint); }
-.drawer-sec { color: var(--ink-faint); }
-#drawer-close { background: rgba(241,245,249,.08); color: var(--ink);
-  box-shadow: none; }
-.drawer-item { color: #D7E0EA; }
-.drawer-item:active { background: rgba(241,245,249,.07);
-  box-shadow: inset 3px 3px 7px rgba(0,0,0,.4); }
-.drawer-item.active { background: #EC4899; color: #121212;
-  box-shadow: 0 8px 20px rgba(236,72,153,.35); }
-.drawer-badge { background: #EC4899; color: #121212; }
-.drawer-div { background: linear-gradient(90deg, transparent, rgba(241,245,249,.16), transparent); }
-/* Entry screens in palette (dark neumorphism) */
+.reel-act button.liked { background: #EC4899; }/* Entry screens in palette (dark neumorphism) */
 #entry-screen { background: #121212;
   background-image:
     radial-gradient(700px 500px at 88% 0%, rgba(236,72,153,.13), rgba(236,72,153,0) 60%),
@@ -843,33 +755,10 @@ button.wide { background: #FFFBFC; -webkit-backdrop-filter: none;
 /* Games in clay: solid theme cards (Phase 234 — the pastel tile
    tints and the gradient Play chip are gone; the 226 theme rules
    already overrode them, so these dead rules are removed). */
-.game-card { box-shadow: var(--clay-shadow-sm); }
-.dpad button, .grow button { background: #FFFBFC; color: var(--ink);
+.game-card { box-shadow: var(--clay-shadow-sm); } .grow button { background: #FFFBFC; color: var(--ink);
   box-shadow: var(--clay-shadow-sm); border-radius: 16px; }
 #game-stage canvas { border-radius: 12px; border: 4px solid var(--t-card, #FFFBFC);
-  box-shadow: var(--clay-shadow); }
-/* Drawer in clay */
-#drawer-backdrop { background: rgba(60,50,45,.30); }
-#drawer { background: #FFFDF8; border: 1px solid rgba(255,255,255,.85);
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-  box-shadow: 18px 24px 48px rgba(120,100,80,.28),
-              inset 2px 2px 4px rgba(255,255,255,.95); }
-.drawer-logo { background: linear-gradient(145deg, #8ED4F7, #3E8FD0);
-  color: #fff; border-radius: 16px;
-  box-shadow: 5px 8px 16px rgba(62,143,208,.4),
-              inset 1px 1px 3px rgba(255,255,255,.6); }
-.drawer-name { color: var(--ink); }
-.drawer-tag, .drawer-sec { color: var(--ink-faint); }
-#drawer-close { background: #FFFBFC; color: var(--ink-dim);
-  box-shadow: var(--clay-shadow-sm); }
-.drawer-item { color: #5A4A52; box-shadow: none; background: transparent; }
-.drawer-item:active { background: #EDE7D8; box-shadow: var(--clay-inset); }
-.drawer-item.active { background: linear-gradient(145deg, #8ED4F7, #3E8FD0);
-  color: #fff; box-shadow: 6px 10px 20px rgba(62,143,208,.4),
-              inset 1px 1px 3px rgba(255,255,255,.55); }
-.drawer-badge { background: #3E8FD0; color: #fff; }
-.drawer-div { background: linear-gradient(90deg, transparent, rgba(120,150,180,.35), transparent); }
-/* Reel sheet + comments in clay (the video stage itself stays black) */
+  box-shadow: var(--clay-shadow); }/* Reel sheet + comments in clay (the video stage itself stays black) */
 #reel-sheet { background: #FFFBFC; color: var(--ink);
   -webkit-backdrop-filter: none; backdrop-filter: none;
   border-radius: 30px 30px 0 0;
@@ -913,7 +802,7 @@ button.wide { background: #FFFBFC; -webkit-backdrop-filter: none;
    active dark pill / loading dim / success mint / disabled grey. */
 .btn { border-radius: 999px; font-weight: 700; }
 .btn:hover { transform: translateY(-1px); }
-.btn:active, .btn.is-active { background: #3A2E33; color: #fff; }
+.btn:active{ background: #3A2E33; color: #fff; }
 .btn.is-loading { opacity: .65; pointer-events: none; }
 .btn.is-success { background: #BDE8C9; color: #1E7B45; }
 .btn:disabled { opacity: .5; cursor: default; }
@@ -1077,7 +966,7 @@ html[data-theme] .profile-hero {
    full-screen Videos view (z-index 60) painted straight over it and
    the bar seemed to vanish. It now floats above page content and the
    reels (65), while true modals stay above it: reel sheet 70,
-   drawer 75, entry screen 90. Reel captions and the comments panel
+   entry screen 90. Reel captions and the comments panel
    gain bottom padding so nothing hides behind the capsule. */
 .bottom-nav { z-index: 65; }
 .reel-shade { padding-bottom: 96px; }
@@ -1149,9 +1038,7 @@ body { padding: 0; overflow: hidden; }
 .design-card { break-inside: avoid; margin: 0 0 10px;
   background: #FFFBFC; border-radius: 18px; overflow: hidden;
   box-shadow: var(--clay-shadow-sm); cursor: pointer; }
-.design-card img { width: 100%; display: block; }
-.design-card-body { padding: 10px 12px 12px; }
-.design-prompt { font-size: 13px; line-height: 1.45; margin: 0 0 8px;
+.design-card img { width: 100%; display: block; }.design-prompt { font-size: 13px; line-height: 1.45; margin: 0 0 8px;
   display: -webkit-box; -webkit-line-clamp: 3;
   -webkit-box-orient: vertical; overflow: hidden; }
 .design-like { border-radius: 999px; padding: 5px 12px;
@@ -1176,7 +1063,7 @@ body { padding: 0; overflow: hidden; }
 #design-post::before { content: "✦ "; }
 #design-post:active { transform: scale(.96); }
 #design-post:disabled { opacity: .55; box-shadow: none; }
-#design-upload textarea, #design-switch { margin-bottom: 10px; }
+#design-upload textarea{ margin-bottom: 10px; }
 #design-upload textarea { width: 100%; }
 #design-sheet-wrap { position: fixed; inset: 0; z-index: 80; }
 #design-sheet-backdrop { position: absolute; inset: 0;
@@ -1300,12 +1187,7 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
    fading edge and a See more / See less toggle.
    ================================================================ */
 #design-grid { column-gap: 12px; }
-.design-card { margin: 0 0 12px; border-radius: 20px; }
-.design-card-body { padding: 9px 11px 11px; }
-.design-prompt { -webkit-line-clamp: 2; margin: 0 0 7px; }
-.design-stats { display: flex; align-items: center;
-  justify-content: space-between; gap: 8px; }
-.design-views { font-size: 13px; font-weight: 700; color: #8A6D7B; }
+.design-card { margin: 0 0 12px; border-radius: 20px; }.design-prompt { -webkit-line-clamp: 2; margin: 0 0 7px; }.design-views { font-size: 13px; font-weight: 700; color: #8A6D7B; }
 
 #ds-prompt.clamped { max-height: 68px; overflow: hidden;
   position: relative; }
@@ -1395,14 +1277,7 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
   max-height: 300px; width: auto; height: auto;
   border-radius: 12px; margin-bottom: 4px; cursor: pointer; }
 .saved-collections { display: flex; flex-wrap: wrap; gap: 6px;
-  margin-bottom: 10px; }
-.saved-chip { border: 1px solid var(--hatch-widget-border);
-  background: var(--hatch-widget-surface); color: var(--hatch-widget-text);
-  border-radius: 999px; padding: 5px 11px; font-size: 13px;
-  cursor: pointer; }
-.saved-chip.active { background: var(--hatch-widget-accent);
-  color: var(--hatch-widget-on-accent); border-color: transparent; }
-.saved-new-row { display: flex; gap: 6px; width: 100%; margin-top: 4px; }
+  margin-bottom: 10px; }.saved-new-row { display: flex; gap: 6px; width: 100%; margin-top: 4px; }
 .saved-new-row input { flex: 1 1 auto; min-width: 0; padding: 6px 8px;
   border: 1px solid var(--hatch-widget-border); border-radius: 8px;
   background: var(--hatch-widget-surface); color: var(--hatch-widget-text); }
@@ -1735,29 +1610,12 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
 .admin-hero::before { width: 170px; height: 170px;
   right: -50px; top: -70px; }
 .admin-hero::after { width: 110px; height: 110px;
-  left: -30px; bottom: -60px; }
-.admin-hero-top { position: relative; z-index: 1; display: flex;
-  align-items: center; gap: 12px; }
-.admin-hero-badge { flex: none; width: 48px; height: 48px;
-  border-radius: 16px; display: flex; align-items: center;
-  justify-content: center; font-size: 24px;
-  background: rgba(255, 255, 255, .22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55),
-    0 6px 14px rgba(30, 90, 140, .25); }
-.admin-hero-head { flex: 1; min-width: 0; }
-.admin-hero-title { font-size: 21px; font-weight: 900;
-  letter-spacing: .01em; }
-.admin-hero-sub { font-size: 12px; opacity: .85; font-weight: 600; }
-.admin-live { flex: none; display: inline-flex; align-items: center;
+  left: -30px; bottom: -60px; }.admin-live { flex: none; display: inline-flex; align-items: center;
   gap: 6px; font-size: 10.5px; font-weight: 900;
   letter-spacing: .12em; padding: 5px 9px; border-radius: 999px;
   background: rgba(255, 255, 255, .22); }
 .live-dot { width: 8px; height: 8px; border-radius: 50%;
-  background: #4ADE80; }
-.admin-hero-stats { position: relative; z-index: 1; display: grid;
-  grid-template-columns: repeat(4, 1fr); gap: 8px;
-  margin-top: 14px; }
-.ah-cell { text-align: center; padding: 9px 2px 7px;
+  background: #4ADE80; }.ah-cell { text-align: center; padding: 9px 2px 7px;
   border-radius: 16px; background: rgba(255, 255, 255, .16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
 .ah-num { font-size: 19px; font-weight: 900; line-height: 1.1; }
@@ -1791,9 +1649,7 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
   font-size: 14px; color: #3A2E33; box-shadow: var(--clay-shadow-sm); }
 .audit-row { padding: 8px 2px; border-bottom: 1px solid rgba(58,46,51,.08); }
 .audit-row:last-child { border-bottom: none; }
-#view-admin [id^="cp-sec-"] { scroll-margin-top: 10px; }
-.admin-hero-stats { grid-template-columns: repeat(3, 1fr); }
-.dash-card { border-top: 3px solid rgba(62, 143, 208, .45); }
+#view-admin [id^="cp-sec-"] { scroll-margin-top: 10px; }.dash-card { border-top: 3px solid rgba(62, 143, 208, .45); }
 .bar-fill { background: linear-gradient(90deg, #8ED4F7, #3E8FD0, #8E24AA);
   box-shadow: 0 2px 6px rgba(62, 143, 208, .4);
   transition: width .6s ease; }
@@ -1949,9 +1805,7 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
   border-radius: 12px; background: #E7F3FB; font-size: 17px;
   display: flex; align-items: center; justify-content: center; }
 .ph-main { flex: 1; min-width: 0; }
-.ph-label { font-weight: 700; font-size: 14px; color: var(--ink); }
-.ph-date { font-size: 11px; color: var(--ink-faint); }
-.ph-amt { font-weight: 800; font-size: 14px; flex: none;
+.ph-label { font-weight: 700; font-size: 14px; color: var(--ink); }.ph-amt { font-weight: 800; font-size: 14px; flex: none;
   border-radius: 999px; padding: 4px 11px; }
 .ph-amt.plus { background: #E7F3FB; color: #2F7FBF; }
 .ph-amt.minus { background: #FDECEC; color: #D64545; }
@@ -2074,9 +1928,7 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
    A fixed neutral shadow + no entrance animation + isolated paint
    leave that artifact nowhere to come from. */
 .design-card { box-shadow: 0 6px 18px rgba(60, 50, 40, .16);
-  animation: none; isolation: isolate; position: relative; }
-.design-card-body { background: #FFFBFC; }
-.design-card .design-like { box-shadow: none; }
+  animation: none; isolation: isolate; position: relative; }.design-card .design-like { box-shadow: none; }
 .design-ov-like { position: absolute; left: 8px; bottom: 8px; z-index: 3;
   background: rgba(255, 251, 252, .88);
   border: 1px solid rgba(255, 255, 255, .7); }
@@ -2183,15 +2035,7 @@ img { -webkit-user-drag: none; }
 #nearby-map { height: 46vh; min-height: 280px; border-radius: 24px;
   overflow: hidden; margin: 10px 0; background: #DCE9F7; z-index: 0;
   box-shadow: 0 10px 24px rgba(71,42,62,.15); }
-#nearby-map .leaflet-container, .leaflet-container { font: inherit; }
-.nb-dot { width: 18px; height: 18px; border-radius: 50%;
-  background: #1E88E5; border: 3px solid #fff;
-  box-shadow: 0 2px 8px rgba(30,136,229,.55); margin: 2px; }
-.nb-dot.me { background: #1565C0; }
-.nb-dot.me::after { content: ""; position: absolute; inset: -9px;
-  border-radius: 50%; border: 2px solid rgba(30,136,229,.6);
-  animation: nbpulse 1.8s ease-out infinite; }
-.nb-wrap { position: relative; }
+#nearby-map .leaflet-container, .leaflet-container { font: inherit; }.nb-wrap { position: relative; }
 @keyframes nbpulse { 0% { transform: scale(.55); opacity: 1; }
   100% { transform: scale(1.15); opacity: 0; } }
 .nb-pop { min-width: 150px; text-align: left; }
@@ -2206,13 +2050,7 @@ img { -webkit-user-drag: none; }
   margin: 8px 0; font-size: 14px; }
 .nb-route-x { float: right; border: none; background: #FFE0B2;
   border-radius: 10px; padding: 3px 9px; cursor: pointer;
-  font-weight: 700; color: #6D4C00; }
-.nb-row { display: flex; align-items: center; gap: 10px; width: 100%;
-  text-align: left; border: none; cursor: pointer; margin: 6px 0;
-  background: #FFFBFC; border-radius: 18px; padding: 10px 14px;
-  box-shadow: 0 6px 16px rgba(62, 143, 208,.10); }
-.nb-arrow { flex: none; font-size: 17px; color: #1E88E5; }
-.nb-row-main { display: flex; flex-direction: column; min-width: 0; }
+  font-weight: 700; color: #6D4C00; }.nb-row-main { display: flex; flex-direction: column; min-width: 0; }
 .nb-row-main b { color: #3A2E33; }
 .nb-empty { padding: 8px 2px; }
 .nb-note { font-size: 12.5px; margin-top: 10px; }
@@ -2256,18 +2094,9 @@ img { -webkit-user-drag: none; }
 .nb-story-name { font-size: 12.5px; font-weight: 700; color: #3A2E33;
   max-width: 76px; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; }
-.nb-story-dist { font-size: 11.5px; color: #8A6D7B; }
-
-/* ---------- Phase 147: Nearby goes 3D (MapLibre + OpenFreeMap) --
-   The 3D engine renders into the same #nearby-map box; these rules
-   style the MapLibre markers/popups to match the clay theme, plus
-   the small 2D/3D switch above the map. */
-.nb-mode-row { display: flex; justify-content: flex-end; margin: 2px 0 0; }
-.nb-mode-btn { border: none; cursor: pointer; font-weight: 800;
-  font-size: 13px; color: #3E8FD0; background: #FFFBFC;
-  border-radius: 999px; padding: 7px 13px;
-  box-shadow: 0 6px 16px rgba(62, 143, 208,.12); }
-.nb-3d-note { font-size: 12.5px; color: #8A6D7B; margin: 8px 2px 0; }
+.nb-story-dist { font-size: 11.5px; color: #8A6D7B; }/* ---------- Phase 147/293: Nearby 3D (MapLibre) rules removed --
+   The 3D engine and its mode switch went in Phase 246 (flat Leaflet
+   2D); Phase 293 removed the orphaned MapLibre/mode CSS. */
 
 /* ---------- Phase 149: Nearby Street View (Mapillary) ----------
    Full-screen overlay above the map. The [hidden] guards matter:
@@ -2282,18 +2111,7 @@ img { -webkit-user-drag: none; }
 .sv-photo { flex: 1; min-height: 0; width: 100%; object-fit: cover; }
 .sv-note { padding: 12px 14px; color: #F6F1E7; font-size: 13.5px; text-align: center; }
 .sv-credit { padding: 8px 12px 14px; color: rgba(246,241,231,.75); font-size: 12px; text-align: center; }
-.sv-credit a { color: #8ED4F7; }
-.nb-ml-pin { width: 46px; height: 56px; }
-.nb-ml-me { width: 46px; height: 46px; }
-#nearby-map .maplibregl-popup-content { background: #FFFBFC;
-  color: #3A2E33; border-radius: 16px; padding: 12px 14px;
-  font: inherit; box-shadow: 0 10px 24px rgba(71,42,62,.25); }
-#nearby-map .maplibregl-popup-close-button { color: #3A2E33;
-  font-size: 18px; padding: 2px 8px; }
-#nearby-map .maplibregl-popup-tip { border-top-color: #FFFBFC; }
-#nearby-map .maplibregl-ctrl-attrib { font-size: 10px; }
-#nearby-map .maplibregl-ctrl-attrib a { color: #3E8FD0; }
-.nb-pin { width: 46px; height: 46px; background: #fff;
+.sv-credit a { color: #8ED4F7; }.nb-pin { width: 46px; height: 46px; background: #fff;
   border-radius: 50%; box-shadow: 0 4px 12px rgba(71,42,62,.35);
   position: relative; display: flex; align-items: center;
   justify-content: center; }
@@ -2470,7 +2288,6 @@ html[data-theme] .tabs button.active {
 html[data-theme] .composer button, html[data-theme] .task-claim,
 html[data-theme] .pick-send,
 html[data-theme] .entry-btn, html[data-theme] .entry-logo,
-html[data-theme] .drawer-logo, html[data-theme] .drawer-item.active,
 html[data-theme] #design-post,
 html[data-theme] .entry-remember input:checked + .pill {
   background: linear-gradient(145deg, var(--t-acc1, #8ED4F7), var(--t-acc2, #3E8FD0));
@@ -2516,14 +2333,7 @@ html[data-theme] #nav-pill {
   background: linear-gradient(160deg, var(--t-acc1, #A8D8F8), var(--t-acc2, #3E8FD0));
   box-shadow: 5px 9px 18px var(--t-glow2, rgba(62,143,208,.45)),
               inset 2px 2px 4px rgba(255,255,255,.65),
-              inset -4px -6px 10px rgba(0,0,0,.18); }
-html[data-theme] #drawer { background: var(--t-card, #FFF7FA); }
-html[data-theme] #drawer-backdrop { background: var(--t-line, rgba(60, 50, 45,.30)); }
-html[data-theme] .drawer-item { color: var(--ink-dim); }
-html[data-theme] .drawer-item:active { background: var(--t-chip, #E7F3FB); }
-html[data-theme] .drawer-badge { background: var(--t-acc2, #3E8FD0);
-  color: var(--t-onacc, #FFFFFF); }
-html[data-theme] #glassbar {
+              inset -4px -6px 10px rgba(0,0,0,.18); }html[data-theme] #glassbar {
   background: linear-gradient(165deg, var(--t-carda, rgba(255,251,252,.78)), var(--t-chip, rgba(234, 243, 248,.58))); }
 html[data-theme] .gb-item.active .gb-label { color: var(--ink); }
 html[data-theme] #reel-sheet, html[data-theme] .reel .comments {
@@ -2688,15 +2498,8 @@ html[data-theme] .suggest-follow.on { background: var(--t-chip, #F3DCE7);
     inset 0 1px 0 rgba(255, 255, 255, .5); }
 #view-admin .admin-hero::before,
 #view-admin .admin-hero::after { display: block; }
-#view-admin .obs-head { position: relative; }
-#view-admin .obs-eyebrow { font-size: 11px; font-weight: 800;
-  letter-spacing: .22em; color: var(--t-onacc, #fff); opacity: .92; }
-#view-admin .obs-greet { font-size: 26px; font-weight: 900;
-  color: var(--t-onacc, #fff); margin-top: 6px; }
-#view-admin .obs-greet .obs-accent { color: var(--t-onacc, #fff); }
-#view-admin .obs-sub { font-size: 13.5px; color: var(--t-onacc, #fff);
-  opacity: .85; margin-top: 4px; }
-#view-admin .obs-head .admin-live { position: absolute; top: 2px;
+#view-admin .obs-head { position: relative; }#view-admin .obs-greet { font-size: 26px; font-weight: 900;
+  color: var(--t-onacc, #fff); margin-top: 6px; }#view-admin .obs-head .admin-live { position: absolute; top: 2px;
   right: 0; background: rgba(255, 255, 255, .16);
   background: color-mix(in srgb, var(--t-onacc, #ffffff) 16%, transparent);
   border: 1px solid rgba(255, 255, 255, .45);
@@ -3031,9 +2834,7 @@ html[data-theme] .suggest-follow.on { background: var(--t-chip, #F3DCE7);
    get the profile-edit spacing. */
 .settings-sec { display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; }
 .settings-head { display: block; font-size: 16px; }
-.settings-sub { font-weight: 600; margin-top: 4px; }
-.settings-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.settings-blocked-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
+.settings-sub { font-weight: 600; margin-top: 4px; }.settings-blocked-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; }
 
 /* Phase 187: Settings hub — designcharan pattern: profile card on
    top, ACCOUNT / PREFERENCES / SUPPORT grouped cards, icon tile +
@@ -3407,9 +3208,7 @@ body.game-open #mascot-wrap { display: none; }
 .rr-wrap .rr-next { background: linear-gradient(180deg, #22C55E, #15803D); border-color: rgba(255, 255, 255, .45); box-shadow: 0 4px 14px rgba(21, 128, 61, .45); }
 .rr-wrap .rr-next:active { background: #15803D; transform: scale(.93); }
 .rr-wrap .rr-ov-modes { background: linear-gradient(180deg, #64748B, #334155); border-color: rgba(255, 255, 255, .45); box-shadow: 0 4px 14px rgba(51, 65, 85, .45); }
-.rr-wrap .rr-ov-modes:active { background: #334155; transform: scale(.93); }
-#game-stage .dpad button, #game-stage .grow button { background: linear-gradient(180deg, #6366F1, #4F46E5); color: #fff; border: 1px solid rgba(255, 255, 255, .35); box-shadow: 0 4px 12px rgba(79, 70, 229, .4); }
-#game-stage .dpad button:active, #game-stage .grow button:active { background: #4F46E5; transform: scale(.93); }
+.rr-wrap .rr-ov-modes:active { background: #334155; transform: scale(.93); } #game-stage .grow button { background: linear-gradient(180deg, #6366F1, #4F46E5); color: #fff; border: 1px solid rgba(255, 255, 255, .35); box-shadow: 0 4px 12px rgba(79, 70, 229, .4); } #game-stage .grow button:active { background: #4F46E5; transform: scale(.93); }
 .fd-wrap .fd-x { background: transparent; }
 
 /* Phase 199: Portfolio (owner pick: sample #1 Organic Clay) —
@@ -3481,15 +3280,7 @@ body.game-open #mascot-wrap { display: none; }
   font-weight: 700; color: var(--ink-dim, #666); }
 .pf-card-profile .pf-about { margin: 0 16px 20px; }
 .pf-card-work { background: var(--t-card, var(--tg-theme-secondary-bg-color, #fff)); padding: 14px; border-top: 3px solid var(--t-acc1, #8ED4F7); }
-.pf-card-work .pf-sec-title { margin: 0 2px 10px; }
-.pf-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
-.pf-picker img { width: 100%; aspect-ratio: 1; object-fit: cover;
-  border-radius: 10px; display: block; }
-.pf-picker button { padding: 0; border: none; background: none; }
-.pf-pick-post img { width: 100%; aspect-ratio: 1; object-fit: cover;
-  border-radius: 10px; display: block; }
-.pf-pick-title { font-size: 12px; text-align: center; padding: 3px 0; }
-.pf-edit-cover { border-radius: 18px; overflow: hidden; min-height: 48px;
+.pf-card-work .pf-sec-title { margin: 0 2px 10px; }.pf-edit-cover { border-radius: 18px; overflow: hidden; min-height: 48px;
   background: var(--t-tile, #e9eaf2); display: flex; align-items: center;
   justify-content: center; color: var(--ink-dim, #666); font-size: 14px; }
 .pf-edit-cover img { width: 100%; max-height: 220px; object-fit: cover; display: block; }
@@ -3697,12 +3488,13 @@ button.just-on { animation: microPop .32s cubic-bezier(.34,1.45,.64,1); }
 /* Follow buttons cross-fade their on/off colours instead of
    snapping (the global :active press already gives tap feedback). */
 .suggest-follow, .pf-follow { transition: background .2s ease, color .2s ease, transform .12s ease; }
-.actions button { transition: background .2s ease, color .2s ease; }
-/* Segmented tabs (Explore / Following / Hashtags + saved chips)
+.actions button { transition: background .2s ease, color .2s ease; }/* Segmented tabs (Explore / Following / Hashtags + saved chips)
    cross-fade the active pill instead of snapping. (A gradient
    background itself cannot tween in CSS, so the pill still snaps
    its fill — the text colour and shadow fade.) */
-.tabs button, .saved-chip { transition: background .2s ease, color .2s ease, box-shadow .2s ease; }
+
+
+.tabs button{ transition: background .2s ease, color .2s ease, box-shadow .2s ease; }
 /* Bell: the badge pops when it appears; the unread dot breathes. */
 .bell-badge:not([hidden]), .gb-badge:not([hidden]) { animation: bellPop .45s cubic-bezier(.34,1.45,.64,1); }
 .notif-dot { position: relative; }
@@ -3721,7 +3513,7 @@ button.just-on { animation: microPop .32s cubic-bezier(.34,1.45,.64,1); }
 @media (prefers-reduced-motion: reduce) {
   .bell-badge, .gb-badge, button.just-on,
   button.is-loading::before, button.is-error { animation: none !important; }
-  .tabs button, .saved-chip, .suggest-follow, .pf-follow,
+  .tabs button, .suggest-follow, .pf-follow,
   .settings-switch-knob, .entry-remember .pill::after,
   .btn::after { transition: none !important; }
 }
@@ -4224,13 +4016,7 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 .habit-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
 .habit-suggest .chip { cursor: pointer; }
 .habit-add-row { display: flex; gap: 8px; margin: 0; }
-.habit-add-row input { flex: 1; min-width: 0; border: 1px solid var(--t-line, rgba(58,46,51,.16)); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
-.habit-card { padding: 12px; margin-bottom: 12px; }
-.habit-name { font-weight: 600; font-size: 16px; line-height: 1.3; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.habit-streak { font-size: 13px; color: var(--ink-dim); margin-top: 2px; line-height: 1.4; }
-.habit-streak b { color: var(--ink); font-weight: 600; }
-.habit-row { display: flex; align-items: center; gap: 12px; }
-.habit-cal { margin-top: 10px; padding: 12px; }
+.habit-add-row input { flex: 1; min-width: 0; border: 1px solid var(--t-line, rgba(58,46,51,.16)); border-radius: 12px; padding: 10px 12px; font-size: 14px; }.habit-cal { margin-top: 10px; padding: 12px; }
 .habit-cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .habit-cal-head b { flex: 1; text-align: center; font-size: 14px; }
 .habit-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
@@ -4247,29 +4033,9 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
    under the streak line. Calendar: weekday headers, today ringed,
    ticked day solid sky. Weights ≤600, 4px grid, 12px radii. */
 #view-habits .habit-head { display: flex; align-items: center; gap: 8px; }
-#view-habits .habit-head .view-title { flex: 1; }
-#view-habits .habit-priv { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-dim); background: var(--t-card, #FFFBFC); border: 1px solid var(--t-line, rgba(58,46,51,.12)); border-radius: 999px; padding: 5px 10px; }
-#view-habits .habit-priv .ic { width: 15px; height: 15px; }
-#view-habits .habit-hero { text-align: center; padding: 20px 12px 16px; margin-top: 12px; }
-#view-habits .habit-hero-num { font-size: 48px; font-weight: 600; line-height: 1; color: var(--t-acctext, #2F7FBF); }
-#view-habits .habit-hero-label { font-size: 14px; font-weight: 600; margin-top: 6px; }
-#view-habits .habit-hero-sub { font-size: 13px; color: var(--ink-dim); margin-top: 4px; }
-#view-habits .habit-hero-bar { height: 6px; border-radius: 3px; background: var(--t-chip); margin-top: 12px; overflow: hidden; }
-#view-habits .habit-hero-bar i { display: block; height: 100%; background: var(--t-acctext, #2F7FBF); border-radius: 3px; }
-#view-habits .habit-hero-cap { font-size: 12px; color: var(--ink-dim); margin-top: 6px; }
-#view-habits .habit-today { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-top: 12px; }
-#view-habits .habit-today-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--t-chip); overflow: hidden; }
-#view-habits .habit-today-bar i { display: block; height: 100%; background: var(--t-acctext, #2F7FBF); border-radius: 3px; }
-#view-habits .habit-mid { flex: 1; min-width: 0; }
-#view-habits .habit-chip-row { margin-top: 6px; }
-#view-habits .habit-chip { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 4px 10px; background: rgba(62,143,208,.10); color: #2E6FA8; }
+#view-habits .habit-head .view-title { flex: 1; }#view-habits .habit-today { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-top: 12px; }#view-habits .habit-chip { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 4px 10px; background: rgba(62,143,208,.10); color: #2E6FA8; }
 #view-habits .habit-chip.warm { background: #FDF0DC; color: #8A5A12; }
-#view-habits .habit-chip.plain { background: var(--t-chip); color: var(--ink-dim); }
-#view-habits .habit-tick { width: 44px; height: 44px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid var(--t-acctext, #2F7FBF); background: transparent; color: var(--t-acctext, #2F7FBF); cursor: pointer; padding: 0; }
-#view-habits .habit-tick .ic { width: 20px; height: 20px; }
-#view-habits .habit-tick.on { background: var(--t-acctext, #2F7FBF); color: var(--t-card, #FFFBFC); }
-#view-habits .habit-tick.pop { animation: habitTickPop .3s ease; }
-@keyframes habitTickPop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+#view-habits .habit-chip.plain { background: var(--t-chip); color: var(--ink-dim); }@keyframes habitTickPop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
 #view-habits .habit-sec { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 #view-habits .habit-secbtn { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--ink-dim); background: transparent; border: 0; cursor: pointer; padding: 4px 2px; }
 #view-habits .habit-secbtn .ic { width: 15px; height: 15px; }
@@ -4755,9 +4521,7 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 .design-up-title { font-weight: 600; }
 .design-up-title svg.ic { width: 16px; height: 16px; vertical-align: -2px; }
 #design-pick svg.ic { width: 18px; height: 18px; }
-.design-card { border-radius: 12px; }
-.design-card-body { padding: 12px; }
-.design-grid { column-gap: 12px; }
+.design-card { border-radius: 12px; }.design-grid { column-gap: 12px; }
 .design-like { border-radius: 12px; font-weight: 600; }
 .design-like.liked svg.ic { fill: currentColor; }
 .design-ov-like { border-radius: 12px; font-weight: 600; }
@@ -4823,7 +4587,8 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
    Frame: solid Post pair var(--t-acctext, #2F7FBF) on the
    popup + route buttons and the switch-on state, weights
    <= 600, 4px grid, 12px radii, quiet shadows. New
-   symbols ic-cube + ic-map — sprite 58 -> 60.
+   symbols ic-cube + ic-map — sprite 58 -> 60 (ic-map removed
+   Phase 293 as unreferenced — sprite 60 -> 59).
    KEPT by design: story circles (rings + invite circle +
    plus — scope-locked, owner-picked Sample F, pinned by
    the Phase 80 suite); avatar initial identity colours;
@@ -4833,8 +4598,7 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
    chrome (full-screen photo-viewer world — only its
    paddings tidied); the switch pill track (functional
    toggle shape — Settings kept its pill switch through
-   Phase 233); the dead nb-row / nb-arrow / nb-dot rules
-   (superseded, left untouched); the 3D map itself; Street
+   Phase 233); Street
    View via Mapillary; the 500 m radius; the always-visible
    Try 3D button + diagnostic; location prompt behaviour;
    vendor lazy-loading; English-only state; the grid-nav
@@ -4851,9 +4615,7 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .nb-share-title { font-weight: 600; }
 .nb-switch { background: rgba(128, 128, 128, .35); }
 .nb-switch.on { background: var(--t-acctext, #2F7FBF); }
-#nearby-map { border-radius: 12px; margin: 8px 0; background: var(--t-card, #FFFBFC); box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
-#nearby-map .maplibregl-popup-content { background: var(--t-card, #FFFBFC); border-radius: 12px; padding: 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
-.nb-pop-btn { margin-top: 8px; font-weight: 600; background: var(--t-acctext, #2F7FBF); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#nearby-map { border-radius: 12px; margin: 8px 0; background: var(--t-card, #FFFBFC); box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }.nb-pop-btn { margin-top: 8px; font-weight: 600; background: var(--t-acctext, #2F7FBF); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .nb-pop-btn svg.ic { width: 14px; height: 14px; }
 .nb-pop-btn.alt { background: var(--t-acctext, #2F7FBF); }
 .nb-route { background: var(--t-card, #FFFBFC); border: 1px solid var(--t-line, rgba(0, 0, 0, .08)); color: inherit; border-radius: 12px; padding: 12px; margin: 8px 0; }
@@ -4865,12 +4627,7 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .nb-online { background: #2FA84F; font-weight: 600; padding: 4px 8px; border-radius: 12px; }
 .nb-stories { gap: 12px; padding: 8px 0 12px; }
 .nb-story { gap: 4px; }
-.nb-story-name { font-weight: 600; }
-.nb-mode-row { margin: 4px 0 0; }
-.nb-mode-btn { font-weight: 600; background: var(--t-card, #FFFBFC); border-radius: 12px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); display: inline-flex; align-items: center; gap: 6px; }
-.nb-mode-btn svg.ic { width: 14px; height: 14px; }
-.nb-3d-note { margin: 8px 0 0; }
-.nb-note { margin-top: 12px; }
+.nb-story-name { font-weight: 600; }.nb-note { margin-top: 12px; }
 .nb-note svg.ic { width: 14px; height: 14px; vertical-align: -2px; }
 .nb-empty { padding: 8px 0; }
 .sv-head { padding: 12px; }
@@ -5046,15 +4803,9 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 /* ---------- Phase 245 — Monetization Criteria ----------------------
    Hub row + detail for the six gate targets (owner order Dec 3).
    The card reuses the Phase 57/233 .mon-card markup. */
-.mon-link .wide { margin-top: 8px; }
-
-
-
-/* ---------- Phase 258 — Services marketplace ------------------------
+.mon-link .wide { margin-top: 8px; }/* ---------- Phase 258 — Services marketplace ------------------------
    Sidebar Services page: service cards, fixed-price pill, step
    form, payment box, my-request rows; admin rows reuse .admin-row. */
-.svc-card { margin-bottom: 10px; }
-.svc-card b { font-size: 15px; font-weight: 600; }
 .svc-price { display: inline-block; background: #E8F3FB; color: #1F5E8C; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 12px; margin: 6px 0; }
 /* Phase 269: 90-day check-in challenge — day grid. Quiet chrome
    (weights ≤600, 12px radii) like the rest of the app. */

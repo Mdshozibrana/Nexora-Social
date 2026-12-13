@@ -14,8 +14,8 @@ invented samples — never built as data. Route count 231 -> 232.
 Ceiling stays 680,000 (re-based in 282; app.js 656,580 B).
 
 Checks:
-- 1. Version pins: ?v=292, routes 235, backup 67, health 292,
-   app.js < 680,000 (bytes AND chars), sprite 60.
+- 1. Version pins: ?v=293, routes 235, backup 67, health 293,
+   app.js < 680,000 (bytes AND chars), sprite 59.
 - 2. 284 code markers: profile card + real stats + QR card + link
    pill + Download/Share + card download + share; server qr-card
    endpoint + PIL builder; CSS rules + 281 fixes hold + nesting.
@@ -151,19 +151,19 @@ def _close_to(px, rgb, tol=30):
     return all(abs(int(a) - int(b)) <= tol for a, b in zip(px, rgb))
 
 
-# --- 1. Version pins: ?v=292, routes 235, backup 67, health 292. --------
-assert HTML.count("?v=292") == 5, HTML.count("?v=292")
-assert ("?v=29" + "1") not in HTML
+# --- 1. Version pins: ?v=293, routes 235, backup 67, health 293. --------
+assert HTML.count("?v=293") == 5, HTML.count("?v=293")
+assert ("?v=29" + "2") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=292") == 4, JS.count("?v=292")
-assert ("?v=29" + "1") not in JS
+assert JS.count("?v=293") == 4, JS.count("?v=293")
+assert ("?v=29" + "2") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=292"' in BOT
-assert ("/?v=29" + "1") not in BOT
+assert 'menu_url.rstrip("/") + "/?v=293"' in BOT
+assert ("/?v=29" + "2") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=292" in HTML
-assert "style.css?v=292" in HTML
-assert _health_version() == 292, _health_version()
+assert "games.js?v=293" in HTML
+assert "style.css?v=293" in HTML
+assert _health_version() == 293, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert "/services" in paths
@@ -173,8 +173,8 @@ assert "/me/qr-card" in paths
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert len(JS.encode("utf-8")) < 680000, len(JS.encode("utf-8"))
-assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=292, routes 235, backup 67, health 292, sprite 60 OK")
+assert HTML.count('<symbol id="ic-') == 59, HTML.count('<symbol id="ic-')
+print("1. version ?v=293, routes 235, backup 67, health 293, sprite 59 OK")
 
 # --- 2a. QR client markers: profile card + real stats + QR card + pill. ---
 QR_START = JS.index("async function loadMyQr() {")
@@ -509,7 +509,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-284 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=292" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=293" in r.stdout, r.stdout
 assert "FAIL Q1. loadMyQrInto renders" in r.stdout, r.stdout
 assert "FAIL Q2. client markers" in r.stdout, r.stdout
 assert "FAIL Q3. CSS rules" in r.stdout, r.stdout
@@ -518,14 +518,14 @@ print("4b. node harness fails on pre-284 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=292") == 5, html.count("?v=292")
-assert ("?v=29" + "1") not in html
+assert html.count("?v=293") == 5, html.count("?v=293")
+assert ("?v=29" + "2") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-qr"' in html
 assert 'id="qr-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=292") == 4, served_js.count("?v=292")
-assert ("?v=29" + "1") not in served_js
+assert served_js.count("?v=293") == 4, served_js.count("?v=293")
+assert ("?v=29" + "2") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "qr-profile-card" in served_js
 assert "shareQrLink" in served_js
@@ -579,7 +579,7 @@ served_games = c.get("/webapp/games.js").text
 assert "const GQP_SCENES = {" in served_games
 assert 'sc.className = "gqp-scene";' in served_games
 assert "card.append(ic, nm, ds, pl, sc);" in served_games
-assert "games.js?v=292" in html
+assert "games.js?v=293" in html
 assert '<div class="gqp-map">' in html
 assert "gqp-mascot-spot" in html
 assert ".gqp-mascot-spot" in served_css
@@ -644,8 +644,8 @@ assert ".c90-mascot" in CSS
 assert "c90-grid" not in JS and "c90-cell" not in JS
 assert ".c90-grid" not in CSS
 # 235: the A-frame CSS block stays (its rules are dead but pinned).
-assert ".habit-hero-num" in CSS
-assert "font-size: 48px" in CSS
+assert ".habit-hero-num" not in CSS  # dead 235 block removed Phase 293
+assert "font-size: 48px" not in CSS  # dead 235 hero removed Phase 293
 # 230: habits server model untouched.
 assert "class Habit(Base):" in MODELS
 assert "class HabitTick(Base):" in MODELS

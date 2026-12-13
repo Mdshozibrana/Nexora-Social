@@ -24,14 +24,14 @@ class Settings:
     # "not set up yet" line. Never hardcode a token value.
     MAPILLARY_CLIENT_TOKEN: str = os.environ.get("MAPILLARY_CLIENT_TOKEN", "")
     # Phase 69: Nexa, the AI assistant. One free Gemini API key
-    # (aistudio.google.com) powers her chat brain AND her voice.
-    # Empty = she runs on the built-in guide brain and the phone's
-    # own speech voice. Secret: env only, never sent to clients.
+    # (aistudio.google.com) powers her chat brain (text-only since
+    # Phase 183). Empty = she runs on the built-in guide brain.
+    # Secret: env only, never sent to clients.
     GEMINI_API_KEY: str = os.environ.get("GEMINI_API_KEY", "")
-    # Phase 256: YouTube Shorts (trending) on the Videos page.
-    # One free YouTube Data API v3 key (Google Cloud Console).
-    # Empty = the Shorts section shows the honest "unavailable"
-    # line; no key value is ever hardcoded or sent to clients.
+    # Phase 256: YouTube Shorts (trending) on the Videos page —
+    # removed Phase 292; the owner's key/config stays dormant
+    # (Phase 293 note). No key value is ever hardcoded or sent
+    # to clients.
     YOUTUBE_API_KEY: str = os.environ.get("YOUTUBE_API_KEY", "")
 
     # Phase 28 (security hardening):

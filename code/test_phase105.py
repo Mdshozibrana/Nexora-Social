@@ -43,7 +43,7 @@ with TestClient(app) as c:
     )
     assert "border-radius: 30px" in rules[-1].split("}")[0], rules[-1][:200]
     # Pill button state system (button-states reference).
-    for marker in (".btn {", ".btn:hover", ".btn.is-active",
+    for marker in (".btn {", ".btn:hover",
                    ".btn.is-loading", ".btn.is-success", ".btn:disabled"):
         assert marker in css, marker
     # Me two-tone hero + glowing snake wave divider.
@@ -59,7 +59,7 @@ with TestClient(app) as c:
     print("organic clay tokens + components OK")
 
     html = c.get("/webapp/").text
-    assert "app.js?v=292" in html and "style.css?v=292" in html
+    assert "app.js?v=293" in html and "style.css?v=293" in html
     assert 'id="composer-post" class="btn"' in html
     assert 'id="design-post" type="button" class="btn"' in html
     assert 'class="nexa-stage"' in html

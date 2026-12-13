@@ -6430,3 +6430,54 @@ Regression 279/279 (result.txt DONE pass=279). Note: 19 suites
 (q= pool, watch note, 25-pool comments, saved-section slice
 anchor); test-pin-only fixes, code unchanged, .ok timestamps
 touched to resume (285/289 precedent) — all 279 then green.
+
+## Phase 293 — Dead code audit + safe removal (Dec 13, 2026)
+
+Owner order Dec 13 ~12:16 Dhaka: remove any unnecessary code.
+Three read-only audits (client JS, CSS/HTML, server Python)
+with comment-stripped reference counting and dynamic-dispatch
+checks; only proven-dead code removed, uncertain items kept
+and listed. No behaviour change.
+
+Removed: app.js apiForm (definition-only; uploads use
+apiFormProgress), nbDestroyEngine (never called; flat-map
+teardown), the shadowed first fmtDur (Phase 19 "1h 5m" body —
+the Phase 173 m:ss definition hoists over it, so dashboard
+durations already rendered m:ss; deleting the dead body is a
+no-op, restoring "1h 5m" would be a behaviour change and was
+NOT done), write-only mediaToken and profileTab variables;
+style.css orphan families (drawer, nearby-3D/MapLibre,
+admin-hero-*, pf-picker, habit 230/235 blocks, design-card-
+body/switch/stats, saved-chip, reel-corner, dpad, svc-card,
+bare settings-row, ph-date, photo-change, obs-eyebrow/
+accent/sub, ledger, .btn.is-active — 118 rules / 130
+selectors); index.html unreferenced ic-map sprite symbol
+(sprite 60 -> 59); server videoutil MAX_HEIGHT and stale
+Nexa-voice comments (config.py, main.py); YOUTUBE_API_KEY
+comment marked dormant. Stale comments updated alongside.
+
+Kept (uncertain or deliberate): c90AdComplete (future
+ad-provider hook), chWatch cluster (live since 288),
+museum_items, RLS code, backup/restore, diagnostics overlay,
+ads-gated paths, YOUTUBE_API_KEY field, nine routes with no
+client caller but test-pinned (GET /users/{id}/tips, POST+
+DELETE /highlights/{hid}/stories..., GET /assistant/status,
+POST /admin/users/{id}/revoke-sessions, GET
+/admin/users/by-username/{username}, GET /admin/totp/setup,
+GET /admin/designs/health, GET /p/{post_id}), _c90_total_milli
+(test-only), RLS helpers. Flagged for owner, not changed:
+LEGAL_DOCS privacy text still names MapLibre/OpenFreeMap and
+Gemini-checks every public photo (Feed screening off since
+287); index.html meta "classic games" (removed Phase 212);
+dashboard fmtDur format question above.
+
+Sizes: app.js 665,894 -> 664,542 B; style.css 329,282 ->
+316,427 B; index.html 79,157 -> 78,968 B. Routes 235, backup
+67, admin sections 25 unchanged; sprite 59.
+
+Verification: test_phase293.py + phase293_proof.js (absence
+markers, neighbours + deliberate keeps intact), negative
+control pinned to b73e0775 (Phase 292 tree) fails A1-A3.
+Full regression 280/280. Live: shell ?v=293, /health 200,
+served MD5s match repo. No phone check needed (invisible
+change); owner told plainly what was removed.

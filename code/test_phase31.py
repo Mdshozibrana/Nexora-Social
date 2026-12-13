@@ -52,7 +52,7 @@ assert "en.target.dataset.pid" in JS               # reel on screen
 assert "ds-more" in HTML and "ds-views" in HTML    # sheet elements
 assert "See more" in JS and "See less" in JS
 assert "Phase 31" in CSS and "#ds-prompt.clamped" in CSS
-assert "design-stats" in CSS and "design-views" in JS
+assert "design-stats" not in CSS and "design-views" in JS  # dead CSS removed Phase 293
 print("client wiring OK")
 
 

@@ -513,11 +513,11 @@ def _test_immersive_css():
                 f"pressed state missing for {part}"
         assert _specificity(sel) > _specificity("html[data-theme] button"), \
             f"{sel} must outrank the pale theme-button rule"
-    assert re.search(r"#game-stage \.dpad button, #game-stage \.grow button \{[^}]*linear-gradient\(180deg, #6366F1, #4F46E5\)", css), \
-        "mini-game dpad/grow gradient missing"
-    assert re.search(r"#game-stage \.dpad button:active, #game-stage \.grow button:active \{[^}]*transform: scale\(\.93\);", css), \
+    assert re.search(r"#game-stage \.grow button \{[^}]*linear-gradient\(180deg, #6366F1, #4F46E5\)", css), \
+        "mini-game grow gradient missing (dpad dead, removed Phase 293)"
+    assert re.search(r"#game-stage \.grow button:active \{[^}]*transform: scale\(\.93\);", css), \
         "mini-game pressed state missing"
-    assert _specificity("#game-stage .dpad button") > _specificity("html[data-theme] button")
+    assert _specificity("#game-stage .grow button") > _specificity("html[data-theme] button")
     # 7. The old overlap anchors are gone.
     assert re.search(r"\.fd-map \{[^}]*bottom: 88px;", css), "minimap must anchor 88px up"
     assert "bottom: 8px" not in re.search(r"\.fd-map \{[^}]*\}", css).group(0), \
@@ -633,10 +633,10 @@ with TestClient(app) as c:
 
     # 6. Served assets: version + markers + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=292") == 5, html.count("?v=292")
+    assert html.count("?v=293") == 5, html.count("?v=293")
     assert "?v=19" + "6" not in html
-    assert "app.js?v=292" in html and "style.css?v=292" in html
-    assert "games.js?v=292" in html and "three.min.js?v=292" in html
+    assert "app.js?v=293" in html and "style.css?v=293" in html
+    assert "games.js?v=293" in html and "three.min.js?v=293" in html
     served_games = c.get("/webapp/games.js").text
     for marker in ("forest-drive", "runner-rush", "_imm197",
                    "wrap.clientHeight", "fd-map", "fd-speed", "fd-touch",
@@ -650,18 +650,18 @@ with TestClient(app) as c:
     css = c.get("/webapp/style.css").text
     for marker in ("#view-game.immersive", ".fd-wrap .fd-gas",
                    ".fd-wrap .fd-brake", ".rr-wrap .rr-steer",
-                   "#game-stage .dpad button", "@media (max-height: 520px)",
+                   "#game-stage .grow button", "@media (max-height: 520px)",
                    "body.game-open #mascot-wrap"):
         assert marker in css, f"phase-197 CSS missing {marker}"
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 235, len(paths)
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 292, h
+    assert h["version"] == 293, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 67, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=292"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=292)")
+    assert 'menu_url.rstrip("/") + "/?v=293"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=293)")
 
 print("PHASE 197 OK")

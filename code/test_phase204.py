@@ -114,11 +114,11 @@ assert len(paths) == 235, len(paths)
 for want in ("/me/portfolio/cover/upload", "/me/portfolio/items/upload"):
     assert want in paths, want
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
-assert HTML.count("?v=292") == 5, HTML.count("?v=292")
+assert HTML.count("?v=293") == 5, HTML.count("?v=293")
 assert "?v=20" + "5" not in HTML
-assert "app.js?v=292" in HTML and "games.js?v=292" in HTML
+assert "app.js?v=293" in HTML and "games.js?v=293" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=292" in BOT and "/?v=20" + "3" not in BOT
+assert "/?v=293" in BOT and "/?v=20" + "3" not in BOT
 print("1. routes + version OK")
 
 # --- 2. Portfolio cover upload: fresh from the gallery. ---------
@@ -298,7 +298,7 @@ for m in ("async function portfolioPickPhotos",
     assert m not in JS, f"removed picker marker still present: {m}"
 # Every upload point rides the hardened path now — plain apiForm
 # has no call sites left, only its own definition.
-assert JS.count("apiForm(") == 1, JS.count("apiForm(")
+assert JS.count("apiForm(") == 0, JS.count("apiForm(")  # dead helper removed Phase 293
 for m in ('apiFormProgress("/me/photo/upload", form,',
           'apiFormProgress("/me/cover/upload", form,',
           '"/designs/" + currentDesign.id + "/edit", form,',

@@ -13547,11 +13547,10 @@ def remove_highlight_story(hid: int, sid: int,
 
 # ---------------------------------------------------------------------------
 # Phase 69: Nexa, the 3D AI assistant. She appears only when a member
-# opens the sidebar and taps her card. Brain + voice = Google Gemini
-# when GEMINI_API_KEY is set (one free key powers both); without a
-# key she answers from a built-in Nexora guide brain and /speak
-# returns no audio, so the client uses the phone's own voice. The
-# key never leaves the server.
+# opens the sidebar and taps her card. Chat brain = Google Gemini
+# when GEMINI_API_KEY is set (text-only since Phase 183); without a
+# key she answers from a built-in Nexora guide brain. The key never
+# leaves the server.
 # ---------------------------------------------------------------------------
 # Phase 183 (audit M15): _b64/_wave went with the TTS helper —
 # Nexa is TEXT-ONLY. _io stays (used by the design renderer).

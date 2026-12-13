@@ -116,9 +116,10 @@ print("3. mascot + Nexa know 4 games OK")
 for bit in (".mem-grid", ".mem-card", ".mine-grid", ".mine-cell",
             ".g2048-grid", ".g2048-cell"):
     assert bit not in CSS, f"removed-game CSS still present: {bit}"
-# .dpad/.grow CSS is deliberately kept (generic control styles pinned
-# by test_phase197); no game code references them any more.
-assert ".dpad" in CSS, "dpad CSS keep documented in the patch"
+# .dpad CSS was kept in 212 as generic control styles; no game code
+# references it, so Phase 293 removed it as dead code. .grow stays.
+assert ".dpad" not in CSS, "dpad CSS removed Phase 293"
+assert ".grow button" in CSS, "grow CSS kept"
 for m in ("Phase 226",
           "#view-games .game-card { background: var(--t-card, #FFFBFC);",
           "#view-game { background: var(--t-card, #FFFBFC);",
@@ -208,21 +209,21 @@ assert "HARNESS OK" in r.stdout, r.stdout
 print("5. node harness OK (4 cards render SVG icons, each opens)")
 
 # --- 6. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=292") == 5, HTML.count("?v=292")
+assert HTML.count("?v=293") == 5, HTML.count("?v=293")
 assert "?v=21" + "1" not in HTML, "stale ?v=211 in shell"
-assert "app.js?v=292" in HTML and "games.js?v=292" in HTML
-assert "style.css?v=292" in HTML
-assert 'menu_url.rstrip("/") + "/?v=292"' in BOT
+assert "app.js?v=293" in HTML and "games.js?v=293" in HTML
+assert "style.css?v=293" in HTML
+assert 'menu_url.rstrip("/") + "/?v=293"' in BOT
 assert ("/?v=21" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
-assert _health_version() == 292, _health_version()
-print("6. version ?v=292, routes 196, backup 55, health 212 OK")
+assert _health_version() == 293, _health_version()
+print("6. version ?v=293, routes 196, backup 55, health 212 OK")
 
 # --- 7. Served assets carry the removal. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=292") == 5, html.count("?v=292")
+assert html.count("?v=293") == 5, html.count("?v=293")
 assert ("?v=21" + "1") not in html
 served_games = c.get("/webapp/games.js").text
 for gid in REMOVED:

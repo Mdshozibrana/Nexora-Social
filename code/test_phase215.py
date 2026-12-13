@@ -98,7 +98,7 @@ assert "button.is-loading::before" in block
 assert "button.is-error" in block
 assert ".btn::after" in block
 assert ".btn:hover:not(:disabled)::after" in block
-assert ".tabs button, .saved-chip" in block
+assert ".tabs button" in block and ".saved-chip" not in block  # dead CSS removed Phase 293
 assert ".bell-badge:not([hidden])" in block
 assert ".settings-switch-knob" in block
 assert "@media (prefers-reduced-motion: reduce)" in block
@@ -128,12 +128,12 @@ print("existing like pop / press scale / switch slide intact")
 assert JS.count("loadVendor") == 6, JS.count("loadVendor")
 assert JS.count("{thumb: true}") == 13, JS.count("{thumb: true}")
 assert "telegram-web-app.js" in HTML
-assert HTML.count("?v=292") == 5, HTML.count("?v=292")
+assert HTML.count("?v=293") == 5, HTML.count("?v=293")
 assert "?v=21" + "4" not in HTML, "shell still on ?v=214"
-print("Phase 214 markers intact; shell on ?v=292 x5")
+print("Phase 214 markers intact; shell on ?v=293 x5")
 
 # --- 8. Live health version + routes --------------------------------
-assert _health_version() == 292, _health_version()
+assert _health_version() == 293, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
 print("/health 200, version 216")

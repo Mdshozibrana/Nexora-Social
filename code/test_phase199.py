@@ -395,7 +395,7 @@ JS_MARKS = ["portfolioDropdownEl", "renderPortfolioTab",
             "settingsPortfolio", "Profile/Portfolio",
             "Show my portfolio", "Edit portfolio",
             "pf-cover", "pf-work-grid", "pf-dd-menu",
-            "profileTab", "profileUser", "openSettingsDetail(\"portfolio\")",
+            "profileUser", "openSettingsDetail(\"portfolio\")",
             "settingsHubRow(\"image\", \"Portfolio\""]
 for m in JS_MARKS:
     assert m in JS, f"missing JS marker: {m}"
@@ -413,12 +413,12 @@ for m in ("async function portfolioPickPhotos",
 assert '(currentTab === "portfolio" ? "Portfolio" : "Profile") + " ▾"' in JS
 assert "pf-cover" in CSS and ".pf-work-grid" in CSS
 assert ".pf-dd-menu" in CSS and ".pf-edit-row" in CSS
-assert ".pf-work-card" in CSS and ".pf-picker" in CSS
-assert HTML.count("?v=292") == 5, HTML.count("?v=292")
+assert ".pf-work-card" in CSS and ".pf-picker" not in CSS  # dead CSS removed Phase 293
+assert HTML.count("?v=293") == 5, HTML.count("?v=293")
 assert "?v=20" + "0" not in HTML
-assert "app.js?v=292" in HTML and "games.js?v=292" in HTML
+assert "app.js?v=293" in HTML and "games.js?v=293" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=292" in BOT and "/?v=19" + "8" not in BOT
+assert "/?v=293" in BOT and "/?v=19" + "8" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
@@ -590,7 +590,7 @@ APP_MAIN = r'''
 // me / profileTab / profileUser are `let` in app.js, so they do not
 // leak out of a sloppy eval — export them from INSIDE the eval.
 try {
-  eval(APP_SRC_199 + "\n;globalThis.__nx199 = { getMe: () => me, setMe: (v) => { me = v; }, getTab: () => profileTab, getUser: () => profileUser, openProfile, openPortfolioEditor, renderPortfolioTab };");
+  eval(APP_SRC_199 + "\n;globalThis.__nx199 = { getMe: () => me, setMe: (v) => { me = v; }, getUser: () => profileUser, openProfile, openPortfolioEditor, renderPortfolioTab };");
   console.log("EVAL_OK: app.js parsed and top-level ran without throwing");
 } catch (e) {
   console.log("EVAL_THROW: " + (e && e.message));
@@ -603,7 +603,7 @@ try {
   const box = document.getElementById("profile-box");
   // 1. Bob (portfolio ON): default tab is Profile, dropdown present.
   await __nx199.openProfile(1992);
-  assert(__nx199.getTab() === "profile", "profile default tab is Profile");
+  assert(findBtn(box, "Profile \u25be"), "profile default tab is Profile");
   assert(__nx199.getUser() && __nx199.getUser().telegram_id === 1992,
     "profileUser is Bob");
   assert(findByClass(box, "pf-dd-wrap").length === 1,
@@ -618,7 +618,7 @@ try {
   const pfOpt = findBtn(box, "Portfolio");
   assert(pfOpt, "Portfolio option present");
   await pfOpt.onclick();
-  assert(__nx199.getTab() === "portfolio", "tab switches to portfolio");
+  assert(findBtn(box, "Portfolio \u25be"), "tab switches to portfolio");
   const cover = findByClass(box, "pf-cover")[0];
   assert(cover, "portfolio cover present");
   let coverImg = null;
@@ -651,20 +651,20 @@ try {
   const profOpt = findBtn(box, "Profile");
   assert(profOpt, "Profile option present (Portfolio is the current one)");
   await profOpt.onclick();
-  assert(__nx199.getTab() === "profile", "back on the Profile tab");
+  assert(findBtn(box, "Profile \u25be"), "back on the Profile tab");
   assert(findByClass(box, "pf-dd-wrap").length === 1, "dropdown still present");
   assert(findByClass(box, "pf-cover").length === 0,
     "portfolio cover gone on Profile");
   // 4. Carol (portfolio OFF): no dropdown at all.
   await __nx199.openProfile(1993);
-  assert(__nx199.getTab() === "profile", "Carol default tab is Profile");
+  assert(findByClass(box, "pf-cover").length === 0, "Carol default tab is Profile");
   assert(findByClass(box, "pf-dd-wrap").length === 0,
     "no dropdown when the portfolio is off");
   // 5. Editor (as Bob): toggle + role/about + save + work list + gallery upload.
   __nx199.setMe({ telegram_id: 1992, first_name: "Bob", username: "bob",
     is_admin: false, photo_file_id: "pf_bob_photo", media_token: "" });
   await __nx199.openPortfolioEditor();
-  assert(__nx199.getTab() === "portfolio", "editor sets the portfolio tab");
+  assert(findBtn(box, "Save portfolio"), "editor sets the portfolio tab");
   let enChk = null; let roleIn = null; let aboutIn = null;
   const walk = (el) => {
     for (const ch of el.children) {

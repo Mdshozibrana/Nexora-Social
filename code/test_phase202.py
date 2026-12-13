@@ -240,7 +240,7 @@ assert (CSS.index("box-shadow: 0 6px 18px rgba(60, 50, 40, .16)") >
         CSS.index("box-shadow: var(--clay-shadow-sm); cursor: pointer;"))
 assert ("animation: none; isolation: isolate; position: relative; }"
         in CSS)
-assert ".design-card-body { background: #FFFBFC; }" in CSS
+assert ".design-card-body" not in CSS  # dead CSS removed Phase 293
 assert ".design-card .design-like { box-shadow: none; }" in CSS
 assert (".design-ov-like { position: absolute; left: 8px; bottom: 8px; "
         "z-index: 3;") in CSS
@@ -319,16 +319,16 @@ assert r.status_code == 404, r.status_code
 print("thumb auth OK (401 without token, 404 for dead file)")
 
 # --- 6. Version, routes, backup ------------------------------------
-assert "app.js?v=292" in HTML
+assert "app.js?v=293" in HTML
 assert ("?v=20" + "4") not in HTML
-assert "style.css?v=292" in HTML
-assert "games.js?v=292" in HTML
+assert "style.css?v=293" in HTML
+assert "games.js?v=293" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert "/media/{file_id}" in paths
 assert "/designs" in paths
-assert _health_version() == 292, _health_version()
+assert _health_version() == 293, _health_version()
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
-print("version + routes + backup OK (191 routes, 55 tables, ?v=292)")
+print("version + routes + backup OK (191 routes, 55 tables, ?v=293)")
 
 print("PHASE 202 OK")

@@ -35,10 +35,10 @@ let me = null;
 // keep their images.
 // Phase 229 (audit #19): the token used to ride in the URL
 // and landed in Render access logs — it never appears
-// in a URL now. Fetch callers send it as X-Media-Token; tag
-// loads ride the cookie. Phase 249: the one-deploy server-side
-// fallback is gone — a token in the URL is ignored.
-let mediaToken = "";
+// in a URL now; tag loads ride the cookie (Phase 293: the
+// write-only token variable is gone — no client code
+// sends an X-Media-Token header). Phase 249: the one-deploy
+// server-side fallback is gone — a token in the URL is ignored.
 // Phase 229: unique cache-buster per media rebuild — the URL no
 // longer changes when the token refreshes, and re-assigning an
 // identical src may be a no-op in the browser.
@@ -98,7 +98,6 @@ let profileCursor = null;
 // Phase 199: Portfolio — the profile view has two tabs (Profile
 // default, Portfolio when enabled); no new showView view, so the
 // back button, nav and mascot behaviour are unchanged.
-let profileTab = "profile";
 let profileUser = null;
 
 const $ = id => document.getElementById(id);
@@ -139,25 +138,6 @@ async function api(path, options = {}) {
     // the message itself may be the server's detail text.
     const err = new Error(msg);
     err.status = res.status;
-    throw err;
-  }
-  return res.json();
-}
-
-async function apiForm(path, form) {
-  const res = await fetch(path, { method: "POST",
-    headers: { "X-Init-Data": initData,
-               ...(actAsId() ? { "X-Act-As": actAsId() } : {}) },
-    body: form });
-  if (!res.ok) {
-    let msg = "API " + res.status;
-    try { const j = await res.json(); if (j.detail) msg = j.detail; }
-    catch (e) { /* keep the generic message */ }
-    // Phase 236: a 401 means the 1-hour initData is stale — show
-    // the sign-in-again overlay instead of the bare error.
-    const err = new Error(msg);
-    err.status = res.status;
-    if (res.status === 401) sessionExpired();
     throw err;
   }
   return res.json();
@@ -646,15 +626,6 @@ function nbInit2D() {
   nbMap.on("popupopen", e => nbWirePopupEl(e.popup.getElement()));
 }
 
-function nbDestroyEngine() {
-  nbClearRoute();
-  if (nbMap) {
-    try { nbMap.remove(); } catch (e) {}
-    nbMap = null; nbMarkers = {}; nbMeMarker = null; nbRouteLine = null;
-  }
-  nbInitPromise = null;
-}
-
 function nbEnsureMap() {
   if (nbMap) {
     nbMap.invalidateSize();
@@ -667,8 +638,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=292"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=292")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=293"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=293")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -845,8 +816,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=292"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=292")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=293"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=293")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -5141,7 +5112,6 @@ async function openProfile(userId) {
     const u = await api("/users/" + userId);
     // Phase 199: the portfolio tab renders from this user —
     // the default tab is always Profile.
-    profileTab = "profile";
     profileUser = u;
     box.innerHTML = "";
     // Phase 40: the cover banner tops every profile (a soft
@@ -5509,7 +5479,6 @@ function portfolioDropdownEl(userId, currentTab) {
       menu.hidden = true;
       if (tab === currentTab) return;
       if (tab === "portfolio") {
-        profileTab = "portfolio";
         await renderPortfolioTab(userId);
       } else {
         await openProfile(userId);
@@ -5778,7 +5747,6 @@ async function renderPortfolioTab(userId) {
 async function openPortfolioEditor() {
   const box = $("profile-box");
   if (!box || !me) return;
-  profileTab = "portfolio";
   box.innerHTML = "Loading…";
   let pf = null;
   try {
@@ -9217,7 +9185,6 @@ async function refreshMediaToken() {
       // already swallows errors; a timeout just retries next time).
       const r = await api("/auth", { method: "POST",
         body: JSON.stringify({ initData, pinToken }), timeoutMs: 25000 });
-      if (r && r.media_token) mediaToken = r.media_token;
     } catch (e) {
       // Phase 229: a 401 here means the initData itself is stale
       // (1-hour window) — no retry can fix it; the member must
@@ -9589,7 +9556,6 @@ async function loadMe() {
     e.pinLocked = true;
     throw e;
   }
-  if (me.media_token) mediaToken = me.media_token;
   loadAccountTheme();
   startHeartbeat();
   // Phase 53 (owner): the hero identity strip (name, counts,
@@ -9935,7 +9901,7 @@ $("composer-post").onclick = async () => {
 
 // Phase 204: profile photo goes through the shared hardened
 // upload path (progress + once-only fetch retry + upload-id
-// dedupe), like the composer — not plain apiForm.
+// dedupe), like the composer.
 $("profile-file").onchange = async () => {
   const f = $("profile-file").files[0];
   $("profile-file").value = "";
@@ -9957,7 +9923,7 @@ $("profile-file").onchange = async () => {
 };
 // Phase 204: cover photo goes through the shared hardened
 // upload path (progress + once-only fetch retry + upload-id
-// dedupe), like the composer — not plain apiForm.
+// dedupe), like the composer.
 $("cover-file").onchange = async () => {
   const f = $("cover-file").files[0];
   $("cover-file").value = "";
@@ -11624,7 +11590,7 @@ $("ds-edit-save").onclick = async () => {
   const attempt = async () => {
     // Phase 204: design edit goes through the shared hardened
     // upload path (progress + once-only fetch retry + upload-id
-    // dedupe), like the design post — not plain apiForm.
+    // dedupe), like the design post.
     const updated = await apiFormProgress(
       "/designs/" + currentDesign.id + "/edit", form,
       pct => { st.textContent = pct === null ? "Uploading…"
@@ -11704,12 +11670,6 @@ $("design-post").onclick = async () => {
 };
 
 // ------------------------------------------------------- Phase 19: dashboard
-function fmtDur(sec) {
-  sec = Math.max(0, Math.round(sec || 0));
-  if (sec < 60) return sec + "s";
-  if (sec < 3600) return Math.floor(sec / 60) + "m";
-  return Math.floor(sec / 3600) + "h " + Math.floor((sec % 3600) / 60) + "m";
-}
 function relTime(iso) {
   if (!iso) return "never";
   const then = new Date(iso + (iso.endsWith("Z") ? "" : "Z")).getTime();

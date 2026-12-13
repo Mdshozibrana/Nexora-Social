@@ -20,10 +20,10 @@ over 600; privacy note margin-top 10; empty padding
 8/2; map popup content radius 16 + padding 12/14 + heavy shadow;
 Street View head/note/credit paddings off-grid. New symbols
 ic-cube + ic-map — sprite 58 -> 60.
-1. Versions ?v=292, routes 235, backup 67, health 292, size ceiling.
-2. Shell: Nearby title/mode button/note are line icons, sprite 60.
+1. Versions ?v=293, routes 235, backup 67, health 293, size ceiling.
+2. Shell: Nearby title/mode button/note are line icons, sprite 59.
 3. Client JS: diagnostic notes plain, mode button innerHTML icons,
-   popup buttons icons or plain, route bar plain, vendor URLs ?v=292.
+   popup buttons icons or plain, route bar plain, vendor URLs ?v=293.
 4. CSS 242 block: no wash/pills/heavy weights, key rules; old
    Phase 78/80/147/149 rules byte-identical; story rings + me-pin
    wash kept by design.
@@ -126,23 +126,23 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=292, routes 235, backup 67, health 292. --------
-assert HTML.count("?v=292") == 5, HTML.count("?v=292")
+# --- 1. Version pins: ?v=293, routes 235, backup 67, health 293. --------
+assert HTML.count("?v=293") == 5, HTML.count("?v=293")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=292") == 4, JS.count("?v=292")
+assert JS.count("?v=293") == 4, JS.count("?v=293")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=292"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=293"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=292" in HTML
-assert "style.css?v=292" in HTML
-assert _health_version() == 292, _health_version()
+assert "games.js?v=293" in HTML
+assert "style.css?v=293" in HTML
+assert _health_version() == 293, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
-print("1. version ?v=292, routes 235, backup 67, health 292, size OK")
+print("1. version ?v=293, routes 235, backup 67, health 293, size OK")
 
-# --- 2. Shell: Nearby title/note are icons, sprite 60. ------
+# --- 2. Shell: Nearby title/note are icons, sprite 59. ------
 assert '<h2 class="view-title"><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg> Nearby</h2>' in HTML
 # Phase 246: no mode button at all — the 3D/2D switch is gone.
 assert 'id="nearby-mode"' not in HTML
@@ -152,14 +152,14 @@ assert '<p class="muted nb-note"><svg class="ic" aria-hidden="true"><use href="#
 _nb = HTML[HTML.index('<section id="view-nearby"'):HTML.index('</section>', HTML.index('<section id="view-nearby"'))]
 for _e in ("📍", "🧊", "🗺", "🔒"):
     assert _e not in _nb, f"nearby emoji survives in the section: {_e}"
-assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-for _sym in ("ic-pin", "ic-map", "ic-lock", "ic-user", "ic-camera"):
+assert HTML.count('<symbol id="ic-') == 59, HTML.count('<symbol id="ic-')
+for _sym in ("ic-pin", "ic-lock", "ic-user", "ic-camera"):  # ic-map dead, removed Phase 293
     assert f'<symbol id="{_sym}"' in HTML, _sym
 # The sidebar Nearby item moved to a line icon in the sidebar's own
 # pass (243); the Blood hint line is Blood's screen, not Nearby's.
 assert '<button class="gb-item" data-go="nearby"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg></span><span class="gb-label">Nearby</span></button>' in HTML
 assert '<span><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg> Turn on location to see how far each donor is.' in HTML
-print("2. shell Nearby titles/labels are icons, sprite 60 OK")
+print("2. shell Nearby titles/labels are icons, sprite 59 OK")
 
 # --- 3. Client JS: no 3D left, popups are icons. -----------
 # Phase 246: the mode button, its labels and the diagnostic notes
@@ -192,10 +192,10 @@ for _e in ("🧊", "🗺", "🧭", "🚶", "📷", "👤"):
     assert _e not in _js_nb, f"nearby emoji survives in the client: {_e}"
 # Vendor URLs ride the new version (4: Leaflet x2, Mapillary x2);
 # vendor loading itself is untouched (214).
-for _u in ("vendor/leaflet/leaflet.js?v=292",
-           "vendor/leaflet/leaflet.css?v=292",
-           "vendor/mapillary/mapillary.js?v=292",
-           "vendor/mapillary/mapillary.css?v=292"):
+for _u in ("vendor/leaflet/leaflet.js?v=293",
+           "vendor/leaflet/leaflet.css?v=293",
+           "vendor/mapillary/mapillary.js?v=293",
+           "vendor/mapillary/mapillary.css?v=293"):
     assert _u in JS, _u
 print("3. client notes plain, mode button + popups are icons OK")
 
@@ -217,7 +217,7 @@ assert ".nb-share-title { font-weight: 600; }" in CSS242
 assert ".nb-switch { background: rgba(128, 128, 128, .35); }" in CSS242
 assert ".nb-switch.on { background: var(--t-acctext, #2F7FBF); }" in CSS242
 assert "#nearby-map { border-radius: 12px; margin: 8px 0; background: var(--t-card, #FFFBFC); box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }" in CSS242
-assert "#nearby-map .maplibregl-popup-content { background: var(--t-card, #FFFBFC); border-radius: 12px; padding: 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }" in CSS242
+assert "#nearby-map .maplibregl-popup-content { background: var(--t-card, #FFFBFC); border-radius: 12px; padding: 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }" not in CSS242  # dead CSS removed Phase 293
 assert ".nb-pop-btn { margin-top: 8px; font-weight: 600; background: var(--t-acctext, #2F7FBF); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }" in CSS242
 assert ".nb-pop-btn svg.ic { width: 14px; height: 14px; }" in CSS242
 assert ".nb-pop-btn.alt { background: var(--t-acctext, #2F7FBF); }" in CSS242
@@ -231,10 +231,10 @@ assert ".nb-online { background: #2FA84F; font-weight: 600; padding: 4px 8px; bo
 assert ".nb-stories { gap: 12px; padding: 8px 0 12px; }" in CSS242
 assert ".nb-story { gap: 4px; }" in CSS242
 assert ".nb-story-name { font-weight: 600; }" in CSS242
-assert ".nb-mode-row { margin: 4px 0 0; }" in CSS242
-assert ".nb-mode-btn { font-weight: 600; background: var(--t-card, #FFFBFC); border-radius: 12px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); display: inline-flex; align-items: center; gap: 6px; }" in CSS242
-assert ".nb-mode-btn svg.ic { width: 14px; height: 14px; }" in CSS242
-assert ".nb-3d-note { margin: 8px 0 0; }" in CSS242
+assert ".nb-mode-row { margin: 4px 0 0; }" not in CSS242  # dead CSS removed Phase 293
+assert ".nb-mode-btn { font-weight: 600; background: var(--t-card, #FFFBFC); border-radius: 12px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); display: inline-flex; align-items: center; gap: 6px; }" not in CSS242  # dead CSS removed Phase 293
+assert ".nb-mode-btn svg.ic { width: 14px; height: 14px; }" not in CSS242  # dead CSS removed Phase 293
+assert ".nb-3d-note" not in CSS242  # dead CSS removed Phase 293
 assert ".nb-note { margin-top: 12px; }" in CSS242
 assert ".nb-note svg.ic { width: 14px; height: 14px; vertical-align: -2px; }" in CSS242
 assert ".nb-empty { padding: 8px 0; }" in CSS242
@@ -254,7 +254,7 @@ assert ".nb-card { display: flex; align-items: center; gap: 11px;" in CSS
 assert ".nb-route-btn { flex: none; border: none; cursor: pointer;" in CSS
 assert ".nb-stories-title { font-size: 19px; font-weight: 800; color: #3A2E33; }" in CSS
 assert ".nb-online { background: linear-gradient(135deg, #4CC778, #2FA84F);" in CSS
-assert ".nb-mode-btn { border: none; cursor: pointer; font-weight: 800;" in CSS
+assert ".nb-mode-btn { border: none; cursor: pointer; font-weight: 800;" not in CSS  # dead CSS removed Phase 293
 # Kept by design: story rings + me-pin wash (map-world / owner pick).
 assert ".nb-ring.r0 { background: conic-gradient(from 210deg," in CSS
 assert ".nb-me-pin { width: 46px; height: 46px; border-radius: 50%;\n  background: linear-gradient(135deg, #8ED4F7, #3E8FD0);" in CSS
@@ -321,7 +321,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Nearby strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=292") == 5, html.count("?v=292")
+assert html.count("?v=293") == 5, html.count("?v=293")
 assert ("?v=27" + "0") not in html
 assert '<use href="#ic-pin"/></svg> Nearby</h2>' in html
 assert '<use href="#ic-lock"/></svg> Your location is shared' in html
@@ -331,7 +331,7 @@ assert "ic-cube" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("      '\">' + icon(\"user\") + ' View profile</button>' +",
                '  bar.innerHTML = "Walking route to <b>" + nbEsc(q.name) + "</b>: " +',
-               "vendor/mapillary/mapillary.js?v=292"):
+               "vendor/mapillary/mapillary.js?v=293"):
     assert marker in served_js, marker
 for gone in ("'>👤 View profile</button>'",
              '  bar.innerHTML = "🚶 Walking route to <b>"',

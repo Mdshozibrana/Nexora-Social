@@ -325,23 +325,23 @@ assert "api(\"/me/habits\"" in JS
 assert "api(\"/me/habits/calendar" in JS
 assert "award_points" not in JS[JS.index("loadHabits"):JS.index(
     "async function loadSuggestedInto")], "habits must never award points"
-assert "Phase 230" in CSS and ".habit-card" in CSS
-assert ".habit-day.on" in CSS and ".habit-tick.on" in CSS
+assert "Phase 230" in CSS and ".habit-card" not in CSS  # dead CSS removed Phase 293
+assert ".habit-day.on" in CSS and ".habit-tick" not in CSS  # dead CSS removed Phase 293
 assert 'icon("check")' in JS and 'icon("trash")' in JS
 assert "habit" in CSS.lower()
 print("8. client markers OK (page, router, sidebar, tips, no points call)")
 
 # --- 9. Version pins + routes + backup + health + role script. -----------
-assert HTML.count("?v=292") == 5, HTML.count("?v=292")
+assert HTML.count("?v=293") == 5, HTML.count("?v=293")
 assert "?v=27" + "0" not in HTML
-assert "app.js?v=292" in HTML and "games.js?v=292" in HTML
-assert "style.css?v=292" in HTML
-assert 'menu_url.rstrip("/") + "/?v=292"' in BOT
+assert "app.js?v=293" in HTML and "games.js?v=293" in HTML
+assert "style.css?v=293" in HTML
+assert 'menu_url.rstrip("/") + "/?v=293"' in BOT
 assert ("/?v=22" + "9") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
-assert _health_version() == 292, _health_version()
+assert _health_version() == 293, _health_version()
 models_src = open(os.path.join(ROOT, "code/app/models.py")).read()
 model_tables = set(re.findall(r'__tablename__ = "([a-z0-9_]+)"', models_src))
 assert len(model_tables) == 67, len(model_tables)
@@ -354,7 +354,7 @@ granted = {t.strip() for t in re.search(
 assert granted == model_tables, (
     sorted(model_tables - granted), sorted(granted - model_tables))
 assert granted == {name for name, _ in _BACKUP_TABLES}
-print("9. version ?v=292, routes 235, backup 67, health 230, role OK")
+print("9. version ?v=293, routes 235, backup 67, health 230, role OK")
 
 # --- 10. Node harness: positive + negative control. ------------------------
 r = subprocess.run(
@@ -385,7 +385,7 @@ print("10. harness OK (positive + negative control)")
 
 # --- 11. Served assets carry the feature. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=292") == 5, html.count("?v=292")
+assert html.count("?v=293") == 5, html.count("?v=293")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("async function loadHabits()",
