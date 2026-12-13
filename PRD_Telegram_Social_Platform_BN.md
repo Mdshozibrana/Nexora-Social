@@ -6580,3 +6580,17 @@ A1-A3. phase251_proof.js A3 hook pin updated for the added
 schedule line. Full regression 282/282. Live numbers in the
 follow-up PRD commit. Phone check: first real new member is
 the live proof (welcome at once, Feed guide ~6h later).
+
+Phase 295 live verification (Dec 13, 2026): shell 5x ?v=295 on
+five fetches, 0x ?v=294; /health 200 (drip piggyback live);
+old service /health 503; served app.js MD5
+ab6e50e3bc40a9e0ef4bc4c9d3cb9aa1 == repo (664,566 B, 15,434 B
+headroom under 680,000); served style.css MD5
+57ab6f0630566f799a66296300b7b0a6 == repo; sprite 60; admin
+nesting 25/25, div balance 0; CSP frame-src 'self',
+Referrer-Policy strict-origin-when-cross-origin, HSTS,
+nosniff, X-Robots-Tag noindex. Regression 282/282 (runtime
+restart killed the first run at 169/282, 0 FAIL, resumed from
+.ok; test_phase186 system_session count pin 8 -> 9 for the
+/health piggyback, .ok timestamps touched after that
+test-pin-only fix). Commits 93297838 + this PRD commit.
