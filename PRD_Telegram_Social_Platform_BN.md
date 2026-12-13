@@ -6375,3 +6375,17 @@ chat-closed hidden, neighbours intact), negative control pinned to
 app.js under the 680,000-byte ceiling. Phone check: fully close and
 reopen the app, open a short DM thread — composer at the bottom
 above the nav.
+
+Phase 291 live-verification numbers (Dec 13, 2026): implementation
+commit 871efa71 pushed to main (remote HEAD verified). Live shell
+5 fetches 25x ?v=291 / 0x ?v=290; /health 200; old service /health
+503. Served app.js MD5 2772cf38c37414d384ec40dc2be36950 == repo
+(671,690 B, 8,310 B headroom under the 680,000 ceiling); served
+style.css MD5 0eda96f6fb54c6a5fd988d278be5d31c == repo, fixed
+composer rule present. Headers: CSP frame-src 'self'
+https://www.youtube-nocookie.com https://www.youtube.com,
+Referrer-Policy strict-origin-when-cross-origin, HSTS, nosniff,
+X-Robots-Tag noindex. Admin nesting 25/25 h3.admin-sec inside
+#view-admin, div balance 0. Regression 278/278 (result.txt DONE
+pass=278 total=278, 278 .ok, 0 FAIL; one runtime restart killed
+the first run at 249/278 with 0 FAIL, resumed from .ok markers).
