@@ -6327,9 +6327,11 @@ fails). Version sweep re-pinned tests and harnesses 289 → 290
 pins fixed up in 13 suites; every == 289 was a health pin — no
 289px/290px geometry constants).
 
-Regression: REGRESSION_LINE
-Commits: COMMIT_LINE
-Live verification: LIVE_LINE
+Regression: 277/277 green (result.txt Dec 13, 2026, 277 .ok,
+0 FAIL, single full run).
+Commits: 210a3fc6 (implementation + PRD addendum;
+live numbers filled in by the follow-up commit).
+Live verification: shell 5 fetches 25x ?v=290 / 0x ?v=289; /health 200; served app.js MD5 1be2d733aec8eb4440f03cdb2e47c155 == commit (671,690 B, 8,310 B headroom under the 680,000 ceiling); style.css MD5 1c42e05d2de59a2afc3e10211e6eee54 == commit, 240x300 caps + composer pinning present; CSP frame-src self + youtube-nocookie + youtube.com; Referrer-Policy strict-origin-when-cross-origin; X-Robots-Tag noindex; old service /health 503; nesting 25/25 h3.admin-sec inside #view-admin, div balance 0; routes 236, backup tables 67, sprite 60.
 
 Phone check: DM photo shows smaller; with a short thread the
 composer sits at the bottom just above the nav (gap above the
