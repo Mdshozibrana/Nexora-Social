@@ -6337,3 +6337,41 @@ Phone check: DM photo shows smaller; with a short thread the
 composer sits at the bottom just above the nav (gap above the
 messages, not below the input); a long thread scrolls with the
 composer visible and Send never covered by the mascot.
+
+
+## Phase 291 — Chat composer pinning redo: position:fixed (Dec 13, 2026)
+
+Owner report Dec 13 ~10:26 Dhaka: after Phase 290, the DM message
+input box still sat mid-screen on his phone ("ঠিক হয়নি। আবার করো।").
+Phase 290 pinned the composer with a flex-column #view-chat,
+min-height: calc(100dvh - 62px) inside the fixed #app-scroll shell,
+and a sticky chat-bar. Root cause: in the Telegram WebView, dvh does
+not match the visible height, so the section collapsed toward content
+height and the composer floated mid-screen. Not a cache or phone
+issue; the approach itself was device-fragile.
+
+Fix (#view-chat scope only, no dvh/vh arithmetic, no sticky): while
+chat is open (body.chat-open, toggled in showView since Phase 290)
+the composer is position:fixed with 12px gutters matching the app
+column, bottom:68px above the viewport bottom (bottom-nav capsule
+top edge is ~60px up: 8px offset + ~52px capsule), z-index 64
+(below nav 65, mascot 70 and sheets, above thread content). Section
+[hidden] plus body.chat-open scoping keep it off every other view.
+Shell bottom padding is 128px while chat-open so the last message
+clears the fixed bar (~50px tall, top edge ~118px up). Mascot lift
+(bottom:150px) kept clear of Send. The redundant Phase 290
+flex/min-height/sticky rules were removed; test_phase290 and
+phase290_proof.js pins were updated to the fixed rules (their
+negative control on the pre-290 tree still fails). Photo caps
+240x300, global 150px section padding for other sections, bottom
+nav, caption/time/reactions/voice unchanged. Routes 236, backup
+tables 67, sprite 60, admin sections 25 unchanged.
+
+Verification: test_phase291.py + phase291_proof.js (fixed geometry,
+nav/clearance/mascot arithmetic, no dvh/sticky chat rules left,
+chat-closed hidden, neighbours intact), negative control pinned to
+221ff8e5 (Phase 290 tree) fails V1 + B1 + B2. Full regression
+278/278. Live: shell ?v=291, /health 200, served MD5s match repo,
+app.js under the 680,000-byte ceiling. Phone check: fully close and
+reopen the app, open a short DM thread — composer at the bottom
+above the nav.

@@ -5374,21 +5374,22 @@ body.vid-chrome-hidden #mascot-wrap { display: none; }
   border-radius: 12px; font-weight: 600; font-size: 13px;
   padding: 6px 12px; cursor: pointer; }
 
-/* Phase 290: chat composer pinned to the bottom (owner report
-   Dec 13 — input box floated up with a big gap below). #view-chat
-   fills the visible height above the bottom nav as a flex column;
-   its Phase 281 150px section padding is overridden here ONLY
-   (the global rule stays for every other section). The thread
-   grows and bottom-anchors short conversations Telegram-style;
-   long threads scroll in #app-scroll with the bar sticky just
-   above the nav. body.chat-open (showView) trims #app-scroll's
-   110px bottom padding so scroll-to-bottom rests the composer
-   above the nav, and lifts the mascot clear of Send. */
-#app-scroll > #view-chat { padding-bottom: 8px; display: flex;
-  flex-direction: column; min-height: calc(100vh - 62px);
-  min-height: calc(100dvh - 62px); }
-body.chat-open #app-scroll { padding-bottom: 62px; }
-#view-chat .chat-head, #view-chat .chat-bar { flex: none; }
-#view-chat #chat-thread { flex: 1; justify-content: flex-end; }
-#view-chat .chat-bar { bottom: 66px; }
+/* Phase 291: chat composer pinned FIXED (owner Dec 13: Phase 290
+   flex/min-height-dvh/sticky still left the input box mid-screen
+   on his phone — dvh inside the fixed scroll shell does not match
+   the visible height in the Telegram WebView, so the section
+   collapsed toward content height). No dvh/vh arithmetic, no
+   sticky: while chat is open the composer is position:fixed
+   68px above the viewport bottom (bottom-nav capsule top edge
+   is ~60px up: 8px offset + ~52px capsule), 12px gutters
+   matching the app column, z-index 64 (below nav 65, mascot 70
+   and sheets, above thread content). Section [hidden] plus
+   body.chat-open scoping keep it off every other view. Shell
+   bottom padding 128px while chat-open so the last message
+   clears the fixed bar (~50px tall, top edge ~118px up).
+   Mascot lift kept clear of Send. */
+#app-scroll > #view-chat { padding-bottom: 8px; }
+body.chat-open #app-scroll { padding-bottom: 128px; }
+body.chat-open #view-chat .chat-bar { position: fixed; left: 12px;
+  right: 12px; bottom: 68px; z-index: 64; }
 body.chat-open #mascot-wrap { bottom: 150px; }

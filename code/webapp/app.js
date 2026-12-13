@@ -667,8 +667,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=290"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=290")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=291"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=291")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -845,8 +845,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=290"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=290")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=291"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=291")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "

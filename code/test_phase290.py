@@ -14,7 +14,7 @@ intact), thread flex:1 bottom-anchored, composer sticky above
 the nav, body.chat-open trims shell padding and lifts the
 mascot clear of Send. Caption/time/reactions/voice and other
 sections unchanged.
-1. Versions ?v=290, routes 236, backup 67, health 290, size
+1. Versions ?v=291, routes 236, backup 67, health 291, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: 240x300 caps, composer pinning rules, global 150px
    rule intact, chat-open toggle, tap wired, neighbours intact.
@@ -98,16 +98,16 @@ def H(uid, name):
 ALICE = H(701, "Alice")
 BOB = H(702, "Bob")
 
-# --- 1. Version pins: ?v=290, routes 236, backup 67, health 290. --------
-assert HTML.count("?v=290") == 5, HTML.count("?v=290")
-assert ("?v=28" + "9") not in HTML
-assert JS.count("?v=290") == 4, JS.count("?v=290")
-assert ("?v=28" + "9") not in JS
-assert 'menu_url.rstrip("/") + "/?v=290"' in BOT
-assert ("/?v=28" + "9") not in BOT
-assert "games.js?v=290" in HTML
-assert "style.css?v=290" in HTML
-assert _health_version() == 290, _health_version()
+# --- 1. Version pins: ?v=291, routes 236, backup 67, health 291. --------
+assert HTML.count("?v=291") == 5, HTML.count("?v=291")
+assert ("?v=29" + "0") not in HTML
+assert JS.count("?v=291") == 4, JS.count("?v=291")
+assert ("?v=29" + "0") not in JS
+assert 'menu_url.rstrip("/") + "/?v=291"' in BOT
+assert ("/?v=29" + "0") not in BOT
+assert "games.js?v=291" in HTML
+assert "style.css?v=291" in HTML
+assert _health_version() == 291, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 for p in ("/messages/{uid}", "/messages/{uid}/upload",
@@ -119,7 +119,7 @@ assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=290, routes 236, backup 67, health 290, sprite 60, "
+print("1. version ?v=291, routes 236, backup 67, health 291, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: cap present, tap wired, neighbours intact. --------------
@@ -155,13 +155,12 @@ assert "reactToMessage(m.id, em)" in JS
 print("2. markers (240x300 caps, tap wired, neighbours intact) OK")
 
 # --- 2b. Composer pinning markers. ----------------------------------------
-for bit in ("#app-scroll > #view-chat { padding-bottom: 8px; display: flex;",
-            "flex-direction: column; min-height: calc(100vh - 62px);",
-            "min-height: calc(100dvh - 62px); }",
-            "body.chat-open #app-scroll { padding-bottom: 62px; }",
-            "#view-chat .chat-head, #view-chat .chat-bar { flex: none; }",
-            "#view-chat #chat-thread { flex: 1; justify-content: flex-end; }",
-            "#view-chat .chat-bar { bottom: 66px; }",
+# Phase 291 superseded 290's flex/dvh/sticky pinning with
+# position:fixed (owner: still mid-screen on device).
+for bit in ("#app-scroll > #view-chat { padding-bottom: 8px; }",
+            "body.chat-open #app-scroll { padding-bottom: 128px; }",
+            "body.chat-open #view-chat .chat-bar { position: fixed; left: 12px;",
+            "right: 12px; bottom: 68px; z-index: 64; }",
             "body.chat-open #mascot-wrap { bottom: 150px; }"):
     assert bit in CSS, bit
 # Global Phase 281 rule intact for every other section.
@@ -258,19 +257,19 @@ assert r.returncode != 0, "harness must FAIL on pre-290 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. .bubble-photo capped" in r.stdout, r.stdout
 assert "FAIL B1. composer pinned" in r.stdout, r.stdout
-assert "FAIL V1. shell 5x ?v=290" in r.stdout, r.stdout
+assert "FAIL V1. shell 5x ?v=291" in r.stdout, r.stdout
 print("4b. node harness fails on pre-290 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=290") == 5, html.count("?v=290")
-assert ("?v=28" + "9") not in html
+assert html.count("?v=291") == 5, html.count("?v=291")
+assert ("?v=29" + "0") not in html
 served_css = c.get("/webapp/style.css").text
 assert "max-height: 300px" in served_css
-assert "body.chat-open #app-scroll { padding-bottom: 62px; }" in served_css
+assert "body.chat-open #app-scroll { padding-bottom: 128px; }" in served_css
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=290") == 4, served_js.count("?v=290")
-assert ("?v=28" + "9") not in served_js
+assert served_js.count("?v=291") == 4, served_js.count("?v=291")
+assert ("?v=29" + "0") not in served_js
 assert 'img.className = "bubble-photo";' in served_js
 assert 'classList.toggle("chat-open", name === "chat")' in served_js
 print("5. served shell + style.css + app.js carry the markers OK")
