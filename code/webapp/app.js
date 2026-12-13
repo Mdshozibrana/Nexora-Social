@@ -667,8 +667,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=291"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=291")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=292"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=292")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -845,8 +845,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=291"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=291")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=292"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=292")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2891,12 +2891,6 @@ function videosChromeIdle() {
 function toggleReelMute() {
   reelMuted = !reelMuted;
   document.querySelectorAll("#video-list video").forEach(v => { v.muted = reelMuted; });
-  // Phase 257: a mounted YouTube Short hears the same toggle
-  // (enablejsapi=1 on the embed); a Short mounted later reads
-  // reelMuted from its URL instead.
-  document.querySelectorAll("#video-list .yt-reel iframe").forEach(fr => {
-    try { fr.contentWindow.postMessage(JSON.stringify({ event: "command", func: reelMuted ? "mute" : "unMute", args: "" }), "*"); } catch (e) {}
-  });
   paintReelMuteButtons();
 }
 function paintReelMuteButtons() {
@@ -2914,8 +2908,7 @@ const reelObserver = new IntersectionObserver(entries => {
       videosChromeHide();
       // Phase 288: a member reel on screen starts the Weekly
       // Challenge 20s watch timer (Phase 260) — it had no caller,
-      // so the watch task could never complete. YouTube Shorts
-      // go through ytObserver and never count.
+      // so the watch task could never complete.
       chWatchStart(en.target);
       // Phase 31: a reel on screen is a view (unique per member).
       if (en.target.dataset.pid) {
@@ -2934,36 +2927,6 @@ const reelObserver = new IntersectionObserver(entries => {
     }
   });
 }, { root: document.getElementById("view-videos"), threshold: 0.6 });
-
-// Phase 257: interleaved YouTube Shorts autoplay like member reels
-// (muted, as they snap into view). The iframe mounts only while its
-// card is on screen — never all 25 at once — and is removed when
-// scrolled away, so at most one Short plays at a time.
-const ytObserver = new IntersectionObserver(entries => {
-  entries.forEach(en => {
-    if (en.isIntersecting) { ytMountPlayer(en.target); videosChromeHide(); }
-    else ytUnmountPlayer(en.target);
-  });
-}, { root: document.getElementById("view-videos"), threshold: 0.6 });
-function ytMountPlayer(el) {
-  if (!el || !el._yt || el.querySelector("iframe")) return;
-  const id = el._yt.id || "";
-  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return;
-  const fr = document.createElement("iframe");
-  fr.src = "https://www.youtube-nocookie.com/embed/" + id +
-    "?rel=0&autoplay=1&mute=" + (reelMuted ? "1" : "0") + "&enablejsapi=1";
-  fr.title = el._yt.title || "YouTube Short";
-  fr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
-  fr.setAttribute("frameborder", "0");
-  fr.setAttribute("allow", "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture");
-  fr.setAttribute("allowfullscreen", "");
-  el.appendChild(fr);
-}
-function ytUnmountPlayer(el) {
-  if (!el) return;
-  const fr = el.querySelector("iframe");
-  if (fr) fr.remove();
-}
 
 function reelCard(p) {
   const el = document.createElement("section");
@@ -4227,135 +4190,26 @@ async function loadSaved(more) {
   }
 }
 
-let vLoadGen = 0; // Phase 257: a reset supersedes a pending interleave.
+// Phase 292: member reels only — YouTube Shorts removed from the
+// Videos page (owner, Dec 13). No interleave, no Shorts fetch.
 async function loadVideos(reset) {
-  const gen = reset ? ++vLoadGen : vLoadGen;
   try {
     const url = "/feed?type=video&tab=" + vtab +
       (reset || !vCursor ? "" : "&cursor=" + vCursor);
     const data = await api(url);
     if (reset) {
-      $("video-list").querySelectorAll(".reel").forEach(r => { reelObserver.unobserve(r); ytObserver.unobserve(r); });
+      $("video-list").querySelectorAll(".reel").forEach(r => reelObserver.unobserve(r));
       $("video-list").innerHTML = "";
-      ytShortsIdx = 0;
-      ytShortsPromise = null;
     }
-    const memberCards = [];
     data.posts.forEach(p => {
       const card = reelCard(p);
       $("video-list").appendChild(card);
       reelObserver.observe(card);
-      memberCards.push(card);
     });
     vCursor = data.next_cursor;
     $("video-more").hidden = !vCursor;
     $("video-empty").hidden = data.posts.length > 0 || !reset;
-    // Phase 257: Shorts interleave once their fetch resolves —
-    // member videos never wait for them.
-    await loadYouTubeShorts();
-    if (gen !== vLoadGen) return;
-    memberCards.forEach(card => {
-      if (card.parent !== $("video-list")) return;
-      const s = nextYtShort();
-      if (!s) return;
-      const yc = ytReelCard(s);
-      const nx = card.nextSibling;
-      if (nx) $("video-list").insertBefore(yc, nx);
-      else $("video-list").appendChild(yc);
-      ytObserver.observe(yc);
-    });
-    if (!vCursor) appendRemainingYtShorts();
-    if (reset) $("video-empty").hidden = data.posts.length > 0 || ytShortsList.length > 0;
   } catch (e) { setStatus("Could not load videos."); }
-}
-
-// Phase 257: trending YouTube Shorts INTERLEAVED with the member
-// videos (owner, Dec 7 ~05:47 — 1 Short after every 1 member video;
-// member videos are few, so Shorts show often). The separate bottom
-// section is gone. Fetch is the 261 source (funny Indian comedy
-// Shorts, IN); 1 h server cache unchanged; the Shorts are
-// full-screen reels here, labeled "YouTube Shorts"
-// so they are never mistaken for a member's video.
-let ytShortsList = [];
-let ytShortsIdx = 0;
-let ytShortsPromise = null;
-async function loadYouTubeShorts() {
-  if (ytShortsPromise) return ytShortsPromise;
-  ytShortsPromise = (async () => {
-    try {
-      const data = await api("/videos/youtube-shorts");
-      ytShortsList = (data && data.available && data.shorts) || [];
-    } catch (e) { ytShortsList = []; }
-  })();
-  return ytShortsPromise;
-}
-function nextYtShort() {
-  if (!ytShortsList.length) return null;
-  const s = ytShortsList[ytShortsIdx % ytShortsList.length];
-  ytShortsIdx++;
-  return s;
-}
-function appendRemainingYtShorts() {
-  // Member feed exhausted: show the Shorts not yet interleaved, in
-  // order, so all 25 can appear.
-  if (!ytShortsList.length) return;
-  const rest = ytShortsList.slice(Math.min(ytShortsIdx, ytShortsList.length));
-  rest.forEach(s => {
-    const yc = ytReelCard(s);
-    $("video-list").appendChild(yc);
-    ytObserver.observe(yc);
-  });
-  ytShortsIdx = ytShortsList.length;
-}
-function ytDur(s) {
-  s = Math.max(0, Math.round(s || 0));
-  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-}
-function ytViews(v) {
-  const n = Number(v) || 0;
-  if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M views";
-  if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K views";
-  return n + " views";
-}
-function ytReelCard(s) {
-  const el = document.createElement("section");
-  el.className = "reel yt-reel";
-  el._yt = s;
-  const im = document.createElement("img");
-  im.className = "yt-reel-thumb";
-  im.src = s.thumb || "";
-  im.alt = "";
-  im.loading = "lazy";
-  el.appendChild(im);
-  const shade = document.createElement("div");
-  shade.className = "reel-shade";
-  const badge = document.createElement("span");
-  badge.className = "yt-badge";
-  badge.textContent = "YouTube Shorts";
-  shade.appendChild(badge);
-  const t = document.createElement("p");
-  t.className = "reel-caption";
-  t.textContent = s.title || "";
-  shade.appendChild(t);
-  const c = document.createElement("span");
-  c.className = "yt-channel";
-  c.textContent = (s.channel || "") + (s.views ? " · " + ytViews(s.views) : "");
-  shade.appendChild(c);
-  const dur = document.createElement("span");
-  dur.className = "yt-dur";
-  dur.textContent = ytDur(s.duration_s);
-  el.appendChild(dur);
-  // Phase 282: Shorts get the same mute toggle (no progress bar —
-  // the Shorts player shows its own).
-  const yMute = document.createElement("button");
-  yMute.className = "reel-mute";
-  yMute.type = "button";
-  yMute.title = "Sound on/off";
-  yMute.textContent = reelMuted ? "🔇" : "🔊";
-  yMute.onclick = () => { toggleReelMute(); };
-  el.appendChild(yMute);
-  el.appendChild(shade);
-  return el;
 }
 
 function setVTab(next) {
@@ -8689,8 +8543,7 @@ async function loadTasks() {
 // 2nd: 2 months, everyone else: 1 month). Rank is completion order.
 // The week is Monday 00:00 -> Sunday 23:59 in the member's own
 // timezone. Progress is counted server-side; the client only renders
-// it and reports 20s video watches (member reels only — a YouTube
-// Short's play time is not visible to the app, so Shorts do not count).
+// it and reports 20s video watches (member reels only).
 let chTab = "week";
 let chState = null;
 const chWatched = new Set();

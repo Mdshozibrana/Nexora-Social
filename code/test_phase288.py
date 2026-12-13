@@ -18,7 +18,7 @@ timer and resume restarts it, so a mostly-paused watch never
 credits; the v.paused check at fire time stays. Feed inline
 videos stay out of scope. No backfill for watches done while
 the trigger was dead.
-1. Versions ?v=291, routes 236, backup 67, health 291, size
+1. Versions ?v=292, routes 235, backup 67, health 292, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: observer wiring + ownership guard present; Shorts
    and feed paths carry no watch call; targets/prizes unchanged.
@@ -29,7 +29,7 @@ the trigger was dead.
    manual clock) + negative control pinned to d11da380 (the
    Phase 287 tree, where the trigger is dead).
 5. Served assets carry the markers.
-UNCHANGED (guarded here): routes 236, backup 67; watch target
+UNCHANGED (guarded here): routes 235, backup 67; watch target
 30; tick prizes; week timing; server endpoint semantics.
 Plain script (run.sh runs it directly).
 """
@@ -102,25 +102,25 @@ def H(uid, name):
 
 MEMBER = H(601, "Ayesha")
 
-# --- 1. Version pins: ?v=291, routes 236, backup 67, health 291. --------
-assert HTML.count("?v=291") == 5, HTML.count("?v=291")
-assert ("?v=29" + "0") not in HTML
-assert JS.count("?v=291") == 4, JS.count("?v=291")
-assert ("?v=29" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=291"' in BOT
-assert ("/?v=29" + "0") not in BOT
-assert "games.js?v=291" in HTML
-assert "style.css?v=291" in HTML
-assert _health_version() == 291, _health_version()
+# --- 1. Version pins: ?v=292, routes 235, backup 67, health 292. --------
+assert HTML.count("?v=292") == 5, HTML.count("?v=292")
+assert ("?v=29" + "1") not in HTML
+assert JS.count("?v=292") == 4, JS.count("?v=292")
+assert ("?v=29" + "1") not in JS
+assert 'menu_url.rstrip("/") + "/?v=292"' in BOT
+assert ("/?v=29" + "1") not in BOT
+assert "games.js?v=292" in HTML
+assert "style.css?v=292" in HTML
+assert _health_version() == 292, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 236, len(paths)
+assert len(paths) == 235, len(paths)
 assert "/me/challenge/watch" in paths
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=291, routes 236, backup 67, health 291, sprite 60, "
+print("1. version ?v=292, routes 235, backup 67, health 292, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: wiring present, Shorts/feed untouched, rules same. -----
@@ -134,8 +134,8 @@ REEL_OBS = _slice("const reelObserver", "threshold: 0.6 });")
 assert "chWatchStart(en.target);" in REEL_OBS
 assert "chWatchPid === en.target.dataset.pid" in REEL_OBS
 assert "chWatchStop();" in REEL_OBS
-YT_OBS = _slice("const ytObserver", "threshold: 0.6 });")
-assert "chWatch" not in YT_OBS, "Shorts must never count"
+# Phase 292 removed YouTube Shorts entirely (owner, Dec 13).
+assert "ytObserver" not in JS, "Shorts observer gone"
 FEED_OBS = _slice("const feedVidObserver", "});")
 assert "chWatch" not in FEED_OBS, "feed videos out of scope"
 TAP = _slice("vid.onclick = () => {", "el.appendChild(vid);")
@@ -151,7 +151,7 @@ for bit in ('"target": 30, "metric": "watch"',
             '"target": 5, "metric": "referrals"'):
     assert bit in MAIN, bit
 assert '@app.post("/me/challenge/watch")' in MAIN
-print("2. markers (wiring, guard, Shorts/feed clean, rules same) OK")
+print("2. markers (wiring, guard, Shorts gone, feed clean, rules same) OK")
 
 # --- 3. Server behaviour unchanged. --------------------------------------
 with TestClient(app) as tc:
@@ -233,16 +233,16 @@ assert r.returncode != 0, "harness must FAIL on pre-288 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. reelObserver starts watch timer" in r.stdout, r.stdout
 assert "FAIL B1b. credit at 20s" in r.stdout, r.stdout
-assert "FAIL V1. shell 5x ?v=291" in r.stdout, r.stdout
+assert "FAIL V1. shell 5x ?v=292" in r.stdout, r.stdout
 print("4b. node harness fails on pre-288 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=291") == 5, html.count("?v=291")
-assert ("?v=29" + "0") not in html
+assert html.count("?v=292") == 5, html.count("?v=292")
+assert ("?v=29" + "1") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=291") == 4, served_js.count("?v=291")
-assert ("?v=29" + "0") not in served_js
+assert served_js.count("?v=292") == 4, served_js.count("?v=292")
+assert ("?v=29" + "1") not in served_js
 assert "chWatchStart(en.target);" in served_js
 assert "chWatchPid === en.target.dataset.pid" in served_js
 print("5. served shell + app.js carry the markers OK")

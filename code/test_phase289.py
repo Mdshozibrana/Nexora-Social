@@ -13,7 +13,7 @@ preserved with no cropping. Tap still opens the full photo
 reactions and voice bubbles unchanged; Feed/Design/Videos image
 sizing untouched (.bubble-photo is DM-only, assigned once in
 buildChatBubble).
-1. Versions ?v=291, routes 236, backup 67, health 291, size
+1. Versions ?v=292, routes 235, backup 67, health 292, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: CSS cap present, tap handler wired, neighbours
    intact, bubble-photo assigned exactly once.
@@ -24,7 +24,7 @@ buildChatBubble).
    negative control pinned to 21574064 (the Phase 288 tree,
    where the photo is uncapped).
 5. Served assets carry the markers.
-UNCHANGED (guarded here): routes 236, backup 67; DM upload /
+UNCHANGED (guarded here): routes 235, backup 67; DM upload /
 thread / reaction semantics; bubble 78% width.
 Plain script (run.sh runs it directly).
 """
@@ -97,18 +97,18 @@ def H(uid, name):
 ALICE = H(701, "Alice")
 BOB = H(702, "Bob")
 
-# --- 1. Version pins: ?v=291, routes 236, backup 67, health 291. --------
-assert HTML.count("?v=291") == 5, HTML.count("?v=291")
-assert ("?v=29" + "0") not in HTML
-assert JS.count("?v=291") == 4, JS.count("?v=291")
-assert ("?v=29" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=291"' in BOT
-assert ("/?v=29" + "0") not in BOT
-assert "games.js?v=291" in HTML
-assert "style.css?v=291" in HTML
-assert _health_version() == 291, _health_version()
+# --- 1. Version pins: ?v=292, routes 235, backup 67, health 292. --------
+assert HTML.count("?v=292") == 5, HTML.count("?v=292")
+assert ("?v=29" + "1") not in HTML
+assert JS.count("?v=292") == 4, JS.count("?v=292")
+assert ("?v=29" + "1") not in JS
+assert 'menu_url.rstrip("/") + "/?v=292"' in BOT
+assert ("/?v=29" + "1") not in BOT
+assert "games.js?v=292" in HTML
+assert "style.css?v=292" in HTML
+assert _health_version() == 292, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 236, len(paths)
+assert len(paths) == 235, len(paths)
 for p in ("/messages/{uid}", "/messages/{uid}/upload",
           "/messages/{uid}/upload-voice",
           "/dm/messages/{message_id}/react"):
@@ -118,7 +118,7 @@ assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=291, routes 236, backup 67, health 291, sprite 60, "
+print("1. version ?v=292, routes 235, backup 67, health 292, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: cap present, tap wired, neighbours intact. --------------
@@ -236,18 +236,18 @@ r = subprocess.run(
 assert r.returncode != 0, "harness must FAIL on pre-289 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. .bubble-photo capped" in r.stdout, r.stdout
-assert "FAIL V1. shell 5x ?v=291" in r.stdout, r.stdout
+assert "FAIL V1. shell 5x ?v=292" in r.stdout, r.stdout
 print("4b. node harness fails on pre-289 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=291") == 5, html.count("?v=291")
-assert ("?v=29" + "0") not in html
+assert html.count("?v=292") == 5, html.count("?v=292")
+assert ("?v=29" + "1") not in html
 served_css = c.get("/webapp/style.css").text
 assert "max-height: 300px" in served_css
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=291") == 4, served_js.count("?v=291")
-assert ("?v=29" + "0") not in served_js
+assert served_js.count("?v=292") == 4, served_js.count("?v=292")
+assert ("?v=29" + "1") not in served_js
 assert 'img.className = "bubble-photo";' in served_js
 print("5. served shell + style.css + app.js carry the markers OK")
 

@@ -6389,3 +6389,33 @@ X-Robots-Tag noindex. Admin nesting 25/25 h3.admin-sec inside
 #view-admin, div balance 0. Regression 278/278 (result.txt DONE
 pass=278 total=278, 278 .ok, 0 FAIL; one runtime restart killed
 the first run at 249/278 with 0 FAIL, resumed from .ok markers).
+
+## Phase 292 — YouTube Shorts removed from Videos page (Dec 13, 2026)
+
+Owner order Dec 13 ~12:15 Dhaka: remove YouTube Shorts from the
+Videos page. The Videos page is now member reels only: the labeled
+"YouTube Shorts" interleave (257), ytObserver autoplay, Shorts card
+rendering and the Shorts fetch on page open are removed from the
+client; .yt-* CSS rules removed. Cinema chrome (282),
+Explore/Following pills, progress/mute, save, Stars tip,
+like/comment/share rail, the 288 watch-timer wiring and the
+designed empty state are unchanged. Server: GET
+/videos/youtube-shorts and the Shorts pool/fetch code
+(_fetch_youtube_shorts, _yt_map_items, _yt_shorts_from_ids,
+_yt_duration_seconds, _YT_SHORTS_* constants) removed — routes
+236 -> 235. CSP frame-src is back to 'self' only (the 258
+youtube-nocookie/youtube hosts removed; nothing frames external
+content any more). The watch-task note now reads "Member videos
+only". YOUTUBE_API_KEY env var and config field stay untouched
+(dormant). Suites 256/257/261 converted to prove the Shorts are
+gone; 258/259/282/283/288 neighbour pins updated to absence.
+app.js shrank 671,690 -> 665,894 B.
+
+Verification: test_phase292.py + phase292_proof.js (absence
+markers client+server, CSP self-only, loadVideos member-only vm
+behaviour incl. empty state), negative control pinned to
+ea94801a (Phase 291 tree, Shorts present) fails V1 + A1-A4 + B0.
+Full regression 279/279. Live: shell ?v=292, /health 200, served
+MD5s match repo, app.js under the 680,000-byte ceiling. Phone
+check: Videos page shows member reels only, no Shorts section;
+scroll/like/comment/save/tip/watch-count still work.

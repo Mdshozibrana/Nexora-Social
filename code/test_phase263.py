@@ -22,7 +22,7 @@ Fix (wiring only — the 260 model, routes, and copy are untouched):
 This is Phase 263 (version follows build order; 261 went live
 before 260, 260 shipped as ?v=262).
 
-- 1. Versions ?v=291, routes 236, backup 67, health 291, size
+- 1. Versions ?v=292, routes 235, backup 67, health 292, size
    ceiling, sprite 60.
 - 2. Wiring markers (loadTasks calls loadChallenge; honest line;
    challenge box in the Tasks view; 260 markers intact).
@@ -115,25 +115,25 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=291, routes 236, backup 67, health 291. --------
-assert HTML.count("?v=291") == 5, HTML.count("?v=291")
+# --- 1. Version pins: ?v=292, routes 235, backup 67, health 292. --------
+assert HTML.count("?v=292") == 5, HTML.count("?v=292")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=291") == 4, JS.count("?v=291")
+assert JS.count("?v=292") == 4, JS.count("?v=292")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=291"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=292"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=291" in HTML
-assert "style.css?v=291" in HTML
-assert _health_version() == 291, _health_version()
+assert "games.js?v=292" in HTML
+assert "style.css?v=292" in HTML
+assert _health_version() == 292, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 236, len(paths)
+assert len(paths) == 235, len(paths)
 for p in ("/me/challenge", "/me/challenge/complete",
           "/me/challenge/watch", "/me/timezone"):
     assert p in paths, p
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=291, routes 236, backup 67, health 291, sprite 60 OK")
+print("1. version ?v=292, routes 235, backup 67, health 292, sprite 60 OK")
 
 # --- 2. Wiring markers. ---------------------------------------------------
 # loadTasks() fires loadChallenge() first (fire-and-forget).
@@ -153,7 +153,7 @@ assert HTML.index('id="challenge-box"') > HTML.index('id="task-list"')
 for bit in ("function loadChallenge()", "function renderChallenge()",
             "function chWatchStart(", "function chWatchStop()",
             "Claim your blue tick", "Weekly Challenge",
-            "Ends Sunday 11:59 PM", "Shorts do not count"):
+            "Ends Sunday 11:59 PM", "(member reels only)"):
     assert bit in JS, bit
 assert ".ch-banner" in CSS and ".ch-tabs" in CSS and ".ch-win" in CSS
 print("2. wiring markers (loadTasks -> loadChallenge, honest line) OK")
@@ -203,7 +203,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-263 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=291, 0x ?v=290" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=292, 0x ?v=291" in r.stdout, r.stdout
 assert "FAIL A4. loadTasks body calls loadChallenge()" in r.stdout, r.stdout
 assert "FAIL W2. Tasks open fetches /me/tasks AND /me/challenge" in r.stdout, r.stdout
 assert "FAIL W5. failed challenge fetch shows the honest line" in r.stdout, r.stdout
@@ -211,11 +211,11 @@ print("4b. node harness fails on pre-263 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=291") == 5, html.count("?v=291")
+assert html.count("?v=292") == 5, html.count("?v=292")
 assert ("?v=27" + "0") not in html
 assert 'id="challenge-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=291") == 4, served_js.count("?v=291")
+assert served_js.count("?v=292") == 4, served_js.count("?v=292")
 assert ("?v=27" + "0") not in served_js
 assert "loadChallenge" in served_js
 assert "Weekly Challenge" in served_js
@@ -251,9 +251,9 @@ assert '"target": 5, "metric": "referrals"' in MAIN
 assert "def _challenge_week(" in MAIN
 assert "def _challenge_state(" in MAIN
 # 261: funny Indian comedy Shorts source + 25-pool.
-assert 'q="funny Indian comedy shorts"' in MAIN
-assert "so all 25 can appear" in JS
-assert "never all 25 at once" in JS
+assert 'q="funny Indian comedy shorts"' not in MAIN  # 292: Shorts pool removed
+assert "so all 25 can appear" not in JS  # 292: Shorts pool removed
+assert "never all 25 at once" not in JS  # 292
 # Member reels still render exactly as before.
 assert "const card = reelCard(p);" in JS
 assert "reelObserver" in JS and "threshold: 0.6" in JS

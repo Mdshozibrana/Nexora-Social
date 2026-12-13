@@ -399,13 +399,11 @@ async def webapp_no_cache(request, call_next):
 # NOT set (SAMEORIGIN/DENY would break the app inside Telegram).
 _CSP = (
     "default-src 'self'; "
-    # Phase 258 (257 bugfix, owner phone check 14:00 Dec 7): the
-    # interleaved YouTube Shorts embed in the Videos page was blocked
-    # with net::ERR_BLOCKED_BY_CSP — with no frame-src, frames fell
-    # back to default-src 'self'. Both hosts are allowed: the
-    # nocookie embed origin, plus youtube.com in case the player
-    # redirects there. Nothing else in the CSP changes.
-    "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; "
+    # Phase 292: YouTube Shorts removed from the Videos page
+    # (owner, Dec 13) — nothing frames external content any more,
+    # so frame-src is back to 'self' only (the 258 youtube hosts
+    # are gone).
+    "frame-src 'self'; "
     "script-src 'self' https://telegram.org https://sad.adsgram.ai; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob: https:; "
@@ -1318,142 +1316,6 @@ async def auth(body: AuthIn, request: Request,
         "level": level_badges["level"],
         "badges": level_badges["badges"],
     }
-
-
-_YT_SHORTS_TTL = 3600  # trending changes slowly; cache one hour.
-_YT_SHORTS_CACHE = {"at": 0.0, "data": None}
-_YT_SHORTS_MAX = 25  # Phase 261: pool up from 12.
-_YT_SHORTS_MIN_PRIMARY = 10  # Phase 261: fall back below this.
-_YT_SEARCH_Q = "funny Indian comedy shorts"  # Phase 261.
-
-
-def _yt_duration_seconds(iso):
-    """Phase 256: ISO 8601 duration (PT45S / PT2M30S / PT1H2M3S)
-    -> seconds. Unparseable -> None (the item is skipped)."""
-    import re as _re
-    m = _re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", iso or "")
-    if not m:
-        return None
-    if not any(m.groups()):
-        return None
-    h, mn, s = (int(x) if x else 0 for x in m.groups())
-    return h * 3600 + mn * 60 + s
-
-
-def _yt_map_items(items):
-    """Phase 256/261: map raw videos.list items to Shorts dicts,
-    skipping unparseable or >180 s durations. Order preserved."""
-    shorts = []
-    for it in items:
-        dur = _yt_duration_seconds(
-            (it.get("contentDetails") or {}).get("duration") or "")
-        if dur is None or dur > 180:
-            continue
-        sn = it.get("snippet") or {}
-        thumbs = sn.get("thumbnails") or {}
-        med = thumbs.get("medium") or thumbs.get("default") or {}
-        shorts.append({
-            "id": it.get("id") or "",
-            "title": sn.get("title") or "",
-            "channel": sn.get("channelTitle") or "",
-            "thumb": med.get("url") or "",
-            "duration_s": dur,
-            "views": (it.get("statistics") or {}).get("viewCount") or "0",
-        })
-    return shorts
-
-
-async def _yt_shorts_from_ids(client, ids):
-    """Phase 261: videos.list for the given ids, mapped + filtered
-    to short-form (<=180 s), capped at _YT_SHORTS_MAX."""
-    if not ids:
-        return []
-    r = await client.get(
-        "https://www.googleapis.com/youtube/v3/videos",
-        params={"part": "snippet,contentDetails,statistics",
-                "id": ",".join(ids[:50]),
-                "maxResults": 50,
-                "key": settings.YOUTUBE_API_KEY})
-    if r.status_code != 200:
-        return []
-    return _yt_map_items(r.json().get("items") or [])[:_YT_SHORTS_MAX]
-
-
-async def _fetch_youtube_shorts():
-    """Phase 261: funny Indian comedy Shorts via the YouTube Data
-    API v3. Primary: search.list q="funny Indian comedy shorts",
-    type=video, videoDuration=short, regionCode=IN, maxResults=50,
-    order=viewCount. search returns snippet only, so a videos.list
-    call fetches contentDetails.duration + statistics for those
-    ids. Fallback when the primary yields fewer than 10 usable
-    Shorts (or errors): videos.list chart=mostPopular,
-    regionCode=IN, videoCategoryId=23 (Comedy), maxResults=50.
-    Filtered to short-form (<=180 s), kept to 25, cached for
-    _YT_SHORTS_TTL. No key, an upstream error, or an empty list
-    all answer available=false — the client shows the honest
-    "unavailable" line, never fake content. Never scrapes YouTube.
-    """
-    if not settings.YOUTUBE_API_KEY:
-        return {"available": False, "shorts": []}
-    now = time.time()
-    if (_YT_SHORTS_CACHE["data"] is not None
-            and now - _YT_SHORTS_CACHE["at"] < _YT_SHORTS_TTL):
-        return _YT_SHORTS_CACHE["data"]
-    shorts = []
-    try:
-        async with httpx.AsyncClient(timeout=10) as client:
-            # Primary: search for funny Indian comedy Shorts.
-            r = await client.get(
-                "https://www.googleapis.com/youtube/v3/search",
-                params={"part": "snippet",
-                        "q": _YT_SEARCH_Q, "type": "video",
-                        "videoDuration": "short", "regionCode": "IN",
-                        "maxResults": 50, "order": "viewCount",
-                        "key": settings.YOUTUBE_API_KEY})
-            if r.status_code == 200:
-                ids = []
-                for it in r.json().get("items") or []:
-                    vid = (it.get("id") or {}).get("videoId") or ""
-                    if vid and vid not in ids:
-                        ids.append(vid)
-                shorts = await _yt_shorts_from_ids(client, ids)
-            # Fallback: trending Indian comedy, when the primary
-            # yields too few usable Shorts (or errored).
-            if len(shorts) < _YT_SHORTS_MIN_PRIMARY:
-                r2 = await client.get(
-                    "https://www.googleapis.com/youtube/v3/videos",
-                    params={"part": "snippet,contentDetails,statistics",
-                            "chart": "mostPopular", "regionCode": "IN",
-                            "videoCategoryId": "23", "maxResults": 50,
-                            "key": settings.YOUTUBE_API_KEY})
-                if r2.status_code == 200:
-                    have = {s["id"] for s in shorts}
-                    for s in _yt_map_items(r2.json().get("items") or []):
-                        if s["id"] not in have:
-                            shorts.append(s)
-                            have.add(s["id"])
-                        if len(shorts) >= _YT_SHORTS_MAX:
-                            break
-    except httpx.HTTPError:
-        return {"available": False, "shorts": []}
-    if not shorts:
-        return {"available": False, "shorts": []}
-    out = {"available": True, "shorts": shorts[:_YT_SHORTS_MAX]}
-    _YT_SHORTS_CACHE["at"] = now
-    _YT_SHORTS_CACHE["data"] = out
-    return out
-
-
-@app.get("/videos/youtube-shorts")
-async def youtube_shorts(user: models.User = Depends(current_user),
-                         db: Session = Depends(get_db)):
-    """Phase 256: trending YouTube Shorts for the Videos page.
-    Same "feed" read budget as /feed; the upstream call is cached
-    server-side, so one member's tab-open cannot fan out to
-    Google. The label "YouTube Shorts" stays on the section — the
-    Shorts are never presented as Nexora's own content."""
-    _enforce_rate("feed", f"u{user.telegram_id}")
-    return await _fetch_youtube_shorts()
 
 
 @app.get("/feed")
@@ -6918,7 +6780,7 @@ _CHALLENGE_TASKS = [
      "target": 100, "metric": "likes"},
     {"key": "watch30", "title": "Watch videos for 20 seconds or more",
      "icon": "\u25b6\ufe0f", "target": 30, "metric": "watch",
-     "note": "Member videos only — YouTube Shorts do not count"},
+     "note": "Member videos only"},
     {"key": "ads2", "title": "Watch rewarded ads", "icon": "\U0001f4fa",
      "target": 2, "metric": "ads",
      "note": "Auto-complete — no ads are live yet"},

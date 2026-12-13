@@ -7,7 +7,7 @@ bot DM. The Phase 255 contract (202 + _finish_photo_post job +
 screening + live DM) is gone; test_phase287.py proves the new
 behaviour in full. This suite now guards what remains true from
 255's scope so the old path cannot creep back:
-1. Versions ?v=291, routes 236, backup 67, health 291, ceiling,
+1. Versions ?v=292, routes 235, backup 67, health 292, ceiling,
    sprite 60.
 2. Markers: photo job + defer flag + photo-received wording
    ABSENT; video wording + boot-flush diagnostics present.
@@ -114,22 +114,22 @@ MEMBER = H(601, "Ayesha")
 PNG = ("pic.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 64, "image/png")
 MP4 = ("clip.mp4", b"\x00\x00\x00\x18ftypmp42 fake", "video/mp4")
 
-# --- 1. Version pins: ?v=291, routes 236, backup 67, health 291. --------
-assert HTML.count("?v=291") == 5, HTML.count("?v=291")
-assert ("?v=29" + "0") not in HTML
-assert JS.count("?v=291") == 4, JS.count("?v=291")
-assert ("?v=29" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=291"' in BOT
-assert ("/?v=29" + "0") not in BOT
-assert "games.js?v=291" in HTML
-assert "style.css?v=291" in HTML
-assert _health_version() == 291, _health_version()
+# --- 1. Version pins: ?v=292, routes 235, backup 67, health 292. --------
+assert HTML.count("?v=292") == 5, HTML.count("?v=292")
+assert ("?v=29" + "1") not in HTML
+assert JS.count("?v=292") == 4, JS.count("?v=292")
+assert ("?v=29" + "1") not in JS
+assert 'menu_url.rstrip("/") + "/?v=292"' in BOT
+assert ("/?v=29" + "1") not in BOT
+assert "games.js?v=292" in HTML
+assert "style.css?v=292" in HTML
+assert _health_version() == 292, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 236, len(paths)
+assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=291, routes 236, backup 67, health 291, sprite 60 OK")
+print("1. version ?v=292, routes 235, backup 67, health 292, sprite 60 OK")
 
 # --- 2. Markers: 255 photo path gone, survivors present. -----------------
 for bit in ("_finish_photo_post", "defer_photo", "Photo received",
@@ -180,11 +180,11 @@ with TestClient(app) as tc:
 
 # --- 4. Served assets. -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=291") == 5, html.count("?v=291")
-assert ("?v=29" + "0") not in html
+assert html.count("?v=292") == 5, html.count("?v=292")
+assert ("?v=29" + "1") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=291") == 4, served_js.count("?v=291")
-assert ("?v=29" + "0") not in served_js
+assert served_js.count("?v=292") == 4, served_js.count("?v=292")
+assert ("?v=29" + "1") not in served_js
 assert "Photo received" not in served_js
 assert "Processing video…" in served_js
 print("4. served shell + app.js markers OK")

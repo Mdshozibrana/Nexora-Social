@@ -27,7 +27,7 @@ CONFIRMED MODEL (owner, Dec 7):
   hand. Payment landing never approves — the admin decides
   separately. Refund on reject: NOT decided by the owner (open
   point — rejected requests simply stay rejected).
-1. Versions ?v=291, routes 236, backup 67, health 291, size
+1. Versions ?v=292, routes 235, backup 67, health 292, size
    ceiling, sprite 60.
 2. Server + client markers (catalog, 10 routes, Services page,
    Admin Panel section, attention strip).
@@ -191,18 +191,18 @@ class FakeQuery:
         self.answers.append((ok, error_message))
 
 
-# --- 1. Version pins: ?v=291, routes 236, backup 67, health 291. --------
-assert HTML.count("?v=291") == 5, HTML.count("?v=291")
+# --- 1. Version pins: ?v=292, routes 235, backup 67, health 292. --------
+assert HTML.count("?v=292") == 5, HTML.count("?v=292")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=291") == 4, JS.count("?v=291")
+assert JS.count("?v=292") == 4, JS.count("?v=292")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=291"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=292"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=291" in HTML
-assert "style.css?v=291" in HTML
-assert _health_version() == 291, _health_version()
+assert "games.js?v=292" in HTML
+assert "style.css?v=292" in HTML
+assert _health_version() == 292, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 236, len(paths)
+assert len(paths) == 235, len(paths)
 for p in ("/services", "/services/request",
           "/services/{req_id}/invoice", "/services/{req_id}/ton-tx",
           "/me/services", "/admin/services",
@@ -216,7 +216,7 @@ assert "service_requests" in [t[0] for t in _BACKUP_TABLES], \
     [t[0] for t in _BACKUP_TABLES]
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=291, routes 236, backup 67, health 291, sprite 60 OK")
+print("1. version ?v=292, routes 235, backup 67, health 292, sprite 60 OK")
 
 # --- 2. Server + client markers. ------------------------------------------
 for bit in ("class ServiceRequest(Base):",
@@ -271,17 +271,16 @@ with TestClient(app) as tc:
         assert tc.post("/auth",
                        json={"initData": h["X-Init-Data"]}).status_code == 200
 
-    # 3. CSP frame-src (257 bugfix folded into 258): the owner phone
-    # check (14:00 Dec 7) showed the interleaved Shorts embed blocked
-    # with net::ERR_BLOCKED_BY_CSP — with no frame-src, frames fell
-    # back to default-src 'self'. The served header must allow both
-    # YouTube embed hosts.
+    # 3. CSP frame-src: 258 allowed the YouTube embed hosts for the
+    # interleaved Shorts; Phase 292 removed Shorts (owner, Dec 13),
+    # so frame-src is back to 'self' only.
     r = tc.get("/health")
     assert r.status_code == 200, r.text
     csp = r.headers.get("Content-Security-Policy", "")
-    assert "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com;" in csp, csp
+    assert "frame-src 'self';" in csp, csp
+    assert "youtube" not in csp, csp
     assert "default-src 'self';" in csp, csp
-    print("CSP frame-src allows YouTube embeds OK")
+    print("CSP frame-src self-only (Shorts removed) OK")
 
     # 3a. Catalog: exact owner-approved prices + wallet; auth required.
     r = tc.get("/services")
@@ -618,18 +617,18 @@ assert r.returncode != 0, "harness must FAIL on pre-258 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL B1. Services page renders the catalog" in r.stdout, r.stdout
 assert "FAIL I1. 258 markers in JS" in r.stdout, r.stdout
-assert "FAIL J1. shell 5x ?v=291, 0x ?v=290" in r.stdout, r.stdout
+assert "FAIL J1. shell 5x ?v=292, 0x ?v=291" in r.stdout, r.stdout
 print("4b. node harness fails on pre-258 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=291") == 5, html.count("?v=291")
+assert html.count("?v=292") == 5, html.count("?v=292")
 assert ("?v=27" + "0") not in html
 assert 'id="view-services"' in html
 assert 'data-go="services"' in html
 assert 'id="admin-services"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=291") == 4, served_js.count("?v=291")
+assert served_js.count("?v=292") == 4, served_js.count("?v=292")
 assert ("?v=27" + "0") not in served_js
 assert "function loadServices()" in served_js
 assert "loadServicesAdmin" in served_js
@@ -652,10 +651,10 @@ assert "const VBU_TIMEOUT_MS = 30000;" in JS
 assert "Server is waking up" in JS
 # 254: Messages list redesign.
 assert "function loadMessages()" in JS
-# 256/257: Shorts fetch + interleave survive.
-assert "async def _fetch_youtube_shorts(" in MAIN
-assert "ytReelCard" in JS and "ytObserver" in JS
-assert "youtube-nocookie.com/embed/" in JS
+# 256/257 Shorts removed by 292 (owner, Dec 13): fetch + interleave gone.
+assert "async def _fetch_youtube_shorts(" not in MAIN
+assert "ytReelCard" not in JS and "ytObserver" not in JS
+assert "youtube-nocookie.com/embed/" not in JS
 # Member reels still render exactly as before.
 assert "const card = reelCard(p);" in JS
 assert "reelObserver" in JS and "threshold: 0.6" in JS

@@ -363,9 +363,9 @@ with TestClient(app) as c:
 
     # 4. Served assets: glassy styles + version + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=291") == 5, html.count("?v=291")
+    assert html.count("?v=292") == 5, html.count("?v=292")
     assert "?v=19" + "3" not in html
-    assert "app.js?v=291" in html and "style.css?v=291" in html
+    assert "app.js?v=292" in html and "style.css?v=292" in html
     assert "qrcode" not in html, "no QR library must be referenced"
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
@@ -391,17 +391,17 @@ with TestClient(app) as c:
     assert "44px" in css and "38px" in css, \
         "digit boxes must shrink at 360px (44px -> 38px)"
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 236, len(paths)
+    assert len(paths) == 235, len(paths)
     for p in ("/admin/totp/status", "/admin/totp/setup",
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 291, h
+    assert h["version"] == 292, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 67, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=291"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=291)")
+    assert 'menu_url.rstrip("/") + "/?v=292"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=292)")
 
 print("PHASE 194 OK")

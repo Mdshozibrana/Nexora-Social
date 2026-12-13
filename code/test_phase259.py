@@ -18,7 +18,7 @@ CONFIRMED MODEL (owner, Dec 7):
 - Effective tick = is_verified AND (verified_until is None or in
   the future), computed at every read site — no background job.
   Phase 260 (Weekly Challenge) reuses verified_until + this check.
-- 1. Versions ?v=291, routes 236, backup 67, health 291, size
+- 1. Versions ?v=292, routes 235, backup 67, health 292, size
    ceiling, sprite 60.
 - 2. Server + client markers (verified_until field + migration,
    _verified / _vbu_until / _add_months, duration selector).
@@ -147,18 +147,18 @@ def _set_until(uid, dt):
         db.close()
 
 
-# --- 1. Version pins: ?v=291, routes 236, backup 67, health 291. --------
-assert HTML.count("?v=291") == 5, HTML.count("?v=291")
+# --- 1. Version pins: ?v=292, routes 235, backup 67, health 292. --------
+assert HTML.count("?v=292") == 5, HTML.count("?v=292")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=291") == 4, JS.count("?v=291")
+assert JS.count("?v=292") == 4, JS.count("?v=292")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=291"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=292"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=291" in HTML
-assert "style.css?v=291" in HTML
-assert _health_version() == 291, _health_version()
+assert "games.js?v=292" in HTML
+assert "style.css?v=292" in HTML
+assert _health_version() == 292, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 236, len(paths)
+assert len(paths) == 235, len(paths)
 for p in ("/services", "/services/request",
           "/services/{req_id}/invoice", "/services/{req_id}/ton-tx",
           "/me/services", "/admin/services",
@@ -172,7 +172,7 @@ assert "service_requests" in [t[0] for t in _BACKUP_TABLES], \
     [t[0] for t in _BACKUP_TABLES]
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=291, routes 236, backup 67, health 291, sprite 60 OK")
+print("1. version ?v=292, routes 235, backup 67, health 292, sprite 60 OK")
 
 # --- 2. Server + client markers. ------------------------------------------
 for bit in ("verified_until = Column(DateTime, nullable=True)",
@@ -432,16 +432,16 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL B1. unverified card has one duration select" in r.stdout, \
     r.stdout
 assert "FAIL I1. 259 markers in JS" in r.stdout, r.stdout
-assert "FAIL J1. shell 5x ?v=291, 0x ?v=290" in r.stdout, r.stdout
+assert "FAIL J1. shell 5x ?v=292, 0x ?v=291" in r.stdout, r.stdout
 print("4b. node harness fails on pre-259 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=291") == 5, html.count("?v=291")
+assert html.count("?v=292") == 5, html.count("?v=292")
 assert ("?v=27" + "0") not in html
 assert "Pick a duration next to Give blue tick" in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=291") == 4, served_js.count("?v=291")
+assert served_js.count("?v=292") == 4, served_js.count("?v=292")
 assert ("?v=27" + "0") not in served_js
 assert "const VBU_DURATIONS" in served_js
 assert "function vbuUntilText" in served_js
@@ -465,28 +465,28 @@ assert "const VBU_TIMEOUT_MS = 30000;" in JS
 assert "Server is waking up" in JS
 # 254: Messages list redesign.
 assert "function loadMessages()" in JS
-# 256/257: Shorts fetch + interleave survive.
-assert "async def _fetch_youtube_shorts(" in MAIN
-assert "ytReelCard" in JS and "ytObserver" in JS
-assert "youtube-nocookie.com/embed/" in JS
+# 256/257 Shorts removed by 292 (owner, Dec 13): fetch + interleave gone.
+assert "async def _fetch_youtube_shorts(" not in MAIN
+assert "ytReelCard" not in JS and "ytObserver" not in JS
+assert "youtube-nocookie.com/embed/" not in JS
 # Member reels still render exactly as before.
 assert "const card = reelCard(p);" in JS
 assert "reelObserver" in JS and "threshold: 0.6" in JS
-# 258: Services marketplace + CSP frame-src for Shorts embeds.
+# 258: Services marketplace; CSP frame-src back to self in 292.
 assert "function loadServices()" in JS
 assert "SERVICE_CATALOG = {" in MAIN
 assert "service_requests" in MODELS or "ServiceRequest" in MODELS
 r = c.get("/health")
 assert r.status_code == 200, r.text
 csp = r.headers.get("Content-Security-Policy", "")
-assert "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com;" in csp, csp
+assert "frame-src 'self';" in csp, csp
+assert "youtube" not in csp, csp
 assert "default-src 'self';" in csp, csp
-# 259: Error 153 — YouTube needs a Referer; same-origin stripped it.
-# strict-origin-when-cross-origin sends the origin cross-origin.
+# 259: Error 153 — Referrer-Policy strict-origin-when-cross-origin
+# (the YouTube embed that needed it is gone in 292; header stays).
 rw = c.get("/webapp/")
 assert rw.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin", \
     rw.headers.get("Referrer-Policy")
-assert 'fr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin")' in JS
 print("6. untouched neighbours (255/27/251/252/253/254/256/257/258) OK")
 
 print("PHASE 259 OK")
