@@ -136,7 +136,7 @@ print("2. server museum-free + routes 189 OK")
 # --- 3. Retention: table + model + backup + grants stay. ------------------
 # Phase 169 precedent: museum_items stays so backups taken since
 # ?v=201 still restore (_restore_backup rejects unknown tables).
-assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert ("museum_items", models.MuseumItem) in _BACKUP_TABLES
 ROLE = open(os.path.join(
     ROOT, "code/migrations/phase164_rls_role.sql")).read()
@@ -147,12 +147,12 @@ assert "museum_items" not in RLS
 print("3. museum_items retained (backup compat) OK")
 
 # --- 4. Version. ----------------------------------------------------------
-assert HTML.count("?v=294") == 5, HTML.count("?v=294")
+assert HTML.count("?v=295") == 5, HTML.count("?v=295")
 assert "?v=20" + "3" not in HTML
-assert "app.js?v=294" in HTML and "games.js?v=294" in HTML
-assert 'menu_url.rstrip("/") + "/?v=294"' in BOT
+assert "app.js?v=295" in HTML and "games.js?v=295" in HTML
+assert 'menu_url.rstrip("/") + "/?v=295"' in BOT
 assert ("/?v=20" + "2") not in BOT
-print("4. version ?v=294 OK")
+print("4. version ?v=295 OK")
 
 # --- 5. app.js still parses. ----------------------------------------------
 r = subprocess.run(["node", "--check",

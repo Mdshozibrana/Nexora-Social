@@ -12,8 +12,8 @@ ph-date, photo-change, obs-eyebrow/accent/sub, ledger,
 .btn.is-active); index.html unreferenced ic-map symbol
 (sprite 60 -> 59); server videoutil MAX_HEIGHT + stale
 Nexa-voice comments. No behaviour change: routes 235,
-backup 67, admin sections 25 unchanged.
-1. Versions ?v=294, routes 235, backup 67, health 294, size
+backup 68, admin sections 25 unchanged.
+1. Versions ?v=295, routes 235, backup 68, health 295, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: dead code gone, live neighbours + deliberate
    keeps intact.
@@ -94,25 +94,25 @@ def H(uid, name):
 ALICE = H(701, "Alice")
 MEMBER = ALICE
 
-# --- 1. Version pins: ?v=294, routes 235, backup 67, health 294. --------
-assert HTML.count("?v=294") == 5, HTML.count("?v=294")
-assert ("?v=29" + "3") not in HTML
-assert JS.count("?v=294") == 4, JS.count("?v=294")
-assert ("?v=29" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=294"' in BOT
-assert ("/?v=29" + "3") not in BOT
-assert "games.js?v=294" in HTML
-assert "style.css?v=294" in HTML
-assert _health_version() == 294, _health_version()
+# --- 1. Version pins: ?v=295, routes 235, backup 68, health 295. --------
+assert HTML.count("?v=295") == 5, HTML.count("?v=295")
+assert ("?v=29" + "4") not in HTML
+assert JS.count("?v=295") == 4, JS.count("?v=295")
+assert ("?v=29" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=295"' in BOT
+assert ("/?v=29" + "4") not in BOT
+assert "games.js?v=295" in HTML
+assert "style.css?v=295" in HTML
+assert _health_version() == 295, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
-assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, \
     HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=294, routes 235, backup 67, health 294, sprite 60, "
+print("1. version ?v=295, routes 235, backup 68, health 295, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: dead gone, neighbours + keeps intact. -------------------
@@ -197,11 +197,11 @@ print("4b. node harness fails on pre-293 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the removals. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=294") == 5, html.count("?v=294")
-assert ("?v=29" + "3") not in html
+assert html.count("?v=295") == 5, html.count("?v=295")
+assert ("?v=29" + "4") not in html
 assert html.count('<symbol id="ic-') == 60
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=294") == 4, served_js.count("?v=294")
+assert served_js.count("?v=295") == 4, served_js.count("?v=295")
 assert "apiForm(" not in served_js
 assert "nbDestroyEngine" not in served_js
 served_css = c.get("/webapp/style.css").text

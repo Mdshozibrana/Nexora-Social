@@ -27,7 +27,7 @@ CONFIRMED MODEL (owner, Dec 7):
   hand. Payment landing never approves — the admin decides
   separately. Refund on reject: NOT decided by the owner (open
   point — rejected requests simply stay rejected).
-1. Versions ?v=294, routes 235, backup 67, health 294, size
+1. Versions ?v=295, routes 235, backup 68, health 295, size
    ceiling, sprite 60.
 2. Server + client markers (catalog, 10 routes, Services page,
    Admin Panel section, attention strip).
@@ -191,16 +191,16 @@ class FakeQuery:
         self.answers.append((ok, error_message))
 
 
-# --- 1. Version pins: ?v=294, routes 235, backup 67, health 294. --------
-assert HTML.count("?v=294") == 5, HTML.count("?v=294")
+# --- 1. Version pins: ?v=295, routes 235, backup 68, health 295. --------
+assert HTML.count("?v=295") == 5, HTML.count("?v=295")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=294") == 4, JS.count("?v=294")
+assert JS.count("?v=295") == 4, JS.count("?v=295")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=294"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=295"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=294" in HTML
-assert "style.css?v=294" in HTML
-assert _health_version() == 294, _health_version()
+assert "games.js?v=295" in HTML
+assert "style.css?v=295" in HTML
+assert _health_version() == 295, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 for p in ("/services", "/services/request",
@@ -211,12 +211,12 @@ for p in ("/services", "/services/request",
           "/admin/services/{req_id}/assign",
           "/admin/services/{req_id}/publish"):
     assert p in paths, p
-assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert "service_requests" in [t[0] for t in _BACKUP_TABLES], \
     [t[0] for t in _BACKUP_TABLES]
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=294, routes 235, backup 67, health 294, sprite 60 OK")
+print("1. version ?v=295, routes 235, backup 68, health 295, sprite 60 OK")
 
 # --- 2. Server + client markers. ------------------------------------------
 for bit in ("class ServiceRequest(Base):",
@@ -617,18 +617,18 @@ assert r.returncode != 0, "harness must FAIL on pre-258 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL B1. Services page renders the catalog" in r.stdout, r.stdout
 assert "FAIL I1. 258 markers in JS" in r.stdout, r.stdout
-assert "FAIL J1. shell 5x ?v=294, 0x ?v=293" in r.stdout, r.stdout
+assert "FAIL J1. shell 5x ?v=295, 0x ?v=294" in r.stdout, r.stdout
 print("4b. node harness fails on pre-258 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=294") == 5, html.count("?v=294")
+assert html.count("?v=295") == 5, html.count("?v=295")
 assert ("?v=27" + "0") not in html
 assert 'id="view-services"' in html
 assert 'data-go="services"' in html
 assert 'id="admin-services"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=294") == 4, served_js.count("?v=294")
+assert served_js.count("?v=295") == 4, served_js.count("?v=295")
 assert ("?v=27" + "0") not in served_js
 assert "function loadServices()" in served_js
 assert "loadServicesAdmin" in served_js

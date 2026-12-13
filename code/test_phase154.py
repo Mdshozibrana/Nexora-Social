@@ -131,7 +131,7 @@ with TestClient(app) as c:
     # backup still 43 tables.
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 67, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 68, len(r.json()["tables"])
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 235, len(paths)
     assert len([p for p in paths if "blood" in p]) == 6, paths
@@ -149,7 +149,7 @@ assert "museum" not in JS.lower() and "museum" not in HTML.lower()
 print("neighbours OK (Blood flows, distance, Nearby, feed photos, no museum)")
 
 # 7. Version.
-assert HTML.count("?v=294") == 5, HTML.count("?v=294")
+assert HTML.count("?v=295") == 5, HTML.count("?v=295")
 assert "?v=15" + "3" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=294"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=295"' in BOT
 print("PHASE 154 OK")

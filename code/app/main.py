@@ -1211,6 +1211,15 @@ def root():
 
 @app.get("/health")
 def health():
+    # Phase 295: onboarding drip delivery piggybacks on the
+    # keepalive health check (every ~10 min) — no external
+    # cron. A drip failure must never take /health down.
+    try:
+        from .users import deliver_due_drips
+        with system_session() as _db:
+            deliver_due_drips(_db)
+    except Exception:
+        pass
     return {"ok": True, "app": settings.APP_NAME}
 
 
@@ -11970,6 +11979,8 @@ _BACKUP_TABLES = [
     # Phase 286: admin announcements + per-member read rows.
     ("announcements", models.Announcement),
     ("announcement_reads", models.AnnouncementRead),
+    # Phase 295: onboarding section-guide drip state.
+    ("onboarding_drips", models.OnboardingDrip),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
 _BACKUP_MAX_BYTES = 50 * 1024 * 1024

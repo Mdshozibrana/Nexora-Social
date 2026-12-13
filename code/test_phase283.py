@@ -18,7 +18,7 @@ byte-identical; the 234 plain-chrome CSS rules stay untouched.
 Ceiling stays 680,000 (re-based in 282; app.js 652,823 B).
 
 Checks:
-- 1. Version pins: ?v=294, routes 235, backup 67, health 294,
+- 1. Version pins: ?v=295, routes 235, backup 68, health 295,
    app.js < 680,000 (bytes AND chars), sprite 60.
 - 2. 283 code markers: Quest Path grid (4 stations, scene, Play,
    click opens), scenes + short blurbs, never locked, path +
@@ -115,29 +115,29 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=294, routes 235, backup 67, health 294. --------
-assert HTML.count("?v=294") == 5, HTML.count("?v=294")
-assert ("?v=29" + "3") not in HTML
+# --- 1. Version pins: ?v=295, routes 235, backup 68, health 295. --------
+assert HTML.count("?v=295") == 5, HTML.count("?v=295")
+assert ("?v=29" + "4") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=294") == 4, JS.count("?v=294")
-assert ("?v=29" + "3") not in JS
+assert JS.count("?v=295") == 4, JS.count("?v=295")
+assert ("?v=29" + "4") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=294"' in BOT
-assert ("/?v=29" + "3") not in BOT
+assert 'menu_url.rstrip("/") + "/?v=295"' in BOT
+assert ("/?v=29" + "4") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=294" in HTML
-assert "style.css?v=294" in HTML
-assert _health_version() == 294, _health_version()
+assert "games.js?v=295" in HTML
+assert "style.css?v=295" in HTML
+assert _health_version() == 295, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert "/services" in paths
 assert "/me/services" in paths
 assert "/me/challenge90" in paths
-assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert len(JS.encode("utf-8")) < 680000, len(JS.encode("utf-8"))
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=294, routes 235, backup 67, health 294, sprite 60 OK")
+print("1. version ?v=295, routes 235, backup 68, health 295, sprite 60 OK")
 
 # --- 2a. Quest Path grid: 4 stations, scene, Play, click opens. -------
 assert "const GQP_SCENES = {" in GAMES
@@ -356,7 +356,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-283 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=294" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=295" in r.stdout, r.stdout
 assert "FAIL G1. Quest Path grid (4 stations, scene, Play, click opens game)" in r.stdout, r.stdout
 assert "FAIL G2. scenes + short blurbs" in r.stdout, r.stdout
 assert "FAIL G3. path + mascot + Play 44px + CSS rules" in r.stdout, r.stdout
@@ -364,15 +364,15 @@ print("4b. node harness fails on pre-283 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=294") == 5, html.count("?v=294")
-assert ("?v=29" + "3") not in html
+assert html.count("?v=295") == 5, html.count("?v=295")
+assert ("?v=29" + "4") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-tasks"' in html
 assert 'id="task-list"' in html
 assert 'id="challenge-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=294") == 4, served_js.count("?v=294")
-assert ("?v=29" + "3") not in served_js
+assert served_js.count("?v=295") == 4, served_js.count("?v=295")
+assert ("?v=29" + "4") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "tjmPathPts" in served_js
 assert "tjmGo" in served_js
@@ -425,7 +425,7 @@ served_games = c.get("/webapp/games.js").text
 assert "const GQP_SCENES = {" in served_games
 assert 'sc.className = "gqp-scene";' in served_games
 assert "card.append(ic, nm, ds, pl, sc);" in served_games
-assert "games.js?v=294" in html
+assert "games.js?v=295" in html
 assert '<div class="gqp-map">' in html
 assert "gqp-mascot-spot" in html
 assert ".gqp-mascot-spot" in served_css

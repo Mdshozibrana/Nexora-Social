@@ -243,10 +243,10 @@ for m in JS_MARKS:
     assert m in JS, f"missing JS marker: {m}"
 assert 'id="saved-collections"' in HTML
 assert ".saved-collections" in CSS and ".saved-chip" not in CSS  # dead CSS removed Phase 293
-assert HTML.count("?v=294") == 5, HTML.count("?v=294")
+assert HTML.count("?v=295") == 5, HTML.count("?v=295")
 assert "?v=17" + "4" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=294" in BOT and "/?v=17" + "4" not in BOT
+assert "/?v=295" in BOT and "/?v=17" + "4" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
@@ -259,8 +259,8 @@ for want in ("/saved/collections", "/saved/collections/{cid}",
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 b = r.json()
-assert len(b["tables"]) == 67, len(b["tables"])
-assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+assert len(b["tables"]) == 68, len(b["tables"])
+assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 print("6. client + version + routes + backup OK")
 
 print("PHASE 175 OK")

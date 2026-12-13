@@ -19,7 +19,7 @@ every in-game emoji string (score lines, overlays, mode
 pickers — game content, not chrome); the per-game HUD glass
 (.fd-/.pl-/.rr-); the Phase 197 vivid buttons; the Phase 198
 SVG mini-scene tiles (44px); the Phase 37 lamp scene; the
-bottom-nav gamepad emoji (its own pass); routes 235, backup 67.
+bottom-nav gamepad emoji (its own pass); routes 235, backup 68.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -97,18 +97,18 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=294, routes 235, backup 67, health 234. --------
-assert HTML.count("?v=294") == 5, HTML.count("?v=294")
+# --- 1. Version pins: ?v=295, routes 235, backup 68, health 234. --------
+assert HTML.count("?v=295") == 5, HTML.count("?v=295")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=294") == 4, JS.count("?v=294")
+assert JS.count("?v=295") == 4, JS.count("?v=295")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=294"' in BOT
-assert "games.js?v=294" in HTML
-assert _health_version() == 294, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=295"' in BOT
+assert "games.js?v=295" in HTML
+assert _health_version() == 295, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
-assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
-print("1. version ?v=294, routes 235, backup 67, health 234 OK")
+assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
+print("1. version ?v=295, routes 235, backup 68, health 234 OK")
 
 # --- 2. Shell: plain Games title, lamp hint icon, sprite 60. -------------
 _gi = HTML.index('<section id="view-games"')
@@ -222,7 +222,7 @@ assert r.json()["me"]["score"] == 0, r.json()
 r = c.get("/me/pin/status", headers=ALICE)
 assert r.status_code == 200 and r.json() == {"pin_set": False}, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 294, r.text
+assert r.status_code == 200 and r.json()["version"] == 295, r.text
 print("5. behaviour: health, auth, plane leaderboard, PIN status OK")
 
 # --- 6. Node harness: positive + negative control. -------------------------
@@ -260,12 +260,12 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=294") == 5, html.count("?v=294")
+assert html.count("?v=295") == 5, html.count("?v=295")
 assert ("?v=27" + "0") not in html
 assert '<h2 class="view-title">Games</h2>' in html
 assert '<use href="#ic-bulb"/>' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=294") == 4, served_js.count("?v=294")
+assert served_js.count("?v=295") == 4, served_js.count("?v=295")
 served_games = c.get("/webapp/games.js").text
 assert "pl.innerHTML = '<svg" in served_games
 assert "ic-play" in served_games

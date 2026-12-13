@@ -6550,3 +6550,33 @@ radius-slice pins fixed by dropping redundant border-radius
 declarations from the 294 block, base 50% circles stand;
 .ok timestamps touched after that CSS no-op edit, failed
 suites re-ran green). Commits b9d40db8 + this PRD commit.
+
+Phase 295 — Onboarding drip DMs from Official (owner-ordered
+Dec 13, 2026 ~21:36-21:38 Dhaka). New member: Phase 251 welcome
+DM immediately (text unchanged), then one section-guide DM per
+section from Official (@nexora, id 1) every 6 hours — 10 exact
+approved English texts in order Feed, Videos, Design, Games,
+Tasks, Ranks, Messages, Profile, Menu, Settings (first at
+registration +6h, tour complete at +60h). New registrants only,
+no backfill, never official/managed. State persisted in new
+onboarding_drips table (user_id PK, next_index, next_due_at,
+stopped); joins backup set (67 -> 68 tables) and the RLS grant
+list. Delivery piggybacks on /health keepalive (system_session,
+failure never breaks /health), at most one message per member
+per pass so catch-up never bursts; exactly-once via conditional
+UPDATE claim in the same transaction as the message insert.
+Member blocking Official (either direction) or a deleted
+account stops the drip silently. Notification row per guide DM,
+same as any Official DM. No client change; app.js size
+unchanged apart from ?v=295. Routes 235, sprite 60, admin
+sections 25 unchanged.
+
+Verification: test_phase295.py + phase295_proof.js (exact texts,
+registration welcome-only + due +6h, fake-clock boundaries,
+order, exactly-once, completion, catch-up one-per-pass, no
+backfill, official excluded, blocked stops, /health piggyback),
+negative control pinned to ee814813 (Phase 294 tree) fails
+A1-A3. phase251_proof.js A3 hook pin updated for the added
+schedule line. Full regression 282/282. Live numbers in the
+follow-up PRD commit. Phone check: first real new member is
+the live proof (welcome at once, Feed guide ~6h later).

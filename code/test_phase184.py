@@ -632,10 +632,10 @@ finally:
     shutil.rmtree(scratch, ignore_errors=True)
 
 # --- version, routes, backup ----------------------------------------------
-assert HTML.count("?v=294") == 5, HTML.count("?v=294")
+assert HTML.count("?v=295") == 5, HTML.count("?v=295")
 assert "?v=18" + "3" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=294" in BOT and "/?v=18" + "3" not in BOT
+assert "/?v=295" in BOT and "/?v=18" + "3" not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert "/users/{telegram_id}/followers" in paths
@@ -644,10 +644,10 @@ assert "/me/following" in paths
 assert sum(1 for rt in app.routes if rt.path == "/me/following") == 1
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
-assert len(r.json()["tables"]) == 67, len(r.json()["tables"])
-assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+assert len(r.json()["tables"]) == 68, len(r.json()["tables"])
+assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 r = c.get("/admin/health", headers=ADMIN)
-assert r.json()["version"] == 294, r.json()
+assert r.json()["version"] == 295, r.json()
 print("version + routes 183 + backup 52 OK")
 
 print("PHASE 184 OK")

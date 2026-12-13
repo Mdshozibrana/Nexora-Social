@@ -48,6 +48,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   follows, game_plane_scores, habit_ticks, habits, hashtag_follows,
   highlight_stories, likes,
   mentions, message_reactions, messages, museum_items, mutes,
+  onboarding_drips,
   notifications, notifications_log, payout_requests, points_ledger,
   poll_options, poll_votes, polls, portfolio_items, portfolios,
   post_media, post_shares, post_views, posts, referrals,

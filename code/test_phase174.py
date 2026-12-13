@@ -292,10 +292,10 @@ JS_MARKS = ["paintMute", "loadMuted", "Muted members", "/mute",
             "muted_by_me", "Member muted", "Nobody muted.", "Unmute"]
 for m in JS_MARKS:
     assert m in JS, f"missing JS marker: {m}"
-assert HTML.count("?v=294") == 5, HTML.count("?v=294")
+assert HTML.count("?v=295") == 5, HTML.count("?v=295")
 assert "?v=17" + "3" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=294" in BOT and "/?v=17" + "3" not in BOT
+assert "/?v=295" in BOT and "/?v=17" + "3" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
@@ -305,8 +305,8 @@ assert "/me/muted" in paths
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 b = r.json()
-assert len(b["tables"]) == 67, len(b["tables"])
-assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+assert len(b["tables"]) == 68, len(b["tables"])
+assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 print("10. client + version + routes + backup OK")
 
 print("PHASE 174 OK")

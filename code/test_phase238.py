@@ -15,7 +15,7 @@ emoji buttons (gradient pills via .chat-bar button) -> quiet icon
 buttons; mic toggle record-dot/mic emoji -> ic-mic (new symbol,
 sprite 57 -> 58); story-posted status camera emoji -> plain text;
 mascot tip still described the preview as camera emoji + "Photo".
-1. Versions ?v=294, routes 235, backup 67, health 294, size ceiling.
+1. Versions ?v=295, routes 235, backup 68, health 295, size ceiling.
 2. Shell: plain Messages title, line-icon buttons, sprite 60.
 3. Client JS: plain previews, mic toggle is an icon, recording +
    story statuses plain, reactions + play glyphs kept.
@@ -25,7 +25,7 @@ mascot tip still described the preview as camera emoji + "Photo".
 7. Served assets carry the DM strings.
 UNCHANGED (guarded here): DM behaviour (8s poll client-side,
 reactions, voice caps, mute, mentions, block), routes 235,
-backup 67 tables, English-only state (237).
+backup 68 tables, English-only state (237).
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -110,21 +110,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=294, routes 235, backup 67, health 294. --------
-assert HTML.count("?v=294") == 5, HTML.count("?v=294")
+# --- 1. Version pins: ?v=295, routes 235, backup 68, health 295. --------
+assert HTML.count("?v=295") == 5, HTML.count("?v=295")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=294") == 4, JS.count("?v=294")
+assert JS.count("?v=295") == 4, JS.count("?v=295")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=294"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=295"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=294" in HTML
-assert "style.css?v=294" in HTML
-assert _health_version() == 294, _health_version()
+assert "games.js?v=295" in HTML
+assert "style.css?v=295" in HTML
+assert _health_version() == 295, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
-assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
-print("1. version ?v=294, routes 235, backup 67, health 294, size OK")
+print("1. version ?v=295, routes 235, backup 68, health 295, size OK")
 
 # --- 2. Shell: plain Messages title, line-icon buttons, sprite 60. ------
 # Phase 254: the Messages title is now the big hero title (same
@@ -271,7 +271,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the DM strings. --------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=294") == 5, html.count("?v=294")
+assert html.count("?v=295") == 5, html.count("?v=295")
 assert ("?v=27" + "0") not in html
 assert '<h2 class="view-title msg-hero-title">Messages</h2>' in html
 assert "💬 Messages" not in html

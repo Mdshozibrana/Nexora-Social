@@ -8,7 +8,7 @@ weight 700 + padding 3 9; teach/learn chips dead pastel tints;
 connect padding 7; settings-skill-row padding 10; h2 default bold
 on the Skills title; skillChip teach/learn emoji prefixes; kind
 filter Teach/Learn emoji labels.
-1. Versions ?v=294, routes 235, backup 67, health 294, size ceiling.
+1. Versions ?v=295, routes 235, backup 68, health 295, size ceiling.
 2. Shell: Skills title/Directory keep the handshake, Matches is
    an icon, sprite 60 (no new symbols).
 3. Client JS: skill chips + kind filters are icons, handshake kept.
@@ -19,7 +19,7 @@ filter Teach/Learn emoji labels.
 UNCHANGED (guarded here): Skills behaviour (matches computed never
 stored, no points or payments, swap in DM, connect notifies + opens
 DM), the handshake everywhere it belongs, teach/learn text colours,
-profile skill lines already icon-based, routes 235, backup 67
+profile skill lines already icon-based, routes 235, backup 68
 tables, English-only state (237).
 Plain script (run.sh runs it directly).
 """
@@ -105,21 +105,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=294, routes 235, backup 67, health 294. --------
-assert HTML.count("?v=294") == 5, HTML.count("?v=294")
+# --- 1. Version pins: ?v=295, routes 235, backup 68, health 295. --------
+assert HTML.count("?v=295") == 5, HTML.count("?v=295")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=294") == 4, JS.count("?v=294")
+assert JS.count("?v=295") == 4, JS.count("?v=295")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=294"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=295"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=294" in HTML
-assert "style.css?v=294" in HTML
-assert _health_version() == 294, _health_version()
+assert "games.js?v=295" in HTML
+assert "style.css?v=295" in HTML
+assert _health_version() == 295, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
-assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
-print("1. version ?v=294, routes 235, backup 67, health 294, size OK")
+print("1. version ?v=295, routes 235, backup 68, health 295, size OK")
 
 # --- 2. Shell: Skills title/Directory keep the handshake, Matches is an icon. --
 assert '<h2 class="view-title">🤝 Skills</h2>' in HTML
@@ -260,7 +260,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Skills strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=294") == 5, html.count("?v=294")
+assert html.count("?v=295") == 5, html.count("?v=295")
 assert ("?v=27" + "0") not in html
 assert '<h2 class="view-title">🤝 Skills</h2>' in html
 assert "✨ Matches for me" not in html

@@ -705,6 +705,24 @@ class Message(Base):
     read_at = Column(DateTime, nullable=True)
 
 
+class OnboardingDrip(Base):
+    """Phase 295 (owner): section-guide drip state for a new
+    member — one Official DM per section every 6 hours after
+    the Phase 251 welcome DM. next_index is the next guide
+    message to send (0..9; 10 = tour complete), next_due_at
+    when it may go out. stopped flips True if the member
+    blocks the official account (delivery then ends silently).
+    One row per member, created only at first registration —
+    existing members are never backfilled."""
+    __tablename__ = "onboarding_drips"
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"),
+                     primary_key=True)
+    next_index = Column(Integer, default=0, nullable=False)
+    next_due_at = Column(DateTime, nullable=False, index=True)
+    stopped = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class Story(Base):
     """Phase 36: a photo story. Visible for 24 hours from
     created_at (the API filters expired ones out), shown in the
