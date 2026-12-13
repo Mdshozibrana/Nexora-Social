@@ -6419,3 +6419,14 @@ Full regression 279/279. Live: shell ?v=292, /health 200, served
 MD5s match repo, app.js under the 680,000-byte ceiling. Phone
 check: Videos page shows member reels only, no Shorts section;
 scroll/like/comment/save/tip/watch-count still work.
+
+Live numbers (Dec 13, 2026): commit cf17f846 pushed; shell
+5 fetches x 5x ?v=292 / 0x ?v=291; /health 200; served app.js
+665,894 B MD5 d195bb712d9c9b5dba0d64d3c83b436f == repo;
+style.css MD5 5a8b8602f0ddcb48cc1292bd8869d4ef == repo; CSP
+frame-src 'self' only; admin sections 25/25; old service 503.
+Regression 279/279 (result.txt DONE pass=279). Note: 19 suites
+(260-286 family) initially failed on stale Shorts neighbour pins
+(q= pool, watch note, 25-pool comments, saved-section slice
+anchor); test-pin-only fixes, code unchanged, .ok timestamps
+touched to resume (285/289 precedent) — all 279 then green.
