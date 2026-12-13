@@ -1388,10 +1388,11 @@ button.liked { animation: heartPop .32s cubic-bezier(.22,.9,.3,1); }
    ================================================================ */
 /* Phase 289: cap DM photo height — a tall portrait photo filled
    the 78% bubble width at full aspect height and took the whole
-   screen (owner report Dec 12). Aspect ratio preserved, no crop;
-   tap still opens the full photo. */
-.bubble-photo { display: block; max-width: 100%;
-  max-height: 340px; width: auto; height: auto;
+   screen (owner report Dec 12). Phase 290: owner asked smaller
+   still — caps 240px wide / 300px tall. Aspect ratio preserved,
+   no crop; tap still opens the full photo. */
+.bubble-photo { display: block; max-width: 240px;
+  max-height: 300px; width: auto; height: auto;
   border-radius: 12px; margin-bottom: 4px; cursor: pointer; }
 .saved-collections { display: flex; flex-wrap: wrap; gap: 6px;
   margin-bottom: 10px; }
@@ -5372,3 +5373,22 @@ body.vid-chrome-hidden #mascot-wrap { display: none; }
   background: var(--t-chip, #E7F3FB); color: var(--t-acctext, #2F7FBF);
   border-radius: 12px; font-weight: 600; font-size: 13px;
   padding: 6px 12px; cursor: pointer; }
+
+/* Phase 290: chat composer pinned to the bottom (owner report
+   Dec 13 — input box floated up with a big gap below). #view-chat
+   fills the visible height above the bottom nav as a flex column;
+   its Phase 281 150px section padding is overridden here ONLY
+   (the global rule stays for every other section). The thread
+   grows and bottom-anchors short conversations Telegram-style;
+   long threads scroll in #app-scroll with the bar sticky just
+   above the nav. body.chat-open (showView) trims #app-scroll's
+   110px bottom padding so scroll-to-bottom rests the composer
+   above the nav, and lifts the mascot clear of Send. */
+#app-scroll > #view-chat { padding-bottom: 8px; display: flex;
+  flex-direction: column; min-height: calc(100vh - 62px);
+  min-height: calc(100dvh - 62px); }
+body.chat-open #app-scroll { padding-bottom: 62px; }
+#view-chat .chat-head, #view-chat .chat-bar { flex: none; }
+#view-chat #chat-thread { flex: 1; justify-content: flex-end; }
+#view-chat .chat-bar { bottom: 66px; }
+body.chat-open #mascot-wrap { bottom: 150px; }

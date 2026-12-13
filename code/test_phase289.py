@@ -13,7 +13,7 @@ preserved with no cropping. Tap still opens the full photo
 reactions and voice bubbles unchanged; Feed/Design/Videos image
 sizing untouched (.bubble-photo is DM-only, assigned once in
 buildChatBubble).
-1. Versions ?v=289, routes 236, backup 67, health 289, size
+1. Versions ?v=290, routes 236, backup 67, health 290, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: CSS cap present, tap handler wired, neighbours
    intact, bubble-photo assigned exactly once.
@@ -97,16 +97,16 @@ def H(uid, name):
 ALICE = H(701, "Alice")
 BOB = H(702, "Bob")
 
-# --- 1. Version pins: ?v=289, routes 236, backup 67, health 289. --------
-assert HTML.count("?v=289") == 5, HTML.count("?v=289")
-assert ("?v=28" + "8") not in HTML
-assert JS.count("?v=289") == 4, JS.count("?v=289")
-assert ("?v=28" + "8") not in JS
-assert 'menu_url.rstrip("/") + "/?v=289"' in BOT
-assert ("/?v=28" + "8") not in BOT
-assert "games.js?v=289" in HTML
-assert "style.css?v=289" in HTML
-assert _health_version() == 289, _health_version()
+# --- 1. Version pins: ?v=290, routes 236, backup 67, health 290. --------
+assert HTML.count("?v=290") == 5, HTML.count("?v=290")
+assert ("?v=28" + "9") not in HTML
+assert JS.count("?v=290") == 4, JS.count("?v=290")
+assert ("?v=28" + "9") not in JS
+assert 'menu_url.rstrip("/") + "/?v=290"' in BOT
+assert ("/?v=28" + "9") not in BOT
+assert "games.js?v=290" in HTML
+assert "style.css?v=290" in HTML
+assert _health_version() == 290, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 for p in ("/messages/{uid}", "/messages/{uid}/upload",
@@ -118,7 +118,7 @@ assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=289, routes 236, backup 67, health 289, sprite 60, "
+print("1. version ?v=290, routes 236, backup 67, health 290, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: cap present, tap wired, neighbours intact. --------------
@@ -127,7 +127,7 @@ import re  # noqa: E402
 rules = re.findall(r"\.bubble-photo\s*\{[^}]*\}", CSS)
 assert len(rules) == 1, rules
 rule = rules[0]
-for bit in ("max-width: 100%", "max-height: 340px", "width: auto",
+for bit in ("max-width: 240px", "max-height: 300px", "width: auto",
             "height: auto", "border-radius: 12px", "cursor: pointer"):
     assert bit in rule, (bit, rule)
 assert "object-fit" not in rule, rule  # aspect kept, no crop
@@ -151,7 +151,7 @@ for bit in (".bubble-time", ".bubble-reactions", ".bubble-voice",
 assert ".bubble { max-width: 78%;" in CSS
 assert "function voiceBubble(" in JS
 assert "reactToMessage(m.id, em)" in JS
-print("2. markers (340px cap, tap wired, neighbours intact) OK")
+print("2. markers (240x300 caps, tap wired, neighbours intact) OK")
 
 # --- 3. Server behaviour unchanged: DM photo round-trip. ------------------
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
@@ -236,18 +236,18 @@ r = subprocess.run(
 assert r.returncode != 0, "harness must FAIL on pre-289 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. .bubble-photo capped" in r.stdout, r.stdout
-assert "FAIL V1. shell 5x ?v=289" in r.stdout, r.stdout
+assert "FAIL V1. shell 5x ?v=290" in r.stdout, r.stdout
 print("4b. node harness fails on pre-289 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=289") == 5, html.count("?v=289")
-assert ("?v=28" + "8") not in html
+assert html.count("?v=290") == 5, html.count("?v=290")
+assert ("?v=28" + "9") not in html
 served_css = c.get("/webapp/style.css").text
-assert "max-height: 340px" in served_css
+assert "max-height: 300px" in served_css
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=289") == 4, served_js.count("?v=289")
-assert ("?v=28" + "8") not in served_js
+assert served_js.count("?v=290") == 4, served_js.count("?v=290")
+assert ("?v=28" + "9") not in served_js
 assert 'img.className = "bubble-photo";' in served_js
 print("5. served shell + style.css + app.js carry the markers OK")
 

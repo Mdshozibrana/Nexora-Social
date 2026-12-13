@@ -6280,3 +6280,58 @@ Phone check: send a tall portrait photo in a DM — the bubble
 stays bounded (no taller than about a third of the screen) and
 tapping it opens the full photo. A landscape photo should look
 the same as before.
+
+## Phase 290 — DM photo smaller + chat composer pinned (?v=290)
+
+Owner report Dec 13, 2026 ~07:38 Dhaka (screenshot
+Screenshot_20261213_073758_Telegram.jpg): "আরো ছোট দেখাবে, আর
+মেসেজ ইনপুট দেওয়ার বক্স এমন উপরে কেনো।" — (1) the DM photo
+should show even smaller than Phase 289's cap; (2) the message
+input box floats up with a big empty gap below it. Root causes
+(verified in code): `.bubble-photo` width still ran to the 78%
+bubble; `.chat-bar` sits in normal flow after a short thread,
+the Phase 281 global `#app-scroll > section { padding-bottom:
+150px; }` adds empty space below it inside #view-chat, and
+#app-scroll's own 110px bottom padding adds more.
+
+Fix (client CSS + one body-class toggle, #view-chat scope only):
+`.bubble-photo` caps are now 240px wide / 300px tall (aspect
+preserved, no crop, tap still opens the full photo; a 9:16 photo
+now displays ~169x300). #view-chat is a flex column filling the
+visible height above the bottom nav (min-height calc(100dvh -
+62px)); its 150px section padding is overridden to 8px for chat
+only — the global rule stays for every other section. The
+thread is flex:1 and bottom-anchors short conversations
+Telegram-style (empty space above the messages); long threads
+scroll in #app-scroll with the composer sticky at bottom:66px,
+just above the nav. showView toggles body.chat-open (same
+pattern as game-open); while chat is open #app-scroll bottom
+padding drops 110px → 62px so scroll-to-bottom rests the
+composer above the nav, and the mascot button lifts to
+bottom:150px so it never covers Send. Caption, time, reactions,
+voice bubbles, other sections and the bottom nav unchanged;
+[hidden] display:none !important still wins over the flex
+display, so the section stays hidden off-chat.
+
+Tests: new test_phase290.py (version/count pins, 240x300 caps,
+composer pinning markers, global 150px rule intact, chat-open
+toggle, tap wiring, neighbours intact, server DM photo
+round-trip) with a Node harness checking caps, geometry,
+pinning rules and wiring, and a negative control pinned to the
+Phase 289 tree (24825e57), where the harness fails on the caps
+and the missing pinning. Behavioural re-pins: test_phase289.py
+and phase289_proof.js now assert the current 240x300 caps (290
+superseded the 340px cap; their 21574064 negative control still
+fails). Version sweep re-pinned tests and harnesses 289 → 290
+(781 replacements, verify OK first pass; BOT-menu shared-line
+pins fixed up in 13 suites; every == 289 was a health pin — no
+289px/290px geometry constants).
+
+Regression: REGRESSION_LINE
+Commits: COMMIT_LINE
+Live verification: LIVE_LINE
+
+Phone check: DM photo shows smaller; with a short thread the
+composer sits at the bottom just above the nav (gap above the
+messages, not below the input); a long thread scrolls with the
+composer visible and Send never covered by the mascot.
