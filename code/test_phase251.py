@@ -31,8 +31,8 @@ user; RLS policies are NOT enabled on production (blocked Phase
 186), so nothing enforces it today — when messages policies ARE
 written, they must permit the official account's welcome DM (or the
 insert must run with admin context).
-1. Versions ?v=293, routes 235, backup 67, health 293, size
-   ceiling, sprite 59.
+1. Versions ?v=294, routes 235, backup 67, health 294, size
+   ceiling, sprite 60.
 2. New user via /auth gets EXACTLY ONE welcome DM (thread list +
    thread + DB rows + notification row).
 3. Second login creates NO second DM.
@@ -130,22 +130,22 @@ def notif_to(uid):
 assert WELCOME_DM_TEXT == WELCOME, repr(WELCOME_DM_TEXT)
 print("0. WELCOME_DM_TEXT is the exact approved text OK")
 
-# --- 1. Version pins: ?v=293, routes 235, backup 67, health 293. --------
-assert HTML.count("?v=293") == 5, HTML.count("?v=293")
+# --- 1. Version pins: ?v=294, routes 235, backup 67, health 294. --------
+assert HTML.count("?v=294") == 5, HTML.count("?v=294")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=293") == 4, JS.count("?v=293")
+assert JS.count("?v=294") == 4, JS.count("?v=294")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=293"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=294"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=293" in HTML
-assert "style.css?v=293" in HTML
-assert _health_version() == 293, _health_version()
+assert "games.js?v=294" in HTML
+assert "style.css?v=294" in HTML
+assert _health_version() == 294, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 67, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
-assert HTML.count('<symbol id="ic-') == 59, HTML.count('<symbol id="ic-')
-print("1. version ?v=293, routes 235, backup 67, health 293, sprite 59 OK")
+assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
+print("1. version ?v=294, routes 235, backup 67, health 294, sprite 60 OK")
 
 # --- 2. New user via /auth gets EXACTLY ONE welcome DM. -------------------
 d_alice = make_init_data({"id": 111, "first_name": "Alice",
@@ -262,15 +262,15 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. welcome text is the exact approved text" in r.stdout, r.stdout
 assert "FAIL A3. hook in get_or_create_user new-user branch" in r.stdout, r.stdout
 assert "FAIL B1. /auth push (notify_user, is_new-guarded)" in r.stdout, r.stdout
-assert "FAIL C1. shell 5x ?v=293, 0x ?v=292" in r.stdout, r.stdout
+assert "FAIL C1. shell 5x ?v=294, 0x ?v=293" in r.stdout, r.stdout
 print("8b. node harness fails on pre-251 files OK (reproduction proven)")
 
 # --- 9. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=293") == 5, html.count("?v=293")
+assert html.count("?v=294") == 5, html.count("?v=294")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=293") == 4, served_js.count("?v=293")
+assert served_js.count("?v=294") == 4, served_js.count("?v=294")
 assert ("?v=27" + "0") not in served_js
 print("9. served shell + app.js carry the markers OK")
 

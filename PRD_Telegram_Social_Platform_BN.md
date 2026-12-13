@@ -6492,3 +6492,45 @@ Referrer-Policy strict-origin-when-cross-origin, HSTS,
 nosniff, X-Robots-Tag noindex. Regression 280/280 (first run
 SIGTERMed at 201/280 with 0 FAIL, resumed from .ok markers,
 sources unchanged). Commits 0088c057 + this PRD commit.
+
+Phase 294 — Videos chrome: tab state, contrast, rail size
+(Dec 13, 2026)
+
+Owner-approved Dec 13 ~16:15 Dhaka from his phone screenshot
+(member reel "Trial Video"): Explore/Following both looked
+selected; white text/icons on pale peach unreadable (author
+chip name/@username, rail icons); rail buttons oversized
+with blurry glow; mute button alone with unclear emoji icon.
+Root cause: the theme rule html[data-theme] button
+{ background: var(--t-card) } outranked the plain .reel-*
+rules, painting every Videos chrome button card-coloured
+under any theme. Fix is an EOF override block in style.css
+carrying the themed selector for every chrome element, so
+chrome stays dark-translucent with white text under every
+theme and reads over bright and dark video frames alike:
+tabs container rgba(11,20,40,.62), inactive pill transparent
+with rgba(255,255,255,.85) text, active pill navy #0B3C8C
+with white text, tap height 44px; author chip
+rgba(11,20,40,.62) radius 12px, white name,
+rgba(255,255,255,.85) username, caption text shadow; rail
+buttons 46px dark circles rgba(11,20,40,.55), glow removed
+(subtle 0 1px 4px shadow only), liked orange filled
+#F4511E, saved/reposted filled #2F7FBF, counts white with
+shadow; mute 44px same circle family aligned to the rail
+column, emoji replaced by sprite volume-x/volume-2 icons
+(new ic-volume-2 symbol, sprite 59 -> 60). Contrast
+verified by harness colour math: white on chip composited
+over a white frame = 5.17:1, white on rail over white =
+4.08:1 (both higher over dark frames). Cinema auto-hide /
+tap-reveal / 3s idle (282), chWatchStart watch counting
+(288) and member-reels-only (292) unchanged. Routes 235,
+backup 67, admin sections 25 unchanged; sprite 60.
+app.js 664,542 -> 664,566 B.
+
+Verification: test_phase294.py + phase294_proof.js (tab
+state, chip/rail/mute rules, contrast math, mute icons,
+neighbours intact), negative control pinned to d7da9393
+(Phase 293 tree) fails A1-A3. Full regression 281/281.
+Live numbers in the follow-up PRD commit. Phone check:
+owner opens Videos — one tab clearly on, name/@ readable,
+rail compact, mute clear.
