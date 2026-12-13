@@ -6534,3 +6534,19 @@ neighbours intact), negative control pinned to d7da9393
 Live numbers in the follow-up PRD commit. Phone check:
 owner opens Videos — one tab clearly on, name/@ readable,
 rail compact, mute clear.
+
+Phase 294 live verification (Dec 13, 2026): shell 5x ?v=294 on
+five fetches, 0x ?v=293; /health 200; old service /health 503;
+served app.js MD5 1318eec0e05be10cfca2ed81ce519868 == repo
+(664,566 B, 15,434 B headroom under 680,000); served style.css
+MD5 57ab6f0630566f799a66296300b7b0a6 == repo; sprite 60 in
+served shell incl. ic-volume-2; admin nesting 25/25, div
+balance 0; CSP frame-src 'self', Referrer-Policy
+strict-origin-when-cross-origin, HSTS, nosniff, X-Robots-Tag
+noindex. Regression 281/281 (runtime restart killed the first
+run at 212/281; harness SYMBOLS.length pins in 221/222/223/
+224/231/232/233 proofs re-pinned 59 -> 60; 283/285 EOF
+radius-slice pins fixed by dropping redundant border-radius
+declarations from the 294 block, base 50% circles stand;
+.ok timestamps touched after that CSS no-op edit, failed
+suites re-ran green). Commits b9d40db8 + this PRD commit.
