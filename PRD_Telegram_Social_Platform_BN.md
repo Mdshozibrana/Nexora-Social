@@ -6481,3 +6481,14 @@ control pinned to b73e0775 (Phase 292 tree) fails A1-A3.
 Full regression 280/280. Live: shell ?v=293, /health 200,
 served MD5s match repo. No phone check needed (invisible
 change); owner told plainly what was removed.
+
+Phase 293 live verification (Dec 13, 2026): shell 5x ?v=293 on
+five fetches, 0x ?v=292; /health 200; old service /health 503;
+served app.js MD5 0bfa4f8a232aa1f2a9ad6d94ffac219f == repo
+(664,542 B, 15,458 B headroom under 680,000); served style.css
+MD5 b0a20aa1dcfe3766ea0a356ca171d7af == repo; sprite 59 in
+served shell; admin nesting 25/25; CSP frame-src 'self',
+Referrer-Policy strict-origin-when-cross-origin, HSTS,
+nosniff, X-Robots-Tag noindex. Regression 280/280 (first run
+SIGTERMed at 201/280 with 0 FAIL, resumed from .ok markers,
+sources unchanged). Commits 0088c057 + this PRD commit.
