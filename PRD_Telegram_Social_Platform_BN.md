@@ -6633,3 +6633,4 @@ open. Sheet caps at 85dvh and scrolls its own content
 and Cancel close as before. app.js 665,819 -> 666,494 B. Routes 235,
 backup 68, sprite 60, admin sections 25 unchanged. Regression target
 286/286. Live verification numbers to follow.
+Live verification: shell 5x5 ?v=299 / 0x ?v=298, /health 200, old service 503, served app.js MD5 866a1139 == repo (666,494 B, 13,506 B headroom), style.css MD5 e32a210d == repo, CSP frame-src 'self', Referrer-Policy/HSTS/nosniff/noindex present, admin 25/25, div balance 0, sprite 60. Regression 286/286 single run. Commit 15ea2fb2.
