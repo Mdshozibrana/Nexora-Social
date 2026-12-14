@@ -6683,3 +6683,4 @@ say 5 games incl. Highway Drive. app.js 666,494 -> 666,509 B
 (13,491 B headroom under 680,000); games.js 144,994 -> 195,055 B.
 Routes 235, backup 68, sprite 60, admin 25 unchanged.
 Regression target 288/288. Live verification numbers to follow.
+Live verification: shell 5 fetches x 5x ?v=301 / 0x ?v=300, /health 200, old service 503, served app.js/style.css/games.js MD5 == repo (app.js 666,509 B, 13,491 B headroom; games.js 195,055 B), admin nesting 25/25, div balance 0, sprite 60, CSP frame-src 'self', Referrer-Policy/HSTS/nosniff/noindex present. Regression 288/288 (runtime restart SIGTERMed first run at 143/288; resumed from .ok markers, sources unchanged, finished 288/288, 0 FAIL). Commit 90d2eb9b.
