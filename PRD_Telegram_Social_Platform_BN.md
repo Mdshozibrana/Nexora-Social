@@ -6718,3 +6718,4 @@ green); Garage itself lives in Forest Drive. app.js unchanged
 195,055 -> 220,693 B. Routes 235, backup 68, sprite 60, admin 25
 unchanged. Regression target 289/289. Live verification numbers
 to follow.
+Live verification: shell 5 fetches x 5x ?v=302 / 0x ?v=301, /health 200, old service 503, served app.js/style.css/games.js MD5 == repo (app.js 666,509 B, 13,491 B headroom; games.js 220,693 B), admin nesting 25/25, div balance 0, sprite 60, CSP frame-src 'self', Referrer-Policy/HSTS/nosniff/noindex present. Regression 289/289 single run, 0 FAIL. Commit 491b9c00.
