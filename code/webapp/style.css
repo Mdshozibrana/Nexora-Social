@@ -5300,3 +5300,13 @@ body.game-open .hw-touch { bottom: calc(12px + env(safe-area-inset-bottom, 0px))
 .hw-wrap .hw-gas { background: #0E7490; color: #ECFEFF; }
 .hw-wrap .hw-brake { background: #E2E8F0; color: #9F1239; }
 .hw-wrap .hw-left, .hw-wrap .hw-right { background: #E0F2FE; color: #075985; }
+
+/* Phase 304: drive sound menu (Forest Drive + Highway Drive) */
+.drv-sound-menu { position: absolute; top: 54px; left: 10px; z-index: 9; width: min(300px, calc(100% - 20px)); background: rgba(10, 16, 28, .94); border: 1px solid rgba(255, 255, 255, .22); border-radius: 12px; color: #F1F5F9; padding: 12px; }
+.drv-sound-title { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+.drv-sound-sub { font-size: 12px; font-weight: 600; opacity: .8; margin: 10px 0 6px; }
+.drv-sound-row { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-theme] .drv-sound-opt { background: rgba(255, 255, 255, .1); color: #F1F5F9; border: 1px solid rgba(255, 255, 255, .25); border-radius: 12px; padding: 8px 10px; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; }
+html[data-theme] .drv-sound-opt.on { background: #0E7490; color: #FFFFFF; border-color: #22D3EE; }
+.drv-sound-vol { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; font-weight: 600; }
+.drv-sound-vol input { flex: 1; accent-color: #22D3EE; }

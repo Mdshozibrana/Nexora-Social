@@ -6761,3 +6761,38 @@ full regression 290/290 single run, app.js 666,509 B (13,491 B
 headroom under 680,000), games.js 223,584 B, served
 app.js/style.css/games.js MD5 == repo, sprite 60, admin 25/25,
 routes 235, backup 68 unchanged.
+
+## Phase 304 — Driving games smooth sound + music choice (Dec 14, 2026)
+
+Owner order (~18:32 Dhaka): both driving games get smooth
+pleasant sound + smooth music; the user chooses original sound
+or music.
+
+- Shared drive-audio module in games.js (createDriveAudio):
+  Forest Drive = warm layered engine (saw + sub sine + triangle
+  harmonic through lowpass), Highway Drive = soft EV hum (sine
+  + harmonics); pitch glides with speed via setTargetAtTime
+  (no zipper/stepping), gentle softened-noise wind at speed,
+  soft milestone/welcome chimes and collision thud.
+- Four built-in WebAudio music loops (original chord/melody
+  patterns composed in code, no copyrighted tracks): Chill
+  Drive, Sunset Lo-fi, Night Cruise, Happy Road — pad chords,
+  bass, pluck melody, gentle tick where it fits, seamless
+  scheduler loop at low volume under gameplay.
+- Sound chip in each game opens a menu: Original / Music /
+  Both / Off, music track picker, volume slider. Preference
+  saved per member (nx_drive_audio) and shared across both
+  games; Phase 301/302 mute keys migrate (a muted member stays
+  muted, mode Off) and stay mirrored. Default for a fresh
+  member: Both at gentle volume (0.7).
+- Audio starts only after a user gesture (pedal/steer/key/menu
+  tap), suspends when the app hides, resumes on return, stops
+  and closes on game exit. Other games untouched.
+
+Verification: test_phase304.py + phase304_proof.js (A1 shared
+module + both games + menu/CSS, A2 tracks/pitch/gains via real
+pure source, A3 pref sanitize + mute migration), negative
+control on fb9b2574 fails A1+A2+A3. Superseded pins re-pinned:
+test_phase303 + phase303_proof (EV hum marker), test_phase197
+harness drive-audio stub.
+Live numbers: pending.

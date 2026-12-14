@@ -36,6 +36,346 @@ function nxSet(k, v) {
   try { localStorage.setItem(k + "_" + nxUid(), v); } catch (e) {}
 }
 
+
+// Phase 304: smooth sound + music choice for the two driving
+// games (owner Dec 14: smooth sound, smooth music, user chooses
+// original sound or music). One shared preference + engine:
+// Forest Drive gets a warm layered engine, Highway Drive a soft
+// EV hum; four built-in WebAudio music loops (original chord /
+// melody patterns composed here, no copyrighted tracks).
+const DRIVE_TRACKS = [
+  { id: "chill", name: "Chill Drive", bpm: 72, root: 220,
+    wave: "triangle", tick: false,
+    chords: [[0, 3, 7, 10], [-4, 0, 3, 7], [-9, -5, 0, 3], [-2, 2, 5, 9]],
+    mel: [12, null, 15, null, 19, null, 15, null,
+          12, null, 10, null, 12, null, null, null] },
+  { id: "sunset", name: "Sunset Lo-fi", bpm: 66, root: 196,
+    wave: "sine", tick: true,
+    chords: [[0, 4, 7, 11], [-3, 0, 4, 7], [-8, -4, 0, 3], [-5, -1, 2, 5]],
+    mel: [12, null, null, 11, null, 7, null, null,
+          9, null, null, 7, null, 4, null, null] },
+  { id: "night", name: "Night Cruise", bpm: 84, root: 174.61,
+    wave: "triangle", tick: false,
+    chords: [[0, 3, 7, 10], [-2, 2, 5, 8], [-4, 0, 3, 7], [-7, -3, 0, 3]],
+    mel: [12, null, null, 15, null, null, 19, null,
+          15, null, 12, null, 10, null, null, null] },
+  { id: "happy", name: "Happy Road", bpm: 96, root: 261.63,
+    wave: "triangle", tick: true,
+    chords: [[0, 4, 7, 11], [5, 9, 12, 16], [7, 11, 14, 17], [0, 4, 7, 11]],
+    mel: [12, null, 16, null, 19, null, 16, null,
+          14, null, 12, null, 16, null, 12, null] },
+];
+const DRIVE_MODES = ["original", "music", "both", "off"];
+function drivePrefSanitize(raw, legacyMuted) {
+  let p = null;
+  try { p = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) {}
+  if (!p || typeof p !== "object") p = {};
+  const mode = DRIVE_MODES.indexOf(p.mode) >= 0 ? p.mode
+    : (legacyMuted ? "off" : "both");
+  const track = DRIVE_TRACKS.some((t) => t.id === p.track) ? p.track : "chill";
+  let vol = Number(p.vol);
+  if (!Number.isFinite(vol)) vol = 0.7;
+  vol = Math.max(0, Math.min(1, vol));
+  return { mode, track, vol };
+}
+function drivePrefSave(p) {
+  nxSet("nx_drive_audio", JSON.stringify(p));
+  // Keep the Phase 301/302 mute keys mirrored so nothing else
+  // that reads them disagrees with the shared preference.
+  nxSet("nx_forestdrive_muted", p.mode === "off" ? "1" : "0");
+  nxSet("nx_highway_muted", p.mode === "off" ? "1" : "0");
+}
+function drivePrefLoad() {
+  const raw = nxGet("nx_drive_audio");
+  const legacy = nxGet("nx_forestdrive_muted") === "1" ||
+                 nxGet("nx_highway_muted") === "1";
+  const pref = drivePrefSanitize(raw, legacy && !raw);
+  if (!raw) drivePrefSave(pref);  // migrate old mute, keep it muted
+  return pref;
+}
+function drivePitch(kind, norm) {
+  const n = Math.max(0, Math.min(1, Number(norm) || 0));
+  return kind === "ev" ? 72 + n * 300 : 52 + n * 118;
+}
+function driveModeGains(mode) {
+  if (mode === "original") return { engine: 1, music: 0 };
+  if (mode === "music") return { engine: 0, music: 1 };
+  if (mode === "both") return { engine: 0.55, music: 0.8 };
+  return { engine: 0, music: 0 };
+}
+function createDriveAudio(kind) {
+  let pref = drivePrefLoad();
+  let ctx = null, master = null, engineGain = null, musicGain = null;
+  let windGain = null, lp = null, oscs = [], noiseBuf = null;
+  let schedTimer = 0, stepIdx = 0, nextStep = 0, curNorm = 0, curGas = false;
+  let chipBtn = null, menuEl = null, stopped = false;
+  const track = () => DRIVE_TRACKS.find((t) => t.id === pref.track) ||
+                      DRIVE_TRACKS[0];
+  const icon = () => pref.mode === "off" ? "🔇"
+    : pref.mode === "music" ? "🎵" : "🔊";
+  function refreshChip() { if (chipBtn) chipBtn.textContent = icon(); }
+  function note(freq, t0, dur, peak, wave, dest) {
+    const o = ctx.createOscillator(), gn = ctx.createGain();
+    o.type = wave;
+    o.frequency.value = freq;
+    gn.gain.setValueAtTime(0.0001, t0);
+    gn.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t0 + 0.03);
+    gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(gn); gn.connect(dest || musicGain);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function scheduleStep(step, t0) {
+    const tr = track();
+    const bar = Math.floor(step / 8) % tr.chords.length;
+    const chord = tr.chords[bar];
+    const semi = (s) => tr.root * Math.pow(2, s / 12);
+    if (step % 8 === 0) {
+      const barDur = (60 / tr.bpm) * 4;
+      chord.forEach((s) => {
+        const o = ctx.createOscillator(), gn = ctx.createGain();
+        o.type = tr.wave;
+        o.frequency.value = semi(s);
+        o.detune.value = (s % 3) * 3 - 3;
+        gn.gain.setValueAtTime(0.0001, t0);
+        gn.gain.exponentialRampToValueAtTime(0.045, t0 + barDur * 0.3);
+        gn.gain.exponentialRampToValueAtTime(0.0001, t0 + barDur);
+        o.connect(gn); gn.connect(musicGain);
+        o.start(t0); o.stop(t0 + barDur + 0.05);
+      });
+      note(semi(chord[0] - 12), t0, barDur * 0.9, 0.09, "sine");
+    }
+    const m = tr.mel[step % 16];
+    if (m !== null && m !== undefined)
+      note(semi(m), t0, (60 / tr.bpm) * 0.9, 0.07, tr.wave);
+    if (tr.tick && step % 2 === 1 && noiseBuf) {
+      const src = ctx.createBufferSource(), hp = ctx.createBiquadFilter();
+      const gn = ctx.createGain();
+      src.buffer = noiseBuf;
+      hp.type = "highpass"; hp.frequency.value = 6000;
+      gn.gain.setValueAtTime(0.012, t0);
+      gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+      src.connect(hp); hp.connect(gn); gn.connect(musicGain);
+      src.start(t0); src.stop(t0 + 0.07);
+    }
+  }
+  function schedulerTick() {
+    if (!ctx || stopped) return;
+    const stepDur = 60 / track().bpm / 2;
+    if (nextStep < ctx.currentTime) nextStep = ctx.currentTime + 0.06;
+    while (nextStep < ctx.currentTime + 0.7) {
+      scheduleStep(stepIdx, nextStep);
+      stepIdx += 1;
+      nextStep += stepDur;
+    }
+  }
+  function applyPref() {
+    refreshChip();
+    if (!ctx) return;
+    const t = ctx.currentTime, gains = driveModeGains(pref.mode);
+    master.gain.setTargetAtTime(pref.vol * 0.9, t, 0.05);
+    musicGain.gain.setTargetAtTime(gains.music * 0.55, t, 0.1);
+    setSpeed(curNorm, curGas);
+    if (gains.music > 0 && !schedTimer) {
+      stepIdx = 0;
+      nextStep = ctx.currentTime + 0.08;
+      schedTimer = setInterval(schedulerTick, 200);
+      schedulerTick();
+    } else if (gains.music === 0 && schedTimer) {
+      clearInterval(schedTimer);
+      schedTimer = 0;
+    }
+  }
+  function ensure() {
+    if (stopped) return;
+    try {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.connect(ctx.destination);
+        engineGain = ctx.createGain(); engineGain.gain.value = 0;
+        engineGain.connect(master);
+        musicGain = ctx.createGain(); musicGain.gain.value = 0;
+        musicGain.connect(master);
+        lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = kind === "ev" ? 1100 : 520;
+        lp.connect(engineGain);
+        const layers = kind === "ev"
+          ? [["sine", 1, 0.6], ["triangle", 2, 0.16], ["sine", 3, 0.05]]
+          : [["sawtooth", 1, 0.32], ["sine", 0.5, 0.55],
+             ["triangle", 2, 0.14]];
+        oscs = layers.map(([wave, mul, amp]) => {
+          const o = ctx.createOscillator(), gn = ctx.createGain();
+          o.type = wave;
+          o.frequency.value = drivePitch(kind, 0) * mul;
+          gn.gain.value = amp;
+          o.connect(gn); gn.connect(lp);
+          o.start();
+          return { o, mul };
+        });
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < data.length; i++) {
+          const white = Math.random() * 2 - 1;
+          last = last * 0.72 + white * 0.28;  // softened, no harsh hiss
+          data[i] = last * 1.8;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuf;
+        noise.loop = true;
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass"; bp.frequency.value = 620; bp.Q.value = 0.5;
+        windGain = ctx.createGain(); windGain.gain.value = 0;
+        noise.connect(bp); bp.connect(windGain); windGain.connect(master);
+        noise.start();
+      }
+      if (ctx.state === "suspended") ctx.resume();
+      applyPref();
+    } catch (e) { /* audio unavailable: game stays silent */ }
+  }
+  function setSpeed(norm, gas) {
+    curNorm = Math.max(0, Math.min(1, Number(norm) || 0));
+    curGas = !!gas;
+    if (!ctx) return;
+    const t = ctx.currentTime, gains = driveModeGains(pref.mode);
+    const f = drivePitch(kind, curNorm) * (curGas ? 1.06 : 1);
+    // setTargetAtTime glides every change: smooth, no zipper steps.
+    oscs.forEach(({ o, mul }) =>
+      o.frequency.setTargetAtTime(f * mul, t, 0.09));
+    lp.frequency.setTargetAtTime(
+      (kind === "ev" ? 900 : 480) + curNorm * 1100, t, 0.12);
+    engineGain.gain.setTargetAtTime(
+      gains.engine * (0.03 + curNorm * 0.07 + (curGas ? 0.014 : 0)), t, 0.1);
+    windGain.gain.setTargetAtTime(
+      gains.engine * curNorm * curNorm * 0.045, t, 0.15);
+  }
+  function event(name) {
+    if (!ctx || stopped) return;
+    if (pref.mode !== "original" && pref.mode !== "both") return;
+    try {
+      const t = ctx.currentTime;
+      if (name === "thud") {
+        const o = ctx.createOscillator(), gn = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(110, t);
+        o.frequency.exponentialRampToValueAtTime(42, t + 0.18);
+        gn.gain.setValueAtTime(0.18, t);
+        gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        o.connect(gn); gn.connect(master);
+        o.start(t); o.stop(t + 0.22);
+        return;
+      }
+      const notes = name === "big" ? [659, 784, 988, 1319]
+        : name === "welcome" ? [523, 784] : [659, 880];
+      notes.forEach((f, i) =>
+        note(f, t + i * 0.13, 0.36, 0.1, "sine", master));
+    } catch (e) {}
+  }
+  function menu(wrap, btn) {
+    chipBtn = btn;
+    refreshChip();
+    menuEl = document.createElement("div");
+    menuEl.className = "drv-sound-menu";
+    menuEl.hidden = true;
+    const title = document.createElement("div");
+    title.className = "drv-sound-title";
+    title.textContent = "🎵 Sound";
+    menuEl.appendChild(title);
+    const modeRow = document.createElement("div");
+    modeRow.className = "drv-sound-row";
+    const modeBtns = {};
+    [["original", "Original"], ["music", "Music"],
+     ["both", "Both"], ["off", "Off"]].forEach(([mode, label]) => {
+      const b = document.createElement("button");
+      b.className = "drv-sound-opt";
+      b.textContent = label;
+      b.onclick = () => {
+        pref.mode = mode;
+        drivePrefSave(pref);
+        ensure();
+        applyPref();
+        refreshMenu();
+      };
+      modeBtns[mode] = b;
+      modeRow.appendChild(b);
+    });
+    menuEl.appendChild(modeRow);
+    const trackTitle = document.createElement("div");
+    trackTitle.className = "drv-sound-sub";
+    trackTitle.textContent = "Music track";
+    menuEl.appendChild(trackTitle);
+    const trackRow = document.createElement("div");
+    trackRow.className = "drv-sound-row drv-sound-tracks";
+    const trackBtns = {};
+    DRIVE_TRACKS.forEach((tr) => {
+      const b = document.createElement("button");
+      b.className = "drv-sound-opt";
+      b.textContent = tr.name;
+      b.onclick = () => {
+        pref.track = tr.id;
+        if (pref.mode === "original" || pref.mode === "off")
+          pref.mode = "music";
+        drivePrefSave(pref);
+        ensure();
+        stepIdx = 0;
+        if (ctx) nextStep = ctx.currentTime + 0.08;
+        applyPref();
+        refreshMenu();
+      };
+      trackBtns[tr.id] = b;
+      trackRow.appendChild(b);
+    });
+    menuEl.appendChild(trackRow);
+    const volRow = document.createElement("div");
+    volRow.className = "drv-sound-vol";
+    const volLabel = document.createElement("span");
+    volLabel.textContent = "Volume";
+    const vol = document.createElement("input");
+    vol.type = "range";
+    vol.min = "0"; vol.max = "100";
+    vol.value = String(Math.round(pref.vol * 100));
+    vol.oninput = () => {
+      pref.vol = Math.max(0, Math.min(1, Number(vol.value) / 100));
+      drivePrefSave(pref);
+      ensure();
+      applyPref();
+    };
+    volRow.append(volLabel, vol);
+    menuEl.appendChild(volRow);
+    function refreshMenu() {
+      DRIVE_MODES.forEach((mode) =>
+        modeBtns[mode].classList.toggle("on", pref.mode === mode));
+      DRIVE_TRACKS.forEach((tr) =>
+        trackBtns[tr.id].classList.toggle("on", pref.track === tr.id));
+      vol.value = String(Math.round(pref.vol * 100));
+      refreshChip();
+    }
+    refreshMenu();
+    wrap.appendChild(menuEl);
+    btn.onclick = () => {
+      ensure();
+      menuEl.hidden = !menuEl.hidden;
+      if (!menuEl.hidden) refreshMenu();
+    };
+    return menuEl;
+  }
+  return {
+    ensure, setSpeed, event, menu,
+    pref: () => ({ ...pref }),
+    suspend: () => { if (ctx && ctx.state === "running") ctx.suspend(); },
+    resume: () => { if (ctx && !stopped && ctx.state === "suspended") ctx.resume(); },
+    stop: () => {
+      stopped = true;
+      if (schedTimer) { clearInterval(schedTimer); schedTimer = 0; }
+      if (ctx) { try { ctx.close(); } catch (e) {} ctx = null; }
+    },
+  };
+}
+// --- end Phase 304 drive audio ---
+
 let gameCleanup = null;
 function stopGame() {
   if (gameCleanup) {
@@ -839,16 +1179,11 @@ registerGame({
     const updateCoins = () => { coinEl.textContent = "🪙 " + garage.coins; };
     updateCoins();
     wrap.appendChild(coinEl);
-    let fdMuted = nxGet("nx_forestdrive_muted") === "1";
+    const fdDriveAudio = createDriveAudio("engine");
     const fdSoundBtn = document.createElement("button");
     fdSoundBtn.className = "fd-sound-btn";
-    fdSoundBtn.textContent = fdMuted ? "🔇" : "🔊";
-    fdSoundBtn.onclick = () => {
-      fdMuted = !fdMuted;
-      fdSoundBtn.textContent = fdMuted ? "🔇" : "🔊";
-      nxSet("nx_forestdrive_muted", fdMuted ? "1" : "0");
-    };
     wrap.appendChild(fdSoundBtn);
+    fdDriveAudio.menu(wrap, fdSoundBtn);
     const bannerEl = document.createElement("div");
     bannerEl.className = "fd-banner";
     bannerEl.hidden = true;
@@ -924,7 +1259,7 @@ registerGame({
       const b = document.createElement("button");
       b.className = "fd-btn " + cls;
       b.textContent = label;
-      const on = (e) => { if (e) e.preventDefault(); input[key] = true; };
+      const on = (e) => { if (e) e.preventDefault(); input[key] = true; fdDriveAudio.ensure(); };
       const off = (e) => { if (e) e.preventDefault(); input[key] = false; };
       b.addEventListener("pointerdown", on);
       b.addEventListener("pointerup", off);
@@ -1395,26 +1730,9 @@ registerGame({
     const pos = { x: roadX(0), z: 0 };
     let heading = Math.atan2(roadX(12) - roadX(0), 12), speed = 0, lastKmh = -1;
     // --- Phase 302: milestone celebration + Garage buying ---
-    let bannerTimer = 0, confRaf = 0, fdAudio = null;
+    let bannerTimer = 0, confRaf = 0;
     function fdChime(big) {
-      if (fdMuted) return;
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        if (!fdAudio) fdAudio = new AC();
-        if (fdAudio.state === "suspended") fdAudio.resume();
-        const notes = big ? [659, 784, 988, 1319] : [659, 880];
-        notes.forEach((f, i) => {
-          const o = fdAudio.createOscillator(), gn = fdAudio.createGain();
-          o.type = "sine";
-          o.frequency.value = f;
-          const t0 = fdAudio.currentTime + i * 0.13;
-          gn.gain.setValueAtTime(0.16, t0);
-          gn.gain.exponentialRampToValueAtTime(0.001, t0 + 0.34);
-          o.connect(gn); gn.connect(fdAudio.destination);
-          o.start(t0); o.stop(t0 + 0.36);
-        });
-      } catch (e) {}
+      fdDriveAudio.event(big ? "big" : "milestone");
     }
     function showBanner(text, sub, big) {
       bannerEl.textContent = "";
@@ -1594,6 +1912,7 @@ registerGame({
       for (const w of wheels) w.rotation.x += spin;
       for (const g of steerGroups) g.rotation.y = steer * 0.9;
       const spdRatio = Math.min(1, Math.abs(speed) / 56);
+      fdDriveAudio.setSpeed(spdRatio, input.gas);
       const camDist = 9.5 + spdRatio * 2.2;
       camTarget.set(pos.x - fx * camDist, gy + 4.6 + spdRatio * 0.7, pos.z - fz * camDist);
       camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
@@ -1654,6 +1973,7 @@ registerGame({
       if (!k) return;
       e.preventDefault();
       input[k] = true;
+      fdDriveAudio.ensure();
     };
     const onKeyUp = (e) => {
       const k = KEYS[e.code];
@@ -1684,13 +2004,14 @@ registerGame({
       raf = requestAnimationFrame(loop);
     };
     const onVis = () => {
-      if (document.hidden) { paused = true; cancelAnimationFrame(raf); }
-      else if (!dead) { paused = false; last = 0; raf = requestAnimationFrame(loop); }
+      if (document.hidden) { paused = true; cancelAnimationFrame(raf); fdDriveAudio.suspend(); }
+      else if (!dead) { paused = false; last = 0; fdDriveAudio.resume(); raf = requestAnimationFrame(loop); }
     };
     document.addEventListener("visibilitychange", onVis);
     raf = requestAnimationFrame(loop);
     const cleanup = () => {
       dead = true;
+      fdDriveAudio.stop();
       clearTimeout(bannerTimer);
       cancelAnimationFrame(confRaf);
       cancelAnimationFrame(raf);
@@ -1720,6 +2041,7 @@ registerGame({
       },
       trees: () => colliders.map((t) => ({ x: t.x, z: t.z, s: t.s, r: t.r })),
       setInput: (k, v) => { input[k] = v; },
+      audioPref: () => fdDriveAudio.pref(),
       garage: () => JSON.parse(JSON.stringify(garage)),
       bonusFor: fdBonusFor, mileKm: FD_MILE_KM,
       catalog: FD_GARAGE, buyItem,
@@ -3759,11 +4081,11 @@ registerGame({
     helpBtn.textContent = "?";
     helpBtn.onclick = () => { panel.hidden = !panel.hidden; };
     wrap.appendChild(helpBtn);
-    let muted = nxGet("nx_highway_muted") === "1";
+    const hwDriveAudio = createDriveAudio("ev");
     const soundBtn = document.createElement("button");
     soundBtn.className = "hw-sound-btn";
-    soundBtn.textContent = muted ? "🔇" : "🔊";
     wrap.appendChild(soundBtn);
+    hwDriveAudio.menu(wrap, soundBtn);
     const distEl = document.createElement("div");
     distEl.className = "hw-dist";
     distEl.textContent = "0.0 km";
@@ -3815,7 +4137,7 @@ registerGame({
       const b = document.createElement("button");
       b.className = "hw-btn " + cls;
       b.textContent = label;
-      const on = (e) => { if (e) e.preventDefault(); input[key] = true; ensureAudio(); };
+      const on = (e) => { if (e) e.preventDefault(); input[key] = true; hwDriveAudio.ensure(); };
       const off = (e) => { if (e) e.preventDefault(); input[key] = false; };
       b.addEventListener("pointerdown", on);
       b.addEventListener("pointerup", off);
@@ -4504,67 +4826,8 @@ registerGame({
     const cabinLight = new THREE.PointLight(0xF2FBFF, 0.6, 3.4);
     cabinLight.position.set(0, 0.38, 0.15);
     cockpit.add(cabinLight);
-    // --- audio: EV hum + wind via WebAudio, mutable ---
-    let audio = null;
-    const ensureAudio = () => {
-      if (audio || muted) return;
-      try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        const ctx = new AC();
-        const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.value = 90;
-        const osc2 = ctx.createOscillator();
-        osc2.type = "triangle";
-        osc2.frequency.value = 180;
-        const lp = ctx.createBiquadFilter();
-        lp.type = "lowpass";
-        lp.frequency.value = 900;
-        const eGain = ctx.createGain();
-        eGain.gain.value = 0.0;
-        osc.connect(lp); osc2.connect(lp); lp.connect(eGain);
-        eGain.connect(ctx.destination);
-        const noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-        const data = noiseBuf.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-        const noise = ctx.createBufferSource();
-        noise.buffer = noiseBuf;
-        noise.loop = true;
-        const bp = ctx.createBiquadFilter();
-        bp.type = "bandpass";
-        bp.frequency.value = 700;
-        bp.Q.value = 0.6;
-        const wGain = ctx.createGain();
-        wGain.gain.value = 0.0;
-        noise.connect(bp); bp.connect(wGain); wGain.connect(ctx.destination);
-        osc.start(); osc2.start(); noise.start();
-        audio = { ctx, osc, osc2, lp, eGain, wGain };
-      } catch (e) { audio = null; }
-    };
-    soundBtn.onclick = () => {
-      muted = !muted;
-      nxSet("nx_highway_muted", muted ? "1" : "0");
-      soundBtn.textContent = muted ? "🔇" : "🔊";
-      if (muted && audio) {
-        audio.eGain.gain.value = 0;
-        audio.wGain.gain.value = 0;
-      } else ensureAudio();
-    };
-    const thud = () => {
-      if (!audio || muted) return;
-      try {
-        const o = audio.ctx.createOscillator();
-        const gn = audio.ctx.createGain();
-        o.type = "sine";
-        o.frequency.setValueAtTime(120, audio.ctx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(42, audio.ctx.currentTime + 0.18);
-        gn.gain.setValueAtTime(0.22, audio.ctx.currentTime);
-        gn.gain.exponentialRampToValueAtTime(0.001, audio.ctx.currentTime + 0.2);
-        o.connect(gn); gn.connect(audio.ctx.destination);
-        o.start(); o.stop(audio.ctx.currentTime + 0.22);
-      } catch (e) {}
-    };
+    // Phase 304: EV hum + wind + music via shared drive audio.
+    const thud = () => hwDriveAudio.event("thud");
     // --- drive state ---
     let best = +(nxGet("nx_highway_best") || 0);
     let bestDist = +(nxGet("nx_highway_bestdist") || 0);
@@ -4618,6 +4881,7 @@ registerGame({
         showBanner("🎉 " + mileKm + " km!",
           "+" + bonus + " 🪙 bonus — spend it in the Forest Drive Garage",
           mileKm % 25 === 0);
+        hwDriveAudio.event(mileKm % 25 === 0 ? "big" : "milestone");
         mileFired = true;
       }
       const nowBiome = hwBiomeAt(absZ / 1000).a.name;
@@ -4717,15 +4981,8 @@ registerGame({
         holoDistrict = district;
         drawHolo(kmh, charge, district);
       }
-      // EV hum follows speed (no engine rpm in an EV).
-      if (audio && !muted) {
-        const f = 72 + speedRatio * 270 + (input.gas ? 26 : 0);
-        audio.osc.frequency.value = f;
-        audio.osc2.frequency.value = f * 2;
-        audio.lp.frequency.value = 520 + speedRatio * 1500;
-        audio.eGain.gain.value = 0.02 + (input.gas ? 0.012 : 0) + speedRatio * 0.01;
-        audio.wGain.gain.value = speedRatio * speedRatio * 0.08;
-      }
+      // EV hum follows speed smoothly (Phase 304 shared audio).
+      hwDriveAudio.setSpeed(speedRatio, input.gas);
       const distShown = Math.round(distKm * 10);
       if (kmh !== lastKmh || distShown !== lastDistShown) {
         lastKmh = kmh;
@@ -4750,7 +5007,7 @@ registerGame({
       if (!k) return;
       e.preventDefault();
       input[k] = true;
-      ensureAudio();
+      hwDriveAudio.ensure();
     };
     const onKeyUp = (e) => {
       const k = KEYS[e.code];
@@ -4781,19 +5038,19 @@ registerGame({
       raf = requestAnimationFrame(loop);
     };
     const onVis = () => {
-      if (document.hidden) { paused = true; cancelAnimationFrame(raf); }
-      else if (!dead) { paused = false; last = 0; raf = requestAnimationFrame(loop); }
+      if (document.hidden) { paused = true; cancelAnimationFrame(raf); hwDriveAudio.suspend(); }
+      else if (!dead) { paused = false; last = 0; hwDriveAudio.resume(); raf = requestAnimationFrame(loop); }
     };
     document.addEventListener("visibilitychange", onVis);
     raf = requestAnimationFrame(loop);
     const cleanup = () => {
       dead = true;
+      hwDriveAudio.stop();
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("resize", onResize);
-      if (audio) { try { audio.ctx.close(); } catch (e) {} audio = null; }
       renderer.dispose();
       scene.traverse((o) => {
         if (o.geometry && o.geometry.dispose) o.geometry.dispose();
@@ -4819,7 +5076,8 @@ registerGame({
       hwBiomeAt, hwTrafficCap, hwCollide,
       segments: () => segments.size,
       trafficCap: () => Math.min(TRAFFIC_MAX, hwTrafficCap(absZ / 1000)),
-      muted: () => muted,
+      muted: () => hwDriveAudio.pref().mode === "off",
+      audioPref: () => hwDriveAudio.pref(),
     };
     return cleanup;
   }
