@@ -6972,4 +6972,9 @@ your profile; check loading speed and fix problems.
   games.js 298,693 B unchanged.
 - Regression 295/295 (21 suites first failed on stale count
   pins for the new lazy-load calls; pins re-based, all 21
-  re-passed standalone). Live-verified TBD.
+  re-passed standalone). Live-verified: shell 5x ?v=308 /
+  0x ?v=307, /health 200, served app.js/style.css/games.js
+  MD5 match repo, admin sections 25, sprite 60, only
+  telegram + app.js eager scripts. Commits a5768130 + this
+  PRD numbers commit. Owner phone check pending: profile
+  views section, faster first load, Games still opens.
