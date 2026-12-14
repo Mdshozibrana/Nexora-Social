@@ -6936,3 +6936,40 @@ tones from a horn-compilation reference; Highway Drive stuck on
   match repo, admin sections 25, sprite 60. Commits e8ef212e
   + this PRD numbers commit. Owner phone check pending:
   realistic look, horn/yield feel, drift, veil lift.
+
+## Phase 308 — Profile views + loading speed (Dec 15, 2026)
+
+Owner order Dec 15 ~01:36 Dhaka: show who/how many viewed
+your profile; check loading speed and fix problems.
+
+- Profile views: new profile_views table (one row per
+  profile+viewer; repeats collapse, count bumps at most
+  hourly, latest time kept). Recorded inside GET
+  /users/{id} — no extra client call. Self-views, official
+  and managed accounts never recorded; blocked already 404;
+  90-day retention prune; rate-limited soft (over-budget
+  simply not recorded). GET /me/profile-views returns unique
+  viewers + total views + latest 50 viewers (name,
+  @username, avatar, time); blocked viewers excluded from
+  list and counts. Own profile shows "Profile views: N
+  people · M total" with person rows; tap opens the member.
+  Backup tables 68 -> 69, RLS grant list updated, routes
+  235 -> 236.
+- Loading speed audit (before): boot download shell 18.8 KB
+  gz + style.css 76.8 KB gz + app.js 177.5 KB gz +
+  three.min.js 152.2 KB gz + games.js 85.1 KB gz =
+  ~510 KB gz, of which Three+games (~237 KB gz, ~46%) were
+  eager though only Games/mascot need them. Cache headers
+  and gzip already correct (Phase 38); boot API = /auth +
+  badges; keepalive running.
+- Fix: three.min.js + games.js lazy-load on first Games
+  open or idle preload after boot (ensureGamesAssets,
+  retry on failure, mascot 3D inits when Three arrives).
+  Boot download drops by ~237 KB gz (~46%); Feed paints
+  first. Highway veil fix from 307 verified intact.
+- Version ?v=308. Routes 236, backup tables 69, sprite 60,
+  admin sections 25. app.js 669,502 B (ceiling 680,000).
+  games.js 298,693 B unchanged.
+- Regression 295/295 (21 suites first failed on stale count
+  pins for the new lazy-load calls; pins re-based, all 21
+  re-passed standalone). Live-verified TBD.

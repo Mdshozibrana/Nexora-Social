@@ -5348,3 +5348,8 @@ html[data-theme] .drv-horn-btn { position: absolute; right: 12px; bottom: 214px;
 html[data-theme] .drv-horn-btn:active { background: #D97706; color: #FFFFFF; }
 html[data-theme] .drv-drift-btn { position: absolute; left: 12px; bottom: 150px; z-index: 4; min-width: 84px; min-height: 56px; border-radius: 12px; border: 1px solid rgba(103, 232, 249, .6); background: rgba(8, 47, 73, .85); color: #CFFAFE; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
 html[data-theme] .drv-drift-btn.on { background: #0E7490; color: #FFFFFF; }
+
+/* Phase 308: profile views section (own profile). */
+.pv-section { margin: 12px 0; }
+.pv-head { font-weight: 600; font-size: 15px; margin: 4px 2px 8px; }
+.pv-head .ic { vertical-align: -3px; }

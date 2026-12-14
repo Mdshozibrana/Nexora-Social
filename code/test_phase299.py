@@ -5,7 +5,7 @@ post menu sheet open while Feed scrolled behind it. All bottom
 sheets share #reel-sheet-wrap; showReelSheet()/closeReelMenu()
 reuse the Phase 108 #app-scroll.sheet-open lock, save/restore
 scrollTop exactly; sheet caps height and scrolls itself;
-backdrop touch-action none. Routes 235, backup 68, sprite 60,
+backdrop touch-action none. Routes 235, backup 69, sprite 60,
 admin 25 unchanged. Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -80,20 +80,20 @@ BOB = H(702, "Bob", "bob299")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=307") == 5, HTML.count("?v=307")
+assert HTML.count("?v=308") == 5, HTML.count("?v=308")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=307") == 4, JS.count("?v=307")
+assert JS.count("?v=308") == 6, JS.count("?v=308")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=307"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=308"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert _health_version() == 307, _health_version()
+assert _health_version() == 308, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 235, len(paths)
-assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
+assert len(paths) == 236, len(paths)
+assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=307, routes 235, backup 68, health 307 OK")
+print("1. version ?v=308, routes 236, backup 69, health 308 OK")
 
 # --- 2. Sheet lock wiring in client ---------------------------------------
 assert "function showReelSheet()" in JS
@@ -150,7 +150,7 @@ print("4b. node harness fails on pre-299 files OK")
 
 # --- 5. Served assets ------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=307") == 5
+assert html.count("?v=308") == 5
 served_js = c.get("/webapp/app.js").text
 assert "function showReelSheet()" in served_js
 served_css = c.get("/webapp/style.css").text

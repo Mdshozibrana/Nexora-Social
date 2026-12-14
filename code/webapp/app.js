@@ -91,6 +91,34 @@ function loadVendorCSS(href) {
   _vendorPromises[href] = p;
   return p;
 }
+// Phase 308 (owner: check loading speed): Three.js (608 KB) +
+// games.js (299 KB) no longer load at boot — together they were
+// ~40% of the boot download. They load once, on first Games
+// open, or quietly at idle after boot (whichever comes first),
+// so the Feed paints first and the mascot 3D still appears.
+let _gamesAssetsP = null;
+function ensureGamesAssets() {
+  if (_gamesAssetsP) return _gamesAssetsP;
+  _gamesAssetsP = (async () => {
+    const okThree = await loadVendor("vendor/three/three.min.js?v=308");
+    const okGames = await loadVendor("games.js?v=308");
+    if (okThree && !mascotTickFn
+        && typeof mascotInit3D === "function") mascotInit3D();
+    if (!okGames) _gamesAssetsP = null;  // allow a retry tap
+    return okGames;
+  })();
+  return _gamesAssetsP;
+}
+async function openGamesLazy() {
+  const grid = $("game-grid");
+  if (grid && !grid.children.length)
+    grid.innerHTML = '<p class="hint">Loading games…</p>';
+  const ok = await ensureGamesAssets();
+  if (!ok && grid && !grid.children.length)
+    grid.innerHTML = '<p class="hint">Games could not load. '
+      + '<button type="button" class="stats-link" '
+      + 'onclick="openGamesLazy()">Retry</button></p>';
+}
 let tab = "explore";
 let feedCursor = null;
 let profileId = null;
@@ -486,6 +514,7 @@ function showView(name, viaBack) {
     "designs", "games", "tasks", "leaderboard",
     "profile"].includes(name));
   if (name !== "game" && typeof stopGame === "function") stopGame();
+  if (name === "games" || name === "game") openGamesLazy();
   if (name === "tasks") loadTasks();
   if (name === "qr") loadMyQr();
   if (name === "saved") loadSaved();
@@ -638,8 +667,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=307"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=307")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=308"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=308")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -816,8 +845,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=307"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=307")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=308"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=308")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -5136,6 +5165,42 @@ function restoreProfile() {
   if (id > 0) openProfile(id);
 }
 
+// Phase 308 (owner): who viewed your profile — own profile
+// only. Unique people + total views, latest viewers as person
+// rows (297 style), tap opens that member.
+async function loadProfileViews(box) {
+  try {
+    const r = await api("/me/profile-views");
+    const sec = document.createElement("div");
+    sec.className = "pv-section";
+    const head = document.createElement("div");
+    head.className = "pv-head";
+    head.innerHTML = icon("eye") + " Profile views: "
+      + r.unique_viewers + (r.unique_viewers === 1 ? " person" : " people")
+      + " · " + r.total_views + " total";
+    sec.appendChild(head);
+    if (!r.viewers.length) {
+      const p = document.createElement("p");
+      p.className = "hint";
+      p.textContent = "No profile views yet. Share your profile "
+        + "to get discovered.";
+      sec.appendChild(p);
+    }
+    r.viewers.forEach(v => {
+      const when = new Date(v.viewed_at);
+      const sub = (v.username ? "@" + v.username + " · " : "")
+        + when.toLocaleDateString(undefined,
+            { day: "numeric", month: "short" })
+        + " " + when.toLocaleTimeString(undefined,
+            { hour: "numeric", minute: "2-digit" })
+        + (v.view_count > 1 ? " · " + v.view_count + " views" : "");
+      sec.appendChild(personRow(v, sub,
+        () => openProfile(v.telegram_id)));
+    });
+    box.appendChild(sec);
+  } catch (e) { /* profile still renders without the section */ }
+}
+
 async function openProfile(userId) {
   profileId = userId;
   // Phase 146: remember the profile being viewed so a reload
@@ -5289,6 +5354,7 @@ async function openProfile(userId) {
     // hero — they already live in Settings ("My level"). The
     // shared level renderer stays: Settings still uses it.
     box.appendChild(hero);
+    if (ownProfile) loadProfileViews(box);
     await loadHighlights(userId, box);
     // Phase 199: Profile/Portfolio dropdown — only when this
     // member's portfolio is on and the viewer may see it
@@ -10077,6 +10143,11 @@ function bootOk() {
   // Phase 146: a deep link (start param) wins; otherwise a
   // reload re-opens the profile the member was viewing.
   if (!routeStartParam()) restoreProfile();
+  // Phase 308: preload the games bundle at idle so opening
+  // Games later is instant, without slowing first paint.
+  const idle = window.requestIdleCallback
+    || ((cb) => setTimeout(cb, 4000));
+  idle(() => { ensureGamesAssets(); });
 }
 
 function bootFailed(err) {

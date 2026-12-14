@@ -51,7 +51,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   onboarding_drips,
   notifications, notifications_log, payout_requests, points_ledger,
   poll_options, poll_votes, polls, portfolio_items, portfolios,
-  post_media, post_shares, post_views, posts, referrals,
+  post_media, post_shares, post_views, posts, profile_views, referrals,
   reports, saved_collection_posts, saved_collections, saved_posts,
   scheduled_posts, security_events, service_requests,
   skill_entries, stories,

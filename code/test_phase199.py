@@ -414,21 +414,21 @@ assert '(currentTab === "portfolio" ? "Portfolio" : "Profile") + " ▾"' in JS
 assert "pf-cover" in CSS and ".pf-work-grid" in CSS
 assert ".pf-dd-menu" in CSS and ".pf-edit-row" in CSS
 assert ".pf-work-card" in CSS and ".pf-picker" not in CSS  # dead CSS removed Phase 293
-assert HTML.count("?v=307") == 5, HTML.count("?v=307")
+assert HTML.count("?v=308") == 5, HTML.count("?v=308")
 assert "?v=20" + "0" not in HTML
-assert "app.js?v=307" in HTML and "games.js?v=307" in HTML
+assert "app.js?v=308" in HTML and "games.js?v=308" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=307" in BOT and "/?v=19" + "8" not in BOT
+assert "/?v=308" in BOT and "/?v=19" + "8" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
-assert len(paths) == 235, len(paths)
+assert len(paths) == 236, len(paths)
 for want in ("/users/{telegram_id}/portfolio", "/me/portfolio",
              "/me/portfolio/items",
              "/me/portfolio/items/{item_id}",
              "/me/portfolio/items/reorder"):
     assert want in paths, want
-assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 print("10. client + version + routes + backup OK")
 
 print("PHASE 199 SERVER OK")

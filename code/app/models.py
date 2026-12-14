@@ -604,6 +604,23 @@ class PostView(Base):
     __table_args__ = (UniqueConstraint("post_id", "user_id"),)
 
 
+class ProfileView(Base):
+    """Phase 308 (owner): who viewed whose profile — one row per
+    (profile, viewer); repeat views collapse into the same row
+    (view_count bumps at most once an hour, viewed_at is the
+    latest). Self-views and the official/managed accounts are
+    never recorded; rows older than 90 days are pruned."""
+    __tablename__ = "profile_views"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    profile_id = Column(BigInteger, ForeignKey("users.telegram_id"),
+                        index=True)
+    viewer_id = Column(BigInteger, ForeignKey("users.telegram_id"))
+    view_count = Column(Integer, default=1, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    viewed_at = Column(DateTime, default=datetime.utcnow)
+    __table_args__ = (UniqueConstraint("profile_id", "viewer_id"),)
+
+
 class DesignView(Base):
     """Phase 31: UNIQUE views of a design — one row per
     (design, viewer), recorded when the detail sheet opens."""

@@ -96,6 +96,9 @@ RATE_LIMITS = {
     "heartbeat": (240, 3600),
     "ad_shown": (60, 3600),
     "view": (300, 3600),
+    # Phase 308: profile-view recording rides the profile GET;
+    # over-budget views are simply not recorded (never a 429).
+    "profile_view": (300, 3600),
     # Phase 260: Weekly Challenge — complete is once a week,
     # watch reports at most once per 20s per video, timezone
     # once per app load; 60/hour is plenty.

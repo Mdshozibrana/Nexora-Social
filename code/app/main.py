@@ -4578,6 +4578,93 @@ def toggle_comment_like(post_id: int, comment_id: int,
 # Profiles and follows (PRD section 4, MVP items 2 and 6)
 # ---------------------------------------------------------------------------
 
+# Phase 308 (owner): profile views — who viewed your profile.
+_PROFILE_VIEW_DEDUPE_S = 3600       # count a repeat at most hourly
+_PROFILE_VIEW_RETENTION_D = 90      # rows older than this are pruned
+
+
+def _record_profile_view(db, viewer, profile_id):
+    """Record one profile view, collapsing repeats. Never counts
+    self-views, the official account, or managed/test accounts;
+    over-budget viewers are silently not recorded. Best-effort:
+    a recording failure must never break the profile page."""
+    try:
+        if viewer.telegram_id == profile_id:
+            return
+        if viewer.telegram_id == OFFICIAL_ID or viewer.is_managed:
+            return
+        limit, window = RATE_LIMITS["profile_view"]
+        if not ratelimit.hit("profile_view",
+                             f"u{viewer.telegram_id}", limit, window):
+            return
+        now = datetime.utcnow()
+        row = db.query(models.ProfileView).filter_by(
+            profile_id=profile_id,
+            viewer_id=viewer.telegram_id).first()
+        if row is None:
+            db.add(models.ProfileView(
+                profile_id=profile_id, viewer_id=viewer.telegram_id,
+                view_count=1, created_at=now, viewed_at=now))
+        else:
+            if (now - row.viewed_at).total_seconds() \
+                    >= _PROFILE_VIEW_DEDUPE_S:
+                row.view_count = (row.view_count or 1) + 1
+            row.viewed_at = now
+        # Bounded retention: prune this profile's stale rows.
+        cutoff = now - timedelta(days=_PROFILE_VIEW_RETENTION_D)
+        db.query(models.ProfileView).filter(
+            models.ProfileView.profile_id == profile_id,
+            models.ProfileView.viewed_at < cutoff).delete(
+                synchronize_session=False)
+        db.commit()
+    except Exception:
+        db.rollback()
+
+
+@app.get("/me/profile-views")
+def my_profile_views(user: models.User = Depends(current_user),
+                     db: Session = Depends(get_db)):
+    """Phase 308: the owner's own profile-view stats — unique
+    viewers, total views, and the latest viewers (name,
+    @username, avatar, time). Blocked members (either way)
+    never appear or count. Owner-only by construction: the
+    profile is always the caller's."""
+    cutoff = datetime.utcnow() - timedelta(
+        days=_PROFILE_VIEW_RETENTION_D)
+    rows = (db.query(models.ProfileView)
+            .filter(models.ProfileView.profile_id == user.telegram_id,
+                    models.ProfileView.viewed_at >= cutoff)
+            .order_by(models.ProfileView.viewed_at.desc())
+            .all())
+    viewers = []
+    total = 0
+    for row in rows:
+        if (_blocked_by(db, user.telegram_id, row.viewer_id)
+                or _blocked_by(db, row.viewer_id, user.telegram_id)):
+            continue
+        total += row.view_count or 1
+        if len(viewers) < 50:
+            v = db.get(models.User, row.viewer_id)
+            if v is None:
+                continue
+            viewers.append({
+                "telegram_id": v.telegram_id,
+                "first_name": v.first_name,
+                "username": v.username,
+                "photo_file_id": v.photo_file_id,
+                "verified": _verified(v),
+                "view_count": row.view_count or 1,
+                "viewed_at": row.viewed_at.isoformat() + "Z",
+            })
+    return {"unique_viewers": len([r for r in rows
+                                   if not _blocked_by(
+                                       db, user.telegram_id, r.viewer_id)
+                                   and not _blocked_by(
+                                       db, r.viewer_id,
+                                       user.telegram_id)]),
+            "total_views": total, "viewers": viewers}
+
+
 @app.get("/users/{telegram_id}")
 def public_profile(telegram_id: int, user: models.User = Depends(current_user),
                    db: Session = Depends(get_db)):
@@ -4598,6 +4685,9 @@ def public_profile(telegram_id: int, user: models.User = Depends(current_user),
     if (_blocked_by(db, telegram_id, user.telegram_id)
             or _blocked_by(db, user.telegram_id, telegram_id)):
         raise HTTPException(404, "User not found")
+    # Phase 308: count this profile view (collapses repeats,
+    # skips self/official/managed; blocked already 404'd above).
+    _record_profile_view(db, user, telegram_id)
     followers = db.query(models.Follow).filter_by(following_id=telegram_id).count()
     if telegram_id == OFFICIAL_ID:
         followers += OFFICIAL_FOLLOWER_BASE  # official account starts at 10k
@@ -11983,6 +12073,8 @@ _BACKUP_TABLES = [
     ("announcement_reads", models.AnnouncementRead),
     # Phase 295: onboarding section-guide drip state.
     ("onboarding_drips", models.OnboardingDrip),
+    # Phase 308: profile-view rows (who viewed whose profile).
+    ("profile_views", models.ProfileView),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
 _BACKUP_MAX_BYTES = 50 * 1024 * 1024

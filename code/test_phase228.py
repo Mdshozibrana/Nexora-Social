@@ -314,22 +314,22 @@ with TestClient(app) as c:
 
     # --- 4. version pins + routes + backup + health. ---
     html = c.get("/webapp/").text
-    assert html.count("?v=307") == 5, html.count("?v=307")
+    assert html.count("?v=308") == 5, html.count("?v=308")
     assert ("?v=27" + "0") not in html
-    assert "app.js?v=307" in html and "games.js?v=307" in html
-    assert "style.css?v=307" in html
+    assert "app.js?v=308" in html and "games.js?v=308" in html
+    assert "style.css?v=308" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=307") == 4, js.count("?v=307")
+    assert js.count("?v=308") == 6, js.count("?v=308")
     assert ("?v=27" + "0") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=307"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=308"' in BOT
     assert ("/?v=22" + "9") not in BOT
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 235, len(paths)
+    assert len(paths) == 236, len(paths)
     assert "/games/plane-landing/score" in paths
     assert "/games/plane-landing/leaderboard" in paths
-    assert len(main_mod._BACKUP_TABLES) == 68, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 307, main_mod._health_version()
+    assert len(main_mod._BACKUP_TABLES) == 69, len(main_mod._BACKUP_TABLES)
+    assert main_mod._health_version() == 308, main_mod._health_version()
     print("4. version pins + routes + backup + health OK")
 
     # --- 5. Node harness: drive the plane game. ---
@@ -350,7 +350,7 @@ with TestClient(app) as c:
 
     # --- 6. served assets. ---
     html = c.get("/webapp/").text
-    assert html.count("?v=307") == 5
+    assert html.count("?v=308") == 5
     assert ("?v=27" + "0") not in html
     served_games = c.get("/webapp/games.js").text
     for _m in ("plane-landing", "Island Plane Landing", "pl-mute",

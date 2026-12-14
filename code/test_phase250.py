@@ -14,7 +14,7 @@ version, whose get_logger accepts the call). A fresh venv built from
 the pinned requirements.txt serves /health 200 + /webapp/ 200
 (proof script /tmp/phase250_smoke.py).
 
-1. Versions ?v=307, routes 235, backup 68, health 307, size
+1. Versions ?v=308, routes 236, backup 69, health 308, size
    ceiling, sprite 60.
 2. The pin: exact line, no unpinned opentelemetry, installed
    version is 1.45.2, and the EXACT get_logger call FastAPI makes
@@ -26,7 +26,7 @@ the pinned requirements.txt serves /health 200 + /webapp/ 200
 5. Node harness: positive + negative control (pinned to the
    rollback commit 4b9aba7).
 6. Served assets carry the markers.
-UNCHANGED (guarded here): routes 235, backup 68; English-only
+UNCHANGED (guarded here): routes 236, backup 69; English-only
 strings; the 249 fixes; RLS code; bot polling untouched.
 Plain script (run.sh runs it directly).
 """
@@ -88,22 +88,22 @@ def make_init_data(user, auth_date=None):
     return urllib.parse.urlencode(params)
 
 
-# --- 1. Version pins: ?v=307, routes 235, backup 68, health 307. --------
-assert HTML.count("?v=307") == 5, HTML.count("?v=307")
+# --- 1. Version pins: ?v=308, routes 236, backup 69, health 308. --------
+assert HTML.count("?v=308") == 5, HTML.count("?v=308")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=307") == 4, JS.count("?v=307")
+assert JS.count("?v=308") == 6, JS.count("?v=308")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=307"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=308"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=307" in HTML
-assert "style.css?v=307" in HTML
-assert _health_version() == 307, _health_version()
+assert "games.js?v=308" in HTML
+assert "style.css?v=308" in HTML
+assert _health_version() == 308, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 235, len(paths)
-assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
+assert len(paths) == 236, len(paths)
+assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=307, routes 235, backup 68, health 307, sprite 60 OK")
+print("1. version ?v=308, routes 236, backup 69, health 308, sprite 60 OK")
 
 # --- 2. The pin: exact, only, installed, and callable as FastAPI does. ----
 assert "opentelemetry-api==1.45.2" in REQ, REQ
@@ -139,7 +139,7 @@ r = c.get("/health")
 assert r.status_code == 200, r.text
 assert r.json() == {"ok": True, "app": "Nexora Social"}, r.text
 html_live = c.get("/webapp/").text
-assert html_live.count("?v=307") == 5, html_live.count("?v=307")
+assert html_live.count("?v=308") == 5, html_live.count("?v=308")
 assert ("?v=27" + "0") not in html_live
 # An authenticated API call too — the telemetry middleware wraps it.
 d1 = make_init_data({"id": 111, "first_name": "Alice", "username": "alice"})
@@ -189,17 +189,17 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. requirements.txt pins opentelemetry-api==1.45.2" in r.stdout, r.stdout
 assert "FAIL B2. vendor/maplibre/ is gone from disk" in r.stdout, r.stdout
 assert "FAIL B3. no query-param token read in media_proxy" in r.stdout, r.stdout
-assert "FAIL C1. shell 5x ?v=307, 0x ?v=306" in r.stdout, r.stdout
+assert "FAIL C1. shell 5x ?v=308, 0x ?v=307" in r.stdout, r.stdout
 print("5b. node harness fails on pre-250 files OK (reproduction proven)")
 
 # --- 6. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=307") == 5, html.count("?v=307")
+assert html.count("?v=308") == 5, html.count("?v=308")
 assert ("?v=27" + "0") not in html
 assert "Daily auto-backup to my Telegram" in html
 served_js = c.get("/webapp/app.js").text
-for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=307")',
-               'loadVendor("vendor/mapillary/mapillary.js?v=307")',
+for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=308")',
+               'loadVendor("vendor/mapillary/mapillary.js?v=308")',
                '"on (daily)"',
                "function mediaUrl",
                "if (days > 7)"):

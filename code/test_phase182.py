@@ -479,21 +479,21 @@ print("L17/L18/M21 JS (foot profile, AbortController, 9 s budget, "
       "honest auth line, 10 s viewer race) OK")
 
 # --- 9. Version, markers, routes, backup tables --------------------------
-assert HTML.count("?v=307") == 5, HTML.count("?v=307")
+assert HTML.count("?v=308") == 5, HTML.count("?v=308")
 assert "?v=18" + "1" not in HTML
 r = c.get("/admin/health", headers=ADMIN)
 assert r.status_code == 200, r.text
-assert r.json()["version"] == 307, r.json()
-assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
+assert r.json()["version"] == 308, r.json()
+assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
-assert len(r.json()["tables"]) == 68, len(r.json()["tables"])
+assert len(r.json()["tables"]) == 69, len(r.json()["tables"])
 for m in ("_looks_phone_like",
           "phone numbers aren't allowed — contact happens by DM",
           "This member is not available",
           "NB_SV_LOOKUP_BUDGET_MS",
           "NB_SV_ATTEMPT_MS"):
     assert m in MAIN or m in JS, m
-print("version ?v=307 x10 + health 182 + routes/backup markers OK")
+print("version ?v=308 x10 + health 182 + routes/backup markers OK")
 
 print("PHASE 182 OK")

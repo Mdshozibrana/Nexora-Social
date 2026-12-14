@@ -21,7 +21,7 @@ security_audit_2026-12-04.md (13 PASS / 2 Partial / 1 FAIL):
 RLS is NOT in this phase (separate enablement step, still
 blocked). Phase 248 (Earn page) is untouched.
 
-1. Versions ?v=307, routes 235, backup 68, health 307, size
+1. Versions ?v=308, routes 236, backup 69, health 308, size
    ceiling, sprite 60.
 2. Server: daily-backup due logic + one due run end-to-end.
 3. Server: media carriers — header/cookie open the file,
@@ -33,7 +33,7 @@ blocked). Phase 248 (Earn page) is untouched.
 7. Served assets carry the markers.
 UNCHANGED (guarded here): the >7-day no-backup alarm;
 museum_items still backed up; RLS code; consent/legal pages;
-routes 235, backup 68; English-only strings.
+routes 236, backup 69; English-only strings.
 Plain script (run.sh runs it directly).
 """
 import asyncio
@@ -204,22 +204,22 @@ def get_setting(key):
         return row.value if row is not None else None
 
 
-# --- 1. Version pins: ?v=307, routes 235, backup 68, health 307. --------
-assert HTML.count("?v=307") == 5, HTML.count("?v=307")
+# --- 1. Version pins: ?v=308, routes 236, backup 69, health 308. --------
+assert HTML.count("?v=308") == 5, HTML.count("?v=308")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=307") == 4, JS.count("?v=307")
+assert JS.count("?v=308") == 6, JS.count("?v=308")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=307"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=308"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=307" in HTML
-assert "style.css?v=307" in HTML
-assert _health_version() == 307, _health_version()
+assert "games.js?v=308" in HTML
+assert "style.css?v=308" in HTML
+assert _health_version() == 308, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 235, len(paths)
-assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
+assert len(paths) == 236, len(paths)
+assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=307, routes 235, backup 68, health 307, sprite 60 OK")
+print("1. version ?v=308, routes 236, backup 69, health 308, sprite 60 OK")
 
 # --- 2. Server: daily-backup due logic + one due run. ----------------------
 for h in (ALICE, BOB):
@@ -267,7 +267,7 @@ assert chat_id == 777, chat_id
 assert fname.startswith("nexora-auto-backup-"), fname
 payload = json.loads(data.decode("utf-8"))
 assert payload["format"] == "nexora-backup", payload["format"]
-assert len(payload["tables"]) == 68, len(payload["tables"])
+assert len(payload["tables"]) == 69, len(payload["tables"])
 assert "museum_items" in payload["tables"], "museum table stays backed up"
 assert "Daily auto-backup" in caption or "daily auto-backup" in caption, caption
 last_run = get_setting("auto_backup_last_run")
@@ -328,8 +328,8 @@ assert '"on (weekly)"' not in JS, "weekly status line remains"
 assert "Weekly auto-backup" not in JS, "weekly backup label in app.js"
 assert "vendor/maplibre" not in JS, "maplibre path in app.js"
 assert "vendor/maplibre" not in HTML, "maplibre path in shell"
-assert 'loadVendor("vendor/leaflet/leaflet.js?v=307")' in JS
-assert 'loadVendor("vendor/mapillary/mapillary.js?v=307")' in JS
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=308")' in JS
+assert 'loadVendor("vendor/mapillary/mapillary.js?v=308")' in JS
 assert "if (days > 7)" in JS, "the >7-day no-backup alarm moved"
 assert "_AUTO_BACKUP_PERIOD = timedelta(days=1)" in MAIN
 assert "Nexora daily auto-backup" in MAIN
@@ -344,7 +344,7 @@ r = c.get("/health")
 assert r.status_code == 200, r.status_code
 assert r.json()["ok"] is True, r.text
 html_live = c.get("/webapp/").text
-assert html_live.count("?v=307") == 5, html_live.count("?v=307")
+assert html_live.count("?v=308") == 5, html_live.count("?v=308")
 assert ("?v=27" + "0") not in html_live
 print("5. live /health + /webapp/ OK")
 
@@ -381,17 +381,17 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. auto-backup period is 1 day" in r.stdout, r.stdout
 assert "FAIL B1. vendor/maplibre/ is gone from disk" in r.stdout, r.stdout
 assert "FAIL C1. no query-param token read in media_proxy" in r.stdout, r.stdout
-assert "FAIL D1. shell 5x ?v=307, 0x ?v=306" in r.stdout, r.stdout
+assert "FAIL D1. shell 5x ?v=308, 0x ?v=307" in r.stdout, r.stdout
 print("6b. node harness fails on pre-249 files OK (reproduction proven)")
 
 # --- 7. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=307") == 5, html.count("?v=307")
+assert html.count("?v=308") == 5, html.count("?v=308")
 assert ("?v=27" + "0") not in html
 assert "Daily auto-backup to my Telegram" in html
 served_js = c.get("/webapp/app.js").text
-for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=307")',
-               'loadVendor("vendor/mapillary/mapillary.js?v=307")',
+for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=308")',
+               'loadVendor("vendor/mapillary/mapillary.js?v=308")',
                '"on (daily)"',
                "function mediaUrl",
                "if (days > 7)"):
