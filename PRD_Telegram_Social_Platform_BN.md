@@ -6931,4 +6931,8 @@ tones from a horn-compilation reference; Highway Drive stuck on
 - Version ?v=307. Routes 235, backup tables 68, sprite 60,
   admin sections 25 unchanged. app.js 666,509 B (ceiling
   680,000). games.js 298,693 B.
-- Regression/live numbers: filled after deploy verification.
+- Regression 294/294. Live-verified: shell 5x ?v=307 / 0x
+  ?v=306, /health 200, served app.js/style.css/games.js MD5
+  match repo, admin sections 25, sprite 60. Commits e8ef212e
+  + this PRD numbers commit. Owner phone check pending:
+  realistic look, horn/yield feel, drift, veil lift.
