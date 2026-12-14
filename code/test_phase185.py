@@ -18,8 +18,8 @@
    reset the endpoint works again (proving the 429 was the bucket,
    not a broken endpoint). The delete still wipes the managed
    account completely (Phase 24 semantics, unchanged).
-4. Version + routes + backup pins: shell ?v=299 (x10), bot menu
-   /?v=299, ?v=299 gone from the shell, 183 routes, 52 backup
+4. Version + routes + backup pins: shell ?v=300 (x10), bot menu
+   /?v=300, ?v=300 gone from the shell, 183 routes, 52 backup
    tables, /admin/health version 185.
 Plain script (run.sh runs it with python directly).
 """
@@ -229,9 +229,9 @@ finally:
 print("3. DELETE /admin/fake-users/{id} rate-limited in admin_mutation OK")
 
 # --- 4. Version + routes + backup pins --------------------------------------
-assert HTML.count("?v=299") == 5, HTML.count("?v=299")
+assert HTML.count("?v=300") == 5, HTML.count("?v=300")
 assert "?v=18" + "4" not in HTML
-assert "/?v=299" in BOT and "/?v=18" + "4" not in BOT
+assert "/?v=300" in BOT and "/?v=18" + "4" not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert "/admin/fake-users/{telegram_id}" in paths
@@ -240,7 +240,7 @@ assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 68, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 r = c.get("/admin/health", headers=ADMIN)
-assert r.json()["version"] == 299, r.json()
-print("4. version ?v=299 + routes 183 + backup 52 OK")
+assert r.json()["version"] == 300, r.json()
+print("4. version ?v=300 + routes 183 + backup 52 OK")
 
 print("PHASE 185 OK")

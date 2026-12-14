@@ -40,5 +40,5 @@ assert "max-height: calc(100vh - 20px)" not in CSS
 assert "overflow-y: auto" in CSS
 print("sidebar layering OK")
 
-assert "app.js?v=299" in HTML and "style.css?v=299" in HTML
+assert "app.js?v=300" in HTML and "style.css?v=300" in HTML
 print("PHASE 79 OK")

@@ -614,22 +614,24 @@ registerGame({
 });
 
 // --------------------------------------------- Phase 195: Forest Drive --
-// Owner (Nov 27, 11:08 Dhaka): "Game Section এ এটা এড করবা" — the
-// 3D autumn-forest driving game from his reference video, rebuilt in
-// our stack (vanilla JS + vendored Three.js r149, no React, no CDN):
-// a red jeep on a dirt-road loop through low-poly autumn trees, a
-// lake, chase camera, minimap, speed in km/h, WASD/arrows + touch
-// buttons. Arcade physics: gas/brake/reverse, speed-sensitive
-// steering, grass slows you down, trees stop you (no damage model).
-// Best speed is stored per account (nxGet/nxSet), like Archery's
-// best — games award no points. The video's look (orange dirt,
-// autumn trees, lake, minimap bottom-left, speed bottom-right) is
-// matched from its frames; its React animation-library code is NOT
-// reused.
+// Phase 300 (owner Dec 14, 12:46 Dhaka): the closed dirt loop becomes
+// an endless road — thousands of km, scenery blending gradually
+// through forest, meadow, village settlement (houses + shops),
+// desert, snow, coast and city (buildings, shopfronts, lamps), with
+// a distance counter and best distance. Segments recycle around the
+// jeep (bounded memory), colours lerp over a blend zone so nothing
+// hard-cuts, and the touch controls sit clear of the bottom nav
+// (body.game-open hides the nav; see style.css Phase 300 block).
+// Original Phase 195: 3D autumn-forest driving game from his
+// reference video, rebuilt in our stack (vanilla JS + vendored
+// Three.js r149, no React, no CDN). Arcade physics: gas/brake/
+// reverse, speed-sensitive steering, grass slows you down, roadside
+// objects stop you (no damage model). Best speed + best distance
+// stored per account (nxGet/nxSet) — games award no points.
 registerGame({
   id: "forest-drive", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#BFE3F2"/><circle cx="50" cy="13" r="6" fill="#FFD93D"/><path d="M12 30 l5-10 h4 l5 10z" fill="#2FA84F"/><rect x="16" y="30" width="2" height="6" fill="#8B5E34"/><path d="M46 28 l5-8 h4 l5 8z" fill="#2FA84F"/><rect x="50" y="28" width="2" height="8" fill="#8B5E34"/><rect x="6" y="42" width="52" height="12" rx="6" fill="#6B7280"/><line x1="10" y1="48" x2="54" y2="48" stroke="#F9FAFB" stroke-width="2" stroke-dasharray="6 6"/><path d="M16 42 v-6 h10 l4-6 h8 l4 6 h6 v6z" fill="#E5484D"/><circle cx="22" cy="43" r="4" fill="#1F2937"/><circle cx="22" cy="43" r="1.6" fill="#D1D5DB"/><circle cx="42" cy="43" r="4" fill="#1F2937"/><circle cx="42" cy="43" r="1.6" fill="#D1D5DB"/></svg>', name: "Forest Drive",
   title: "Forest Drive",
-  desc: "Drive the red jeep — dirt roads, 90 km/h.",
+  desc: "Endless road — villages, desert, snow and city, thousands of km.",
   help: "WASD or arrow keys to drive. On your phone use the ◀ ▶ steer and GAS / BRAKE buttons below.",
   start(stage, setScore) {
     if (typeof THREE === "undefined" || !window.WebGLRenderingContext) {
@@ -639,83 +641,61 @@ registerGame({
       stage.appendChild(p);
       return () => {};
     }
-    // --- deterministic world: the same forest on every load ---
-    let seed = 195195;
-    const rng = () => {
-      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
-      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-    const WORLD = 200, ROAD_RX = 58, ROAD_RZ = 40, ROAD_W = 5;
-    const LAKE = { x: -42, z: -30, r: 13 };
-    const roadDist = (x, z) => {
-      const q = Math.sqrt((x / ROAD_RX) * (x / ROAD_RX) + (z / ROAD_RZ) * (z / ROAD_RZ));
-      if (q < 0.0001) return Math.min(ROAD_RX, ROAD_RZ);
-      return Math.hypot(x - x / q, z - z / q);
-    };
-    // --- ground: orange dirt + fallen leaves + the road loop ---
-    const groundTex = (() => {
-      const c = document.createElement("canvas");
-      c.width = 1024; c.height = 1024;
-      const g = c.getContext("2d");
-      g.fillStyle = "#C9712F"; g.fillRect(0, 0, 1024, 1024);
-      const leaf = ["#A85A24", "#D98A45", "#8F4A1E", "#E0A35C", "#7A3E16"];
-      for (let i = 0; i < 2400; i++) {
-        g.fillStyle = leaf[(rng() * leaf.length) | 0];
-        g.beginPath();
-        g.arc(rng() * 1024, rng() * 1024, 1 + rng() * 2.6, 0, 6.2832);
-        g.fill();
+    // --- endless road maths: centreline curve + gentle hills ---
+    const ROAD_W = 5, SEG_LEN = 24, SEG_N = 22;
+    const roadX = (z) => 18 * Math.sin(z * 0.004) + 10 * Math.sin(z * 0.011 + 1.7);
+    const roadY = (z) => 2.0 * Math.sin(z * 0.008) + 1.1 * Math.sin(z * 0.021 + 0.6);
+    const roadDist = (x, z) => Math.abs(x - roadX(z));
+    // --- biomes: lengths in km, colours lerp across the blend zone ---
+    const BIOMES = [
+      { name: "forest",  km: 2.2, ground: 0xC9712F, sky: 0x9A86C8, fog: 0xA990C8, road: 0xD89A5B,
+        objs: [["tree", .68], ["pine", .32]] },
+      { name: "meadow",  km: 1.8, ground: 0x7BAE4A, sky: 0x8FD0F2, fog: 0xBFE3F2, road: 0xC9B18C,
+        objs: [["tree", .4], ["tuft", .38], ["house", .22]] },
+      { name: "village", km: 2.0, ground: 0x8FAE56, sky: 0x9FD8F0, fog: 0xCDEAF5, road: 0xB8A88F,
+        objs: [["house", .44], ["shop", .26], ["stall", .15], ["tree", .15]] },
+      { name: "desert",  km: 2.2, ground: 0xE3C078, sky: 0xF2D8A0, fog: 0xF5E2B8, road: 0xD9B878,
+        objs: [["cactus", .58], ["tuft", .22], ["house", .2]] },
+      { name: "snow",    km: 1.8, ground: 0xEEF2F5, sky: 0xC9DCEC, fog: 0xE2EDF5, road: 0x9AA5B1,
+        objs: [["pine", .78], ["lamp", .22]] },
+      { name: "coast",   km: 1.8, ground: 0xE8D9A8, sky: 0x7FC8F8, fog: 0xBFE8F8, road: 0x8A8F98,
+        objs: [["tree", .3], ["house", .3], ["lamp", .2], ["stall", .2]] },
+      { name: "city",    km: 2.4, ground: 0x6B7280, sky: 0xA8C4E0, fog: 0xC4D4E4, road: 0x3F454D,
+        objs: [["building", .5], ["shop", .3], ["lamp", .2]] },
+    ];
+    const CYCLE_KM = BIOMES.reduce((a, b) => a + b.km, 0);
+    const BLEND_KM = 0.6;
+    const biomeAt = (km) => {
+      let d = ((km % CYCLE_KM) + CYCLE_KM) % CYCLE_KM;
+      for (let i = 0; i < BIOMES.length; i++) {
+        const b = BIOMES[i];
+        if (d < b.km) {
+          const left = b.km - d;
+          const t = left < BLEND_KM
+            ? (() => { const u = 1 - left / BLEND_KM; return u * u * (3 - 2 * u); })()
+            : 0;
+          return { a: b, b: BIOMES[(i + 1) % BIOMES.length], t };
+        }
+        d -= b.km;
       }
-      const S = 1024 / WORLD;
-      const road = (style, w) => {
-        g.strokeStyle = style; g.lineWidth = w * S;
-        g.beginPath();
-        g.ellipse(512, 512, ROAD_RX * S, ROAD_RZ * S, 0, 0, 6.2832);
-        g.stroke();
-      };
-      road("#A85A24", (ROAD_W + 1.6) * 2);
-      road("#D89A5B", ROAD_W * 2);
-      g.strokeStyle = "rgba(120, 66, 22, 0.4)"; g.lineWidth = 4;
-      g.setLineDash([18, 26]);
-      g.beginPath();
-      g.ellipse(512, 512, (ROAD_RX - 1.6) * S, (ROAD_RZ - 1.6) * S, 0, 0, 6.2832);
-      g.stroke();
-      g.beginPath();
-      g.ellipse(512, 512, (ROAD_RX + 1.6) * S, (ROAD_RZ + 1.6) * S, 0, 0, 6.2832);
-      g.stroke();
-      g.setLineDash([]);
-      const tex = new THREE.CanvasTexture(c);
-      tex.encoding = THREE.sRGBEncoding;
-      return tex;
-    })();
-    // --- trees + grass tufts (seeded, clear of road / lake / start) ---
-    const CANOPY = [0xD94F2B, 0xE8862E, 0xE9B949, 0xC23B22, 0x5A8C3C, 0x7BAE4A];
-    const trees = [];
-    let guard = 0;
-    while (trees.length < 64 && guard++ < 1200) {
-      const x = (rng() * 2 - 1) * 92, z = (rng() * 2 - 1) * 92;
-      if (roadDist(x, z) < ROAD_W + 4) continue;
-      if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 4) continue;
-      if (Math.hypot(x, z) < 9) continue;
-      let near = false;
-      for (const t of trees) if (Math.hypot(t.x - x, t.z - z) < 6) { near = true; break; }
-      if (near) continue;
-      trees.push({ x, z, s: 0.8 + rng() * 0.9, pine: rng() < 0.35,
-                   c: CANOPY[(rng() * CANOPY.length) | 0] });
-    }
-    const tufts = [];
-    guard = 0;
-    while (tufts.length < 46 && guard++ < 800) {
-      const a = rng() * 6.2832;
-      const rx = Math.cos(a) * ROAD_RX, rz = Math.sin(a) * ROAD_RZ;
-      const off = ROAD_W + 0.6 + rng() * 2.6;
-      const d = Math.hypot(rx, rz) || 1;
-      const x = rx + rx / d * off, z = rz + rz / d * off;
-      if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 2) continue;
-      tufts.push({ x, z, s: 0.7 + rng() * 0.8 });
-    }
-    // --- DOM: canvas + HUD (panel, minimap, speed, touch buttons) ---
+      return { a: BIOMES[0], b: BIOMES[1], t: 0 };
+    };
+    const lerpCol = (c1, c2, t) => {
+      const r = Math.round(((c1 >> 16) & 255) + (((c2 >> 16) & 255) - ((c1 >> 16) & 255)) * t);
+      const g = Math.round(((c1 >> 8) & 255) + (((c2 >> 8) & 255) - ((c1 >> 8) & 255)) * t);
+      const b = Math.round((c1 & 255) + ((c2 & 255) - (c1 & 255)) * t);
+      return (r << 16) | (g << 8) | b;
+    };
+    const biomeCol = (km, key) => {
+      const m = biomeAt(km);
+      return lerpCol(m.a[key], m.b[key], m.t);
+    };
+    const hash = (n) => {
+      let t = (n * 2654435761) >>> 0;
+      t = Math.imul(t ^ t >>> 15, 2246822519) >>> 0;
+      return ((t ^ t >>> 13) >>> 0) / 4294967296;
+    };
+    // --- DOM: canvas + HUD (help chip/panel, minimap, speed, distance) ---
     const wrap = document.createElement("div");
     wrap.className = "fd-wrap";
     stage.appendChild(wrap);
@@ -729,7 +709,7 @@ registerGame({
     const pClose = document.createElement("button");
     pClose.className = "fd-x";
     pClose.textContent = "×";
-    pClose.onclick = () => { panel.hidden = true; };
+    pClose.onclick = () => { panel.hidden = true; nxSet("nx_forestdrive_help_seen", "1"); };
     panel.append(pTitle, pClose);
     [["W / ↑", "Gas"], ["S / ↓", "Brake / Reverse"], ["A D / ← →", "Steer"],
      ["🌿 Grass", "slows you down"]].forEach((r) => {
@@ -743,7 +723,13 @@ registerGame({
       row.append(k, v);
       panel.appendChild(row);
     });
+    if (nxGet("nx_forestdrive_help_seen")) panel.hidden = true;
     wrap.appendChild(panel);
+    const helpBtn = document.createElement("button");
+    helpBtn.className = "fd-help-btn";
+    helpBtn.textContent = "?";
+    helpBtn.onclick = () => { panel.hidden = !panel.hidden; };
+    wrap.appendChild(helpBtn);
     const mapCv = document.createElement("canvas");
     mapCv.className = "fd-map";
     mapCv.width = 104; mapCv.height = 104;
@@ -757,6 +743,10 @@ registerGame({
     speedUnit.textContent = "km/h";
     speedEl.append(speedNum, speedUnit);
     wrap.appendChild(speedEl);
+    const distEl = document.createElement("div");
+    distEl.className = "fd-dist";
+    distEl.textContent = "0.0 km";
+    wrap.appendChild(distEl);
     const input = { gas: false, brake: false, left: false, right: false };
     const touch = document.createElement("div");
     touch.className = "fd-touch";
@@ -795,45 +785,211 @@ registerGame({
     const sun = new THREE.DirectionalLight(0xFFE0B3, 0.85);
     sun.position.set(40, 60, 20);
     scene.add(sun);
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(WORLD, WORLD),
-      new THREE.MeshLambertMaterial({ map: groundTex }));
-    ground.rotation.x = -Math.PI / 2;
-    scene.add(ground);
-    const lake = new THREE.Mesh(
-      new THREE.CircleGeometry(LAKE.r, 28),
-      new THREE.MeshLambertMaterial({ color: 0x4A90D9, emissive: 0x143C66 }));
-    lake.rotation.x = -Math.PI / 2;
-    lake.position.set(LAKE.x, 0.06, LAKE.z);
-    scene.add(lake);
-    const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 1.5, 6);
-    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x6B4226 });
-    const blobGeo = new THREE.IcosahedronGeometry(1.9, 0);
-    const pineGeo = new THREE.ConeGeometry(1.7, 3.4, 7);
-    const canopyMats = {};
-    const canopyMat = (c) => {
-      if (!canopyMats[c]) canopyMats[c] = new THREE.MeshLambertMaterial({ color: c, flatShading: true });
-      return canopyMats[c];
+    // Shared geometry + material cache (bounded, reused by recycling).
+    const GEO = {
+      trunk: new THREE.CylinderGeometry(0.22, 0.34, 1.5, 6),
+      blob: new THREE.IcosahedronGeometry(1.9, 0),
+      pine: new THREE.ConeGeometry(1.7, 3.4, 7),
+      tuft: new THREE.ConeGeometry(0.4, 1.2, 4),
+      box: new THREE.BoxGeometry(1, 1, 1),
+      roof: new THREE.ConeGeometry(1, 1, 4),
+      pole: new THREE.CylinderGeometry(0.09, 0.11, 4.6, 6),
+      lampHead: new THREE.IcosahedronGeometry(0.34, 0),
+      cactus: new THREE.CylinderGeometry(0.34, 0.4, 2.6, 7),
+      ground: new THREE.PlaneGeometry(260, SEG_LEN + 0.6),
+      road: new THREE.PlaneGeometry(ROAD_W * 2, SEG_LEN + 0.6),
+      dash: new THREE.BoxGeometry(0.32, 0.04, 2.2),
     };
-    const pineMat = new THREE.MeshLambertMaterial({ color: 0x2F6B33, flatShading: true });
-    for (const t of trees) {
-      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-      trunk.position.set(t.x, 0.75, t.z);
-      trunk.scale.setScalar(t.s);
-      const top = new THREE.Mesh(t.pine ? pineGeo : blobGeo, t.pine ? pineMat : canopyMat(t.c));
-      top.position.set(t.x, t.pine ? 3.1 * t.s : 2.9 * t.s, t.z);
-      top.scale.setScalar(t.s);
-      scene.add(trunk, top);
-    }
-    const tuftGeo = new THREE.ConeGeometry(0.4, 1.2, 4);
-    const tuftMat = new THREE.MeshLambertMaterial({ color: 0x3E6B2F, flatShading: true });
-    for (const t of tufts) {
-      const tuft = new THREE.Mesh(tuftGeo, tuftMat);
-      tuft.position.set(t.x, 0.55 * t.s, t.z);
-      tuft.scale.setScalar(t.s);
-      tuft.rotation.y = rng() * 6.2832;
-      scene.add(tuft);
-    }
+    const matCache = {};
+    const mat = (c, flat) => {
+      const k = c + (flat ? "f" : "");
+      if (!matCache[k]) matCache[k] = new THREE.MeshLambertMaterial(
+        flat ? { color: c, flatShading: true } : { color: c });
+      return matCache[k];
+    };
+    const setMatCol = (m, hex) => {
+      if (m.color && m.color.setHex) m.color.setHex(hex);
+      else if (m.params) m.params.color = hex;
+    };
+    // Building window texture (drawn once, shared).
+    const winTex = (() => {
+      const c = document.createElement("canvas");
+      c.width = 64; c.height = 128;
+      const g = c.getContext("2d");
+      g.fillStyle = "#8A93A3"; g.fillRect(0, 0, 64, 128);
+      g.fillStyle = "#FFE9A8";
+      for (let y = 8; y < 120; y += 14)
+        for (let x = 6; x < 56; x += 14) g.fillRect(x, y, 8, 9);
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    })();
+    const buildingMats = [0x9AA5B1, 0xB08968, 0x7C8DA6, 0xA67C7C].map((c) =>
+      new THREE.MeshLambertMaterial({ color: c, map: winTex }));
+    const CANOPY = [0xD94F2B, 0xE8862E, 0xE9B949, 0xC23B22, 0x5A8C3C, 0x7BAE4A];
+    const WALLS = [0xF2E3C6, 0xE8C39E, 0xD9E2EC, 0xF0D5C0, 0xCFE0C3];
+    const ROOFS = [0xB5493A, 0x8A5A2E, 0x5B7C99, 0xA63D2F];
+    const SIGNS = [0xE5484D, 0x2F7FBF, 0x22A06B, 0xF59E0B, 0x8B5CF6];
+    const mesh = (geo, material, x, y, z, sx, sy, sz, ry) => {
+      const m = new THREE.Mesh(geo, material);
+      m.position.set(x, y, z);
+      m.scale.set(sx || 1, sy || 1, sz || 1);
+      if (ry) m.rotation.y = ry;
+      return m;
+    };
+    // One roadside object; returns {group, r} (collision radius).
+    const buildObject = (type, h) => {
+      const g = new THREE.Group();
+      const pick = (arr) => arr[Math.floor(h * arr.length) % arr.length];
+      if (type === "tree") {
+        const s = 0.85 + h * 0.8;
+        g.add(mesh(GEO.trunk, mat(0x6B4226), 0, 0.75 * s, 0, s, s, s));
+        g.add(mesh(GEO.blob, mat(pick(CANOPY), true), 0, 2.9 * s, 0, s, s, s, h * 6.28));
+        return { group: g, r: 1.7 + 1.1 * s };
+      }
+      if (type === "pine") {
+        const s = 0.9 + h * 0.8;
+        g.add(mesh(GEO.trunk, mat(0x5A3A22), 0, 0.75 * s, 0, s, s, s));
+        g.add(mesh(GEO.pine, mat(0x2F6B33, true), 0, 3.1 * s, 0, s, s, s, h * 6.28));
+        return { group: g, r: 1.7 + 1.1 * s };
+      }
+      if (type === "tuft") {
+        const s = 0.8 + h * 0.9;
+        g.add(mesh(GEO.tuft, mat(0x3E6B2F, true), 0, 0.55 * s, 0, s, s, s, h * 6.28));
+        return { group: g, r: 0 };
+      }
+      if (type === "cactus") {
+        const s = 0.8 + h * 0.7;
+        g.add(mesh(GEO.cactus, mat(0x3E7C4F, true), 0, 1.3 * s, 0, s, s, s));
+        g.add(mesh(GEO.cactus, mat(0x3E7C4F, true), 0.55 * s, 1.7 * s, 0, s * 0.45, s * 0.5, s * 0.45));
+        return { group: g, r: 1.1 };
+      }
+      if (type === "lamp") {
+        g.add(mesh(GEO.pole, mat(0x3F454D), 0, 2.3, 0));
+        g.add(mesh(GEO.lampHead, mat(0xFFE9A8), 0, 4.7, 0));
+        return { group: g, r: 0.7 };
+      }
+      if (type === "house") {
+        const w = 4.6 + h * 2, d = 4.2 + h * 1.6, ht = 2.8 + h * 0.8;
+        g.add(mesh(GEO.box, mat(pick(WALLS)), 0, ht / 2, 0, w, ht, d));
+        const roof = mesh(GEO.roof, mat(pick(ROOFS), true), 0, ht + 1.0, 0,
+          w * 0.78, 2.0, d * 0.78, Math.PI / 4);
+        g.add(roof);
+        g.add(mesh(GEO.box, mat(0x5A3A22), 0, 0.95, d / 2 + 0.03, 0.9, 1.9, 0.08));
+        g.add(mesh(GEO.box, mat(0xBFE3F2), -w / 4, 1.7, d / 2 + 0.03, 0.9, 0.9, 0.08));
+        g.add(mesh(GEO.box, mat(0xBFE3F2), w / 4, 1.7, d / 2 + 0.03, 0.9, 0.9, 0.08));
+        return { group: g, r: Math.max(w, d) * 0.62 };
+      }
+      if (type === "shop") {
+        const w = 5.6 + h * 2, d = 4.6, ht = 3.4;
+        g.add(mesh(GEO.box, mat(pick(WALLS)), 0, ht / 2, 0, w, ht, d));
+        g.add(mesh(GEO.box, mat(pick(ROOFS)), 0, ht + 0.18, 0, w + 0.5, 0.36, d + 0.5));
+        g.add(mesh(GEO.box, mat(pick(SIGNS)), 0, ht - 0.45, d / 2 + 0.16, w * 0.92, 0.85, 0.3));
+        const awn = mesh(GEO.box, mat(pick(SIGNS)), 0, 2.15, d / 2 + 0.75, w * 0.9, 0.1, 1.7);
+        awn.rotation.x = 0.42;
+        g.add(awn);
+        g.add(mesh(GEO.box, mat(0x9FD8F0), 0, 1.05, d / 2 + 0.04, w * 0.8, 1.9, 0.08));
+        return { group: g, r: w * 0.62 };
+      }
+      if (type === "stall") {
+        g.add(mesh(GEO.box, mat(0xB08968), 0, 0.65, 0, 2.6, 1.3, 1.6));
+        const top = mesh(GEO.box, mat(pick(SIGNS)), 0, 2.15, 0, 3.1, 0.12, 2.1);
+        top.rotation.x = 0.3;
+        g.add(top);
+        g.add(mesh(GEO.pole, mat(0x6B4226), -1.35, 1.0, 0.85, 0.7, 0.45, 0.7));
+        g.add(mesh(GEO.pole, mat(0x6B4226), 1.35, 1.0, 0.85, 0.7, 0.45, 0.7));
+        return { group: g, r: 1.9 };
+      }
+      // building (city)
+      if (type === "building") {
+      const w = 6 + h * 4, d = 6 + h * 3, ht = 11 + h * 15;
+      g.add(mesh(GEO.box, pick(buildingMats), 0, ht / 2, 0, w, ht, d));
+      g.add(mesh(GEO.box, mat(0x4A5058), 0, ht + 0.3, 0, w + 0.4, 0.6, d + 0.4));
+      g.add(mesh(GEO.box, mat(pick(SIGNS)), 0, 2.6, d / 2 + 0.14, w * 0.8, 0.9, 0.26));
+      return { group: g, r: Math.max(w, d) * 0.64 };
+      }
+      return { group: g, r: 0 };
+    };
+    // --- recycled road segments around the jeep ---
+    let origin = 0;               // absZ = pos.z + origin
+    const segments = new Map();   // idx -> segment record
+    const segPool = [];
+    let colliders = [];
+    const pickType = (mix, h) => {
+      const b = h < mix.t ? mix.b : mix.a;
+      let u = hash(h * 7919 + 13), acc = 0;
+      for (const [type, w] of b.objs) { acc += w; if (u <= acc) return type; }
+      return b.objs[b.objs.length - 1][0];
+    };
+    const buildSegment = (idx) => {
+      const seg = segPool.pop() || {
+        group: new THREE.Group(),
+        groundMat: new THREE.MeshLambertMaterial({ color: 0xC9712F }),
+        roadMat: new THREE.MeshLambertMaterial({ color: 0xD89A5B }),
+      };
+      while (seg.group.children.length) seg.group.remove(seg.group.children[0]);
+      const z0 = idx * SEG_LEN, z1 = z0 + SEG_LEN, zm = z0 + SEG_LEN / 2;
+      const km = zm / 1000;
+      setMatCol(seg.groundMat, biomeCol(km, "ground"));
+      setMatCol(seg.roadMat, biomeCol(km, "road"));
+      const pitch = -Math.atan2(roadY(z1) - roadY(z0), SEG_LEN);
+      const ground = new THREE.Mesh(GEO.ground, seg.groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(roadX(zm), roadY(zm) - 0.06, zm);
+      seg.group.add(ground);
+      const roadG = new THREE.Group();
+      roadG.position.set(roadX(zm), roadY(zm) + 0.02, zm);
+      roadG.rotation.y = Math.atan2(roadX(z1) - roadX(z0), SEG_LEN);
+      roadG.rotation.x = pitch;
+      const road = new THREE.Mesh(GEO.road, seg.roadMat);
+      road.rotation.x = -Math.PI / 2;
+      roadG.add(road);
+      for (const dz of [-SEG_LEN / 4, SEG_LEN / 4]) {
+        const dash = new THREE.Mesh(GEO.dash, mat(0xF9FAFB));
+        dash.position.set(0, 0.03, dz);
+        roadG.add(dash);
+      }
+      seg.group.add(roadG);
+      seg.colliders = [];
+      const mix = biomeAt(km);
+      const settled = mix.a.name === "village" || mix.a.name === "city" ||
+                      mix.b.name === "village" || mix.b.name === "city";
+      for (let s = 0; s < 6; s++) {
+        const h1 = hash(idx * 131 + s * 17 + 3);
+        const h2 = hash(idx * 197 + s * 29 + 7);
+        const h3 = hash(idx * 251 + s * 41 + 11);
+        const side = s % 2 === 0 ? -1 : 1;
+        const oz = z0 + (s + 0.5) * (SEG_LEN / 6) + (h1 - 0.5) * 3;
+        const lateral = settled ? 9.5 + h2 * 6 : 9 + h2 * 22;
+        const ox = roadX(oz) + side * lateral;
+        const type = pickType(mix, h3);
+        const built = buildObject(type, h1);
+        built.group.position.set(ox, roadY(oz), oz);
+        built.group.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
+        seg.group.add(built.group);
+        if (built.r > 0) seg.colliders.push({ x: ox, z: oz, r: built.r, s: 1 });
+      }
+      seg.group.position.z = -origin;
+      seg.idx = idx;
+      scene.add(seg.group);
+      segments.set(idx, seg);
+    };
+    const refreshSegments = (absZ) => {
+      const centre = Math.floor(absZ / SEG_LEN);
+      const lo = centre - 5, hi = centre + (SEG_N - 6);
+      for (const [idx, seg] of [...segments]) {
+        if (idx < lo || idx > hi) {
+          scene.remove(seg.group);
+          segments.delete(idx);
+          segPool.push(seg);
+        }
+      }
+      for (let idx = lo; idx <= hi; idx++)
+        if (!segments.has(idx)) buildSegment(idx);
+      colliders = [];
+      for (const seg of segments.values())
+        for (const c of seg.colliders) colliders.push(c);
+    };
     // --- the red jeep (primitives, front faces +Z) ---
     const jeep = new THREE.Group();
     const redMat = new THREE.MeshLambertMaterial({ color: 0xC0392B });
@@ -842,8 +998,8 @@ registerGame({
     const tyreMat = new THREE.MeshLambertMaterial({ color: 0x161616 });
     const hubMat = new THREE.MeshLambertMaterial({ color: 0x9AA5B1 });
     const lightMat = new THREE.MeshLambertMaterial({ color: 0xFFE9A8, emissive: 0xAA7722 });
-    const add = (geo, mat, x, y, z) => {
-      const m = new THREE.Mesh(geo, mat);
+    const add = (geo, material, x, y, z) => {
+      const m = new THREE.Mesh(geo, material);
       m.position.set(x, y, z);
       jeep.add(m);
       return m;
@@ -879,42 +1035,42 @@ registerGame({
     scene.add(jeep);
     // --- arcade physics + chase camera + HUD ---
     let best = +(nxGet("nx_forestdrive_best") || 0);
-    setScore("🚗 0 km/h · Best: " + best + " km/h");
-    const pos = { x: ROAD_RX, z: 0 };
-    let heading = 0, speed = 0, lastKmh = -1;
-    const camTarget = new THREE.Vector3(ROAD_RX, 4.6, -9.5);
-    camera.position.set(ROAD_RX, 4.6, -9.5);
-    camera.lookAt(ROAD_RX, 1.2, 6);
+    let bestDist = +(nxGet("nx_forestdrive_bestdist") || 0);
+    let distKm = 0, lastDistShown = -1;
+    const pos = { x: roadX(0), z: 0 };
+    let heading = Math.atan2(roadX(12) - roadX(0), 12), speed = 0, lastKmh = -1;
+    const scoreText = (kmh) => "🚗 " + kmh + " km/h · " + distKm.toFixed(1) +
+      " km · Best " + Math.max(bestDist, distKm).toFixed(1) + " km";
+    setScore(scoreText(0));
+    distEl.textContent = "0.0 km · Best " + bestDist.toFixed(1) + " km";
+    refreshSegments(0);
+    const camTarget = new THREE.Vector3(pos.x, 4.6, -9.5);
+    camera.position.set(pos.x, 4.6, -9.5);
+    camera.lookAt(pos.x, 1.2, 6);
+    const cssCol = (hex) => "#" + hex.toString(16).padStart(6, "0");
     const drawMinimap = () => {
-      const S = 104 / WORLD;
+      const absZ = pos.z + origin;
       mapCtx.clearRect(0, 0, 104, 104);
-      mapCtx.fillStyle = "rgba(10, 18, 28, 0.72)";
+      mapCtx.fillStyle = cssCol(biomeCol(absZ / 1000, "ground"));
       mapCtx.fillRect(0, 0, 104, 104);
-      mapCtx.fillStyle = "#4A90D9";
+      mapCtx.strokeStyle = "rgba(255,255,255,0.9)";
+      mapCtx.lineWidth = 5;
       mapCtx.beginPath();
-      mapCtx.arc((LAKE.x + 100) * S, (LAKE.z + 100) * S, LAKE.r * S, 0, 6.2832);
-      mapCtx.fill();
-      mapCtx.strokeStyle = "#D89A5B";
-      mapCtx.lineWidth = 3;
-      mapCtx.beginPath();
-      mapCtx.ellipse(52, 52, ROAD_RX * S, ROAD_RZ * S, 0, 0, 6.2832);
-      mapCtx.stroke();
-      mapCtx.fillStyle = "#7BAE4A";
-      for (const t of trees) mapCtx.fillRect((t.x + 100) * S - 1, (t.z + 100) * S - 1, 2, 2);
-      const jx = (pos.x + 100) * S, jz = (pos.z + 100) * S;
-      mapCtx.strokeStyle = "#FFFFFF";
-      mapCtx.lineWidth = 1.5;
-      mapCtx.beginPath();
-      mapCtx.moveTo(jx, jz);
-      mapCtx.lineTo(jx + Math.sin(heading) * 7, jz + Math.cos(heading) * 7);
+      for (let i = 0; i <= 16; i++) {
+        const z = absZ - 30 + i * 11;
+        const px = 52 + (roadX(z) - pos.x) * 0.55;
+        const py = 96 - i * 5.6;
+        if (i === 0) mapCtx.moveTo(px, py); else mapCtx.lineTo(px, py);
+      }
       mapCtx.stroke();
       mapCtx.fillStyle = "#EF4444";
       mapCtx.beginPath();
-      mapCtx.arc(jx, jz, 3, 0, 6.2832);
+      mapCtx.arc(52, 80, 4, 0, 6.2832);
       mapCtx.fill();
     };
     const step = (dt) => {
-      const onRoad = roadDist(pos.x, pos.z) < ROAD_W + 1;
+      let absZ = pos.z + origin;
+      const onRoad = roadDist(pos.x, absZ) < ROAD_W + 1;
       const maxF = onRoad ? 26 : 14;
       const accel = onRoad ? 15 : 7;
       if (input.gas) speed += accel * dt;
@@ -930,34 +1086,60 @@ registerGame({
       const fx = Math.sin(heading), fz = Math.cos(heading);
       pos.x += fx * speed * dt;
       pos.z += fz * speed * dt;
-      for (const t of trees) {
-        const dx = pos.x - t.x, dz = pos.z - t.z;
-        const d = Math.hypot(dx, dz), min = 1.7 + 1.1 * t.s;
+      distKm += Math.abs(speed) * dt / 1000;
+      absZ = pos.z + origin;
+      for (const t of colliders) {
+        const dx = pos.x - t.x, dz = absZ - t.z;
+        if (Math.abs(dx) > 8 || Math.abs(dz) > 8) continue;
+        const d = Math.hypot(dx, dz), min = t.r;
         if (d < min && d > 0.001) {
           pos.x = t.x + dx / d * min;
-          pos.z = t.z + dz / d * min;
+          pos.z = t.z + dz / d * min - origin;
+          absZ = pos.z + origin;
           speed *= 0.35;
         }
       }
-      const r = Math.hypot(pos.x, pos.z);
-      if (r > 96) { pos.x *= 96 / r; pos.z *= 96 / r; speed *= 0.5; }
-      jeep.position.set(pos.x, 0, pos.z);
+      // Floating origin: keep render coords small over thousands of km.
+      if (pos.z > 2400 || pos.z < -2400) {
+        const shift = pos.z > 0 ? 2400 : -2400;
+        origin += shift;
+        pos.z -= shift;
+        camera.position.z -= shift;
+        camTarget.z -= shift;
+        for (const seg of segments.values()) seg.group.position.z = -origin;
+        absZ = pos.z + origin;
+      }
+      refreshSegments(absZ);
+      const gy = roadY(absZ);
+      jeep.position.set(pos.x, gy, pos.z);
       jeep.rotation.y = heading;
       const spin = speed * dt / 0.42;
       for (const w of wheels) w.rotation.x += spin;
       for (const g of steerGroups) g.rotation.y = steer * 0.9;
-      camTarget.set(pos.x - fx * 9.5, 4.6, pos.z - fz * 9.5);
+      camTarget.set(pos.x - fx * 9.5, gy + 4.6, pos.z - fz * 9.5);
       camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
-      camera.lookAt(pos.x + fx * 6, 1.2, pos.z + fz * 6);
+      camera.lookAt(pos.x + fx * 6, gy + 1.2, pos.z + fz * 6);
+      // Sky + fog follow the biome blend at the jeep.
+      const skyHex = biomeCol(absZ / 1000, "sky");
+      if (scene.background && scene.background.setHex) scene.background.setHex(skyHex);
+      else scene.background = new THREE.Color(skyHex);
+      const fogHex = biomeCol(absZ / 1000, "fog");
+      if (scene.fog && scene.fog.color && scene.fog.color.setHex) scene.fog.color.setHex(fogHex);
+      else if (scene.fog) scene.fog.c = fogHex;
       const kmh = Math.round(Math.abs(speed) * 3.6);
-      if (kmh !== lastKmh) {
+      const distShown = Math.round(distKm * 10);
+      if (kmh !== lastKmh || distShown !== lastDistShown) {
         lastKmh = kmh;
+        lastDistShown = distShown;
         speedNum.textContent = String(kmh);
-        if (kmh > best) {
-          best = kmh;
-          nxSet("nx_forestdrive_best", best);
-          setScore("🚗 " + kmh + " km/h · Best: " + best + " km/h");
+        if (kmh > best) { best = kmh; nxSet("nx_forestdrive_best", best); }
+        if (distKm > bestDist) {
+          bestDist = Math.round(distKm * 10) / 10;
+          nxSet("nx_forestdrive_bestdist", bestDist);
         }
+        setScore(scoreText(kmh));
+        distEl.textContent = distKm.toFixed(1) + " km · " +
+          biomeAt(absZ / 1000).a.name + " · Best " + bestDist.toFixed(1) + " km";
       }
       drawMinimap();
       renderer.render(scene, camera);
@@ -978,11 +1160,6 @@ registerGame({
     window.addEventListener("keyup", onKeyUp);
     const sizeRenderer = () => {
       const w = wrap.clientWidth || 360;
-      // Phase 197: in the immersive game view the wrap fills
-      // the screen, so the canvas fills the wrap instead of a
-      // fixed 3:2 box. The node harness has no getElementById
-      // — guard it — and fall back to 3:2 whenever the wrap
-      // has no laid-out height yet.
       const _vg197 = (typeof document !== "undefined" && document.getElementById)
         ? document.getElementById("view-game") : null;
       const _imm197 = !!(_vg197 && _vg197.classList && _vg197.classList.contains("immersive"));
@@ -1027,10 +1204,20 @@ registerGame({
     };
     // Test hook (handy while tuning too): read-only state + teleport.
     cleanup._fd = {
-      state: () => ({ x: pos.x, z: pos.z, speed, heading, best }),
-      teleport: (x, z, h) => { pos.x = x; pos.z = z; if (typeof h === "number") heading = h; speed = 0; },
-      trees: () => trees.map((t) => ({ x: t.x, z: t.z, s: t.s })),
+      state: () => ({ x: pos.x, z: pos.z + origin, speed, heading, best,
+                      distKm, bestDist,
+                      biome: biomeAt((pos.z + origin) / 1000).a.name }),
+      teleport: (x, z, h) => {
+        pos.x = x; pos.z = z - origin;
+        if (typeof h === "number") heading = h;
+        speed = 0;
+        refreshSegments(z);
+      },
+      trees: () => colliders.map((t) => ({ x: t.x, z: t.z, s: t.s, r: t.r })),
       setInput: (k, v) => { input[k] = v; },
+      roadX, biomeAt,
+      segments: () => segments.size,
+      colliders: () => colliders.length,
     };
     return cleanup;
   }

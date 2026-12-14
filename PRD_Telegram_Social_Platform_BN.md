@@ -6634,3 +6634,22 @@ and Cancel close as before. app.js 665,819 -> 666,494 B. Routes 235,
 backup 68, sprite 60, admin sections 25 unchanged. Regression target
 286/286. Live verification numbers to follow.
 Live verification: shell 5x5 ?v=299 / 0x ?v=298, /health 200, old service 503, served app.js MD5 866a1139 == repo (666,494 B, 13,506 B headroom), style.css MD5 e32a210d == repo, CSP frame-src 'self', Referrer-Policy/HSTS/nosniff/noindex present, admin 25/25, div balance 0, sprite 60. Regression 286/286 single run. Commit 15ea2fb2.
+
+## Phase 300 — Forest Drive endless road + controls uncovered (Dec 14, 2026)
+Owner screenshot: BRAKE/GAS covered by bottom nav; road must run
+thousands of km, gradually changing, with roadside settlements,
+houses, shops and city areas. Root cause: #view-game sits inside
+#app-scroll, so the immersive overlay z-index is trapped in that
+stacking context and the root-level nav paints over touch buttons.
+Fix: body.game-open hides .bottom-nav; game head title/score no
+longer truncate; touch row clears safe area; 56px targets on
+narrow phones. Forest Drive: closed loop replaced by recycled
+endless segments (22 x 24 units, pooled, floating origin),
+centreline curve + gentle hills, biome cycle 14.2 km (forest,
+meadow, village houses/shops/stalls, desert cacti, snow pines,
+coast, city buildings/shopfronts/lamps) with 0.6 km colour/object
+blend, distance counter + best distance (nx_forestdrive_bestdist),
+best speed kept, grass slow-down kept, minimap shows road ahead,
+help panel collapsible behind ? chip (seen flag). Routes 235,
+backup 68, sprite 60, admin 25 unchanged. Regression 287.
+Live verification: shell ?v=300, /health 200 (numbers filled after deploy).

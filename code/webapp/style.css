@@ -5215,3 +5215,20 @@ body.chat-open #mascot-wrap { bottom: 150px; }
 #reel-sheet { max-height: 85vh; max-height: 85dvh;
   overflow-y: auto; overscroll-behavior: contain; }
 #reel-sheet-backdrop { touch-action: none; }
+
+/* --------------------------------------------- Phase 300: game controls uncovered -- */
+/* Owner Dec 14: BRAKE/GAS were covered by the bottom nav. Root cause:
+   the game view lives inside the app shell, so the overlay's
+   z-index 66 is trapped in that stacking context and the nav (z 65,
+   root level) paints over the touch buttons. Hiding the nav while a
+   game is open (body.game-open, showView) uncovers every control.
+   Head line no longer truncates title/score; Forest Drive distance
+   chip + help chip; touch targets stay 56px even on narrow phones. */
+body.game-open .bottom-nav { display: none; }
+body.game-open #game-title { flex: none; overflow: visible; text-overflow: clip; }
+body.game-open #game-score { flex: 1; max-width: none; overflow: visible; text-overflow: clip; white-space: normal; text-align: right; font-size: 13px; font-weight: 600; line-height: 1.35; }
+body.game-open .fd-touch, body.game-open .rr-touch, body.game-open .pl-touch { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.fd-dist { position: absolute; top: 64px; right: 12px; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); text-align: right; line-height: 1.3; background: rgba(10, 16, 28, .72); border: 1px solid rgba(255, 255, 255, .18); border-radius: 12px; padding: 5px 10px; font-size: 12px; font-weight: 600; }
+.fd-wrap .fd-help-btn { position: absolute; top: 10px; left: 12px; width: 36px; height: 36px; min-width: 36px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(10, 16, 28, .72); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; z-index: 4; }
+.fd-panel { top: 54px; }
+@media (max-width: 380px) { .fd-btn { min-width: 56px; height: 56px; } }

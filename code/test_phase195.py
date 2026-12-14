@@ -240,7 +240,7 @@ HARNESS_MAIN = r'''
       && def.icon.includes("6B7280"), "jeep-on-road icon");
   assert(def.name === "Forest Drive", "name");
   assert(def.title === "Forest Drive", "title");
-  assert(def.desc.includes("jeep") && def.desc.includes("90 km/h"), "desc names the jeep + top speed");
+  assert(def.desc.includes("Endless road") && def.desc.includes("thousands of km"), "desc names the endless road"); // Phase 300
   assert(def.help.includes("WASD") && def.help.includes("GAS"), "help names keyboard + touch");
   const stage = makeEl("div");
   let scoreText = "";
@@ -258,8 +258,8 @@ HARNESS_MAIN = r'''
   assert(created.meshes.length >= 190, "scene has 190+ meshes, got " + created.meshes.length);
   assert(created.geometries.length >= 16, "geometries built, got " + created.geometries.length);
   assert(created.textures.length === 1, "ground canvas texture created");
-  assert(cleanup._fd.trees().length === 64, "64 trees placed");
-  assert(scoreText === "🚗 0 km/h · Best: 0 km/h", "initial score, got " + scoreText);
+  assert(cleanup._fd.trees().length >= 60 && cleanup._fd.trees().length <= 132, "bounded roadside colliders, got " + cleanup._fd.trees().length); // Phase 300: recycled segments, not 64 fixed trees
+  assert(scoreText === "🚗 0 km/h · 0.0 km · Best 0.0 km", "initial score, got " + scoreText); // Phase 300 distance score
   const speedB = findByClass(stage, "fd-speed")[0].children[0];
   assert(speedB.textContent === "0", "speed starts at 0");
   stepFrames(10, 16);
@@ -270,7 +270,7 @@ HARNESS_MAIN = r'''
   assert(st.speed > 5, "jeep accelerates, speed " + st.speed);
   assert(+speedB.textContent > 0, "speed HUD updates, got " + speedB.textContent);
   assert(st.best > 0, "best speed recorded");
-  assert(scoreText.includes("Best: "), "score shows best");
+  assert(scoreText.includes("Best "), "score shows best");
   const h0 = st.heading;
   fireKey("keydown", "ArrowLeft");
   stepFrames(30, 16);
@@ -290,22 +290,22 @@ HARNESS_MAIN = r'''
   stepFrames(30, 16);
   const kmhOff = Math.round(Math.abs(cleanup._fd.state().speed) * 3.6);
   fireKey("keyup", "KeyW");
-  cleanup._fd.teleport(58, 0, 0);
+  cleanup._fd.teleport(cleanup._fd.roadX(0), 0, 0);
   fireKey("keydown", "KeyW");
   stepFrames(30, 16);
   const kmhOn = Math.round(Math.abs(cleanup._fd.state().speed) * 3.6);
   fireKey("keyup", "KeyW");
   assert(kmhOn > kmhOff + 5, "road faster than grass: road " + kmhOn + " vs grass " + kmhOff);
-  const tr = cleanup._fd.trees()[0];
+  const tr = cleanup._fd.trees().find((t) => t.r >= 1.7);
   cleanup._fd.teleport(tr.x, tr.z, 0);
   fireKey("keydown", "KeyW");
   stepFrames(10, 16);
   st = cleanup._fd.state();
   const dTree = Math.hypot(st.x - tr.x, st.z - tr.z);
-  assert(dTree >= 2.5, "tree pushes the jeep out, dist " + dTree);
+  assert(dTree >= tr.r - 0.05, "object pushes the jeep out, dist " + dTree + " r " + tr.r);
   assert(Math.abs(st.speed) < 5, "tree stops the jeep, speed " + st.speed);
   fireKey("keyup", "KeyW");
-  cleanup._fd.teleport(58, 0, 0);
+  cleanup._fd.teleport(cleanup._fd.roadX(0), 0, 0);
   const gasBtn = findBtn(stage, "GAS");
   gasBtn._fire("pointerdown", { preventDefault() {} });
   stepFrames(30, 16);
@@ -319,8 +319,8 @@ HARNESS_MAIN = r'''
   leftBtn._fire("pointerup", { preventDefault() {} });
   const mapCv = findByClass(stage, "fd-map")[0];
   const mcalls = mapCv._ctx.calls;
-  assert(mcalls.includes("ellipse"), "minimap draws the road");
-  assert(mcalls.filter((c) => c === "arc").length >= 2, "minimap draws lake + jeep dot");
+  assert(mcalls.includes("lineTo"), "minimap draws the road ahead"); // Phase 300 endless minimap
+  assert(mcalls.filter((c) => c === "arc").length >= 1, "minimap draws jeep dot");
   const rc = created.renderCalls;
   document.hidden = true;
   document._fire("visibilitychange", {});
@@ -392,10 +392,10 @@ with TestClient(app) as c:
 
     # 4. Served assets: version + markers + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=299") == 5, html.count("?v=299")
+    assert html.count("?v=300") == 5, html.count("?v=300")
     assert "?v=19" + "4" not in html
-    assert "app.js?v=299" in html and "style.css?v=299" in html
-    assert "games.js?v=299" in html and "three.min.js?v=299" in html
+    assert "app.js?v=300" in html and "style.css?v=300" in html
+    assert "games.js?v=300" in html and "three.min.js?v=300" in html
     served_games = c.get("/webapp/games.js").text
     for marker in ("forest-drive", "Forest Drive", "fd-map", "fd-speed",
                    "drawMinimap", "roadDist", "nx_forestdrive_best",
@@ -414,12 +414,12 @@ with TestClient(app) as c:
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 235, len(paths)
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 299, h
+    assert h["version"] == 300, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 68, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=299"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=299)")
+    assert 'menu_url.rstrip("/") + "/?v=300"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=300)")
 
 print("PHASE 195 OK")
