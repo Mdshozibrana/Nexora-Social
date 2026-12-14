@@ -638,8 +638,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=298"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=298")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=299"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=299")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -816,8 +816,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=298"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=298")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=299"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=299")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -3155,7 +3155,34 @@ function reelCard(p) {
 }
 
 // ------------------------------------------------------- options sheet ---
-function closeReelMenu() { $("reel-sheet-wrap").hidden = true; updateBackButton(); }
+// Phase 299: SHEET SCROLL LOCK (owner recording Dec 14: the post
+// ⋮ sheet was open while the Feed kept scrolling behind it).
+// Every bottom sheet shares #reel-sheet-wrap (post/reel ⋮, tip,
+// save-to-collection, share picker, insights, editor), so open
+// and close go through these two helpers, reusing the Phase 108
+// #app-scroll.sheet-open lock (overflow hidden on the shell).
+// The background scroll position is saved on open and restored
+// exactly on close — no jump. The lock is only released when
+// the design sheet is not holding it too.
+let sheetScrollTop = null;
+function showReelSheet() {
+  const sc = $("app-scroll");
+  if ($("reel-sheet-wrap").hidden) sheetScrollTop = sc.scrollTop;
+  $("reel-sheet-wrap").hidden = false;
+  sc.classList.add("sheet-open");
+  updateBackButton();
+}
+function closeReelMenu() {
+  $("reel-sheet-wrap").hidden = true;
+  const sc = $("app-scroll");
+  if ($("design-sheet-wrap").hidden)
+    sc.classList.remove("sheet-open");
+  if (sheetScrollTop !== null) {
+    sc.scrollTop = sheetScrollTop;
+    sheetScrollTop = null;
+  }
+  updateBackButton();
+}
 
 // Phase 133: Stars tipping — a Mini App cannot take a Stars
 // payment itself, so the sheet asks the bot to send an XTR
@@ -3255,8 +3282,7 @@ async function openTipSheet(target) {
   cancel.textContent = "Cancel";
   cancel.onclick = () => closeReelMenu();
   sheet.appendChild(cancel);
-  $("reel-sheet-wrap").hidden = false;
-  updateBackButton();
+  showReelSheet();
 }
 
 // Phase 175: pick collections for a post — tap toggles membership,
@@ -3337,8 +3363,7 @@ async function openSaveToCollection(p) {
   cancel.textContent = "Cancel";
   cancel.onclick = () => closeReelMenu();
   sheet.appendChild(cancel);
-  $("reel-sheet-wrap").hidden = false;
-  updateBackButton();
+  showReelSheet();
 }
 
 async function openReelMenu(p, reelEl) {
@@ -3473,8 +3498,7 @@ async function openReelMenu(p, reelEl) {
     } catch (e) { setStatus("Could not delete."); }
   }, true);
   row("✕", "Cancel", () => {});
-  $("reel-sheet-wrap").hidden = false;
-  updateBackButton();
+  showReelSheet();
 }
 
 // Phase 59: caption editor for your own post, inside the
@@ -3492,8 +3516,7 @@ async function openInsights(postId, p) {
   load.className = "hint";
   load.textContent = "Loading insights…";
   sheet.appendChild(load);
-  $("reel-sheet-wrap").hidden = false;
-  updateBackButton();
+  showReelSheet();
   try {
     const ins = await api("/posts/" + postId + "/insights");
     load.remove();
@@ -3579,8 +3602,7 @@ async function openTopPost(postId) {
   load.className = "hint";
   load.textContent = "Loading post…";
   sheet.appendChild(load);
-  $("reel-sheet-wrap").hidden = false;
-  updateBackButton();
+  showReelSheet();
   try {
     const p = await api("/posts/" + postId);
     load.remove();
@@ -3658,8 +3680,7 @@ function openPostEditor(p, cardEl) {
   cancel.append(cic, document.createTextNode("Cancel"));
   cancel.onclick = () => closeReelMenu();
   sheet.append(title, ta, save, cancel);
-  $("reel-sheet-wrap").hidden = false;
-  updateBackButton();
+  showReelSheet();
   ta.focus();
 }
 
@@ -3769,8 +3790,7 @@ async function openSharePicker(p) {
       } catch (e) { /* keep the current list */ }
     }, 250);
   };
-  $("reel-sheet-wrap").hidden = false;
-  updateBackButton();
+  showReelSheet();
 }
 
 async function loadShared(more) {
@@ -3903,8 +3923,7 @@ async function openFollowList(userId, kind) {
     cancel.onclick = closeReelMenu;
     sheet.appendChild(cancel);
   }
-  $("reel-sheet-wrap").hidden = false;
-  updateBackButton();
+  showReelSheet();
 }
 
 // ---------------------------------------------------------------- saved ---
@@ -11028,8 +11047,7 @@ async function openDesignSharePicker(d) {
       } catch (e) { /* keep the current list */ }
     }, 250);
   };
-  $("reel-sheet-wrap").hidden = false;
-  updateBackButton();
+  showReelSheet();
 }
 
 $("dp-save").onclick = designPopSave;
@@ -11401,7 +11419,8 @@ function openDesignSheet(d) {
 }
 function closeDesignSheet() {
   $("design-sheet-wrap").hidden = true;
-  $("app-scroll").classList.remove("sheet-open");
+  if ($("reel-sheet-wrap").hidden)
+    $("app-scroll").classList.remove("sheet-open");
   updateBackButton();
   currentDesign = null;
   // Phase 211: clear the sheet image — the previous design

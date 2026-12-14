@@ -6616,3 +6616,20 @@ mentions audited: admin payout-rate help text + code comments only.
 app.js 666,594 -> 665,819 B. Routes 235, backup 68, sprite 60,
 admin sections 25 unchanged. Regression target 285/285.
 Live verification: shell 5x5 ?v=298 / 0x ?v=297, /health 200, old service 503, served app.js MD5 969afdb4 == repo (665,819 B, 14,181 B headroom), style.css MD5 b93c53b1 == repo, CSP script-src/connect-src without adsgram hosts, admin 25/25, div balance 0, sprite 60. Regression 285/285 single run. Commit abff6845.
+
+## Phase 299 — Post menu sheet locks background scroll (Dec 14, 2026)
+Owner-reported Dec 14 ~06:01 Dhaka (screen recording): post menu sheet
+open (Save / Save to collection / Tip / Share / Repost / Copy link /
+Copy public link / Download / View profile / Unfollow / Not interested /
+Report / Cancel) while the Feed kept scrolling behind it. All bottom
+sheets share #reel-sheet-wrap (post/reel menu, tip, save-to-collection,
+share picker, insights, editor). Fix (?v=299): open/close centralised in
+showReelSheet()/closeReelMenu() reusing the Phase 108
+#app-scroll.sheet-open lock (overflow hidden on shell); background
+scrollTop saved on open and restored exactly on close; neither the reel
+sheet nor the design sheet releases the shared lock while the other is
+open. Sheet caps at 85dvh and scrolls its own content
+(overscroll-behavior contain); backdrop touch-action none; backdrop tap
+and Cancel close as before. app.js 665,819 -> 666,494 B. Routes 235,
+backup 68, sprite 60, admin sections 25 unchanged. Regression target
+286/286. Live verification numbers to follow.

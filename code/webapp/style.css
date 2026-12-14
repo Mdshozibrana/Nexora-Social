@@ -5204,3 +5204,14 @@ body.chat-open #mascot-wrap { bottom: 150px; }
 .user-row, html[data-theme] .user-row { min-height: 56px; }
 .follow-list-row { min-height: 56px; }
 .story-viewer-row { min-height: 56px; }
+
+/* Phase 299: SHEET SCROLL LOCK — the shared bottom sheet
+   (#reel-sheet: post/reel ⋮, tip, share, save, insights) caps
+   its height and scrolls its own content; overscroll never
+   chains to the locked #app-scroll behind it, and the backdrop
+   swallows touchmove entirely. Background lock itself is the
+   Phase 108 #app-scroll.sheet-open rule, toggled by
+   showReelSheet()/closeReelMenu() in app.js. */
+#reel-sheet { max-height: 85vh; max-height: 85dvh;
+  overflow-y: auto; overscroll-behavior: contain; }
+#reel-sheet-backdrop { touch-action: none; }
