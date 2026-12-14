@@ -6795,4 +6795,10 @@ pure source, A3 pref sanitize + mute migration), negative
 control on fb9b2574 fails A1+A2+A3. Superseded pins re-pinned:
 test_phase303 + phase303_proof (EV hum marker), test_phase197
 harness drive-audio stub.
-Live numbers: pending.
+Live Dec 14, 2026: ?v=304 (shell 5x, 0x ?v=303), /health 200,
+full regression 291/291 (runtime restart resumed from .ok at
+118/291; one harness-stub fix in test_phase195, .ok timestamps
+touched, resume completed), app.js 666,509 B (13,491 B
+headroom under 680,000), games.js 233,781 B, served
+app.js/style.css/games.js MD5 == repo, sprite 60, admin 25/25,
+routes 235, backup 68 unchanged.
