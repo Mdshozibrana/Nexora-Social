@@ -638,8 +638,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=296"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=296")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=297"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=297")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -816,8 +816,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=296"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=296")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=297"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=297")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -3855,9 +3855,21 @@ async function openFollowList(userId, kind) {
       row.append(avatarEl(u.first_name, u.telegram_id, false,
         u.photo_file_id));
       const nm = document.createElement("span");
-      nm.className = "follow-list-name";
-      nm.textContent = (u.first_name || "Member")
-        + (u.username ? " @" + u.username : "");
+      nm.className = "follow-list-name person-lines";
+      const nmLine = document.createElement("span");
+      nmLine.className = "person-name vname";
+      const nmText = document.createElement("span");
+      nmText.className = "vname-text";
+      nmText.textContent = u.first_name || "Member";
+      nmLine.appendChild(nmText);
+      if (u.is_verified) nmLine.appendChild(verifiedBadge());
+      nm.appendChild(nmLine);
+      if (u.username) {
+        const un = document.createElement("span");
+        un.className = "person-user";
+        un.textContent = "@" + String(u.username).replace(/^@+/, "");
+        nm.appendChild(un);
+      }
       const st = document.createElement("span");
       st.className = "follow-list-state";
       st.textContent = u.telegram_id === (me && me.telegram_id)
@@ -4315,16 +4327,23 @@ async function runSearch(q) {
       const row = document.createElement("button");
       row.className = "user-row";
       row.appendChild(avatarEl(u.first_name, u.telegram_id, false, u.photo_file_id));
+      const lines = document.createElement("span");
+      lines.className = "person-lines";
       const nm = document.createElement("span");
-      nm.className = "vname";
+      nm.className = "person-name vname";
       const nmText = document.createElement("span");
       nmText.className = "vname-text";
       nmText.textContent = u.first_name;
       nm.appendChild(nmText);
       if (u.is_verified) nm.appendChild(verifiedBadge());
-      row.appendChild(nm);
-      if (u.username) row.appendChild(document.createTextNode(
-        " @" + String(u.username).replace(/^@+/, "")));
+      lines.appendChild(nm);
+      if (u.username) {
+        const un = document.createElement("span");
+        un.className = "person-user";
+        un.textContent = "@" + String(u.username).replace(/^@+/, "");
+        lines.appendChild(un);
+      }
+      row.appendChild(lines);
       row.onclick = () => openProfile(u.telegram_id);
       usersBox.appendChild(row);
     });
@@ -15823,18 +15842,19 @@ async function openStoryViewers(sid) {
       row.appendChild(avatarEl(v.user.first_name, v.user.telegram_id,
                                false, v.user.photo_file_id));
       const tx = document.createElement("div");
+      tx.className = "person-lines";
       const nm = document.createElement("div");
-      nm.className = "story-viewer-name vname";
+      nm.className = "story-viewer-name person-name vname";
       const nmText = document.createElement("span");
       nmText.className = "vname-text";
       nmText.textContent = v.user.first_name;
       nm.appendChild(nmText);
       if (v.user.verified) nm.appendChild(verifiedBadge());
-      if (v.user.username) nm.appendChild(document.createTextNode(
-        " @" + v.user.username));
       const tm = document.createElement("div");
-      tm.className = "story-viewer-time";
-      tm.textContent = relTime(v.viewed_at);
+      tm.className = "story-viewer-time person-user";
+      tm.textContent = (v.user.username
+        ? "@" + String(v.user.username).replace(/^@+/, "") + " \u00b7 "
+        : "") + relTime(v.viewed_at);
       tx.append(nm, tm);
       row.appendChild(tx);
       list.appendChild(row);

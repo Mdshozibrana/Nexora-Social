@@ -140,7 +140,7 @@ assert "fitVerifiedNamesSoon(box);" in BLOOD, "re-fit after render"
 assert "Phase 163" in BLOOD, "client marker missing"
 assert JS.count('className = "blood-name vname"') == 1, \
     "only the donor card uses the vname line"
-assert JS.count("verifiedBadge()") == 22, "1 def + 21 call sites (286 notifName replaces the old row call)"
+assert JS.count("verifiedBadge()") == 23, "1 def + 22 call sites (297 follow-list row gains the tick)"
 assert JS.count("vname-text") >= 18, JS.count("vname-text")
 print("donor card code OK (shared .vname line, conditional badge)")
 
@@ -265,10 +265,10 @@ assert len(paths) == 235, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 10. Version.
-assert HTML.count("?v=296") == 5, HTML.count("?v=296")
+assert HTML.count("?v=297") == 5, HTML.count("?v=297")
 assert "?v=16" + "2" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=296"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=297"' in BOT
 assert "Phase 163" in CSS and "Phase 163" in JS and "Phase 163" in MAIN
-print("version OK (?v=296 x10, no old-version literals)")
+print("version OK (?v=297 x10, no old-version literals)")
 
 print("PHASE 163 OK")
