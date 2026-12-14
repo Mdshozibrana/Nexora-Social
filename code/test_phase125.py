@@ -44,10 +44,10 @@ with TestClient(app) as c:
     r = c.get("/health")
     assert r.status_code == 200, r.text
 
-# 1. Asset version bumped to ?v=297 (x5), ?v=124 gone from the shell.
-assert HTML.count("?v=297") == 5, HTML.count("?v=297")
+# 1. Asset version bumped to ?v=298 (x5), ?v=124 gone from the shell.
+assert HTML.count("?v=298") == 5, HTML.count("?v=298")
 assert "?v=124" not in HTML
-assert "app.js?v=297" in HTML and "style.css?v=297" in HTML
+assert "app.js?v=298" in HTML and "style.css?v=298" in HTML
 
 # 2. The fix: topScroller helper picks the open view's scroller.
 assert 'const topScroller = () => current() === "videos"' in JS
@@ -81,7 +81,7 @@ assert "height: 100dvh" in CSS
 assert "#view-videos" in CSS and "overflow-y: auto" in CSS
 assert "reelObserver" in JS and "threshold: 0.6" in JS
 assert 'id="video-list"' in HTML
-assert 'if (name === "videos") { loadVideos(true); maybeShowAd(); }' in JS  # Phase 257: loadVideos drives the Shorts fetch; the separate section is gone
+assert 'if (name === "videos") loadVideos(true);' in JS  # Phase 298: AdsGram interstitial removed from Videos
 
 # 6. Earlier reels stay in the DOM: loadVideos only clears the list
 #    on reset; paging appends. (Nothing above may scroll back to.)

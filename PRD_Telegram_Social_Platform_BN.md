@@ -6602,3 +6602,17 @@ Phase 296 live verification: shell 5 fetches x 5x ?v=296 / 0x ?v=295; /health 20
 ## Phase 297 addendum (Dec 14, 2026) — Person rows two-line
 Owner-reported Dec 14 ~05:53 Dhaka (screenshot, search "Shozib"): name + blue tick + @username on one line looks bad; username text smaller than the name, under it. Fix (?v=297): shared .person-lines structure — name 15px semibold with tick hugging it, @username 13px muted on the second line, both ellipsize, rows min-height 56px — applied to the search result row, the followers/following sheet row (gains the blue tick; payload already carried is_verified), and story viewers ("@user · time" small line). Audit: Suggested, share-picker and rank rows already two-line, unchanged; mention autocomplete, Weekly Challenge leaders/winners and admin rows are different patterns, left as-is. Routes 235, backup tables 68, sprite 60, admin sections 25 unchanged; verifiedBadge call sites 22 -> 23 (160/163 pins updated). Regression 284/284. Live verification numbers to follow.
 Phase 297 live verification (Dec 14, 2026): shell 5 fetches x 5x ?v=297 / 0x ?v=296; /health 200; old service 503; served app.js MD5 fb62ea4d125326b8f3da18882134e40e == repo (666,594 B, 13,406 B headroom under 680,000); style.css MD5 b93c53b1be96b1af64b1b2528a619bae == repo; sprite 60; admin nesting 25/25, div balance 0; CSP frame-src 'self', Referrer-Policy/HSTS/nosniff/noindex present. Regression 284/284 (runtime restart killed first run at 180/284, 0 FAIL, resumed from .ok markers, sources unchanged). Commits 300865f3 + this PRD commit.
+
+## Phase 298 — AdsGram ad removed from Videos page (Dec 14, 2026)
+Owner-ordered Dec 14 ~05:57 Dhaka. initAds() SDK load (sad.adsgram.ai)
+and maybeShowAd() Videos-tab interstitial removed from app.js with both
+call sites; Videos opens member reels only. adController stays null so
+Tasks "Watch ad" (showTaskAd) honestly reports unavailable while no
+provider is live (Phase 180). CSP script-src/connect-src drop the
+adsgram hosts. Admin Earnings note now "Ads · not live". Kept dormant:
+ADSGRAM_BLOCK_ID env + /auth adsgram_block_id field, POST /ads/shown
+410, Earn/Monetag gating, challenge ads auto-complete. Other AdsGram
+mentions audited: admin payout-rate help text + code comments only.
+app.js 666,594 -> 665,819 B. Routes 235, backup 68, sprite 60,
+admin sections 25 unchanged. Regression target 285/285.
+Live verification: PENDING.

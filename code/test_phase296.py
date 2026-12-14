@@ -11,7 +11,7 @@ task-go class, chevron, role=button, keyboard handler, pressed
 state, 44px. Daily Journey Map rows already tap (279, tjmGo);
 audited, unchanged. Routes 235, backup 68, sprite 60, admin
 sections 25 unchanged.
-1. Versions ?v=297, routes 235, backup 68, health 297, ceiling.
+1. Versions ?v=298, routes 235, backup 68, health 298, ceiling.
 2. Markers: chGo destinations + affordance, neighbours intact.
 3. Server: /me/challenge returns the 8 task keys.
 4. Node harness positive + negative control on bdf0c7de.
@@ -90,23 +90,23 @@ ALICE = H(701, "Alice")
 MEMBER = ALICE
 
 
-# --- 1. Version pins: ?v=297, routes 235, backup 68, health 297. --------
-assert HTML.count("?v=297") == 5, HTML.count("?v=297")
-assert ("?v=29" + "6") not in HTML
-assert JS.count("?v=297") == 4, JS.count("?v=297")
-assert ("?v=29" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=297"' in BOT
-assert ("/?v=29" + "6") not in BOT
-assert "games.js?v=297" in HTML
-assert "style.css?v=297" in HTML
-assert _health_version() == 297, _health_version()
+# --- 1. Version pins: ?v=298, routes 235, backup 68, health 298. --------
+assert HTML.count("?v=298") == 5, HTML.count("?v=298")
+assert ("?v=29" + "7") not in HTML
+assert JS.count("?v=298") == 4, JS.count("?v=298")
+assert ("?v=29" + "7") not in JS
+assert 'menu_url.rstrip("/") + "/?v=298"' in BOT
+assert ("/?v=29" + "7") not in BOT
+assert "games.js?v=298" in HTML
+assert "style.css?v=298" in HTML
+assert _health_version() == 298, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=297, routes 235, backup 68, health 297, sprite 60, "
+print("1. version ?v=298, routes 235, backup 68, health 298, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: chGo destinations + affordance, neighbours intact. -----
@@ -180,8 +180,8 @@ print("4b. node harness fails on pre-296 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the fix. --------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=297") == 5, html.count("?v=297")
-assert ("?v=29" + "6") not in html
+assert html.count("?v=298") == 5, html.count("?v=298")
+assert ("?v=29" + "7") not in html
 served_js = c.get("/webapp/app.js").text
 assert "function chGo(t)" in served_js
 assert '"task-card task-go ch-task-go"' in served_js

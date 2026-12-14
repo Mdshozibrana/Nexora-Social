@@ -495,7 +495,7 @@ function showView(name, viaBack) {
   if (name === "settings") loadSettings();
   if (name === "messages") loadMessages();
   if (name !== "chat") stopChatPoll();
-  if (name === "videos") { loadVideos(true); maybeShowAd(); }
+  if (name === "videos") loadVideos(true);
   // Phase 282: cinema chrome — hidden while watching, back elsewhere.
   if (name === "videos") videosChromeHide();
   else videosChromeShow();
@@ -638,8 +638,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=297"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=297")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=298"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=298")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -816,8 +816,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=297"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=297")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=298"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=298")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9622,7 +9622,6 @@ async function loadMe() {
   refreshBell();
   refreshMsgBadge();
   paintGlassFoot();
-  initAds();
   if (!me.photo_file_id) {
     api("/me/photo/sync", { method: "POST" }).then(r => {
       if (r && r.photo_file_id) me.photo_file_id = r.photo_file_id;
@@ -14940,36 +14939,12 @@ $("ann-save").onclick = async () => {
 $("ann-cancel").onclick = () => annFillForm(null);
 
 // ------------------------------------------------------------------ ads --
-// AdsGram (Telegram Mini App ad network). Active only when the owner has
-// registered the bot at adsgram.ai and set ADSGRAM_BLOCK_ID — /auth
-// carries it as me.adsgram_block_id; empty means ads stay off. One
-// interstitial per session, shown when the Videos tab is opened.
+// Phase 298 (owner, Dec 14): AdsGram ad removed from the Videos page.
+// The SDK is no longer loaded and no interstitial fires on Videos.
+// adController stays null so the Tasks "Watch ad" button (showTaskAd
+// below) honestly reports ads unavailable while no provider is live
+// (Phase 180); /ads/shown stays 410 server-side.
 let adController = null;
-let adShownThisSession = false;
-
-function initAds() {
-  const blockId = me && me.adsgram_block_id;
-  if (!blockId || adController) return;
-  const s = document.createElement("script");
-  s.src = "https://sad.adsgram.ai/js/sad.min.js";
-  s.onload = () => {
-    try { adController = window.Adsgram.init({ blockId: String(blockId) }); }
-    catch (e) { /* ads stay off if the SDK fails to load */ }
-  };
-  document.head.appendChild(s);
-}
-
-function maybeShowAd() {
-  if (!adController || adShownThisSession) return;
-  adShownThisSession = true;
-  try {
-    const p = adController.show();
-    if (p && p.then) p.then(() => {
-      // Phase 19: count real impressions on the owner's dashboard.
-      api("/ads/shown", { method: "POST" }).catch(() => {});
-    }).catch(() => {});
-  } catch (e) {}
-}
 
 // Phase 113 (owner): the ad task's explicit "Watch ad" button. Unlike
 // the once-per-session auto ad above, this is user-initiated, so it

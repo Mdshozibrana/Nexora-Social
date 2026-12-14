@@ -37,7 +37,7 @@ TESTS:
 (c) backup: with a broadcast row present, _backup_payload runs
     clean, covers all 52 tables, and round-trips the row
     including delivered_targets.
-(d) version pins: shell ?v=297 (x10), old version gone, bot menu
+(d) version pins: shell ?v=298 (x10), old version gone, bot menu
     URL bumped, /admin/health version 192, backup 52 tables.
 No auth, no make_init_data — the admin endpoint is reached via
 a dependency override, like test_phase191.
@@ -143,19 +143,19 @@ print("backup payload OK (52 tables, broadcasts row round-trips)")
 c = TestClient(app, raise_server_exceptions=False)
 r = c.get("/health")
 assert r.status_code == 200, r.text
-assert HTML.count("?v=297") == 5, HTML.count("?v=297")
-assert "app.js?v=297" in HTML and "games.js?v=297" in HTML
+assert HTML.count("?v=298") == 5, HTML.count("?v=298")
+assert "app.js?v=298" in HTML and "games.js?v=298" in HTML
 assert ("?v=19" + "1") not in HTML
 BOT = open(os.path.join(BASE, "app", "bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=297"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=298"' in BOT
 app.dependency_overrides[admin_user] = lambda: object()
 try:
     r = c.get("/admin/health")
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 297, h["version"]
+    assert h["version"] == 298, h["version"]
 finally:
     app.dependency_overrides.clear()
 assert len(main_mod._BACKUP_TABLES) == 68, len(main_mod._BACKUP_TABLES)
-print("version ?v=297 + routes 184 + backup 52 OK")
+print("version ?v=298 + routes 184 + backup 52 OK")
 print("PHASE 192 ALL OK")

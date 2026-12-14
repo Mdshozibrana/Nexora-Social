@@ -404,11 +404,13 @@ _CSP = (
     # so frame-src is back to 'self' only (the 258 youtube hosts
     # are gone).
     "frame-src 'self'; "
-    "script-src 'self' https://telegram.org https://sad.adsgram.ai; "
+    # Phase 298: AdsGram SDK removed (Videos ad gone) — its hosts
+    # leave script-src/connect-src too.
+    "script-src 'self' https://telegram.org; "
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob: https:; "
     "media-src 'self' blob: https:; "
-    "connect-src 'self' https://sad.adsgram.ai https://api.adsgram.ai https://routing.openstreetmap.de https://graph.mapillary.com https://images.mapillary.com; "
+    "connect-src 'self' https://routing.openstreetmap.de https://graph.mapillary.com https://images.mapillary.com; "
     "worker-src 'self' blob:; "
     "font-src 'self' data:; "
     "object-src 'none'; base-uri 'self'; form-action 'self'; "
