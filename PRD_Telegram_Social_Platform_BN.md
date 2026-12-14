@@ -6615,4 +6615,4 @@ ADSGRAM_BLOCK_ID env + /auth adsgram_block_id field, POST /ads/shown
 mentions audited: admin payout-rate help text + code comments only.
 app.js 666,594 -> 665,819 B. Routes 235, backup 68, sprite 60,
 admin sections 25 unchanged. Regression target 285/285.
-Live verification: PENDING.
+Live verification: shell 5x5 ?v=298 / 0x ?v=297, /health 200, old service 503, served app.js MD5 969afdb4 == repo (665,819 B, 14,181 B headroom), style.css MD5 b93c53b1 == repo, CSP script-src/connect-src without adsgram hosts, admin 25/25, div balance 0, sprite 60. Regression 285/285 single run. Commit abff6845.
