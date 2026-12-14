@@ -14,7 +14,7 @@ last message clears the fixed bar; mascot lift kept; 290
 flex/min-height/sticky rules removed. Photo caps 240x300,
 global 150px section padding, caption/time/reactions/voice
 unchanged.
-1. Versions ?v=301, routes 235, backup 68, health 301, size
+1. Versions ?v=302, routes 235, backup 68, health 302, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: fixed pinning scoped to chat-open, no dvh/sticky
    chat rules left, global 150px rule intact, chat-open toggle,
@@ -99,16 +99,16 @@ def H(uid, name):
 ALICE = H(701, "Alice")
 BOB = H(702, "Bob")
 
-# --- 1. Version pins: ?v=301, routes 235, backup 68, health 301. --------
-assert HTML.count("?v=301") == 5, HTML.count("?v=301")
-assert ("?v=30" + "0") not in HTML
-assert JS.count("?v=301") == 4, JS.count("?v=301")
-assert ("?v=30" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
-assert ("/?v=30" + "0") not in BOT
-assert "games.js?v=301" in HTML
-assert "style.css?v=301" in HTML
-assert _health_version() == 301, _health_version()
+# --- 1. Version pins: ?v=302, routes 235, backup 68, health 302. --------
+assert HTML.count("?v=302") == 5, HTML.count("?v=302")
+assert ("?v=30" + "1") not in HTML
+assert JS.count("?v=302") == 4, JS.count("?v=302")
+assert ("?v=30" + "1") not in JS
+assert 'menu_url.rstrip("/") + "/?v=302"' in BOT
+assert ("/?v=30" + "1") not in BOT
+assert "games.js?v=302" in HTML
+assert "style.css?v=302" in HTML
+assert _health_version() == 302, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 for p in ("/messages/{uid}", "/messages/{uid}/upload",
@@ -120,7 +120,7 @@ assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=301, routes 235, backup 68, health 301, sprite 60, "
+print("1. version ?v=302, routes 235, backup 68, health 302, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: cap present, tap wired, neighbours intact. --------------
@@ -257,19 +257,19 @@ assert r.returncode != 0, "harness must FAIL on pre-291 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL B1. composer fixed" in r.stdout, r.stdout
 assert "FAIL B2. no dvh" in r.stdout, r.stdout
-assert "FAIL V1. shell 5x ?v=301" in r.stdout, r.stdout
+assert "FAIL V1. shell 5x ?v=302" in r.stdout, r.stdout
 print("4b. node harness fails on pre-291 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=301") == 5, html.count("?v=301")
-assert ("?v=30" + "0") not in html
+assert html.count("?v=302") == 5, html.count("?v=302")
+assert ("?v=30" + "1") not in html
 served_css = c.get("/webapp/style.css").text
 assert "max-height: 300px" in served_css
 assert "body.chat-open #app-scroll { padding-bottom: 128px; }" in served_css
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=301") == 4, served_js.count("?v=301")
-assert ("?v=30" + "0") not in served_js
+assert served_js.count("?v=302") == 4, served_js.count("?v=302")
+assert ("?v=30" + "1") not in served_js
 assert 'img.className = "bubble-photo";' in served_js
 assert 'classList.toggle("chat-open", name === "chat")' in served_js
 print("5. served shell + style.css + app.js carry the markers OK")

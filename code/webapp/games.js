@@ -632,7 +632,7 @@ registerGame({
 registerGame({
   id: "forest-drive", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#BFE3F2"/><circle cx="50" cy="13" r="6" fill="#FFD93D"/><path d="M12 30 l5-10 h4 l5 10z" fill="#2FA84F"/><rect x="16" y="30" width="2" height="6" fill="#8B5E34"/><path d="M46 28 l5-8 h4 l5 8z" fill="#2FA84F"/><rect x="50" y="28" width="2" height="8" fill="#8B5E34"/><rect x="6" y="42" width="52" height="12" rx="6" fill="#6B7280"/><line x1="10" y1="48" x2="54" y2="48" stroke="#F9FAFB" stroke-width="2" stroke-dasharray="6 6"/><path d="M16 42 v-6 h10 l4-6 h8 l4 6 h6 v6z" fill="#E5484D"/><circle cx="22" cy="43" r="4" fill="#1F2937"/><circle cx="22" cy="43" r="1.6" fill="#D1D5DB"/><circle cx="42" cy="43" r="4" fill="#1F2937"/><circle cx="42" cy="43" r="1.6" fill="#D1D5DB"/></svg>', name: "Forest Drive",
   title: "Forest Drive",
-  desc: "Endless road — villages, desert, snow and city, thousands of km.",
+  desc: "Endless road — villages, desert, snow and city, thousands of km. Earn coins, build your car in the Garage.",
   help: "WASD or arrow keys to drive. On your phone use the ◀ ▶ steer and GAS / BRAKE buttons below.",
   start(stage, setScore) {
     if (typeof THREE === "undefined" || !window.WebGLRenderingContext) {
@@ -648,21 +648,38 @@ registerGame({
     const roadY = (z) => 2.0 * Math.sin(z * 0.008) + 1.1 * Math.sin(z * 0.021 + 0.6);
     const roadDist = (x, z) => Math.abs(x - roadX(z));
     // --- biomes: lengths in km, colours lerp across the blend zone ---
+    // Phase 302: every biome unmistakable at a glance — own sky,
+    // ground, road width/edges, leaf colours, landmark, fog depth.
     const BIOMES = [
-      { name: "forest",  km: 2.2, ground: 0xC9712F, sky: 0x9A86C8, fog: 0xA990C8, road: 0xD89A5B,
-        objs: [["tree", .68], ["pine", .32]] },
-      { name: "meadow",  km: 1.8, ground: 0x7BAE4A, sky: 0x8FD0F2, fog: 0xBFE3F2, road: 0xC9B18C,
-        objs: [["tree", .4], ["tuft", .38], ["house", .22]] },
-      { name: "village", km: 2.0, ground: 0x8FAE56, sky: 0x9FD8F0, fog: 0xCDEAF5, road: 0xB8A88F,
+      { name: "forest", label: "the Forest", km: 2.2, ground: 0x2E6B34, sky: 0xA8D8B9,
+        fog: 0x8FC7A4, fogN: 28, fogF: 105, road: 0x8A6B4A, edge: 0xF5E9C9, roadW: 4.6,
+        leaf: [0x1E5B2A, 0x2F7A3E, 0x3E8C46], pineCol: 0x1E5B2A, tuft: 0x2F7A3E,
+        landmark: "bigtree", objs: [["tree", .6], ["pine", .4]] },
+      { name: "meadow", label: "the Meadow", km: 1.8, ground: 0x86C95C, sky: 0x8FD0F2,
+        fog: 0xCDEFFA, fogN: 55, fogF: 175, road: 0xC9B18C, edge: 0xFFFFFF, roadW: 5,
+        leaf: [0x57A047, 0x6FA84F, 0x86C95C], pineCol: 0x2F6B33, tuft: 0xF27BA7,
+        landmark: "windmill", objs: [["tree", .35], ["tuft", .45], ["house", .2]] },
+      { name: "village", label: "the Village", km: 2.0, ground: 0x7FA653, sky: 0xA5DCF5,
+        fog: 0xD8F0F8, fogN: 50, fogF: 165, road: 0x9C8B74, edge: 0xFFE9A8, roadW: 4.4,
+        leaf: [0x3E8C46, 0x57A047], pineCol: 0x2F6B33, tuft: 0x57A047,
+        landmark: "watertower",
         objs: [["house", .44], ["shop", .26], ["stall", .15], ["tree", .15]] },
-      { name: "desert",  km: 2.2, ground: 0xE3C078, sky: 0xF2D8A0, fog: 0xF5E2B8, road: 0xD9B878,
-        objs: [["cactus", .58], ["tuft", .22], ["house", .2]] },
-      { name: "snow",    km: 1.8, ground: 0xEEF2F5, sky: 0xC9DCEC, fog: 0xE2EDF5, road: 0x9AA5B1,
-        objs: [["pine", .78], ["lamp", .22]] },
-      { name: "coast",   km: 1.8, ground: 0xE8D9A8, sky: 0x7FC8F8, fog: 0xBFE8F8, road: 0x8A8F98,
-        objs: [["tree", .3], ["house", .3], ["lamp", .2], ["stall", .2]] },
-      { name: "city",    km: 2.4, ground: 0x6B7280, sky: 0xA8C4E0, fog: 0xC4D4E4, road: 0x3F454D,
-        objs: [["building", .5], ["shop", .3], ["lamp", .2]] },
+      { name: "desert", label: "the Desert", km: 2.2, ground: 0xE8C87E, sky: 0xF7DC9E,
+        fog: 0xF9E8BC, fogN: 55, fogF: 175, road: 0xD9B878, edge: 0xFFF3D6, roadW: 5.2,
+        leaf: [0x3E7C4F], pineCol: 0x3E7C4F, tuft: 0xC2A35C,
+        landmark: "mesa", objs: [["cactus", .5], ["dune", .28], ["tuft", .22]] },
+      { name: "snow", label: "the Snowfields", km: 1.8, ground: 0xF4F8FB, sky: 0xC9DCEC,
+        fog: 0xE8F1F8, fogN: 40, fogF: 130, road: 0x8FA3B5, edge: 0xFFFFFF, roadW: 5,
+        leaf: [0xDCEEE8, 0xBFDCD2], pineCol: 0xBFDCD2, tuft: 0xE8F1F8,
+        landmark: "lake", objs: [["pine", .7], ["lamp", .3]] },
+      { name: "coast", label: "the Coast", km: 1.8, ground: 0xEED9A4, sky: 0x6FC4F5,
+        fog: 0xBDE9F8, fogN: 55, fogF: 180, road: 0x7E8894, edge: 0xFFFFFF, roadW: 5.4,
+        leaf: [0x2FA84F, 0x57A047], pineCol: 0x2F6B33, tuft: 0xE8C87E,
+        landmark: "boat", objs: [["palm", .42], ["house", .26], ["stall", .16], ["lamp", .16]] },
+      { name: "city", label: "the City", km: 2.4, ground: 0x565D66, sky: 0x7C8DB5,
+        fog: 0x9AA8C4, fogN: 45, fogF: 150, road: 0x33373D, edge: 0xFFD93D, roadW: 7,
+        leaf: [0x3E7C4F], pineCol: 0x2F6B33, tuft: 0x6B7280,
+        landmark: "billboard", objs: [["building", .5], ["shop", .3], ["lamp", .2]] },
     ];
     const CYCLE_KM = BIOMES.reduce((a, b) => a + b.km, 0);
     const BLEND_KM = 0.6;
@@ -691,6 +708,74 @@ registerGame({
       const m = biomeAt(km);
       return lerpCol(m.a[key], m.b[key], m.t);
     };
+    const biomeNum = (km, key) => {
+      const m = biomeAt(km);
+      return m.a[key] + (m.b[key] - m.a[key]) * m.t;
+    };
+    // --- Phase 302: milestone bonus coins + Garage wallet ---
+    // Coins come ONLY from driving milestones (coins only,
+    // separate from Nexora points). Saved per member.
+    const FD_MILE_KM = 5;
+    const fdBonusFor = (km) => km % 100 === 0 ? 2500
+      : km % 50 === 0 ? 1000 : km % 25 === 0 ? 500 : 100;
+    const FD_GARAGE = {
+      colors: [
+        { id: "red", name: "Classic Red", price: 0, hex: 0xC0392B },
+        { id: "sky", name: "Sky Blue", price: 150, hex: 0x2F7FBF },
+        { id: "lime", name: "Lime Green", price: 150, hex: 0x57A047 },
+        { id: "orange", name: "Sunset Orange", price: 200, hex: 0xE86A17 },
+        { id: "purple", name: "Royal Purple", price: 250, hex: 0x7C3AED },
+        { id: "pink", name: "Candy Pink", price: 250, hex: 0xEC4899 },
+        { id: "black", name: "Midnight Black", price: 400, hex: 0x1F2937 },
+        { id: "gold", name: "Golden", price: 600, hex: 0xD9A404 },
+      ],
+      models: [
+        { id: "jeep", name: "Jeep", price: 0 },
+        { id: "pickup", name: "Pickup Truck", price: 800 },
+        { id: "sport", name: "Sport Car", price: 1200 },
+        { id: "monster", name: "Monster Truck", price: 1800 },
+      ],
+      roads: [
+        { id: "classic", name: "Classic Road", price: 0, edge: null, dash: 0xF9FAFB },
+        { id: "sunset", name: "Sunset Glow", price: 500, edge: 0xFB923C, dash: 0xFDE68A },
+        { id: "neon", name: "Neon Nights", price: 700, edge: 0x22D3EE, dash: 0x22D3EE },
+        { id: "royal", name: "Royal Violet", price: 900, edge: 0xA78BFA, dash: 0xE9D5FF },
+      ],
+      extras: [
+        { id: "none", name: "No Extra", price: 0 },
+        { id: "flag", name: "Victory Flag", price: 200 },
+        { id: "lights", name: "Roof Lights", price: 300 },
+        { id: "rims", name: "Golden Rims", price: 350 },
+      ],
+    };
+    const fdGarageDefaults = () => ({
+      coins: 0,
+      owned: ["red", "jeep", "classic", "none"],
+      equip: { colors: "red", models: "jeep", roads: "classic", extras: "none" },
+    });
+    const fdLoadGarage = () => {
+      const d = fdGarageDefaults();
+      try {
+        const raw = JSON.parse(nxGet("nx_forestdrive_garage") || "null");
+        if (!raw || typeof raw !== "object") return d;
+        const allIds = [].concat(...Object.values(FD_GARAGE).map((a) => a.map((i) => i.id)));
+        if (Number.isFinite(raw.coins) && raw.coins >= 0)
+          d.coins = Math.floor(raw.coins);
+        if (Array.isArray(raw.owned))
+          d.owned = [...new Set(d.owned.concat(
+            raw.owned.filter((id) => allIds.includes(id))))];
+        if (raw.equip && typeof raw.equip === "object")
+          for (const cat of Object.keys(d.equip)) {
+            const id = raw.equip[cat];
+            if (FD_GARAGE[cat].some((i) => i.id === id) && d.owned.includes(id))
+              d.equip[cat] = id;
+          }
+      } catch (e) { return fdGarageDefaults(); }
+      return d;
+    };
+    const garage = fdLoadGarage();
+    const fdSaveGarage = () => nxSet("nx_forestdrive_garage", JSON.stringify(garage));
+    const fdItem = (cat, id) => FD_GARAGE[cat].find((i) => i.id === id) || FD_GARAGE[cat][0];
     const hash = (n) => {
       let t = (n * 2654435761) >>> 0;
       t = Math.imul(t ^ t >>> 15, 2246822519) >>> 0;
@@ -713,7 +798,8 @@ registerGame({
     pClose.onclick = () => { panel.hidden = true; nxSet("nx_forestdrive_help_seen", "1"); };
     panel.append(pTitle, pClose);
     [["W / ↑", "Gas"], ["S / ↓", "Brake / Reverse"], ["A D / ← →", "Steer"],
-     ["🌿 Grass", "slows you down"]].forEach((r) => {
+     ["🌿 Grass", "slows you down"],
+     ["🪙 Every 5 km", "bonus coins for the Garage"]].forEach((r) => {
       const row = document.createElement("div");
       row.className = "fd-row";
       const k = document.createElement("span");
@@ -748,6 +834,89 @@ registerGame({
     distEl.className = "fd-dist";
     distEl.textContent = "0.0 km";
     wrap.appendChild(distEl);
+    const coinEl = document.createElement("div");
+    coinEl.className = "fd-coin";
+    const updateCoins = () => { coinEl.textContent = "🪙 " + garage.coins; };
+    updateCoins();
+    wrap.appendChild(coinEl);
+    let fdMuted = nxGet("nx_forestdrive_muted") === "1";
+    const fdSoundBtn = document.createElement("button");
+    fdSoundBtn.className = "fd-sound-btn";
+    fdSoundBtn.textContent = fdMuted ? "🔇" : "🔊";
+    fdSoundBtn.onclick = () => {
+      fdMuted = !fdMuted;
+      fdSoundBtn.textContent = fdMuted ? "🔇" : "🔊";
+      nxSet("nx_forestdrive_muted", fdMuted ? "1" : "0");
+    };
+    wrap.appendChild(fdSoundBtn);
+    const bannerEl = document.createElement("div");
+    bannerEl.className = "fd-banner";
+    bannerEl.hidden = true;
+    wrap.appendChild(bannerEl);
+    const confCv = document.createElement("canvas");
+    confCv.className = "fd-confetti";
+    wrap.appendChild(confCv);
+    let garageOpen = false;
+    const garageEl = document.createElement("div");
+    garageEl.className = "fd-garage";
+    garageEl.hidden = true;
+    const gHead = document.createElement("div");
+    gHead.className = "fd-garage-head";
+    const gTitle = document.createElement("b");
+    gTitle.textContent = "🛒 Garage";
+    const gCoins = document.createElement("span");
+    gCoins.className = "fd-garage-coins";
+    const gClose = document.createElement("button");
+    gClose.className = "fd-garage-x";
+    gClose.textContent = "×";
+    gClose.onclick = () => { garageEl.hidden = true; garageOpen = false; };
+    gHead.append(gTitle, gCoins, gClose);
+    const gMsg = document.createElement("div");
+    gMsg.className = "fd-garage-msg";
+    const gList = document.createElement("div");
+    gList.className = "fd-garage-list";
+    garageEl.append(gHead, gMsg, gList);
+    wrap.appendChild(garageEl);
+    const garageBtn = document.createElement("button");
+    garageBtn.className = "fd-garage-btn";
+    garageBtn.textContent = "🛒 Garage";
+    garageBtn.onclick = () => {
+      garageOpen = true;
+      garageEl.hidden = false;
+      renderGarage();
+    };
+    wrap.appendChild(garageBtn);
+    function renderGarage() {
+      gCoins.textContent = "🪙 " + garage.coins;
+      gList.textContent = "";
+      const cats = [["colors", "🎨 Car Colour"], ["models", "🚗 Car"],
+                    ["roads", "🛣️ Road"], ["extras", "✨ Extras"]];
+      for (const [cat, label] of cats) {
+        const h = document.createElement("div");
+        h.className = "fd-garage-cat";
+        h.textContent = label;
+        gList.appendChild(h);
+        for (const item of FD_GARAGE[cat]) {
+          const row = document.createElement("div");
+          row.className = "fd-garage-row";
+          const nm = document.createElement("span");
+          nm.className = "fd-garage-name";
+          nm.textContent = (item.hex !== undefined ? "⬤ " : "") + item.name;
+          if (item.hex !== undefined)
+            nm.style.color = "#" + item.hex.toString(16).padStart(6, "0");
+          const btn = document.createElement("button");
+          btn.className = "fd-garage-buy";
+          const owned = garage.owned.includes(item.id);
+          const equipped = garage.equip[cat] === item.id;
+          btn.textContent = equipped ? "Equipped ✓"
+            : owned ? "Equip" : "🪙 " + item.price;
+          btn.disabled = equipped;
+          btn.onclick = () => buyItem(cat, item);
+          row.append(nm, btn);
+          gList.appendChild(row);
+        }
+      }
+    }
     const input = { gas: false, brake: false, left: false, right: false };
     const touch = document.createElement("div");
     touch.className = "fd-touch";
@@ -797,6 +966,12 @@ registerGame({
       pole: new THREE.CylinderGeometry(0.09, 0.11, 4.6, 6),
       lampHead: new THREE.IcosahedronGeometry(0.34, 0),
       cactus: new THREE.CylinderGeometry(0.34, 0.4, 2.6, 7),
+      sphere: new THREE.SphereGeometry(1, 12, 8),
+      disc: new THREE.CylinderGeometry(1, 1, 0.1, 18),
+      tank: new THREE.CylinderGeometry(1.9, 1.9, 2.6, 12),
+      mesa: new THREE.CylinderGeometry(4, 6.2, 5, 7),
+      edge: new THREE.BoxGeometry(0.34, 0.05, SEG_LEN + 0.6),
+      sea: new THREE.PlaneGeometry(110, SEG_LEN + 0.6),
       ground: new THREE.PlaneGeometry(260, SEG_LEN + 0.6),
       road: new THREE.PlaneGeometry(ROAD_W * 2, SEG_LEN + 0.6),
       dash: new THREE.BoxGeometry(0.32, 0.04, 2.2),
@@ -839,24 +1014,24 @@ registerGame({
       return m;
     };
     // One roadside object; returns {group, r} (collision radius).
-    const buildObject = (type, h) => {
+    const buildObject = (type, h, bio) => {
       const g = new THREE.Group();
       const pick = (arr) => arr[Math.floor(h * arr.length) % arr.length];
       if (type === "tree") {
         const s = 0.85 + h * 0.8;
         g.add(mesh(GEO.trunk, mat(0x6B4226), 0, 0.75 * s, 0, s, s, s));
-        g.add(mesh(GEO.blob, mat(pick(CANOPY), true), 0, 2.9 * s, 0, s, s, s, h * 6.28));
+        g.add(mesh(GEO.blob, mat(pick((bio && bio.leaf) || CANOPY), true), 0, 2.9 * s, 0, s, s, s, h * 6.28));
         return { group: g, r: 1.7 + 1.1 * s };
       }
       if (type === "pine") {
         const s = 0.9 + h * 0.8;
         g.add(mesh(GEO.trunk, mat(0x5A3A22), 0, 0.75 * s, 0, s, s, s));
-        g.add(mesh(GEO.pine, mat(0x2F6B33, true), 0, 3.1 * s, 0, s, s, s, h * 6.28));
+        g.add(mesh(GEO.pine, mat((bio && bio.pineCol) || 0x2F6B33, true), 0, 3.1 * s, 0, s, s, s, h * 6.28));
         return { group: g, r: 1.7 + 1.1 * s };
       }
       if (type === "tuft") {
         const s = 0.8 + h * 0.9;
-        g.add(mesh(GEO.tuft, mat(0x3E6B2F, true), 0, 0.55 * s, 0, s, s, s, h * 6.28));
+        g.add(mesh(GEO.tuft, mat((bio && bio.tuft) || 0x3E6B2F, true), 0, 0.55 * s, 0, s, s, s, h * 6.28));
         return { group: g, r: 0 };
       }
       if (type === "cactus") {
@@ -901,6 +1076,79 @@ registerGame({
         g.add(mesh(GEO.pole, mat(0x6B4226), 1.35, 1.0, 0.85, 0.7, 0.45, 0.7));
         return { group: g, r: 1.9 };
       }
+      if (type === "dune") {
+        const s = 0.8 + h * 0.9;
+        g.add(mesh(GEO.sphere, mat(0xDCB26A, true), 0, -0.4 * s, 0, 6.5 * s, 1.7 * s, 4.2 * s, h * 3));
+        return { group: g, r: 0 };
+      }
+      if (type === "palm") {
+        const s = 0.9 + h * 0.6;
+        const trunk = mesh(GEO.trunk, mat(0x8A6B4A), 0.35 * s, 1.7 * s, 0, s, s * 2.3, s);
+        trunk.rotation.z = -0.22;
+        g.add(trunk);
+        for (let i = 0; i < 5; i++) {
+          const fr = mesh(GEO.tuft, mat(0x2FA84F, true), 0.75 * s, 3.6 * s, 0, s * 2.6, s * 0.5, s * 0.7);
+          fr.rotation.y = i * 1.257;
+          fr.rotation.z = 1.15;
+          g.add(fr);
+        }
+        return { group: g, r: 1.2 };
+      }
+      if (type === "bigtree") {
+        g.add(mesh(GEO.trunk, mat(0x5A3A22), 0, 2.2, 0, 2.4, 3, 2.4));
+        g.add(mesh(GEO.blob, mat(0x1E5B2A, true), 0, 6.4, 0, 2.6, 2.6, 2.6));
+        g.add(mesh(GEO.blob, mat(0x2F7A3E, true), -2.4, 5.2, 0.6, 1.7, 1.7, 1.7));
+        g.add(mesh(GEO.blob, mat(0x3E8C46, true), 2.4, 5.4, -0.6, 1.8, 1.8, 1.8));
+        return { group: g, r: 4.2 };
+      }
+      if (type === "windmill") {
+        g.add(mesh(GEO.box, mat(0xF2E3C6), 0, 3.4, 0, 2.2, 6.8, 2.2));
+        g.add(mesh(GEO.roof, mat(0xB5493A, true), 0, 7.5, 0, 1.9, 1.6, 1.9, Math.PI / 4));
+        const hub = new THREE.Group();
+        hub.position.set(0, 6.2, 1.35);
+        for (let i = 0; i < 4; i++) {
+          const blade = mesh(GEO.box, mat(0xFFFFFF), 0, 1.9, 0, 0.65, 3.8, 0.08);
+          const arm = new THREE.Group();
+          arm.rotation.z = i * Math.PI / 2 + 0.4;
+          arm.add(blade);
+          hub.add(arm);
+        }
+        g.add(hub);
+        return { group: g, r: 2.6 };
+      }
+      if (type === "watertower") {
+        for (const [lx, lz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]])
+          g.add(mesh(GEO.pole, mat(0x6B7280), lx, 2.6, lz, 1.4, 1.15, 1.4));
+        g.add(mesh(GEO.tank, mat(0x2F7FBF), 0, 6.6, 0));
+        g.add(mesh(GEO.roof, mat(0xB5493A, true), 0, 8.6, 0, 2.1, 1.5, 2.1, Math.PI / 4));
+        return { group: g, r: 3 };
+      }
+      if (type === "mesa") {
+        const s = 0.9 + h * 0.8;
+        g.add(mesh(GEO.mesa, mat(0xC2703E, true), 0, 2.5 * s, 0, s, s, s, h * 3));
+        g.add(mesh(GEO.disc, mat(0xA85A30, true), 0, 5.05 * s, 0, 4.1 * s, 1, 4.1 * s));
+        return { group: g, r: 6.5 * s };
+      }
+      if (type === "lake") {
+        g.add(mesh(GEO.disc, mat(0xBFE3F2), 0, 0.04, 0, 7.5, 1, 5.5));
+        g.add(mesh(GEO.disc, mat(0xE2F2FA), 0, 0.1, 0, 5.4, 1, 3.8));
+        return { group: g, r: 6 };
+      }
+      if (type === "boat") {
+        g.add(mesh(GEO.box, mat(pick(SIGNS)), 0, 0.55, 0, 1.7, 1.1, 4.6));
+        g.add(mesh(GEO.pole, mat(0x6B4226), 0, 2.6, 0, 0.8, 0.95, 0.8));
+        const sail = mesh(GEO.roof, mat(0xFFFFFF, true), 0, 3.1, 0.7, 0.12, 3.4, 1.5);
+        g.add(sail);
+        return { group: g, r: 0 };
+      }
+      if (type === "billboard") {
+        g.add(mesh(GEO.pole, mat(0x3F454D), -2.2, 2.6, 0, 1.6, 1.15, 1.6));
+        g.add(mesh(GEO.pole, mat(0x3F454D), 2.2, 2.6, 0, 1.6, 1.15, 1.6));
+        g.add(mesh(GEO.box, mat(pick(SIGNS)), 0, 6.4, 0, 7.4, 3.1, 0.3));
+        g.add(mesh(GEO.box, mat(0xFFFFFF), 0, 6.4, 0.18, 6.6, 2.3, 0.08));
+        g.add(mesh(GEO.box, mat(pick(SIGNS)), 0, 6.4, 0.24, 4.6, 0.8, 0.08));
+        return { group: g, r: 3.4 };
+      }
       // building (city)
       if (type === "building") {
       const w = 6 + h * 4, d = 6 + h * 3, ht = 11 + h * 15;
@@ -912,6 +1160,8 @@ registerGame({
       return { group: g, r: 0 };
     };
     // --- recycled road segments around the jeep ---
+    const dashMat = new THREE.MeshLambertMaterial(
+      { color: fdItem("roads", garage.equip.roads).dash });
     let origin = 0;               // absZ = pos.z + origin
     const segments = new Map();   // idx -> segment record
     const segPool = [];
@@ -925,8 +1175,9 @@ registerGame({
     const buildSegment = (idx) => {
       const seg = segPool.pop() || {
         group: new THREE.Group(),
-        groundMat: new THREE.MeshLambertMaterial({ color: 0xC9712F }),
-        roadMat: new THREE.MeshLambertMaterial({ color: 0xD89A5B }),
+        groundMat: new THREE.MeshLambertMaterial({ color: 0x2E6B34 }),
+        roadMat: new THREE.MeshLambertMaterial({ color: 0x8A6B4A }),
+        edgeMat: new THREE.MeshLambertMaterial({ color: 0xF5E9C9 }),
       };
       while (seg.group.children.length) seg.group.remove(seg.group.children[0]);
       const z0 = idx * SEG_LEN, z1 = z0 + SEG_LEN, zm = z0 + SEG_LEN / 2;
@@ -944,31 +1195,69 @@ registerGame({
       roadG.rotation.x = pitch;
       const road = new THREE.Mesh(GEO.road, seg.roadMat);
       road.rotation.x = -Math.PI / 2;
+      const rw = biomeNum(km, "roadW");
+      road.scale.x = rw / ROAD_W;
       roadG.add(road);
+      const theme = fdItem("roads", garage.equip.roads);
+      setMatCol(seg.edgeMat, theme.edge !== null ? theme.edge : biomeCol(km, "edge"));
+      for (const sx of [-1, 1]) {
+        const strip = new THREE.Mesh(GEO.edge, seg.edgeMat);
+        strip.position.set(sx * (rw - 0.25), 0.03, 0);
+        roadG.add(strip);
+      }
       for (const dz of [-SEG_LEN / 4, SEG_LEN / 4]) {
-        const dash = new THREE.Mesh(GEO.dash, mat(0xF9FAFB));
+        const dash = new THREE.Mesh(GEO.dash, dashMat);
         dash.position.set(0, 0.03, dz);
         roadG.add(dash);
+        if (rw > 6) for (const lx of [-rw / 2, rw / 2]) {
+          const lane = new THREE.Mesh(GEO.dash, dashMat);
+          lane.position.set(lx, 0.03, dz);
+          roadG.add(lane);
+        }
       }
       seg.group.add(roadG);
+      // Coast: the sea rolls beside the road.
+      const mixSea = biomeAt(km);
+      if (mixSea.a.name === "coast" || mixSea.b.name === "coast") {
+        const sea = new THREE.Mesh(GEO.sea, mat(0x2E9BC6));
+        sea.rotation.x = -Math.PI / 2;
+        sea.position.set(roadX(zm) + 62, roadY(zm) - 0.02, zm);
+        seg.group.add(sea);
+      }
       seg.colliders = [];
       const mix = biomeAt(km);
       const settled = mix.a.name === "village" || mix.a.name === "city" ||
                       mix.b.name === "village" || mix.b.name === "city";
+      const bioOf = (h) => h < mix.t ? mix.b : mix.a;
       for (let s = 0; s < 6; s++) {
         const h1 = hash(idx * 131 + s * 17 + 3);
         const h2 = hash(idx * 197 + s * 29 + 7);
         const h3 = hash(idx * 251 + s * 41 + 11);
         const side = s % 2 === 0 ? -1 : 1;
         const oz = z0 + (s + 0.5) * (SEG_LEN / 6) + (h1 - 0.5) * 3;
-        const lateral = settled ? 9.5 + h2 * 6 : 9 + h2 * 22;
+        const lateral = mix.a.name === "village" ? 8 + h2 * 5
+          : settled ? 11 + h2 * 6 : 9 + h2 * 22;
         const ox = roadX(oz) + side * lateral;
         const type = pickType(mix, h3);
-        const built = buildObject(type, h1);
+        const built = buildObject(type, h1, bioOf(h3));
         built.group.position.set(ox, roadY(oz), oz);
         built.group.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
         seg.group.add(built.group);
         if (built.r > 0) seg.colliders.push({ x: ox, z: oz, r: built.r, s: 1 });
+      }
+      // Landmark every ~8 segments: the area's signature silhouette.
+      if (((idx % 8) + 8) % 8 === 3) {
+        const lmBio = mix.a;
+        const lmSide = hash(idx * 307 + 5) < 0.5 ? -1 : 1;
+        const lmZ = zm + (hash(idx * 401 + 9) - 0.5) * 8;
+        const lmLat = lmBio.landmark === "boat" ? 42
+          : lmBio.landmark === "lake" || lmBio.landmark === "mesa" ? 24 : 17;
+        const lm = buildObject(lmBio.landmark, hash(idx * 503 + 2), lmBio);
+        lm.group.position.set(roadX(lmZ) + lmSide * lmLat, roadY(lmZ), lmZ);
+        lm.group.rotation.y = lmSide < 0 ? Math.PI / 2 : -Math.PI / 2;
+        seg.group.add(lm.group);
+        if (lm.r > 0) seg.colliders.push(
+          { x: roadX(lmZ) + lmSide * lmLat, z: lmZ, r: lm.r, s: 1 });
       }
       seg.group.position.z = -origin;
       seg.idx = idx;
@@ -991,55 +1280,228 @@ registerGame({
       for (const seg of segments.values())
         for (const c of seg.colliders) colliders.push(c);
     };
-    // --- the red jeep (primitives, front faces +Z) ---
+    // --- the car (primitives, front faces +Z; Garage colour/model/extra) ---
     const jeep = new THREE.Group();
-    const redMat = new THREE.MeshLambertMaterial({ color: 0xC0392B });
     const darkMat = new THREE.MeshLambertMaterial({ color: 0x1F2937 });
     const blackMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
     const tyreMat = new THREE.MeshLambertMaterial({ color: 0x161616 });
-    const hubMat = new THREE.MeshLambertMaterial({ color: 0x9AA5B1 });
     const lightMat = new THREE.MeshLambertMaterial({ color: 0xFFE9A8, emissive: 0xAA7722 });
-    const add = (geo, material, x, y, z) => {
-      const m = new THREE.Mesh(geo, material);
-      m.position.set(x, y, z);
-      jeep.add(m);
-      return m;
-    };
-    add(new THREE.BoxGeometry(1.9, 0.55, 3.4), redMat, 0, 0.55, 0);
-    add(new THREE.BoxGeometry(1.6, 0.5, 1.6), darkMat, 0, 1.05, -0.3);
-    add(new THREE.BoxGeometry(1.66, 0.12, 1.7), redMat, 0, 1.36, -0.3);
-    add(new THREE.BoxGeometry(1.5, 0.07, 1.3), blackMat, 0, 1.46, -0.3);
-    add(new THREE.BoxGeometry(0.24, 0.14, 0.08), lightMat, -0.6, 0.62, 1.72);
-    add(new THREE.BoxGeometry(0.24, 0.14, 0.08), lightMat, 0.6, 0.62, 1.72);
-    const spare = add(new THREE.CylinderGeometry(0.44, 0.44, 0.24, 14), tyreMat, 0, 0.85, -1.78);
-    spare.rotation.x = Math.PI / 2;
-    const spareHub = add(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 10), hubMat, 0, 0.85, -1.78);
-    spareHub.rotation.x = Math.PI / 2;
-    const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 14);
-    const hubGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.34, 10);
-    const wheels = [];
-    const steerGroups = [];
-    [[-0.95, 1.15, true], [0.95, 1.15, true], [-0.95, -1.15, false], [0.95, -1.15, false]].forEach((w) => {
-      const pivot = new THREE.Group();
-      pivot.position.set(w[0], 0.42, w[1]);
-      const spin = new THREE.Group();
-      const tyre = new THREE.Mesh(wheelGeo, tyreMat);
-      tyre.rotation.z = Math.PI / 2;
-      const hub = new THREE.Mesh(hubGeo, hubMat);
-      hub.rotation.z = Math.PI / 2;
-      spin.add(tyre, hub);
-      pivot.add(spin);
-      jeep.add(pivot);
-      wheels.push(spin);
-      if (w[2]) steerGroups.push(pivot);
-    });
+    let wheels = [], steerGroups = [], wheelR = 0.42;
+    // Speed streaks: pooled points rushing past at high speed.
+    const streakGeo = new THREE.BufferGeometry();
+    const streakPos = new Float32Array(140 * 3);
+    for (let i = 0; i < 140; i++) {
+      streakPos[i * 3] = (hash(i * 31 + 7) - 0.5) * 26;
+      streakPos[i * 3 + 1] = hash(i * 47 + 3) * 7;
+      streakPos[i * 3 + 2] = -8 + hash(i * 59 + 11) * 68;
+    }
+    streakGeo.setAttribute("position", new THREE.BufferAttribute(streakPos, 3));
+    const streakMat = new THREE.PointsMaterial(
+      { color: 0xFFFFFF, size: 0.16, transparent: true, opacity: 0, depthWrite: false });
+    const streaks = new THREE.Points(streakGeo, streakMat);
+    function buildJeep() {
+      while (jeep.children.length) jeep.remove(jeep.children[0]);
+      wheels = []; steerGroups = [];
+      const bodyMat = new THREE.MeshLambertMaterial(
+        { color: fdItem("colors", garage.equip.colors).hex });
+      const hubMat = new THREE.MeshLambertMaterial(
+        { color: garage.equip.extras === "rims" ? 0xD9A404 : 0x9AA5B1 });
+      const model = garage.equip.models;
+      const add = (geo, material, x, y, z) => {
+        const m = new THREE.Mesh(geo, material);
+        m.position.set(x, y, z);
+        jeep.add(m);
+        return m;
+      };
+      const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+      let wx = 0.95, wz = 1.15, wy = 0.42;
+      wheelR = 0.42;
+      if (model === "sport") {
+        add(box(1.9, 0.42, 3.7), bodyMat, 0, 0.42, 0);
+        const nose = add(box(1.7, 0.3, 0.9), bodyMat, 0, 0.36, 1.95);
+        nose.rotation.x = 0.18;
+        add(box(1.5, 0.42, 1.7), darkMat, 0, 0.8, -0.25);
+        add(box(1.56, 0.1, 1.5), bodyMat, 0, 1.04, -0.3);
+        add(box(0.12, 0.34, 0.3), blackMat, -0.7, 0.82, -1.78);
+        add(box(0.12, 0.34, 0.3), blackMat, 0.7, 0.82, -1.78);
+        add(box(1.9, 0.09, 0.5), blackMat, 0, 1.02, -1.85);
+        wz = 1.3;
+      } else if (model === "monster") {
+        add(box(2.0, 0.6, 3.5), bodyMat, 0, 1.15, 0);
+        add(box(1.65, 0.55, 1.6), darkMat, 0, 1.68, -0.3);
+        add(box(1.72, 0.12, 1.7), bodyMat, 0, 2.0, -0.3);
+        add(box(1.7, 0.3, 0.5), blackMat, 0, 0.72, 1.55);
+        wx = 1.08; wz = 1.25; wy = 0.68; wheelR = 0.68;
+      } else if (model === "pickup") {
+        add(box(1.9, 0.55, 3.6), bodyMat, 0, 0.55, 0);
+        add(box(1.65, 0.55, 1.25), darkMat, 0, 1.08, 0.55);
+        add(box(1.72, 0.12, 1.35), bodyMat, 0, 1.4, 0.55);
+        add(box(0.1, 0.42, 1.7), bodyMat, -0.9, 0.95, -0.95);
+        add(box(0.1, 0.42, 1.7), bodyMat, 0.9, 0.95, -0.95);
+        add(box(1.9, 0.42, 0.1), bodyMat, 0, 0.95, -1.78);
+        add(box(1.6, 0.3, 1.5), blackMat, 0, 0.82, -0.95);
+        wz = 1.25;
+      } else {
+        add(box(1.9, 0.55, 3.4), bodyMat, 0, 0.55, 0);
+        add(box(1.6, 0.5, 1.6), darkMat, 0, 1.05, -0.3);
+        add(box(1.66, 0.12, 1.7), bodyMat, 0, 1.36, -0.3);
+        add(box(1.5, 0.07, 1.3), blackMat, 0, 1.46, -0.3);
+        const spare = add(new THREE.CylinderGeometry(0.44, 0.44, 0.24, 14),
+          tyreMat, 0, 0.85, -1.78);
+        spare.rotation.x = Math.PI / 2;
+        const spareHub = add(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 10),
+          hubMat, 0, 0.85, -1.78);
+        spareHub.rotation.x = Math.PI / 2;
+      }
+      add(box(0.24, 0.14, 0.08), lightMat, -0.6, model === "monster" ? 1.22 : 0.62, 1.72);
+      add(box(0.24, 0.14, 0.08), lightMat, 0.6, model === "monster" ? 1.22 : 0.62, 1.72);
+      if (garage.equip.extras === "lights") {
+        const ly = model === "monster" ? 2.22 : model === "sport" ? 1.24 : 1.62;
+        add(box(1.3, 0.1, 0.16), blackMat, 0, ly, -0.3);
+        for (const lx of [-0.48, -0.16, 0.16, 0.48])
+          add(box(0.2, 0.16, 0.1), lightMat, lx, ly, -0.18);
+      }
+      if (garage.equip.extras === "flag") {
+        const pole = add(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6),
+          hubMat, -0.85, 1.5, -1.7);
+        pole.rotation.z = 0.08;
+        add(box(0.06, 0.5, 0.85), new THREE.MeshLambertMaterial({ color: 0xE5484D }),
+          -0.92, 2.05, -2.05);
+      }
+      const wheelGeo = new THREE.CylinderGeometry(wheelR, wheelR, wheelR * 0.76, 14);
+      const hubGeo = new THREE.CylinderGeometry(wheelR * 0.48, wheelR * 0.48, wheelR * 0.8, 10);
+      [[-wx, wz, true], [wx, wz, true], [-wx, -wz, false], [wx, -wz, false]].forEach((w) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(w[0], wy, w[1]);
+        const spin = new THREE.Group();
+        const tyre = new THREE.Mesh(wheelGeo, tyreMat);
+        tyre.rotation.z = Math.PI / 2;
+        const hub = new THREE.Mesh(hubGeo, hubMat);
+        hub.rotation.z = Math.PI / 2;
+        spin.add(tyre, hub);
+        pivot.add(spin);
+        jeep.add(pivot);
+        wheels.push(spin);
+        if (w[2]) steerGroups.push(pivot);
+      });
+      jeep.add(streaks);
+    }
+    buildJeep();
     scene.add(jeep);
     // --- arcade physics + chase camera + HUD ---
     let best = +(nxGet("nx_forestdrive_best") || 0);
     let bestDist = +(nxGet("nx_forestdrive_bestdist") || 0);
-    let distKm = 0, lastDistShown = -1;
+    let distKm = 0, lastDistShown = -1, lastMile = 0, curBiome = "forest";
     const pos = { x: roadX(0), z: 0 };
     let heading = Math.atan2(roadX(12) - roadX(0), 12), speed = 0, lastKmh = -1;
+    // --- Phase 302: milestone celebration + Garage buying ---
+    let bannerTimer = 0, confRaf = 0, fdAudio = null;
+    function fdChime(big) {
+      if (fdMuted) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!fdAudio) fdAudio = new AC();
+        if (fdAudio.state === "suspended") fdAudio.resume();
+        const notes = big ? [659, 784, 988, 1319] : [659, 880];
+        notes.forEach((f, i) => {
+          const o = fdAudio.createOscillator(), gn = fdAudio.createGain();
+          o.type = "sine";
+          o.frequency.value = f;
+          const t0 = fdAudio.currentTime + i * 0.13;
+          gn.gain.setValueAtTime(0.16, t0);
+          gn.gain.exponentialRampToValueAtTime(0.001, t0 + 0.34);
+          o.connect(gn); gn.connect(fdAudio.destination);
+          o.start(t0); o.stop(t0 + 0.36);
+        });
+      } catch (e) {}
+    }
+    function showBanner(text, sub, big) {
+      bannerEl.textContent = "";
+      const t = document.createElement("div");
+      t.className = "fd-banner-title";
+      t.textContent = text;
+      bannerEl.appendChild(t);
+      if (sub) {
+        const s = document.createElement("div");
+        s.className = "fd-banner-sub";
+        s.textContent = sub;
+        bannerEl.appendChild(s);
+      }
+      bannerEl.className = "fd-banner" + (big ? " fd-banner-big" : "");
+      bannerEl.hidden = false;
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => { bannerEl.hidden = true; }, big ? 3400 : 2400);
+    }
+    function confettiBurst(big) {
+      const ctx2 = confCv.getContext && confCv.getContext("2d");
+      if (!ctx2) return;
+      confCv.width = wrap.clientWidth || 360;
+      confCv.height = Math.round((wrap.clientWidth || 360) * 1.4);
+      const cols = ["#E5484D", "#F59E0B", "#22A06B", "#2F7FBF", "#8B5CF6", "#EC4899"];
+      const parts = [];
+      const n = big ? 130 : 70;
+      for (let i = 0; i < n; i++) parts.push({
+        x: confCv.width / 2 + (Math.random() - 0.5) * confCv.width * 0.5,
+        y: confCv.height * 0.32,
+        vx: (Math.random() - 0.5) * 9, vy: -Math.random() * 8 - 3,
+        s: 5 + Math.random() * 6, r: Math.random() * 6.28,
+        vr: (Math.random() - 0.5) * 0.4, c: cols[i % cols.length],
+      });
+      const t0 = performance.now();
+      cancelAnimationFrame(confRaf);
+      const tick = (t) => {
+        const el = (t - t0) / 1000;
+        ctx2.clearRect(0, 0, confCv.width, confCv.height);
+        if (el > 1.9) return;
+        for (const p of parts) {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.32; p.r += p.vr;
+          ctx2.save();
+          ctx2.translate(p.x, p.y);
+          ctx2.rotate(p.r);
+          ctx2.fillStyle = p.c;
+          ctx2.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.62);
+          ctx2.restore();
+        }
+        confRaf = requestAnimationFrame(tick);
+      };
+      confRaf = requestAnimationFrame(tick);
+    }
+    function celebrateMile(km, bonus) {
+      const big = km % 25 === 0;
+      showBanner("🎉 " + km + " km!", "+" + bonus + " 🪙 bonus — spend it in the Garage", big);
+      confettiBurst(big);
+      fdChime(big);
+    }
+    function buyItem(cat, item) {
+      if (!garage.owned.includes(item.id)) {
+        if (garage.coins < item.price) {
+          gMsg.textContent = "Not enough coins — drive to the next milestone! 🪙";
+          return;
+        }
+        garage.coins -= item.price;
+        garage.owned.push(item.id);
+        gMsg.textContent = "Bought " + item.name + " 🎉";
+        fdChime(false);
+      } else {
+        gMsg.textContent = "";
+      }
+      garage.equip[cat] = item.id;
+      fdSaveGarage();
+      updateCoins();
+      if (cat === "roads") {
+        setMatCol(dashMat, item.dash);
+        for (const [idx, seg] of [...segments]) {
+          scene.remove(seg.group);
+          segments.delete(idx);
+          segPool.push(seg);
+        }
+        refreshSegments(pos.z + origin);
+      } else {
+        buildJeep();
+      }
+      renderGarage();
+    }
     const scoreText = (kmh) => "🚗 " + kmh + " km/h · " + distKm.toFixed(1) +
       " km · Best " + Math.max(bestDist, distKm).toFixed(1) + " km";
     setScore(scoreText(0));
@@ -1071,23 +1533,37 @@ registerGame({
     };
     const step = (dt) => {
       let absZ = pos.z + origin;
-      const onRoad = roadDist(pos.x, absZ) < ROAD_W + 1;
-      const maxF = onRoad ? 26 : 14;
-      const accel = onRoad ? 15 : 7;
+      const onRoad = roadDist(pos.x, absZ) < biomeNum(absZ / 1000, "roadW") + 1;
+      // Phase 302: much faster car — top ~200 km/h on road.
+      const maxF = onRoad ? 56 : 24;
+      const accel = (onRoad ? 30 : 13) * Math.max(0.25, 1 - speed / 70);
       if (input.gas) speed += accel * dt;
-      else if (input.brake) speed -= (speed > 0.5 ? 30 : 8) * dt;
-      else speed -= Math.sign(speed) * Math.min(Math.abs(speed), 6 * dt);
-      if (speed > maxF) speed = maxF;
-      if (speed < -8) speed = -8;
+      else if (input.brake) speed -= (speed > 0.5 ? 44 : 12) * dt;
+      else speed -= Math.sign(speed) * Math.min(Math.abs(speed), 8 * dt);
+      if (speed > maxF) speed = Math.max(maxF, speed - 26 * dt);
+      if (speed < -10) speed = -10;
       if (Math.abs(speed) < 0.05 && !input.gas && !input.brake) speed = 0;
       const steerIn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-      const steerMax = 0.55 - Math.min(0.35, Math.abs(speed) * 0.012);
+      const steerMax = 0.6 - Math.min(0.42, Math.abs(speed) * 0.0075);
       const steer = steerIn * steerMax;
-      heading += steer * (speed / 7) * dt * 1.15;
+      heading += steer * Math.min(1.6, Math.max(-1.6, speed / 9)) * dt * 1.05;
       const fx = Math.sin(heading), fz = Math.cos(heading);
       pos.x += fx * speed * dt;
       pos.z += fz * speed * dt;
       distKm += Math.abs(speed) * dt / 1000;
+      // Milestone: bonus coins once per run per milestone.
+      const mileIdx = Math.floor(distKm / FD_MILE_KM);
+      let mileFired = false;
+      if (mileIdx > lastMile) {
+        lastMile = mileIdx;
+        const mileKm = mileIdx * FD_MILE_KM;
+        const bonus = fdBonusFor(mileKm);
+        garage.coins += bonus;
+        fdSaveGarage();
+        updateCoins();
+        celebrateMile(mileKm, bonus);
+        mileFired = true;
+      }
       absZ = pos.z + origin;
       for (const t of colliders) {
         const dx = pos.x - t.x, dz = absZ - t.z;
@@ -1114,12 +1590,28 @@ registerGame({
       const gy = roadY(absZ);
       jeep.position.set(pos.x, gy, pos.z);
       jeep.rotation.y = heading;
-      const spin = speed * dt / 0.42;
+      const spin = speed * dt / wheelR;
       for (const w of wheels) w.rotation.x += spin;
       for (const g of steerGroups) g.rotation.y = steer * 0.9;
-      camTarget.set(pos.x - fx * 9.5, gy + 4.6, pos.z - fz * 9.5);
+      const spdRatio = Math.min(1, Math.abs(speed) / 56);
+      const camDist = 9.5 + spdRatio * 2.2;
+      camTarget.set(pos.x - fx * camDist, gy + 4.6 + spdRatio * 0.7, pos.z - fz * camDist);
       camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
       camera.lookAt(pos.x + fx * 6, gy + 1.2, pos.z + fz * 6);
+      const targetFov = 62 + spdRatio * 14;
+      if (Math.abs(camera.fov - targetFov) > 0.08) {
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 3);
+        camera.updateProjectionMatrix();
+      }
+      streakMat.opacity = Math.max(0, Math.min(0.55, (Math.abs(speed) - 25) / 60));
+      if (streakMat.opacity > 0) {
+        const arr = streakGeo.attributes.position.array;
+        for (let i = 0; i < 140; i++) {
+          arr[i * 3 + 2] -= speed * dt * 1.35;
+          if (arr[i * 3 + 2] < -8) arr[i * 3 + 2] += 68;
+        }
+        streakGeo.attributes.position.needsUpdate = true;
+      }
       // Sky + fog follow the biome blend at the jeep.
       const skyHex = biomeCol(absZ / 1000, "sky");
       if (scene.background && scene.background.setHex) scene.background.setHex(skyHex);
@@ -1127,6 +1619,16 @@ registerGame({
       const fogHex = biomeCol(absZ / 1000, "fog");
       if (scene.fog && scene.fog.color && scene.fog.color.setHex) scene.fog.color.setHex(fogHex);
       else if (scene.fog) scene.fog.c = fogHex;
+      if (scene.fog) {
+        scene.fog.near = biomeNum(absZ / 1000, "fogN");
+        scene.fog.far = biomeNum(absZ / 1000, "fogF");
+      }
+      const nowBiome = biomeAt(absZ / 1000).a;
+      if (nowBiome.name !== curBiome) {
+        curBiome = nowBiome.name;
+        if (distKm > 0.05 && !mileFired)
+          showBanner("Welcome to " + nowBiome.label + "!", "", false);
+      }
       const kmh = Math.round(Math.abs(speed) * 3.6);
       const distShown = Math.round(distKm * 10);
       if (kmh !== lastKmh || distShown !== lastDistShown) {
@@ -1178,7 +1680,7 @@ registerGame({
       if (dead || paused) return;
       const dt = Math.min(0.05, Math.max(0, last ? (t - last) / 1000 : 0.016));
       last = t;
-      step(dt);
+      if (!garageOpen) step(dt);
       raf = requestAnimationFrame(loop);
     };
     const onVis = () => {
@@ -1189,6 +1691,8 @@ registerGame({
     raf = requestAnimationFrame(loop);
     const cleanup = () => {
       dead = true;
+      clearTimeout(bannerTimer);
+      cancelAnimationFrame(confRaf);
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("keydown", onKeyDown);
@@ -1216,6 +1720,10 @@ registerGame({
       },
       trees: () => colliders.map((t) => ({ x: t.x, z: t.z, s: t.s, r: t.r })),
       setInput: (k, v) => { input[k] = v; },
+      garage: () => JSON.parse(JSON.stringify(garage)),
+      bonusFor: fdBonusFor, mileKm: FD_MILE_KM,
+      catalog: FD_GARAGE, buyItem,
+      setDist: (km) => { distKm = km; },
       roadX, biomeAt,
       segments: () => segments.size,
       colliders: () => colliders.length,
@@ -3146,17 +3654,17 @@ registerGame({
     }
     // --- endless highway maths (pure; harness runs this slice) ---
     const HW_BIOMES = [
-      { name: "hills",   km: 2.4, ground: 0x6FA04C, sky: 0x8FD0F2, fog: 0xC4E6F5,
+      { name: "hills",   km: 2.4, ground: 0x4E8C3E, sky: 0x8FD0F2, fog: 0xC4E6F5,
         objs: [["tree", .5], ["pine", .3], ["sign", .2]], traffic: 6 },
       { name: "village", km: 2.2, ground: 0x8FAE56, sky: 0x9FD8F0, fog: 0xCDEAF5,
         objs: [["house", .42], ["shop", .28], ["tree", .18], ["lamp", .12]], traffic: 7 },
-      { name: "city",    km: 2.6, ground: 0x767C84, sky: 0xA8C4E0, fog: 0xC9D8E8,
+      { name: "city",    km: 2.6, ground: 0x565D66, sky: 0x7C8DB5, fog: 0x9AA8C4,
         objs: [["building", .48], ["shop", .3], ["lamp", .22]], traffic: 11 },
-      { name: "coast",   km: 2.0, ground: 0xE3D29E, sky: 0x7FC8F8, fog: 0xBFE8F8,
+      { name: "coast",   km: 2.0, ground: 0xEED9A4, sky: 0x6FC4F5, fog: 0xBDE9F8,
         objs: [["tree", .34], ["house", .3], ["lamp", .2], ["sign", .16]], traffic: 6 },
-      { name: "desert",  km: 2.2, ground: 0xE3C078, sky: 0xF2D8A0, fog: 0xF5E2B8,
+      { name: "desert",  km: 2.2, ground: 0xE8C87E, sky: 0xF7DC9E, fog: 0xF9E8BC,
         objs: [["cactus", .55], ["sign", .25], ["house", .2]], traffic: 4 },
-      { name: "snow",    km: 2.0, ground: 0xEEF2F5, sky: 0xC9DCEC, fog: 0xE2EDF5,
+      { name: "snow",    km: 2.0, ground: 0xF4F8FB, sky: 0xC9DCEC, fog: 0xE8F1F8,
         objs: [["pine", .72], ["lamp", .28]], traffic: 5 },
     ];
     const HW_CYCLE_KM = HW_BIOMES.reduce((a, b) => a + b.km, 0);
@@ -3249,6 +3757,38 @@ registerGame({
     distEl.className = "hw-dist";
     distEl.textContent = "0.0 km";
     wrap.appendChild(distEl);
+    const coinEl = document.createElement("div");
+    coinEl.className = "fd-coin";
+    const hwCoins = () => {
+      try {
+        const raw = JSON.parse(nxGet("nx_forestdrive_garage") || "null");
+        return raw && Number.isFinite(raw.coins) ? Math.floor(raw.coins) : 0;
+      } catch (e) { return 0; }
+    };
+    coinEl.textContent = "🪙 " + hwCoins();
+    wrap.appendChild(coinEl);
+    const bannerEl = document.createElement("div");
+    bannerEl.className = "fd-banner";
+    bannerEl.hidden = true;
+    wrap.appendChild(bannerEl);
+    let bannerTimer = 0;
+    const showBanner = (text, sub, big) => {
+      bannerEl.textContent = "";
+      const t = document.createElement("div");
+      t.className = "fd-banner-title";
+      t.textContent = text;
+      bannerEl.appendChild(t);
+      if (sub) {
+        const s = document.createElement("div");
+        s.className = "fd-banner-sub";
+        s.textContent = sub;
+        bannerEl.appendChild(s);
+      }
+      bannerEl.className = "fd-banner" + (big ? " fd-banner-big" : "");
+      bannerEl.hidden = false;
+      clearTimeout(bannerTimer);
+      bannerTimer = setTimeout(() => { bannerEl.hidden = true; }, big ? 3400 : 2400);
+    };
     const speedEl = document.createElement("div");
     speedEl.className = "hw-speed";
     const speedNum = document.createElement("b");
@@ -3669,7 +4209,7 @@ registerGame({
                         : 65 + hwHash(spawnSeq * 271) * 150;
       v.lat = lane;
       v.z = absZ + ahead;
-      v.speed = (kind === "car" ? 17 : 13.5) + hwHash(spawnSeq * 173) * 8;
+      v.speed = (kind === "car" ? 21 : 16.5) + hwHash(spawnSeq * 173) * 9;
       v.wander = hwHash(spawnSeq * 101) * 6.28;
       scene.add(v.group);
       traffic.push(v);
@@ -3969,6 +4509,12 @@ registerGame({
     let bestDist = +(nxGet("nx_highway_bestdist") || 0);
     let distKm = 0, lastDistShown = -1, lastKmh = -1;
     let absZ = 0, lateral = 0, speed = 0, steerVis = 0, bump = 0, elapsed = 0;
+    let lastMile = 0, curBiome = "hills";
+    const HW_LABELS = { hills: "the Hills", village: "the Village",
+      city: "the City", coast: "the Coast", desert: "the Desert",
+      snow: "the Snowfields" };
+    const hwBonusFor = (km) => km % 100 === 0 ? 2500
+      : km % 50 === 0 ? 1000 : km % 25 === 0 ? 500 : 100;
     const scoreText = (kmh) => "🚛 " + kmh + " km/h · " + distKm.toFixed(1) +
       " km · Best " + Math.max(bestDist, distKm).toFixed(1) + " km";
     setScore(scoreText(0));
@@ -3978,12 +4524,12 @@ registerGame({
     const step = (dt) => {
       elapsed += dt;
       const onRoad = Math.abs(lateral) < ROAD_HALF;
-      const maxF = onRoad ? 36 : 17;
-      if (input.gas) speed += 7.6 * Math.max(0.18, 1 - speed / 44) * dt;
-      else if (input.brake) speed -= (speed > 0.5 ? 15 : 5) * dt;
-      else speed -= Math.sign(speed) * Math.min(Math.abs(speed), 2.2 * dt);
-      if (!onRoad && speed > maxF) speed = Math.max(maxF, speed - 9 * dt);
-      if (speed > 36) speed = 36;
+      const maxF = onRoad ? 48 : 20;
+      if (input.gas) speed += 11.5 * Math.max(0.16, 1 - speed / 58) * dt;
+      else if (input.brake) speed -= (speed > 0.5 ? 20 : 6) * dt;
+      else speed -= Math.sign(speed) * Math.min(Math.abs(speed), 2.6 * dt);
+      if (!onRoad && speed > maxF) speed = Math.max(maxF, speed - 12 * dt);
+      if (speed > 48) speed = 48;
       if (speed < -6) speed = -6;
       if (Math.abs(speed) < 0.04 && !input.gas && !input.brake) speed = 0;
       const steerIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -3996,6 +4542,29 @@ registerGame({
       if (lateral < -7.6) lateral = -7.6;
       absZ += speed * dt;
       distKm += Math.abs(speed) * dt / 1000;
+      const mileIdx = Math.floor(distKm / 5);
+      let mileFired = false;
+      if (mileIdx > lastMile) {
+        lastMile = mileIdx;
+        const mileKm = mileIdx * 5;
+        const bonus = hwBonusFor(mileKm);
+        try {
+          const raw = JSON.parse(nxGet("nx_forestdrive_garage") || "null") || {};
+          raw.coins = (Number.isFinite(raw.coins) ? Math.floor(raw.coins) : 0) + bonus;
+          nxSet("nx_forestdrive_garage", JSON.stringify(raw));
+          coinEl.textContent = "🪙 " + raw.coins;
+        } catch (e) {}
+        showBanner("🎉 " + mileKm + " km!",
+          "+" + bonus + " 🪙 bonus — spend it in the Forest Drive Garage",
+          mileKm % 25 === 0);
+        mileFired = true;
+      }
+      const nowBiome = hwBiomeAt(absZ / 1000).a.name;
+      if (nowBiome !== curBiome) {
+        curBiome = nowBiome;
+        if (distKm > 0.05 && !mileFired)
+          showBanner("Welcome to " + (HW_LABELS[nowBiome] || nowBiome) + "!", "", false);
+      }
       // Traffic flow + collision (slow + bump, never crash-out).
       const cap = Math.min(TRAFFIC_MAX, hwTrafficCap(absZ / 1000));
       for (let i = traffic.length - 1; i >= 0; i--) {
@@ -4035,7 +4604,7 @@ registerGame({
       refreshSegments(absZ);
       // Camera: driver eye, sway/vibration, speed FOV.
       const px = roadX(absZ) + lateral, py = roadY(absZ) + 2.55, pz = absZ - origin;
-      const speedRatio = Math.min(1, Math.abs(speed) / 36);
+      const speedRatio = Math.min(1, Math.abs(speed) / 48);
       bump = Math.max(0, bump - dt * 2.6);
       const vib = Math.sin(elapsed * 43) * 0.006 * speedRatio +
                   Math.sin(elapsed * 91) * 0.02 * bump +
@@ -4067,7 +4636,7 @@ registerGame({
       wheel.rotation.z = -steerVis * 2.35;
       const kmh = Math.round(Math.abs(speed) * 3.6);
       const rpm = 7 + (Math.abs(speed) * 3.6 % 42) / 42 * 19 + (input.gas ? 2.5 : 0);
-      speedNeedle.rotation.z = Math.PI * 0.75 - (Math.min(160, kmh) / 160) * Math.PI * 1.5;
+      speedNeedle.rotation.z = Math.PI * 0.75 - (Math.min(200, kmh) / 200) * Math.PI * 1.5;
       rpmNeedle.rotation.z = Math.PI * 0.75 - (Math.min(30, rpm) / 30) * Math.PI * 1.5;
       // Audio follows rpm + speed.
       if (audio && !muted) {

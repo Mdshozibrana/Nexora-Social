@@ -6684,3 +6684,37 @@ say 5 games incl. Highway Drive. app.js 666,494 -> 666,509 B
 Routes 235, backup 68, sprite 60, admin 25 unchanged.
 Regression target 288/288. Live verification numbers to follow.
 Live verification: shell 5 fetches x 5x ?v=301 / 0x ?v=300, /health 200, old service 503, served app.js/style.css/games.js MD5 == repo (app.js 666,509 B, 13,491 B headroom; games.js 195,055 B), admin nesting 25/25, div balance 0, sprite 60, CSP frame-src 'self', Referrer-Policy/HSTS/nosniff/noindex present. Regression 288/288 (runtime restart SIGTERMed first run at 143/288; resumed from .ok markers, sources unchanged, finished 288/288, 0 FAIL). Commit 90d2eb9b.
+
+## Phase 302 — Forest Drive faster + milestone bonus/Garage + distinct locations (?v=302)
+
+Owner-reported Dec 14, 2026 ~16:04-16:06 Dhaka: car speed far too
+slow, celebrate after each milestone area, locations all look the
+same, each milestone pays a bonus to buy car/colour/road/etc.
+Forest Drive: top speed 26 -> 56 u/s (~200 km/h on road, 24 off
+road), acceleration 15 -> 30 tapering, brake 44, speed-sensitive
+steering, camera pull-back + FOV 62 -> 76 with speed, wind
+streaks. Milestone every 5 km: banner + confetti + chime (mutable,
+nx_forestdrive_muted) and bonus coins 100 (500 at 25 km, 1000 at
+50, 2500 at 100), once per run per milestone; new-biome welcome
+banner. Garage shop (pauses driving): car colours (8), car models
+(Jeep/Pickup/Sport/Monster), road themes (Classic/Sunset/Neon/
+Royal — edge strips + dashes), extras (flag/roof lights/golden
+rims); prices shown, honest insufficient-balance message,
+owned/equipped + balance persist per member
+(nx_forestdrive_garage, shape-validated on load). Coins ONLY from
+driving milestones — no real money, separate from Nexora points.
+Biomes unmistakable: own sky/ground/road colour, road width
+(village 4.4 narrow, city 7 multi-lane), edge-strip colour, leaf
+colours, fog depth (forest dense), landmark every ~8 segments
+(giant tree, windmill, water tower, mesa, frozen lake, boat on
+the sea, billboard), coast sea beside the road, palms, dunes;
+0.6 km gradual blend kept. Highway Drive carry-over: top speed
+36 -> 48 (~173 km/h), stronger accel/brake, traffic slightly
+faster, same 5 km milestone bonus into the shared Garage wallet
+with banner + coin chip, biome welcome banners, distinctness
+colour tweaks (city dusk, coast vivid, desert hot, hills deep
+green); Garage itself lives in Forest Drive. app.js unchanged
+666,509 B (13,491 B headroom under 680,000); games.js
+195,055 -> 220,693 B. Routes 235, backup 68, sprite 60, admin 25
+unchanged. Regression target 289/289. Live verification numbers
+to follow.
