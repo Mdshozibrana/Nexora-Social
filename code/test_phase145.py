@@ -146,13 +146,13 @@ with TestClient(app) as c:
 
     # 6. Client markers + asset version.
     HTML = open("webapp/index.html").read()
-    assert HTML.count("?v=305") == 5, HTML.count("?v=305")
+    assert HTML.count("?v=306") == 5, HTML.count("?v=306")
     assert "?v=14" + "4" not in HTML
     for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
               "loadProfilePosts", "openProfile", "loadMe",
               "loadDrafts", "loadScheduled", "loadFollowRequests",
               "themeCard", "dataCard", "loadBlocked"):
         assert m in JS, m
-    print("client markers + ?v=305 OK")
+    print("client markers + ?v=306 OK")
 
 print("PHASE-145 TESTS PASSED")

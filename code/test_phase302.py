@@ -84,26 +84,26 @@ def H(uid, name, username=None):
 ALICE = H(701, "Alice", "alice302")
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=305") == 5, HTML.count("?v=305")
-assert ("?v=30" + "4") not in HTML
-assert JS.count("?v=305") == 4, JS.count("?v=305")
-assert ("?v=30" + "4") not in JS
-assert 'menu_url.rstrip("/") + "/?v=305"' in BOT
-assert ("/?v=30" + "4") not in BOT
-assert _health_version() == 305, _health_version()
+assert HTML.count("?v=306") == 5, HTML.count("?v=306")
+assert ("?v=30" + "5") not in HTML
+assert JS.count("?v=306") == 4, JS.count("?v=306")
+assert ("?v=30" + "5") not in JS
+assert 'menu_url.rstrip("/") + "/?v=306"' in BOT
+assert ("/?v=30" + "5") not in BOT
+assert _health_version() == 306, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=305, routes 235, backup 68, health 305 OK")
+print("1. version ?v=306, routes 235, backup 68, health 306 OK")
 
 # --- 2. Faster car + milestone bonus + Garage wiring ----------------------
-for marker in ("const maxF = onRoad ? 56 : 24;",
-               "const accel = (onRoad ? 30 : 13)",
-               "const steerMax = 0.6 - Math.min(0.42, Math.abs(speed) * 0.0075)",
-               "const targetFov = 62 + spdRatio * 14",
+for marker in ("const maxF = onRoad ? Math.min(300 / 3.6, topU",
+               "const accel = (onRoad ? 34 : 15) * carStats.accel",
+               "const steerMax = (0.62 - Math.min(0.44, Math.abs(speed) * 0.0052))",
+               "const targetFov = 62 + spdRatio * 15",
                "const FD_MILE_KM = 5;",
                "const fdBonusFor = (km)",
                "if (mileIdx > lastMile)",
@@ -135,7 +135,7 @@ for marker in ('landmark: "bigtree"', 'landmark: "windmill"',
                'type === "palm"', 'type === "dune"',
                "const sea = new THREE.Mesh(GEO.sea",
                'biomeNum(km, "roadW")',
-               "const maxF = onRoad ? 48 : 20;",
+               "const maxF = onRoad ? Math.min(300 / 3.6, topU",
                "const hwBonusFor = (km)",
                "HW_LABELS",
                "spend it in the Garage"):
@@ -181,7 +181,7 @@ print("5b. node harness fails on pre-302 files OK")
 
 # --- 6. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=305") == 5
+assert html.count("?v=306") == 5
 served_games = c.get("/webapp/games.js").text
 assert "fdBonusFor" in served_games and "fd-garage-btn" in served_games
 served_css = c.get("/webapp/style.css").text

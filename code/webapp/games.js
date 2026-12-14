@@ -39,10 +39,11 @@ function nxSet(k, v) {
 
 // Phase 304: smooth sound + music choice for the two driving
 // games (owner Dec 14: smooth sound, smooth music, user chooses
-// original sound or music). One shared preference + engine:
-// Forest Drive gets a warm layered engine, Highway Drive a soft
-// EV hum; four built-in WebAudio music loops (original chord /
-// melody patterns composed here, no copyrighted tracks).
+// original sound or music). One shared preference + engine;
+// four built-in WebAudio music loops (original chord / melody
+// patterns composed here, no copyrighted tracks). Phase 306:
+// owner asked for a Kawasaki sound — the Original voice in BOTH
+// games is now a synthesised superbike inline-4 (see driveRpm).
 const DRIVE_TRACKS = [
   { id: "chill", name: "Chill Drive", bpm: 72, root: 220,
     wave: "triangle", tick: false,
@@ -93,9 +94,21 @@ function drivePrefLoad() {
   if (!raw) drivePrefSave(pref);  // migrate old mute, keep it muted
   return pref;
 }
-function drivePitch(kind, norm) {
+// Phase 306: Kawasaki-style superbike inline-4 voice, synthesised
+// in WebAudio (no copyrighted sample): six gears, RPM climbs in
+// each gear and drops on the shift, fundamental screams upward.
+const DRIVE_GEARS = [0, 0.16, 0.32, 0.48, 0.64, 0.8, 1];
+function driveRpm(norm) {
   const n = Math.max(0, Math.min(1, Number(norm) || 0));
-  return kind === "ev" ? 72 + n * 300 : 52 + n * 118;
+  let gear = 0;
+  while (gear < 5 && n >= DRIVE_GEARS[gear + 1]) gear++;
+  const lo = DRIVE_GEARS[gear], hi = DRIVE_GEARS[gear + 1];
+  const frac = Math.max(0, Math.min(1, (n - lo) / (hi - lo)));
+  return { gear: gear + 1, rpm: 0.3 + frac * 0.7 };
+}
+function drivePitch(kind, norm) {
+  const r = driveRpm(norm).rpm;
+  return Math.round(70 + Math.pow(r, 1.35) * 520);
 }
 function driveModeGains(mode) {
   if (mode === "original") return { engine: 1, music: 0 };
@@ -108,6 +121,7 @@ function createDriveAudio(kind) {
   let ctx = null, master = null, engineGain = null, musicGain = null;
   let windGain = null, lp = null, oscs = [], noiseBuf = null;
   let schedTimer = 0, stepIdx = 0, nextStep = 0, curNorm = 0, curGas = false;
+  let curGear = 1, formant = null;
   let chipBtn = null, menuEl = null, stopped = false;
   const track = () => DRIVE_TRACKS.find((t) => t.id === pref.track) ||
                       DRIVE_TRACKS[0];
@@ -198,18 +212,26 @@ function createDriveAudio(kind) {
         engineGain.connect(master);
         musicGain = ctx.createGain(); musicGain.gain.value = 0;
         musicGain.connect(master);
+        // Inline-4 stack: fundamental saw + detuned twin, square
+        // 2nd/3rd harmonics, sub sine; formant bandpass + lowpass
+        // open with RPM for the superbike scream.
+        formant = ctx.createBiquadFilter();
+        formant.type = "bandpass";
+        formant.frequency.value = 900;
+        formant.Q.value = 0.9;
+        formant.connect(engineGain);
         lp = ctx.createBiquadFilter();
         lp.type = "lowpass";
-        lp.frequency.value = kind === "ev" ? 1100 : 520;
-        lp.connect(engineGain);
-        const layers = kind === "ev"
-          ? [["sine", 1, 0.6], ["triangle", 2, 0.16], ["sine", 3, 0.05]]
-          : [["sawtooth", 1, 0.32], ["sine", 0.5, 0.55],
-             ["triangle", 2, 0.14]];
-        oscs = layers.map(([wave, mul, amp]) => {
+        lp.frequency.value = 1400;
+        lp.connect(formant);
+        const layers = [["sawtooth", 1, 0.3, 0], ["sawtooth", 1, 0.18, 7],
+                        ["square", 2, 0.13, -4], ["sawtooth", 3, 0.06, 3],
+                        ["sine", 0.5, 0.4, 0], ["triangle", 4, 0.03, 0]];
+        oscs = layers.map(([wave, mul, amp, det]) => {
           const o = ctx.createOscillator(), gn = ctx.createGain();
           o.type = wave;
           o.frequency.value = drivePitch(kind, 0) * mul;
+          if (o.detune) o.detune.value = det;
           gn.gain.value = amp;
           o.connect(gn); gn.connect(lp);
           o.start();
@@ -241,14 +263,20 @@ function createDriveAudio(kind) {
     curGas = !!gas;
     if (!ctx) return;
     const t = ctx.currentTime, gains = driveModeGains(pref.mode);
-    const f = drivePitch(kind, curNorm) * (curGas ? 1.06 : 1);
+    const rr = driveRpm(curNorm);
+    const f = drivePitch(kind, curNorm) * (curGas ? 1.05 : 1);
     // setTargetAtTime glides every change: smooth, no zipper steps.
+    // Gear shift: quick pitch drop + tiny gain dip, then scream up.
+    const shifted = rr.gear !== curGear;
+    curGear = rr.gear;
     oscs.forEach(({ o, mul }) =>
-      o.frequency.setTargetAtTime(f * mul, t, 0.09));
-    lp.frequency.setTargetAtTime(
-      (kind === "ev" ? 900 : 480) + curNorm * 1100, t, 0.12);
+      o.frequency.setTargetAtTime(f * mul, t, shifted ? 0.035 : 0.07));
+    lp.frequency.setTargetAtTime(900 + rr.rpm * 3400, t, 0.08);
+    if (formant) formant.frequency.setTargetAtTime(
+      700 + rr.rpm * 2600, t, 0.08);
     engineGain.gain.setTargetAtTime(
-      gains.engine * (0.03 + curNorm * 0.07 + (curGas ? 0.014 : 0)), t, 0.1);
+      gains.engine * (0.026 + rr.rpm * 0.062 + (curGas ? 0.016 : 0)) *
+        (shifted ? 0.55 : 1), t, shifted ? 0.02 : 0.09);
     windGain.gain.setTargetAtTime(
       gains.engine * curNorm * curNorm * 0.045, t, 0.15);
   }
@@ -375,6 +403,208 @@ function createDriveAudio(kind) {
   };
 }
 // --- end Phase 304 drive audio ---
+
+// --- Phase 306: shared driving helpers (people/mission/nitro) ---
+// Animated low-poly roadside people (owner: nobody by the roads,
+// shops or offices). matFn(color) supplies each game's material.
+const PEOPLE_SHIRTS = [0xE5484D, 0x2F7FBF, 0x22A06B, 0xF59E0B, 0x8B5CF6,
+  0xEC4899, 0xF4F7F9, 0x0E7490, 0xE86A17, 0x334155];
+const PEOPLE_SKIN = [0xF1C27D, 0xE0AC69, 0xC68642, 0x8D5524, 0xFFDBAC];
+const PEOPLE_PANTS = [0x2B3A4A, 0x4A3728, 0x374151, 0x1E3A5F, 0x6B7280];
+function makePerson(matFn, seed) {
+  const g = new THREE.Group();
+  const pick = (arr, s) => arr[Math.floor(Math.abs(s) * arr.length) % arr.length];
+  const shirt = matFn(pick(PEOPLE_SHIRTS, seed));
+  const pants = matFn(pick(PEOPLE_PANTS, seed * 3.7));
+  const skin = matFn(pick(PEOPLE_SKIN, seed * 7.1));
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const torso = new THREE.Mesh(box(0.42, 0.62, 0.24), shirt);
+  torso.position.y = 1.08;
+  torso.castShadow = true;
+  g.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), skin);
+  head.position.y = 1.58;
+  head.castShadow = true;
+  g.add(head);
+  const hair = new THREE.Mesh(box(0.34, 0.14, 0.34), matFn(0x2B2118));
+  hair.position.y = 1.72;
+  g.add(hair);
+  if (seed % 1 > 0.72) {  // some wear a cap
+    const cap = new THREE.Mesh(box(0.38, 0.08, 0.38),
+      matFn(pick(PEOPLE_SHIRTS, seed * 5.3)));
+    cap.position.y = 1.8;
+    g.add(cap);
+    const brim = new THREE.Mesh(box(0.34, 0.04, 0.24), cap.material);
+    brim.position.set(0, 1.76, 0.28);
+    g.add(brim);
+  }
+  const limb = (x, y, len, material, w) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, 0);
+    const m = new THREE.Mesh(box(w, len, w), material);
+    m.position.y = -len / 2;
+    m.castShadow = true;
+    pivot.add(m);
+    g.add(pivot);
+    return pivot;
+  };
+  const legL = limb(-0.12, 0.78, 0.78, pants, 0.16);
+  const legR = limb(0.12, 0.78, 0.78, pants, 0.16);
+  const armL = limb(-0.3, 1.34, 0.62, shirt, 0.13);
+  const armR = limb(0.3, 1.34, 0.62, shirt, 0.13);
+  if (seed % 1 > 0.55) {  // shopping bag in one hand
+    const bag = new THREE.Mesh(box(0.3, 0.38, 0.16),
+      matFn(pick(PEOPLE_SHIRTS, seed * 9.4)));
+    bag.position.set(0, -0.78, 0.05);
+    armR.add(bag);
+  }
+  const s = 0.92 + (seed % 1) * 0.18;
+  g.scale.set(s, s, s);
+  return { group: g, legL, legR, armL, armR, phase: seed * 20,
+           speed: 1.1 + (seed % 1) * 0.9, dir: 1, side: 1, lat: 8,
+           z: 0, standing: false };
+}
+function animatePerson(p, dt, moving) {
+  if (moving) p.phase += dt * p.speed * 4.6;
+  const sw = moving ? Math.sin(p.phase) * 0.62 : Math.sin(p.phase) * 0.05;
+  p.legL.rotation.x = sw;
+  p.legR.rotation.x = -sw;
+  p.armL.rotation.x = -sw * 0.8;
+  p.armR.rotation.x = sw * 0.8;
+  p.group.position.y += 0;  // base y set by the game each frame
+  p.bob = moving ? Math.abs(Math.cos(p.phase)) * 0.05 : 0;
+}
+// Daily mission per game (Phase 306 expert addition): rotates by
+// calendar day, pays bonus coins once when completed.
+const DRIVE_MISSIONS = [
+  { id: "dist", label: "Drive 15 km today", target: 15, reward: 300 },
+  { id: "near", label: "8 near misses today", target: 8, reward: 300 },
+  { id: "speed", label: "Reach 260 km/h today", target: 260, reward: 400 },
+];
+function driveMissionFor(dateStr, offset) {
+  let h = offset || 0;
+  for (let i = 0; i < dateStr.length; i++) h += dateStr.charCodeAt(i) * (i + 3);
+  return DRIVE_MISSIONS[h % DRIVE_MISSIONS.length];
+}
+function driveMissionLoad(key, offset) {
+  const today = new Date().toISOString().slice(0, 10);
+  const def = driveMissionFor(today, offset);
+  let st = { date: today, id: def.id, progress: 0, claimed: false };
+  try {
+    const raw = JSON.parse(nxGet(key) || "null");
+    if (raw && raw.date === today && raw.id === def.id) {
+      st.progress = Math.max(0, Number(raw.progress) || 0);
+      st.claimed = !!raw.claimed;
+    }
+  } catch (e) {}
+  return { def, st, key,
+    save() { nxSet(key, JSON.stringify(st)); },
+    add(kind, amount) {
+      if (st.claimed || def.id !== kind) return 0;
+      st.progress = kind === "speed"
+        ? Math.max(st.progress, amount) : st.progress + amount;
+      if (st.progress >= def.target) {
+        st.claimed = true;
+        this.save();
+        return def.reward;
+      }
+      this.save();
+      return 0;
+    },
+    text() {
+      return st.claimed ? "✅ Mission done +" + def.reward + " 🪙"
+        : "🎯 " + def.label + " · " +
+          Math.min(def.target, Math.floor(st.progress)) + "/" + def.target +
+          " · +" + def.reward + " 🪙";
+    } };
+}
+// Nitro (Phase 306): limited boost, refills by distance + near-miss.
+function nitroStep(level, active, dt, distDeltaKm) {
+  let lv = Math.max(0, Math.min(100, Number(level) || 0));
+  const boosting = !!active && lv > 0.5;
+  if (boosting) lv -= 34 * dt;
+  else lv += Math.max(0, distDeltaKm) * 9;
+  return { level: Math.max(0, Math.min(100, lv)), boosting };
+}
+// Near miss (Phase 306): close overtake at speed pays +10 coins.
+function driveNearMiss(gap, relKmh) {
+  return gap >= 1.9 && gap <= 3.8 && relKmh >= 25;
+}
+// Shop car preview: distinct side profile per model (2D canvas).
+function drawCarPreview(cv, modelId, hex) {
+  const g = cv.getContext && cv.getContext("2d");
+  if (!g) return;
+  const W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = "rgba(255,255,255,.08)";
+  g.fillRect(0, 0, W, H);
+  const col = "#" + (hex || 0xC0392B).toString(16).padStart(6, "0");
+  const ground = H - 14;
+  g.strokeStyle = "rgba(255,255,255,.35)";
+  g.lineWidth = 2;
+  g.beginPath(); g.moveTo(6, ground); g.lineTo(W - 6, ground); g.stroke();
+  const wheel = (x, r) => {
+    g.fillStyle = "#14161A";
+    g.beginPath(); g.arc(x, ground - r, r, 0, 6.29); g.fill();
+    g.fillStyle = "#C8D2DC";
+    g.beginPath(); g.arc(x, ground - r, r * 0.45, 0, 6.29); g.fill();
+  };
+  g.fillStyle = col;
+  const body = (pts) => {
+    g.beginPath();
+    pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    g.closePath(); g.fill();
+  };
+  if (modelId === "monster") {
+    body([[14, ground - 34], [20, ground - 52], [44, ground - 52],
+          [52, ground - 66], [86, ground - 66], [96, ground - 52],
+          [124, ground - 50], [128, ground - 34]]);
+    g.fillStyle = "#16222E"; g.fillRect(56, ground - 64, 26, 12);
+    wheel(34, 17); wheel(104, 17);
+  } else if (modelId === "sport" || modelId === "hyper" ||
+             modelId === "hyperev") {
+    body([[8, ground - 16], [30, ground - 26], [52, ground - 40],
+          [84, ground - 40], [108, ground - 26], [132, ground - 20],
+          [134, ground - 12], [8, ground - 12]]);
+    g.fillStyle = "#16222E";
+    body([[54, ground - 38], [82, ground - 38], [96, ground - 27],
+          [44, ground - 27]]);
+    g.fillStyle = "#14161A";
+    g.fillRect(4, ground - 40, 26, 5); g.fillRect(14, ground - 36, 5, 14);
+    if (modelId !== "sport") {
+      g.fillStyle = "#22D3EE"; g.fillRect(20, ground - 15, 104, 3);
+    }
+    wheel(36, 11); wheel(106, 11);
+  } else if (modelId === "pickup") {
+    body([[10, ground - 18], [10, ground - 40], [58, ground - 40],
+          [66, ground - 56], [96, ground - 56], [104, ground - 40],
+          [130, ground - 36], [130, ground - 18]]);
+    g.fillStyle = "#16222E"; g.fillRect(70, ground - 54, 22, 13);
+    g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(14, ground - 38, 40, 10);
+    wheel(34, 12); wheel(106, 12);
+  } else if (modelId === "aeroev" || modelId === "cityev") {
+    body([[16, ground - 14], [26, ground - 34], [52, ground - 48],
+          [88, ground - 48], [112, ground - 32], [126, ground - 18],
+          [126, ground - 12], [16, ground - 12]]);
+    g.fillStyle = "#16222E";
+    body([[54, ground - 45], [86, ground - 45], [100, ground - 32],
+          [42, ground - 32]]);
+    g.fillStyle = "#22D3EE"; g.fillRect(24, ground - 16, 96, 3);
+    if (modelId === "aeroev") {
+      g.fillStyle = col; g.fillRect(8, ground - 34, 18, 5);
+    }
+    wheel(40, 11); wheel(104, 11);
+  } else {  // jeep
+    body([[14, ground - 18], [14, ground - 44], [44, ground - 44],
+          [52, ground - 58], [92, ground - 58], [100, ground - 44],
+          [126, ground - 40], [126, ground - 18]]);
+    g.fillStyle = "#16222E"; g.fillRect(56, ground - 56, 32, 13);
+    g.fillStyle = "#14161A";
+    g.beginPath(); g.arc(12, ground - 32, 9, 0, 6.29); g.fill();
+    wheel(36, 12); wheel(104, 12);
+  }
+}
+// --- end Phase 306 shared helpers ---
 
 let gameCleanup = null;
 function stopGame() {
@@ -1069,11 +1299,16 @@ registerGame({
         { id: "black", name: "Midnight Black", price: 400, hex: 0x1F2937 },
         { id: "gold", name: "Golden", price: 600, hex: 0xD9A404 },
       ],
+      // Phase 306: every car visibly distinct AND performs
+      // differently — top speed / acceleration / handling stats
+      // shown in the Garage; pricier = faster (Monster trades
+      // top speed for off-road power). Best car reaches 300 km/h.
       models: [
-        { id: "jeep", name: "Jeep", price: 0 },
-        { id: "pickup", name: "Pickup Truck", price: 800 },
-        { id: "sport", name: "Sport Car", price: 1200 },
-        { id: "monster", name: "Monster Truck", price: 1800 },
+        { id: "jeep", name: "Jeep", price: 0, topKmh: 220, accel: 0.62, handling: 0.62, offroad: 26 },
+        { id: "pickup", name: "Pickup Truck", price: 800, topKmh: 245, accel: 0.72, handling: 0.58, offroad: 28 },
+        { id: "sport", name: "Sport Car", price: 1200, topKmh: 275, accel: 0.9, handling: 0.92, offroad: 20 },
+        { id: "monster", name: "Monster Truck", price: 1800, topKmh: 260, accel: 0.8, handling: 0.5, offroad: 42 },
+        { id: "hyper", name: "Hyper GT", price: 3000, topKmh: 300, accel: 1, handling: 1, offroad: 22, isNew: true },
       ],
       roads: [
         { id: "classic", name: "Classic Road", price: 0, edge: null, dash: 0xF9FAFB },
@@ -1139,6 +1374,8 @@ registerGame({
     panel.append(pTitle, pClose);
     [["W / ↑", "Gas"], ["S / ↓", "Brake / Reverse"], ["A D / ← →", "Steer"],
      ["🌿 Grass", "slows you down"],
+     ["🔥 Nitro", "Shift key or NITRO button"],
+     ["💨 Near miss", "close overtake = +10 🪙"],
      ["🪙 Every 5 km", "bonus coins for the Garage"]].forEach((r) => {
       const row = document.createElement("div");
       row.className = "fd-row";
@@ -1221,6 +1458,35 @@ registerGame({
       renderGarage();
     };
     wrap.appendChild(garageBtn);
+    // Phase 306: daily mission chip + nitro + near-miss popup.
+    const fdMission = driveMissionLoad("nx_forestdrive_mission", 0);
+    const missionEl = document.createElement("div");
+    missionEl.className = "drv-mission";
+    const updateMission = () => { missionEl.textContent = fdMission.text(); };
+    updateMission();
+    wrap.appendChild(missionEl);
+    const popupEl = document.createElement("div");
+    popupEl.className = "drv-popup";
+    popupEl.hidden = true;
+    wrap.appendChild(popupEl);
+    let popupTimer = 0;
+    const showPopup = (text) => {
+      popupEl.textContent = text;
+      popupEl.hidden = false;
+      clearTimeout(popupTimer);
+      popupTimer = setTimeout(() => { popupEl.hidden = true; }, 1400);
+    };
+    let nitro = 60;
+    const nitroBtn = document.createElement("button");
+    nitroBtn.className = "drv-nitro-btn";
+    nitroBtn.textContent = "🔥 NITRO";
+    wrap.appendChild(nitroBtn);
+    const nitroMeter = document.createElement("div");
+    nitroMeter.className = "drv-nitro-meter";
+    const nitroFill = document.createElement("div");
+    nitroFill.className = "drv-nitro-fill";
+    nitroMeter.appendChild(nitroFill);
+    wrap.appendChild(nitroMeter);
     function renderGarage() {
       gCoins.textContent = "🪙 " + garage.coins;
       gList.textContent = "";
@@ -1236,7 +1502,8 @@ registerGame({
           row.className = "fd-garage-row";
           const nm = document.createElement("span");
           nm.className = "fd-garage-name";
-          nm.textContent = (item.hex !== undefined ? "⬤ " : "") + item.name;
+          nm.textContent = (item.hex !== undefined ? "⬤ " : "") + item.name +
+            (item.isNew ? "  🆕 NEW" : "");
           if (item.hex !== undefined)
             nm.style.color = "#" + item.hex.toString(16).padStart(6, "0");
           const btn = document.createElement("button");
@@ -1247,12 +1514,44 @@ registerGame({
             : owned ? "Equip" : "🪙 " + item.price;
           btn.disabled = equipped;
           btn.onclick = () => buyItem(cat, item);
-          row.append(nm, btn);
+          if (cat === "models") {
+            // Phase 306: preview + stat bars so each car is a
+            // real choice worth saving coins for.
+            row.classList.add("fd-garage-row-car");
+            const left = document.createElement("div");
+            left.className = "fd-garage-carinfo";
+            const pv = document.createElement("canvas");
+            pv.className = "fd-garage-preview";
+            pv.width = 140; pv.height = 72;
+            drawCarPreview(pv, item.id,
+              fdItem("colors", garage.equip.colors).hex);
+            left.append(nm, pv);
+            [["Speed " + item.topKmh + " km/h", item.topKmh / 300],
+             ["Acceleration", item.accel],
+             ["Handling", item.handling]].forEach(([label, frac]) => {
+              const sr = document.createElement("div");
+              sr.className = "fd-stat-row";
+              const sl = document.createElement("span");
+              sl.className = "fd-stat-label";
+              sl.textContent = label;
+              const bar = document.createElement("div");
+              bar.className = "fd-stat-bar";
+              const fill = document.createElement("div");
+              fill.className = "fd-stat-fill";
+              fill.style.width = Math.round(frac * 100) + "%";
+              bar.appendChild(fill);
+              sr.append(sl, bar);
+              left.appendChild(sr);
+            });
+            row.append(left, btn);
+          } else {
+            row.append(nm, btn);
+          }
           gList.appendChild(row);
         }
       }
     }
-    const input = { gas: false, brake: false, left: false, right: false };
+    const input = { gas: false, brake: false, left: false, right: false, nitro: false };
     const touch = document.createElement("div");
     touch.className = "fd-touch";
     const mkBtn = (parent, label, key, cls) => {
@@ -1278,6 +1577,12 @@ registerGame({
     mkBtn(pedalBox, "GAS", "gas", "fd-gas");
     touch.append(steerBox, pedalBox);
     wrap.appendChild(touch);
+    const nitroOn = (e) => { if (e) e.preventDefault(); input.nitro = true; fdDriveAudio.ensure(); };
+    const nitroOff = (e) => { if (e) e.preventDefault(); input.nitro = false; };
+    nitroBtn.addEventListener("pointerdown", nitroOn);
+    nitroBtn.addEventListener("pointerup", nitroOff);
+    nitroBtn.addEventListener("pointercancel", nitroOff);
+    nitroBtn.addEventListener("pointerleave", nitroOff);
     // --- Three.js scene ---
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9A86C8);
@@ -1651,7 +1956,27 @@ registerGame({
       const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
       let wx = 0.95, wz = 1.15, wy = 0.42;
       wheelR = 0.42;
-      if (model === "sport") {
+      // Phase 306: silhouettes unmistakable per model — stance,
+      // wheels, spoiler, lights, stripes all differ.
+      if (model === "hyper") {
+        add(box(2.0, 0.34, 4.0), bodyMat, 0, 0.36, 0);
+        const noseH = add(box(1.8, 0.22, 1.1), bodyMat, 0, 0.3, 2.1);
+        noseH.rotation.x = 0.22;
+        add(box(1.35, 0.36, 1.6), darkMat, 0, 0.68, -0.2);
+        add(box(0.08, 0.3, 1.1), bodyMat, 0, 0.82, -1.5);
+        add(box(0.12, 0.42, 0.34), blackMat, -0.82, 0.72, -1.95);
+        add(box(0.12, 0.42, 0.34), blackMat, 0.82, 0.72, -1.95);
+        add(box(2.15, 0.08, 0.55), blackMat, 0, 0.96, -2.0);
+        const glowMat = new THREE.MeshLambertMaterial(
+          { color: 0x164E63, emissive: 0x22D3EE });
+        add(box(0.08, 0.07, 3.2), glowMat, -1.0, 0.3, 0);
+        add(box(0.08, 0.07, 3.2), glowMat, 1.0, 0.3, 0);
+        add(box(1.7, 0.09, 0.08), glowMat, 0, 0.44, 2.02);
+        add(box(1.8, 0.1, 0.08),
+          new THREE.MeshLambertMaterial({ color: 0x7A1414, emissive: 0xCC2222 }),
+          0, 0.5, -2.02);
+        wx = 1.0; wz = 1.42; wy = 0.4; wheelR = 0.4;
+      } else if (model === "sport") {
         add(box(1.9, 0.42, 3.7), bodyMat, 0, 0.42, 0);
         const nose = add(box(1.7, 0.3, 0.9), bodyMat, 0, 0.36, 1.95);
         nose.rotation.x = 0.18;
@@ -1660,13 +1985,20 @@ registerGame({
         add(box(0.12, 0.34, 0.3), blackMat, -0.7, 0.82, -1.78);
         add(box(0.12, 0.34, 0.3), blackMat, 0.7, 0.82, -1.78);
         add(box(1.9, 0.09, 0.5), blackMat, 0, 1.02, -1.85);
-        wz = 1.3;
+        add(box(0.34, 0.05, 3.6), blackMat, -0.3, 0.66, 0);
+        add(box(0.34, 0.05, 3.6), blackMat, 0.3, 0.66, 0);
+        add(box(1.7, 0.12, 0.3), blackMat, 0, 0.2, -1.9);
+        wx = 0.98; wz = 1.3; wy = 0.38; wheelR = 0.38;
       } else if (model === "monster") {
         add(box(2.0, 0.6, 3.5), bodyMat, 0, 1.15, 0);
         add(box(1.65, 0.55, 1.6), darkMat, 0, 1.68, -0.3);
         add(box(1.72, 0.12, 1.7), bodyMat, 0, 2.0, -0.3);
         add(box(1.7, 0.3, 0.5), blackMat, 0, 0.72, 1.55);
-        wx = 1.08; wz = 1.25; wy = 0.68; wheelR = 0.68;
+        add(box(0.14, 0.7, 0.14), blackMat, -0.7, 0.75, 1.2);
+        add(box(0.14, 0.7, 0.14), blackMat, 0.7, 0.75, 1.2);
+        add(box(0.14, 0.7, 0.14), blackMat, -0.7, 0.75, -1.2);
+        add(box(0.14, 0.7, 0.14), blackMat, 0.7, 0.75, -1.2);
+        wx = 1.12; wz = 1.3; wy = 0.78; wheelR = 0.78;
       } else if (model === "pickup") {
         add(box(1.9, 0.55, 3.6), bodyMat, 0, 0.55, 0);
         add(box(1.65, 0.55, 1.25), darkMat, 0, 1.08, 0.55);
@@ -1675,7 +2007,10 @@ registerGame({
         add(box(0.1, 0.42, 1.7), bodyMat, 0.9, 0.95, -0.95);
         add(box(1.9, 0.42, 0.1), bodyMat, 0, 0.95, -1.78);
         add(box(1.6, 0.3, 1.5), blackMat, 0, 0.82, -0.95);
-        wz = 1.25;
+        add(box(1.7, 0.34, 0.1), hubMat, 0, 0.55, 1.83);
+        add(box(0.16, 0.08, 1.1), blackMat, -1.0, 0.28, 0.4);
+        add(box(0.16, 0.08, 1.1), blackMat, 1.0, 0.28, 0.4);
+        wx = 0.97; wz = 1.28; wy = 0.46; wheelR = 0.46;
       } else {
         add(box(1.9, 0.55, 3.4), bodyMat, 0, 0.55, 0);
         add(box(1.6, 0.5, 1.6), darkMat, 0, 1.05, -0.3);
@@ -1687,9 +2022,26 @@ registerGame({
         const spareHub = add(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 10),
           hubMat, 0, 0.85, -1.78);
         spareHub.rotation.x = Math.PI / 2;
+        add(box(1.7, 0.34, 0.12), blackMat, 0, 0.42, 1.76);
+        add(box(0.1, 0.5, 0.1), blackMat, -0.75, 0.55, 1.8);
+        add(box(0.1, 0.5, 0.1), blackMat, 0.75, 0.55, 1.8);
+        add(box(1.6, 0.08, 0.08), blackMat, 0, 0.78, 1.8);
+        for (const fx of [-0.95, 0.95]) for (const fz of [1.15, -1.15])
+          add(box(0.22, 0.16, 1.05), blackMat, fx, 0.82, fz);
       }
-      add(box(0.24, 0.14, 0.08), lightMat, -0.6, model === "monster" ? 1.22 : 0.62, 1.72);
-      add(box(0.24, 0.14, 0.08), lightMat, 0.6, model === "monster" ? 1.22 : 0.62, 1.72);
+      const lightZ = model === "hyper" ? 2.06 : 1.72;
+      const lightY = model === "monster" ? 1.22 : model === "hyper" ? 0.44 : 0.62;
+      add(box(0.24, 0.14, 0.08), lightMat, -0.6, lightY, lightZ);
+      add(box(0.24, 0.14, 0.08), lightMat, 0.6, lightY, lightZ);
+      // Phase 306 nitro flame (shown while boosting).
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.7, 10),
+        mat(0x38BDF8));
+      flame.rotation.x = -Math.PI / 2;
+      flame.position.set(0, model === "monster" ? 0.9 : 0.42,
+        model === "hyper" ? -2.9 : -2.6);
+      flame.visible = false;
+      jeep.add(flame);
+      jeep.userData = jeep.userData || {}; jeep.userData.flame = flame;
       if (garage.equip.extras === "lights") {
         const ly = model === "monster" ? 2.22 : model === "sport" ? 1.24 : 1.62;
         add(box(1.3, 0.1, 0.16), blackMat, 0, ly, -0.3);
@@ -1723,6 +2075,93 @@ registerGame({
     }
     buildJeep();
     scene.add(jeep);
+    // --- Phase 306: traffic cars to overtake (near-miss bonus) ---
+    const TRAFFIC_COLS = [0xF4F7F9, 0x2F7FBF, 0xE5484D, 0xF59E0B,
+                          0x22A06B, 0x8B5CF6, 0x334155, 0xEC4899];
+    const buildTrafficCar = (seed) => {
+      const g = new THREE.Group();
+      const paint = new THREE.MeshLambertMaterial(
+        { color: TRAFFIC_COLS[Math.floor(seed * 8) % 8] });
+      const kind = seed % 1;
+      const addT = (geo, material, x, y, z) => {
+        const m = new THREE.Mesh(geo, material);
+        m.position.set(x, y, z);
+        g.add(m);
+        return m;
+      };
+      const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+      if (kind > 0.72) {  // van
+        addT(bx(1.9, 1.5, 3.9), paint, 0, 1.05, 0);
+        addT(bx(1.7, 0.6, 0.1), darkMat, 0, 1.35, 1.96);
+      } else if (kind > 0.4) {  // sedan
+        addT(bx(1.85, 0.5, 3.9), paint, 0, 0.55, 0);
+        addT(bx(1.6, 0.48, 1.9), darkMat, 0, 1.02, -0.2);
+        addT(bx(1.66, 0.1, 2.0), paint, 0, 1.3, -0.2);
+      } else {  // hatch
+        addT(bx(1.8, 0.55, 3.3), paint, 0, 0.58, 0);
+        addT(bx(1.55, 0.52, 1.7), darkMat, 0, 1.08, -0.35);
+        addT(bx(1.6, 0.1, 1.8), paint, 0, 1.38, -0.35);
+      }
+      addT(bx(0.26, 0.14, 0.08), lightMat, -0.6, 0.62, 1.96);
+      addT(bx(0.26, 0.14, 0.08), lightMat, 0.6, 0.62, 1.96);
+      const tailM = new THREE.MeshLambertMaterial(
+        { color: 0x7A1414, emissive: 0xCC2222 });
+      addT(bx(0.3, 0.14, 0.08), tailM, -0.62, 0.66, -1.96);
+      addT(bx(0.3, 0.14, 0.08), tailM, 0.62, 0.66, -1.96);
+      const wGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.3, 12);
+      const tw = [];
+      for (const wx2 of [-0.88, 0.88]) for (const wz2 of [1.25, -1.25]) {
+        const pivot = new THREE.Group();
+        pivot.position.set(wx2, 0.4, wz2);
+        const tyre = new THREE.Mesh(wGeo, tyreMat);
+        tyre.rotation.z = Math.PI / 2;
+        pivot.add(tyre);
+        g.add(pivot);
+        tw.push(pivot);
+      }
+      return { group: g, wheels: tw, z: 0, lat: 2.3, speed: 20,
+               prevDz: 999, passed: false };
+    };
+    const traffic = [];
+    for (let i = 0; i < 8; i++) {
+      const v = buildTrafficCar(hash(i * 613 + 7));
+      v.z = 60 + i * 34;
+      v.lat = (i % 2 ? 1 : -1) * 2.3;
+      v.speed = 17 + hash(i * 389) * 11;
+      scene.add(v.group);
+      traffic.push(v);
+    }
+    let trafficSeq = 100;
+    const respawnTraffic = (v, absZ) => {
+      trafficSeq++;
+      v.z = absZ + 130 + hash(trafficSeq * 271) * 130;
+      v.lat = (hash(trafficSeq * 389) < 0.5 ? -1 : 1) * 2.3;
+      v.speed = 17 + hash(trafficSeq * 173) * 11;
+      v.prevDz = 999;
+      v.passed = false;
+    };
+    // --- Phase 306: roadside people (pavements/shops/offices) ---
+    const people = [];
+    for (let i = 0; i < 14; i++) {
+      const p = makePerson((c) => mat(c, true), hash(i * 733 + 11) + i / 14);
+      p.z = 25 + i * 19;
+      p.side = i % 2 ? 1 : -1;
+      p.dir = hash(i * 419) < 0.5 ? 1 : -1;
+      p.standing = hash(i * 521) > 0.68;
+      scene.add(p.group);
+      people.push(p);
+    }
+    let peopleSeq = 200;
+    const PEOPLE_DENSITY = { village: 1, city: 1, coast: 0.65,
+      meadow: 0.45, forest: 0.22, desert: 0.15, snow: 0.3 };
+    const respawnPerson = (p, absZ) => {
+      peopleSeq++;
+      const h = hash(peopleSeq * 613);
+      p.z = absZ + 95 + h * 150;
+      p.side = hash(peopleSeq * 389) < 0.5 ? -1 : 1;
+      p.dir = hash(peopleSeq * 419) < 0.5 ? 1 : -1;
+      p.standing = hash(peopleSeq * 521) > 0.68;
+    };
     // --- arcade physics + chase camera + HUD ---
     let best = +(nxGet("nx_forestdrive_best") || 0);
     let bestDist = +(nxGet("nx_forestdrive_bestdist") || 0);
@@ -1852,23 +2291,49 @@ registerGame({
     const step = (dt) => {
       let absZ = pos.z + origin;
       const onRoad = roadDist(pos.x, absZ) < biomeNum(absZ / 1000, "roadW") + 1;
-      // Phase 302: much faster car — top ~200 km/h on road.
-      const maxF = onRoad ? 56 : 24;
-      const accel = (onRoad ? 30 : 13) * Math.max(0.25, 1 - speed / 70);
+      // Phase 306: per-car performance, top speed up to 300 km/h
+      // (83.33 u/s) on the Hyper GT; nitro boosts toward the cap.
+      const carStats = fdItem("models", garage.equip.models);
+      const topU = carStats.topKmh / 3.6;
+      const distBefore = distKm;
+      const nStep = nitroStep(nitro, input.nitro && input.gas, dt, 0);
+      nitro = nStep.level;
+      const boosting = nStep.boosting;
+      const maxF = onRoad ? Math.min(300 / 3.6, topU + (boosting ? 9 : 0))
+                          : carStats.offroad;
+      const accel = (onRoad ? 34 : 15) * carStats.accel *
+        Math.max(0.22, 1 - speed / (topU * 1.18)) + (boosting ? 17 : 0);
       if (input.gas) speed += accel * dt;
-      else if (input.brake) speed -= (speed > 0.5 ? 44 : 12) * dt;
+      else if (input.brake) speed -= (speed > 0.5 ? 52 : 12) * dt;
       else speed -= Math.sign(speed) * Math.min(Math.abs(speed), 8 * dt);
-      if (speed > maxF) speed = Math.max(maxF, speed - 26 * dt);
+      if (speed > maxF) speed = Math.max(maxF, speed - 30 * dt);
       if (speed < -10) speed = -10;
       if (Math.abs(speed) < 0.05 && !input.gas && !input.brake) speed = 0;
       const steerIn = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-      const steerMax = 0.6 - Math.min(0.42, Math.abs(speed) * 0.0075);
+      const steerMax = (0.62 - Math.min(0.44, Math.abs(speed) * 0.0052)) *
+        (0.72 + carStats.handling * 0.45);
       const steer = steerIn * steerMax;
       heading += steer * Math.min(1.6, Math.max(-1.6, speed / 9)) * dt * 1.05;
       const fx = Math.sin(heading), fz = Math.cos(heading);
       pos.x += fx * speed * dt;
       pos.z += fz * speed * dt;
       distKm += Math.abs(speed) * dt / 1000;
+      if (!boosting)
+        nitro = nitroStep(nitro, false, dt, distKm - distBefore).level;
+      nitroFill.style.width = Math.round(nitro) + "%";
+      if (nitroBtn.classList && nitroBtn.classList.toggle) nitroBtn.classList.toggle("on", boosting);
+      if (jeep.userData && jeep.userData.flame) {
+        jeep.userData.flame.visible = boosting;
+        if (boosting) jeep.userData.flame.scale.set(1, 0.8 + Math.random() * 0.55, 1);
+      }
+      const missionReward = fdMission.add("dist", distKm - distBefore);
+      if (missionReward) {
+        garage.coins += missionReward;
+        fdSaveGarage(); updateCoins();
+        showBanner("🎯 Daily mission done!", "+" + missionReward + " 🪙 bonus", true);
+        fdChime(true);
+      }
+      updateMission();
       // Milestone: bonus coins once per run per milestone.
       const mileIdx = Math.floor(distKm / FD_MILE_KM);
       let mileFired = false;
@@ -1894,6 +2359,60 @@ registerGame({
           speed *= 0.35;
         }
       }
+      // Phase 306 traffic: overtake, near-miss bonus, soft bump.
+      for (const v of traffic) {
+        v.z += v.speed * dt;
+        const dz = v.z - absZ;
+        const vx = roadX(v.z) + v.lat;
+        const gap = Math.abs(pos.x - vx);
+        if (!v.passed && v.prevDz > 0 && dz <= 0) {
+          v.passed = true;
+          if (driveNearMiss(gap, (speed - v.speed) * 3.6)) {
+            garage.coins += 10;
+            fdSaveGarage(); updateCoins();
+            nitro = Math.min(100, nitro + 18);
+            showPopup("💨 Near miss +10 🪙");
+            fdDriveAudio.event("milestone");
+            const mr = fdMission.add("near", 1);
+            if (mr) {
+              garage.coins += mr;
+              fdSaveGarage(); updateCoins();
+              showBanner("🎯 Daily mission done!", "+" + mr + " 🪙 bonus", true);
+              fdChime(true);
+            }
+            updateMission();
+          }
+        }
+        v.prevDz = dz;
+        if (Math.abs(dz) < 3.4 && gap < 1.95 && speed > v.speed) {
+          speed = v.speed * 0.92;
+          pos.x += (pos.x < vx ? -1 : 1) * dt * 3;
+          fdDriveAudio.event("thud");
+        }
+        if (dz < -45 || dz > 300) respawnTraffic(v, absZ);
+        v.group.position.set(roadX(v.z) + v.lat, roadY(v.z), v.z - origin);
+        v.group.rotation.y = Math.atan2(roadX(v.z + 8) - roadX(v.z - 8), 16);
+        for (const w of v.wheels) w.rotation.x += v.speed * dt / 0.4;
+      }
+      // Phase 306 people: pavements only, never the driving line;
+      // density follows the biome (village/city busy, desert quiet).
+      const density = PEOPLE_DENSITY[biomeAt(absZ / 1000).a.name] || 0.4;
+      people.forEach((p, pi) => {
+        const active = pi / people.length < density;
+        p.group.visible = active;
+        if (!active) return;
+        if (!p.standing) p.z += p.dir * p.speed * dt;
+        const pdz = p.z - absZ;
+        if (pdz < -35 || pdz > 280) respawnPerson(p, absZ);
+        const rw = biomeNum(p.z / 1000, "roadW");
+        const px2 = roadX(p.z) + p.side * (rw + 2.1);
+        animatePerson(p, dt, !p.standing);
+        p.group.position.set(px2, roadY(p.z) + (p.bob || 0), p.z - origin);
+        p.group.rotation.y = p.standing
+          ? (p.side < 0 ? Math.PI / 2 : -Math.PI / 2)
+          : Math.atan2(roadX(p.z + 8) - roadX(p.z - 8), 16) +
+            (p.dir < 0 ? Math.PI : 0);
+      });
       // Floating origin: keep render coords small over thousands of km.
       if (pos.z > 2400 || pos.z < -2400) {
         const shift = pos.z > 0 ? 2400 : -2400;
@@ -1911,18 +2430,18 @@ registerGame({
       const spin = speed * dt / wheelR;
       for (const w of wheels) w.rotation.x += spin;
       for (const g of steerGroups) g.rotation.y = steer * 0.9;
-      const spdRatio = Math.min(1, Math.abs(speed) / 56);
+      const spdRatio = Math.min(1, Math.abs(speed) / (300 / 3.6));
       fdDriveAudio.setSpeed(spdRatio, input.gas);
       const camDist = 9.5 + spdRatio * 2.2;
       camTarget.set(pos.x - fx * camDist, gy + 4.6 + spdRatio * 0.7, pos.z - fz * camDist);
       camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
       camera.lookAt(pos.x + fx * 6, gy + 1.2, pos.z + fz * 6);
-      const targetFov = 62 + spdRatio * 14;
+      const targetFov = 62 + spdRatio * 15 + (boosting ? 5 : 0);
       if (Math.abs(camera.fov - targetFov) > 0.08) {
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 3);
         camera.updateProjectionMatrix();
       }
-      streakMat.opacity = Math.max(0, Math.min(0.55, (Math.abs(speed) - 25) / 60));
+      streakMat.opacity = Math.max(0, Math.min(0.6, (Math.abs(speed) - 28) / 70));
       if (streakMat.opacity > 0) {
         const arr = streakGeo.attributes.position.array;
         for (let i = 0; i < 140; i++) {
@@ -1949,6 +2468,13 @@ registerGame({
           showBanner("Welcome to " + nowBiome.label + "!", "", false);
       }
       const kmh = Math.round(Math.abs(speed) * 3.6);
+      const speedReward = fdMission.add("speed", kmh);
+      if (speedReward) {
+        garage.coins += speedReward;
+        fdSaveGarage(); updateCoins(); updateMission();
+        showBanner("🎯 Daily mission done!", "+" + speedReward + " 🪙 bonus", true);
+        fdChime(true);
+      }
       const distShown = Math.round(distKm * 10);
       if (kmh !== lastKmh || distShown !== lastDistShown) {
         lastKmh = kmh;
@@ -1967,7 +2493,8 @@ registerGame({
       renderer.render(scene, camera);
     };
     const KEYS = { KeyW: "gas", ArrowUp: "gas", KeyS: "brake", ArrowDown: "brake",
-                   KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right" };
+                   KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
+                   ShiftLeft: "nitro", ShiftRight: "nitro", KeyN: "nitro" };
     const onKeyDown = (e) => {
       const k = KEYS[e.code];
       if (!k) return;
@@ -2013,6 +2540,7 @@ registerGame({
       dead = true;
       fdDriveAudio.stop();
       clearTimeout(bannerTimer);
+      clearTimeout(popupTimer);
       cancelAnimationFrame(confRaf);
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onVis);
@@ -2049,6 +2577,12 @@ registerGame({
       roadX, biomeAt,
       segments: () => segments.size,
       colliders: () => colliders.length,
+      traffic: () => traffic.length,
+      people: () => people.filter((p) => p.group.visible).length,
+      peoplePool: () => people.length,
+      nitro: () => nitro,
+      mission: () => ({ def: fdMission.def, st: { ...fdMission.st } }),
+      carStats: () => fdItem("models", garage.equip.models),
     };
     return cleanup;
   }
@@ -3963,7 +4497,10 @@ registerGame({
 // autonomous pod traffic, future-district cycle with gradual
 // blends. No brand logos; HUD fiction is game-only, never real
 // device data. Endless pooled segments + traffic, WebAudio EV
-// hum/wind + music choice (304). Phase 305 expert premium
+// hum/wind + music choice (304). Phase 306: distinct EV models
+// with stats, Kawasaki inline-4 sound, 300 km/h, coin chip fixed
+// (cam button covered it), roadside people, near-miss/nitro/
+// daily mission. Phase 305 expert premium
 // redesign (owner screenshot: giant holo, invisible wheel, pale
 // towers): portrait-proportioned cockpit (slim holo band low on
 // the dash, road/sky take the top ~75%), visible yoke, shaped
@@ -4069,7 +4606,14 @@ registerGame({
       };
     };
     // --- Phase 305: Highway Drive OWN shop (separate points) ---
+    // Phase 306: EV models visibly distinct + real performance
+    // stats (top speed / acceleration / handling), best = 300 km/h.
     const HW_SHOP = {
+      models: [
+        { id: "cityev", name: "City EV", price: 0, topKmh: 220, accel: 0.62, handling: 0.66 },
+        { id: "aeroev", name: "Aero EV", price: 1500, topKmh: 260, accel: 0.84, handling: 0.86 },
+        { id: "hyperev", name: "Hyper EV 2040", price: 3000, topKmh: 300, accel: 1, handling: 1, isNew: true },
+      ],
       colors: [
         { id: "pearl", name: "Pearl White", price: 0, hex: 0xF4F7F9 },
         { id: "cyan", name: "Cyan Surge", price: 150, hex: 0x06B6D4 },
@@ -4094,8 +4638,8 @@ registerGame({
     };
     const hwWalletDefaults = () => ({
       coins: 0,
-      owned: ["pearl", "white", "cyanglow"],
-      equip: { colors: "pearl", dash: "white", glow: "cyanglow" },
+      owned: ["pearl", "white", "cyanglow", "cityev"],
+      equip: { colors: "pearl", dash: "white", glow: "cyanglow", models: "cityev" },
     });
     const hwSanitizeWallet = (raw) => {
       const d = hwWalletDefaults();
@@ -4140,6 +4684,8 @@ registerGame({
     [["W / ↑", "Gas"], ["S / ↓", "Brake / Reverse"], ["A D / ← →", "Steer"],
      ["🛸 Pod traffic", "overtake, don't bump"],
      ["📷 Camera", "cockpit / chase view"],
+     ["🔥 Nitro", "Shift key or NITRO button"],
+     ["💨 Near miss", "close overtake = +10 🪙"],
      ["🪙 Every 5 km", "bonus coins for the Highway Shop"]].forEach((r) => {
       const row = document.createElement("div");
       row.className = "hw-row";
@@ -4168,7 +4714,7 @@ registerGame({
     distEl.textContent = "0.0 km";
     wrap.appendChild(distEl);
     const coinEl = document.createElement("div");
-    coinEl.className = "fd-coin";
+    coinEl.className = "fd-coin hw-coin";
     // Phase 305 separate points: Highway Drive OWN wallet. The
     // old shared balance stays in Forest Drive; this starts fresh.
     const hwWallet = (() => {
@@ -4258,11 +4804,40 @@ registerGame({
       renderShop();
     };
     wrap.appendChild(shopBtn);
+    // Phase 306: daily mission chip + nitro + near-miss popup.
+    const hwMission = driveMissionLoad("nx_highway_mission", 1);
+    const missionEl = document.createElement("div");
+    missionEl.className = "drv-mission hw-mission";
+    const updateMission = () => { missionEl.textContent = hwMission.text(); };
+    updateMission();
+    wrap.appendChild(missionEl);
+    const popupEl = document.createElement("div");
+    popupEl.className = "drv-popup";
+    popupEl.hidden = true;
+    wrap.appendChild(popupEl);
+    let popupTimer = 0;
+    const showPopup = (text) => {
+      popupEl.textContent = text;
+      popupEl.hidden = false;
+      clearTimeout(popupTimer);
+      popupTimer = setTimeout(() => { popupEl.hidden = true; }, 1400);
+    };
+    let nitro = 60;
+    const nitroBtn = document.createElement("button");
+    nitroBtn.className = "drv-nitro-btn";
+    nitroBtn.textContent = "🔥 NITRO";
+    wrap.appendChild(nitroBtn);
+    const nitroMeter = document.createElement("div");
+    nitroMeter.className = "drv-nitro-meter";
+    const nitroFill = document.createElement("div");
+    nitroFill.className = "drv-nitro-fill";
+    nitroMeter.appendChild(nitroFill);
+    wrap.appendChild(nitroMeter);
     function renderShop() {
       sCoins.textContent = "🪙 " + hwWallet.coins;
       sList.textContent = "";
-      const cats = [["colors", "🎨 EV Colour"], ["dash", "🖥️ Dash Theme"],
-                    ["glow", "✨ Road Glow"]];
+      const cats = [["models", "🚗 EV Model"], ["colors", "🎨 EV Colour"],
+                    ["dash", "🖥️ Dash Theme"], ["glow", "✨ Road Glow"]];
       for (const [cat, label] of cats) {
         const h = document.createElement("div");
         h.className = "fd-garage-cat";
@@ -4273,8 +4848,10 @@ registerGame({
           row.className = "fd-garage-row";
           const nm = document.createElement("span");
           nm.className = "fd-garage-name";
-          nm.textContent = "⬤ " + item.name;
-          nm.style.color = "#" + item.hex.toString(16).padStart(6, "0");
+          nm.textContent = (item.hex !== undefined ? "⬤ " : "") + item.name +
+            (item.isNew ? "  🆕 NEW" : "");
+          if (item.hex !== undefined)
+            nm.style.color = "#" + item.hex.toString(16).padStart(6, "0");
           const btn = document.createElement("button");
           btn.className = "fd-garage-buy";
           const owned = hwWallet.owned.includes(item.id);
@@ -4283,7 +4860,37 @@ registerGame({
             : owned ? "Equip" : "🪙 " + item.price;
           btn.disabled = equipped;
           btn.onclick = () => buyHwItem(cat, item);
-          row.append(nm, btn);
+          if (cat === "models") {
+            row.classList.add("fd-garage-row-car");
+            const left = document.createElement("div");
+            left.className = "fd-garage-carinfo";
+            const pv = document.createElement("canvas");
+            pv.className = "fd-garage-preview";
+            pv.width = 140; pv.height = 72;
+            drawCarPreview(pv, item.id,
+              hwItem("colors", hwWallet.equip.colors).hex);
+            left.append(nm, pv);
+            [["Speed " + item.topKmh + " km/h", item.topKmh / 300],
+             ["Acceleration", item.accel],
+             ["Handling", item.handling]].forEach(([label, frac]) => {
+              const sr = document.createElement("div");
+              sr.className = "fd-stat-row";
+              const sl = document.createElement("span");
+              sl.className = "fd-stat-label";
+              sl.textContent = label;
+              const bar = document.createElement("div");
+              bar.className = "fd-stat-bar";
+              const fill = document.createElement("div");
+              fill.className = "fd-stat-fill";
+              fill.style.width = Math.round(frac * 100) + "%";
+              bar.appendChild(fill);
+              sr.append(sl, bar);
+              left.appendChild(sr);
+            });
+            row.append(left, btn);
+          } else {
+            row.append(nm, btn);
+          }
           sList.appendChild(row);
         }
       }
@@ -4306,7 +4913,7 @@ registerGame({
       applyHwEquip();
       renderShop();
     }
-    const input = { gas: false, brake: false, left: false, right: false };
+    const input = { gas: false, brake: false, left: false, right: false, nitro: false };
     const touch = document.createElement("div");
     touch.className = "hw-touch";
     const mkBtn = (parent, label, key, cls) => {
@@ -4332,6 +4939,12 @@ registerGame({
     mkBtn(pedalBox, "GAS", "gas", "hw-gas");
     touch.append(steerBox, pedalBox);
     wrap.appendChild(touch);
+    const nitroOn = (e) => { if (e) e.preventDefault(); input.nitro = true; hwDriveAudio.ensure(); };
+    const nitroOff = (e) => { if (e) e.preventDefault(); input.nitro = false; };
+    nitroBtn.addEventListener("pointerdown", nitroOn);
+    nitroBtn.addEventListener("pointerup", nitroOff);
+    nitroBtn.addEventListener("pointercancel", nitroOff);
+    nitroBtn.addEventListener("pointerleave", nitroOff);
     // --- renderer / scene: premium light, soft shadows, ACES tone ---
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x8FD8F8);
@@ -4830,11 +5443,13 @@ registerGame({
         v = buildVehicle(kind, h);
       }
       const lane = LANES[Math.floor(hwHash(spawnSeq * 389) * 3) % 3];
-      const ahead = far ? 150 + hwHash(spawnSeq * 271) * 110
-                        : 65 + hwHash(spawnSeq * 271) * 150;
+      const ahead = far ? 190 + hwHash(spawnSeq * 271) * 130
+                        : 65 + hwHash(spawnSeq * 271) * 190;
       v.lat = lane;
       v.z = absZ + ahead;
-      v.speed = (kind === "car" ? 23 : 20) + hwHash(spawnSeq * 173) * 9;
+      v.speed = (kind === "car" ? 27 : 23) + hwHash(spawnSeq * 173) * 10;
+      v.prevDz = 999;
+      v.passed = false;
       v.wander = hwHash(spawnSeq * 101) * 6.28;
       scene.add(v.group);
       traffic.push(v);
@@ -5018,27 +5633,58 @@ registerGame({
     const hwPaintMat = new THREE.MeshStandardMaterial(
       { color: hwItem("colors", hwWallet.equip.colors).hex, roughness: 0.22, metalness: 0.4 });
     const playerCar = new THREE.Group();
-    {
+    // Phase 306: each EV model a distinct silhouette in chase view.
+    function buildPlayerCar() {
+      while (playerCar.children.length)
+        playerCar.remove(playerCar.children[0]);
+      const model = hwWallet.equip.models;
       const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), hwPaintMat);
-      body.scale.set(0.95, 0.52, 2.3);
-      body.position.y = 0.6;
-      body.castShadow = true;
-      playerCar.add(body);
       const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), glassMat);
-      canopy.scale.set(0.8, 0.46, 1.2);
-      canopy.position.set(0, 0.96, -0.15);
-      playerCar.add(canopy);
-      const fin = new THREE.Mesh(GEO.box, hwPaintMat);
-      fin.scale.set(0.06, 0.22, 0.7);
-      fin.position.set(0, 1.02, -1.85);
-      playerCar.add(fin);
+      if (model === "cityev") {
+        body.scale.set(0.98, 0.78, 1.95);
+        body.position.y = 0.86;
+        canopy.scale.set(0.84, 0.6, 1.2);
+        canopy.position.set(0, 1.24, 0.25);
+      } else if (model === "hyperev") {
+        body.scale.set(1.0, 0.4, 2.45);
+        body.position.y = 0.48;
+        canopy.scale.set(0.72, 0.36, 1.05);
+        canopy.position.set(0, 0.8, -0.2);
+      } else {  // aeroev
+        body.scale.set(0.95, 0.52, 2.3);
+        body.position.y = 0.6;
+        canopy.scale.set(0.8, 0.46, 1.2);
+        canopy.position.set(0, 0.96, -0.15);
+      }
+      body.castShadow = true;
+      playerCar.add(body, canopy);
+      if (model !== "cityev") {
+        const fin = new THREE.Mesh(GEO.box, hwPaintMat);
+        fin.scale.set(0.06, model === "hyperev" ? 0.34 : 0.22, 0.8);
+        fin.position.set(0, model === "hyperev" ? 0.92 : 1.02, -1.9);
+        playerCar.add(fin);
+      }
+      if (model === "hyperev") {
+        for (const side of [-1, 1]) {
+          const post = new THREE.Mesh(GEO.box, trimDark);
+          post.scale.set(0.1, 0.4, 0.28);
+          post.position.set(side * 0.8, 0.78, -2.15);
+          playerCar.add(post);
+        }
+        const wing = new THREE.Mesh(GEO.box, trimDark);
+        wing.scale.set(2.1, 0.08, 0.5);
+        wing.position.set(0, 1.0, -2.2);
+        playerCar.add(wing);
+      }
       const tail = new THREE.Mesh(GEO.box, cyanGlow);
       tail.scale.set(1.5, 0.12, 0.07);
-      tail.position.set(0, 0.72, -2.26);
+      tail.position.set(0, model === "cityev" ? 0.84 : 0.72,
+        model === "hyperev" ? -2.42 : -2.26);
       playerCar.add(tail);
       const nose = new THREE.Mesh(GEO.box, cyanGlow);
       nose.scale.set(1.45, 0.1, 0.07);
-      nose.position.set(0, 0.64, 2.24);
+      nose.position.set(0, model === "cityev" ? 0.78 : 0.64,
+        model === "hyperev" ? 2.4 : 2.24);
       playerCar.add(nose);
       for (const side of [-1, 1]) {
         const skirt = new THREE.Mesh(GEO.box, cyanGlow);
@@ -5046,10 +5692,42 @@ registerGame({
         skirt.position.set(side * 0.94, 0.34, 0);
         playerCar.add(skirt);
       }
-      playerCar.userData.wheels = addWheels(playerCar, [-0.86, 0.86], [1.5, -1.5], 0.37);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.8, 10),
+        hwMat(0x38BDF8));
+      flame.rotation.x = -Math.PI / 2;
+      flame.position.set(0, 0.5, -3.2);
+      flame.visible = false;
+      playerCar.add(flame);
+      playerCar.userData = playerCar.userData || {};
+      playerCar.userData.flame = flame;
+      playerCar.userData.wheels = addWheels(playerCar,
+        [-(model === "hyperev" ? 0.92 : 0.86), model === "hyperev" ? 0.92 : 0.86],
+        [1.5, -1.5], model === "cityev" ? 0.34 : 0.37);
     }
+    buildPlayerCar();
     playerCar.visible = false;
     scene.add(playerCar);
+    // --- Phase 306: roadside people on the pavements ---
+    const people = [];
+    for (let i = 0; i < 16; i++) {
+      const p = makePerson((c) => mat(c, 0.9), hwHash(i * 733 + 11) + i / 16);
+      p.z = 30 + i * 21;
+      p.side = i % 2 ? 1 : -1;
+      p.dir = hwHash(i * 419) < 0.5 ? 1 : -1;
+      p.standing = hwHash(i * 521) > 0.62;
+      scene.add(p.group);
+      people.push(p);
+    }
+    let peopleSeq = 300;
+    const PEOPLE_DENSITY = { solar: 0.9, green: 1, coastal: 0.65,
+      desert: 0.18, neon: 1 };
+    const respawnPerson = (p, absZ2) => {
+      peopleSeq++;
+      p.z = absZ2 + 110 + hwHash(peopleSeq * 613) * 170;
+      p.side = hwHash(peopleSeq * 389) < 0.5 ? -1 : 1;
+      p.dir = hwHash(peopleSeq * 419) < 0.5 ? 1 : -1;
+      p.standing = hwHash(peopleSeq * 521) > 0.62;
+    };
     function applyHwEquip() {
       if (hwPaintMat.color && hwPaintMat.color.setHex)
         hwPaintMat.color.setHex(hwItem("colors", hwWallet.equip.colors).hex);
@@ -5058,6 +5736,7 @@ registerGame({
       const glowHex = hwItem("glow", hwWallet.equip.glow).hex;
       if (cyanGlow.emissive && cyanGlow.emissive.setHex)
         cyanGlow.emissive.setHex(glowHex);
+      buildPlayerCar();
     }
     applyHwEquip();
     // Phase 304: EV hum + wind + music via shared drive audio.
@@ -5082,24 +5761,51 @@ registerGame({
     const step = (dt) => {
       elapsed += dt;
       const onRoad = Math.abs(lateral) < ROAD_HALF;
-      const maxF = onRoad ? 48 : 20;
-      if (input.gas) speed += 11.5 * Math.max(0.16, 1 - speed / 58) * dt;
-      else if (input.brake) speed -= (speed > 0.5 ? 20 : 6) * dt;
+      // Phase 306: per-model performance, top speed up to
+      // 300 km/h (83.33 u/s) on the Hyper EV; nitro boosts.
+      const carStats = hwItem("models", hwWallet.equip.models);
+      const topU = carStats.topKmh / 3.6;
+      const distBefore = distKm;
+      const nStep = nitroStep(nitro, input.nitro && input.gas, dt, 0);
+      nitro = nStep.level;
+      const boosting = nStep.boosting;
+      const maxF = onRoad ? Math.min(300 / 3.6, topU + (boosting ? 9 : 0)) : 20;
+      if (input.gas)
+        speed += (19 * carStats.accel *
+          Math.max(0.14, 1 - speed / (topU * 1.16)) +
+          (boosting ? 15 : 0)) * dt;
+      else if (input.brake) speed -= (speed > 0.5 ? 30 : 6) * dt;
       else speed -= Math.sign(speed) * Math.min(Math.abs(speed), 2.6 * dt);
-      if (!onRoad && speed > maxF) speed = Math.max(maxF, speed - 12 * dt);
-      if (speed > 48) speed = 48;
+      if (speed > maxF) speed = Math.max(maxF, speed - 16 * dt);
       if (speed < -6) speed = -6;
       if (Math.abs(speed) < 0.04 && !input.gas && !input.brake) speed = 0;
       const steerIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       steerVis += (steerIn - steerVis) * Math.min(1, dt * 7);
-      // Curve push: the highway bends, the truck wants to go straight.
+      // Curve push: the highway bends, the car wants to go straight.
       const curve = (roadX(absZ + 26) - 2 * roadX(absZ + 13) + roadX(absZ)) / 169;
-      lateral += (steerVis * (2.6 + Math.abs(speed) * 0.20) -
-                  curve * speed * Math.abs(speed) * 0.55) * dt;
+      lateral += (steerVis * (2.6 + Math.abs(speed) * 0.20) *
+                    (0.72 + carStats.handling * 0.45) -
+                  curve * speed * Math.abs(speed) * 0.34) * dt;
       if (lateral > 7.6) lateral = 7.6;
       if (lateral < -7.6) lateral = -7.6;
       absZ += speed * dt;
       distKm += Math.abs(speed) * dt / 1000;
+      if (!boosting)
+        nitro = nitroStep(nitro, false, dt, distKm - distBefore).level;
+      nitroFill.style.width = Math.round(nitro) + "%";
+      if (nitroBtn.classList && nitroBtn.classList.toggle) nitroBtn.classList.toggle("on", boosting);
+      if (playerCar.userData && playerCar.userData.flame) {
+        playerCar.userData.flame.visible = boosting && camMode === "chase";
+        if (boosting) playerCar.userData.flame.scale.set(1, 0.8 + Math.random() * 0.55, 1);
+      }
+      const missionReward = hwMission.add("dist", distKm - distBefore);
+      if (missionReward) {
+        hwWallet.coins += missionReward;
+        hwSaveWallet(); hwUpdateCoins();
+        showBanner("🎯 Daily mission done!", "+" + missionReward + " 🪙 bonus", true);
+        hwDriveAudio.event("big");
+      }
+      updateMission();
       const mileIdx = Math.floor(distKm / 5);
       let mileFired = false;
       if (mileIdx > lastMile) {
@@ -5137,10 +5843,30 @@ registerGame({
           lateral += (lateral < vLat ? -1 : 1) * dt * 2.4;
         }
         const dz = v.z - absZ;
-        const braking = dz > 0 && dz < 26 && Math.abs(lateral - vLat) < 2.2 && speed > v.speed;
+        // Phase 306 near miss: close overtake at speed pays coins.
+        if (!v.passed && v.prevDz > 0 && dz <= 0) {
+          v.passed = true;
+          if (driveNearMiss(Math.abs(lateral - vLat), (speed - v.speed) * 3.6)) {
+            hwWallet.coins += 10;
+            hwSaveWallet(); hwUpdateCoins();
+            nitro = Math.min(100, nitro + 18);
+            showPopup("💨 Near miss +10 🪙");
+            hwDriveAudio.event("milestone");
+            const mr = hwMission.add("near", 1);
+            if (mr) {
+              hwWallet.coins += mr;
+              hwSaveWallet(); hwUpdateCoins();
+              showBanner("🎯 Daily mission done!", "+" + mr + " 🪙 bonus", true);
+              hwDriveAudio.event("big");
+            }
+            updateMission();
+          }
+        }
+        v.prevDz = dz;
+        const braking = dz > 0 && dz < 30 && Math.abs(lateral - vLat) < 2.2 && speed > v.speed;
         if (v.tailMat && v.tailMat.emissiveIntensity !== undefined)
           v.tailMat.emissiveIntensity = braking ? 2.4 : 0.5;
-        if (dz < -34 || dz > 330) {
+        if (dz < -45 || dz > 390) {
           scene.remove(v.group);
           traffic.splice(i, 1);
           trafficPool.push(v);
@@ -5152,6 +5878,24 @@ registerGame({
         }
       }
       while (traffic.length < cap) spawnTraffic(absZ, true);
+      // Phase 306 people: pavements only (lat 7.8, clear of the
+      // rail at 6.45 and the driving line), density by district.
+      const pDensity = PEOPLE_DENSITY[hwBiomeAt(absZ / 1000).a.name] || 0.6;
+      people.forEach((p, pi) => {
+        const active = pi / people.length < pDensity;
+        p.group.visible = active;
+        if (!active) return;
+        if (!p.standing) p.z += p.dir * p.speed * dt;
+        const pdz = p.z - absZ;
+        if (pdz < -40 || pdz > 340) respawnPerson(p, absZ);
+        animatePerson(p, dt, !p.standing);
+        p.group.position.set(roadX(p.z) + p.side * (ROAD_HALF + 2.2),
+          roadY(p.z) + (p.bob || 0), p.z - origin);
+        p.group.rotation.y = p.standing
+          ? (p.side < 0 ? Math.PI / 2 : -Math.PI / 2)
+          : Math.atan2(roadX(p.z + 8) - roadX(p.z - 8), 16) +
+            (p.dir < 0 ? Math.PI : 0);
+      });
       // Floating origin: render coords stay small for thousands of km.
       if (absZ - origin > 2400 || absZ - origin < -2400) {
         origin += absZ - origin > 0 ? 2400 : -2400;
@@ -5160,7 +5904,7 @@ registerGame({
       refreshSegments(absZ);
       // Camera: cockpit driver eye or premium chase view.
       const px = roadX(absZ) + lateral, py = roadY(absZ) + 2.55, pz = absZ - origin;
-      const speedRatio = Math.min(1, Math.abs(speed) / 48);
+      const speedRatio = Math.min(1, Math.abs(speed) / (300 / 3.6));
       bump = Math.max(0, bump - dt * 2.6);
       const vib = Math.sin(elapsed * 43) * 0.006 * speedRatio +
                   Math.sin(elapsed * 91) * 0.02 * bump +
@@ -5172,7 +5916,7 @@ registerGame({
         playerCar.position.set(px, roadY(absZ), pz);
         playerCar.rotation.y = heading + steerVis * 0.16;
         playerCar.rotation.z = -steerVis * 0.045;
-        for (const w of playerCar.userData.wheels) w.rotation.x += speed * dt / 0.37;
+        for (const w of (playerCar.userData && playerCar.userData.wheels) || []) w.rotation.x += speed * dt / 0.37;
         const back = 8.6 + speedRatio * 1.6;
         camera.position.set(px - Math.sin(heading) * back - steerVis * 0.7,
                             roadY(absZ) + 3.4 + vib, pz - Math.cos(heading) * back);
@@ -5187,7 +5931,7 @@ registerGame({
         camera.lookAt(lookX, roadY(absZ + 34) + 2.3, pz + 34);
         camera.rotateZ(-steerVis * 0.022 + Math.sin(elapsed * 1.7) * 0.0022 * speedRatio);
       }
-      const targetFov = HW_COCKPIT.fov + speedRatio * 8;
+      const targetFov = HW_COCKPIT.fov + speedRatio * 9 + (boosting ? 5 : 0);
       if (Math.abs(camera.fov - targetFov) > 0.08) {
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 3);
         camera.updateProjectionMatrix();
@@ -5218,6 +5962,13 @@ registerGame({
       // on brake/coast, clamped so it never stops the car.
       wheel.rotation.z = -steerVis * 2.35;
       const kmh = Math.round(Math.abs(speed) * 3.6);
+      const speedReward = hwMission.add("speed", kmh);
+      if (speedReward) {
+        hwWallet.coins += speedReward;
+        hwSaveWallet(); hwUpdateCoins(); updateMission();
+        showBanner("🎯 Daily mission done!", "+" + speedReward + " 🪙 bonus", true);
+        hwDriveAudio.event("big");
+      }
       if (input.brake && speed > 0.5) charge += 2.2 * dt;
       else if (input.gas) charge -= (0.35 + speedRatio * 0.75) * dt;
       else charge += 0.3 * dt;
@@ -5230,7 +5981,7 @@ registerGame({
         holoDistrict = district;
         drawHolo(kmh, charge, district);
       }
-      // EV hum follows speed smoothly (Phase 304 shared audio).
+      // Kawasaki inline-4 follows speed (Phase 306 shared audio).
       hwDriveAudio.setSpeed(speedRatio, input.gas);
       const distShown = Math.round(distKm * 10);
       if (kmh !== lastKmh || distShown !== lastDistShown) {
@@ -5250,7 +6001,8 @@ registerGame({
       if (loadEl.parentNode) loadEl.remove();
     };
     const KEYS = { KeyW: "gas", ArrowUp: "gas", KeyS: "brake", ArrowDown: "brake",
-                   KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right" };
+                   KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
+                   ShiftLeft: "nitro", ShiftRight: "nitro", KeyN: "nitro" };
     const onKeyDown = (e) => {
       const k = KEYS[e.code];
       if (!k) return;
@@ -5295,6 +6047,8 @@ registerGame({
     const cleanup = () => {
       dead = true;
       hwDriveAudio.stop();
+      clearTimeout(popupTimer);
+      clearTimeout(bannerTimer);
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("keydown", onKeyDown);
@@ -5330,6 +6084,12 @@ registerGame({
       frame: () => hwFrame(),
       muted: () => hwDriveAudio.pref().mode === "off",
       audioPref: () => hwDriveAudio.pref(),
+      people: () => people.filter((p) => p.group.visible).length,
+      peoplePool: () => people.length,
+      nitro: () => nitro,
+      mission: () => ({ def: hwMission.def, st: { ...hwMission.st } }),
+      carStats: () => hwItem("models", hwWallet.equip.models),
+      coins: () => hwWallet.coins,
     };
     return cleanup;
   }

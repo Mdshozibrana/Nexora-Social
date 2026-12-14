@@ -5320,3 +5320,23 @@ html[data-theme] .hw-wrap .hw-cam-btn, html[data-theme] .hw-wrap .hw-shop-btn { 
 .hw-dist { font-size: 11.5px; padding: 4px 9px; max-width: 58%; }
 .hw-speed { bottom: 84px; padding: 5px 12px; }
 .hw-speed b { font-size: 24px; }
+
+/* Phase 306: distinct cars + stats, coin HUD fix, nitro/mission.
+   Weights <=600, 12px radii, themed selectors (294 lesson).
+   Root cause of missing Highway coins: .hw-cam-btn (top 54px,
+   left 12px) sat exactly over .fd-coin (top 54px, left 12px). */
+.hw-wrap .hw-coin { left: auto; right: 12px; top: 46px; z-index: 5; }
+.drv-mission { position: absolute; left: 12px; top: 136px; z-index: 4; color: #fff; background: rgba(10, 16, 28, .72); border: 1px solid rgba(255, 217, 61, .45); border-radius: 12px; padding: 5px 10px; font-size: 11.5px; font-weight: 600; max-width: 72%; }
+.hw-wrap .hw-mission { top: 142px; }
+.drv-popup { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); z-index: 7; color: #0B2A3A; background: rgba(165, 243, 252, .94); border: 1px solid rgba(14, 116, 144, .4); border-radius: 12px; padding: 8px 16px; font-size: 16px; font-weight: 600; pointer-events: none; white-space: nowrap; }
+html[data-theme] .drv-nitro-btn { position: absolute; right: 12px; bottom: 150px; z-index: 4; min-width: 84px; min-height: 48px; border-radius: 12px; border: 1px solid rgba(251, 146, 60, .65); background: rgba(124, 45, 18, .82); color: #FFEDD5; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+html[data-theme] .drv-nitro-btn.on { background: #EA580C; color: #FFFFFF; }
+.drv-nitro-meter { position: absolute; right: 12px; bottom: 140px; z-index: 4; width: 84px; height: 7px; border-radius: 12px; background: rgba(10, 16, 28, .55); overflow: hidden; }
+.drv-nitro-fill { height: 100%; width: 60%; background: #FB923C; border-radius: 12px; }
+.fd-garage-row-car { align-items: flex-start; }
+.fd-garage-carinfo { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.fd-garage-preview { width: 140px; height: 72px; border-radius: 12px; }
+.fd-stat-row { display: flex; align-items: center; gap: 8px; }
+.fd-stat-label { font-size: 11px; font-weight: 600; color: #CBD5E1; min-width: 104px; }
+.fd-stat-bar { flex: 1; height: 7px; border-radius: 12px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.fd-stat-fill { height: 100%; background: #22D3EE; border-radius: 12px; }

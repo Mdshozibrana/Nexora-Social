@@ -6848,3 +6848,44 @@ points per game ("আলাদা আলাদা পয়েন্ট কর�
   admin sections 25, CSP frame-src 'self', Referrer-Policy /
   HSTS / nosniff / noindex present. Commits 13e8cfe8 + this
   PRD numbers commit.
+
+## Phase 306 — Distinct cars, Kawasaki sound, 300 km/h, coin HUD, people (2026-12-14)
+Owner report Dec 14 ~23:27 Dhaka: shop cars in both games
+looked almost identical (no reason to buy/collect coins),
+engine sound not smooth (wanted Kawasaki sound), speed to
+300, Highway Drive coins not showing on screen, no people
+by roads/shops/offices, expert additions invited.
+- DISTINCT CARS + PERFORMANCE: every shop model has its own
+  silhouette/size/wheels/spoiler/lights/stance AND stats
+  (top speed / acceleration / handling bars + side preview
+  in the shop; pricier = better). Forest Drive: Jeep 220,
+  Pickup 245, Sport 275, Monster 260 (off-road king), new
+  Hyper GT 300 km/h (3,000 coins). Highway Drive gains a
+  Models shop category: City EV 220 (free), Aero EV 260
+  (1,500), Hyper EV 2040 300 (3,000), distinct chase-view
+  bodies. Starter cars ~220 so upgrades are worth coins.
+- KAWASAKI SOUND: Original voice is now a synthesised
+  superbike inline-4 (no copyrighted sample) — 6 gears,
+  RPM band per gear with shift drop, harmonic layer stack
+  (saw + detuned twin, square 2x, saw 3x, sub, triangle 4x),
+  formant + lowpass opening with RPM, setTargetAtTime glides
+  (no zipper). Both games; Phase 304 music choice intact.
+- 300 KM/H: both games capped at 300 (best cars reach it),
+  speed-sensitive steering scaled by handling, FOV kick.
+  Highway traffic faster/farther for fairness at 300.
+- COIN HUD FIX: root cause — the camera button sat exactly
+  over the Highway coin chip (both top:54px left:12px).
+  Coin chip moved top-right, always visible, live updates.
+- PEOPLE: animated low-poly pedestrians (varied clothes/
+  skin, swinging arms/legs, shopping bags, some standing)
+  pooled on pavements by shops/offices/crossings, density
+  by biome/district, never in the driving line. Forest
+  Drive also gained pooled oncoming/same-lane traffic.
+- EXPERT ADDITIONS: near-miss bonus (+10 coins, popup),
+  nitro boost (button + Shift/N, meter, flame, refills by
+  driving and near misses), daily mission per game
+  (15 km / 8 near misses / 260 km/h, rotating, auto-claim
+  300-400 coins into that game's wallet).
+- Invariants: routes 235, backup 68, sprite 60, admin 25;
+  app.js 666,509 B (ceiling 680,000); games.js 245,039 ->
+  279,626 B. Coins only from driving, wallets separate.

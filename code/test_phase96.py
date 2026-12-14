@@ -41,7 +41,7 @@ for bit in ("loadAccountTheme", '"nx_theme_"', "/me/theme",
             'localStorage.removeItem("nx_theme")', "themeKey()"):
     assert bit in JS, bit
 assert 'getItem("nx_theme")' in JS  # legacy migration read only
-assert "app.js?v=305" in HTML and "style.css?v=305" in HTML
+assert "app.js?v=306" in HTML and "style.css?v=306" in HTML
 print("static contract OK")
 
 def make_init_data(user):
