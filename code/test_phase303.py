@@ -7,7 +7,7 @@ speed, in-game charge bar visual-only, nav mini-map), glowing
 cyan lane lines, solar-panel canopy arches, green smart-city
 towers, white autonomous pod traffic, future-district cycle
 (solar/green/coastal/desert/neon) with gradual blends. Milestone
-bonus into shared Garage wallet (302) kept; controls, collision,
+bonus into own Highway wallet (305) kept; controls, collision,
 distance/best kept; EV hum. No brand logos, no ETA/device claims.
 Forest Drive + other games untouched. Routes 235, backup 68,
 sprite 60, admin 25 unchanged. Plain script (run.sh runs it).
@@ -83,20 +83,20 @@ ALICE = H(701, "Alice", "alice303")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=304") == 5, HTML.count("?v=304")
-assert ("?v=30" + "3") not in HTML
-assert JS.count("?v=304") == 4, JS.count("?v=304")
-assert ("?v=30" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=304"' in BOT
-assert ("/?v=30" + "3") not in BOT
-assert _health_version() == 304, _health_version()
+assert HTML.count("?v=305") == 5, HTML.count("?v=305")
+assert ("?v=30" + "4") not in HTML
+assert JS.count("?v=305") == 4, JS.count("?v=305")
+assert ("?v=30" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=305"' in BOT
+assert ("/?v=30" + "4") not in BOT
+assert _health_version() == 305, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=304, routes 235, backup 68, health 304 OK")
+print("1. version ?v=305, routes 235, backup 68, health 305 OK")
 
 # --- 2. Future EV cockpit + districts + canopy + pods ---------------------
 hw = GAMES[GAMES.index('id: "highway-drive"'):GAMES.index('// Built last')]
@@ -105,7 +105,7 @@ for marker in ("Future EV 2040", "const dashWhite = mat(0xF4F7F9",
                "const holoDisplay = new THREE.Mesh(holoGeo",
                "drawHolo(kmh, charge, district)",
                'g2.fillText(String(kmh).padStart(3, "0")',
-               '"CHARGE"', "charge = Math.max(12, Math.min(98, charge))",
+               '"CHARGE "', "charge = Math.max(12, Math.min(98, charge))",
                "rearMirror", "solarMat", "lipGlow",
                'hwBiomeNum(km, "canopy")',
                'kind === "pod"', 'const kind = h < 0.62 ? "pod" : "car"',
@@ -121,8 +121,8 @@ print("2. Future EV cockpit/districts/canopy/pods wiring OK")
 
 # --- 3. Milestone wallet + neighbours intact -------------------------------
 for marker in ("const hwBonusFor = (km)", "if (mileIdx > lastMile)",
-               "nx_forestdrive_garage",
-               "spend it in the Forest Drive Garage",
+               "nx_highway_garage",
+               "spend it in the Highway Shop",
                "speed = v.speed * 0.92", "const TRAFFIC_MAX = 12",
                "nx_highway_bestdist", "hwDriveAudio.menu"):
     assert marker in hw, marker
@@ -166,7 +166,7 @@ print("4b. node harness fails on pre-303 files OK")
 
 # --- 5. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=304") == 5
+assert html.count("?v=305") == 5
 served_games = c.get("/webapp/games.js").text
 assert "Future EV 2040" in served_games and "yokeRim" in served_games
 served_css = c.get("/webapp/style.css").text

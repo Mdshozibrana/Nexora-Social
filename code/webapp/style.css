@@ -5310,3 +5310,13 @@ html[data-theme] .drv-sound-opt { background: rgba(255, 255, 255, .1); color: #F
 html[data-theme] .drv-sound-opt.on { background: #0E7490; color: #FFFFFF; border-color: #22D3EE; }
 .drv-sound-vol { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; font-weight: 600; }
 .drv-sound-vol input { flex: 1; accent-color: #22D3EE; }
+
+/* Phase 305: premium HUD — compact chips, camera + shop buttons.
+   Weights <=600, 12px radii, themed selectors (294 lesson). */
+.hw-wrap .hw-cam-btn, .hw-wrap .hw-shop-btn { position: absolute; left: 12px; min-height: 36px; border-radius: 12px; border: 1px solid rgba(14, 116, 144, .3); background: rgba(248, 252, 254, .9); color: #164E63; font-size: 12.5px; font-weight: 600; cursor: pointer; z-index: 4; padding: 6px 11px; }
+.hw-wrap .hw-cam-btn { top: 54px; }
+.hw-wrap .hw-shop-btn { top: 98px; }
+html[data-theme] .hw-wrap .hw-cam-btn, html[data-theme] .hw-wrap .hw-shop-btn { background: rgba(248, 252, 254, .92); color: #164E63; }
+.hw-dist { font-size: 11.5px; padding: 4px 9px; max-width: 58%; }
+.hw-speed { bottom: 84px; padding: 5px 12px; }
+.hw-speed b { font-size: 24px; }

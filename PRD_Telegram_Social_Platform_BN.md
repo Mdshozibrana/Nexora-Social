@@ -6802,3 +6802,41 @@ touched, resume completed), app.js 666,509 B (13,491 B
 headroom under 680,000), games.js 233,781 B, served
 app.js/style.css/games.js MD5 == repo, sprite 60, admin 25/25,
 routes 235, backup 68 unchanged.
+
+## Phase 305 — Highway Drive expert premium redesign + separate points (Dec 14, 2026)
+
+Owner screenshot (Dec 14 ~20:18 Dhaka) showed the Phase 303
+Future EV cockpit badly framed against mockup H: giant
+holographic display covering half the screen, yoke wheel
+invisible, pale blocky towers. Root cause: cockpit geometry
+sized for landscape, cropped huge on a portrait phone. Owner
+gave an expert mandate ("যত প্রিমিয়াম করা যায় একজন এক্সপার্ট
+হিসেবে করো। যদি পরিবর্তন লাগে তাও করো") and ordered separate
+points per game ("আলাদা আলাদা পয়েন্ট করো").
+
+- Portrait-proportioned cockpit (pure HW_COCKPIT/hwFrame maths,
+  harness-proven): slim holographic band low on the dash
+  (~9% of frame height), road + sky own the top ~75%, yoke
+  wheel clearly visible bottom-centre and turning, shaped
+  white dash with cyan ambient strip/vents, slim A-pillars,
+  small mirrors, compact HUD chips.
+- Chase-camera toggle (📷, saved per member): sleek player EV
+  with fin, glow tail/nose/skirts, body roll; cockpit hidden.
+- Richer world: deep glass tower facades (dark reflective
+  windows, warm lit rooms, floor lines), green + solar roofs,
+  pavement strips, deeper sky gradient, farther fog.
+- SEPARATE POINTS: Highway Drive has its OWN coin wallet
+  (nx_highway_garage, sanitised on load) and its own Highway
+  Shop — 7 EV colours, 4 dash themes, 4 road-glow themes;
+  milestone bonus credits only the Highway wallet. The old
+  shared balance stays in Forest Drive; Highway starts fresh.
+  Owned/equipped persist per game. Coins only from driving,
+  separate from Nexora points.
+- Invariants kept: endless road, pod traffic + collision
+  slow-down, controls >=56px, Phase 304 sound/music choice,
+  other games untouched. Honest ceiling: clean premium
+  stylised browser 3D, mockup composition/colours — not
+  photorealistic like the AI mockup.
+- app.js unchanged 666,509 B (ceiling 680,000); games.js
+  233,781 -> 245,039 B. Routes 235, backup 68, sprite 60,
+  admin 25 unchanged.

@@ -84,20 +84,20 @@ def H(uid, name, username=None):
 ALICE = H(701, "Alice", "alice302")
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=304") == 5, HTML.count("?v=304")
-assert ("?v=30" + "3") not in HTML
-assert JS.count("?v=304") == 4, JS.count("?v=304")
-assert ("?v=30" + "3") not in JS
-assert 'menu_url.rstrip("/") + "/?v=304"' in BOT
-assert ("/?v=30" + "3") not in BOT
-assert _health_version() == 304, _health_version()
+assert HTML.count("?v=305") == 5, HTML.count("?v=305")
+assert ("?v=30" + "4") not in HTML
+assert JS.count("?v=305") == 4, JS.count("?v=305")
+assert ("?v=30" + "4") not in JS
+assert 'menu_url.rstrip("/") + "/?v=305"' in BOT
+assert ("/?v=30" + "4") not in BOT
+assert _health_version() == 305, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=304, routes 235, backup 68, health 304 OK")
+print("1. version ?v=305, routes 235, backup 68, health 305 OK")
 
 # --- 2. Faster car + milestone bonus + Garage wiring ----------------------
 for marker in ("const maxF = onRoad ? 56 : 24;",
@@ -138,7 +138,7 @@ for marker in ('landmark: "bigtree"', 'landmark: "windmill"',
                "const maxF = onRoad ? 48 : 20;",
                "const hwBonusFor = (km)",
                "HW_LABELS",
-               "spend it in the Forest Drive Garage"):
+               "spend it in the Garage"):
     assert marker in GAMES, marker
 assert GAMES.count("registerGame({") == 5, GAMES.count("registerGame({")
 print("3. distinct biomes + landmarks + Highway carry-over OK")
@@ -181,7 +181,7 @@ print("5b. node harness fails on pre-302 files OK")
 
 # --- 6. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=304") == 5
+assert html.count("?v=305") == 5
 served_games = c.get("/webapp/games.js").text
 assert "fdBonusFor" in served_games and "fd-garage-btn" in served_games
 served_css = c.get("/webapp/style.css").text

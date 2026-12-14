@@ -3963,8 +3963,15 @@ registerGame({
 // autonomous pod traffic, future-district cycle with gradual
 // blends. No brand logos; HUD fiction is game-only, never real
 // device data. Endless pooled segments + traffic, WebAudio EV
-// hum/wind (mutable), milestone bonus into the shared Garage
-// wallet (302). Best distance/speed per account; no points.
+// hum/wind + music choice (304). Phase 305 expert premium
+// redesign (owner screenshot: giant holo, invisible wheel, pale
+// towers): portrait-proportioned cockpit (slim holo band low on
+// the dash, road/sky take the top ~75%), visible yoke, shaped
+// white dash, detailed glass towers, chase-camera toggle with a
+// sleek player EV, compact HUD. SEPARATE POINTS (owner Dec 14
+// 21:18): Highway Drive has its OWN coin wallet + shop; the old
+// shared balance stays in Forest Drive. Best distance/speed per
+// account; coins only from driving, separate from Nexora points.
 registerGame({
   id: "highway-drive", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#DFF4FC"/><path d="M6 22 Q32 8 58 22" fill="none" stroke="#0E7490" stroke-width="3"/><path d="M10 26 Q32 14 54 26" fill="none" stroke="#22D3EE" stroke-width="2.4"/><path d="M24 62 L30 34 h4 L40 62z" fill="#334155"/><line x1="32" y1="40" x2="32" y2="46" stroke="#22D3EE" stroke-width="2.2"/><line x1="32" y1="50" x2="32" y2="58" stroke="#22D3EE" stroke-width="2.6"/><path d="M18 44 a14 14 0 1 0 28 0" fill="none" stroke="#F8FAFC" stroke-width="4.4" stroke-linecap="round"/><path d="M20 46 h24" stroke="#F8FAFC" stroke-width="3.4" stroke-linecap="round"/><circle cx="32" cy="46" r="3.2" fill="#0E7490"/></svg>', name: "Highway Drive",
   title: "Highway Drive",
@@ -4039,6 +4046,74 @@ registerGame({
     // Collision: player vs traffic box (lateral + length overlap).
     const hwCollide = (pLat, pZ, tLat, tZ, tLen) =>
       Math.abs(pLat - tLat) < 1.95 && Math.abs(pZ - tZ) < tLen / 2 + 2.3;
+    // --- Phase 305: expert premium cockpit frame (pure) ---
+    // Portrait phone proportions (mockup H): the old cockpit was
+    // sized for landscape and cropped giant on a phone. Slim holo
+    // band low on the dash; road + sky own the top of the frame.
+    const HW_COCKPIT = { fov: 68, aspect: 0.46,
+      holoW: 0.52, holoH: 0.105, holoY: -0.335, holoZ: -0.85,
+      wheelR: 0.12, wheelY: -0.36, wheelZ: -0.60, dashTopY: -0.30 };
+    const hwFrame = () => {
+      const halfH = Math.tan(HW_COCKPIT.fov * Math.PI / 360);
+      const frac = (y, z) => 0.5 - (y / Math.abs(z)) / (2 * halfH);
+      const holoTop = frac(HW_COCKPIT.holoY + HW_COCKPIT.holoH / 2,
+                           HW_COCKPIT.holoZ);
+      return {
+        holoHeightFrac: (HW_COCKPIT.holoH / Math.abs(HW_COCKPIT.holoZ)) / (2 * halfH),
+        roadFrac: holoTop,
+        wheelCentreFrac: frac(HW_COCKPIT.wheelY, HW_COCKPIT.wheelZ),
+        wheelTopFrac: frac(HW_COCKPIT.wheelY + HW_COCKPIT.wheelR,
+                           HW_COCKPIT.wheelZ),
+        holoWidthFrac: (HW_COCKPIT.holoW / Math.abs(HW_COCKPIT.holoZ)) /
+                       (2 * halfH * HW_COCKPIT.aspect),
+      };
+    };
+    // --- Phase 305: Highway Drive OWN shop (separate points) ---
+    const HW_SHOP = {
+      colors: [
+        { id: "pearl", name: "Pearl White", price: 0, hex: 0xF4F7F9 },
+        { id: "cyan", name: "Cyan Surge", price: 150, hex: 0x06B6D4 },
+        { id: "mint", name: "Mint Fresh", price: 150, hex: 0x34D399 },
+        { id: "sunset", name: "Sunset Orange", price: 250, hex: 0xF97316 },
+        { id: "violet", name: "Violet Volt", price: 350, hex: 0x8B5CF6 },
+        { id: "graphite", name: "Graphite", price: 450, hex: 0x334155 },
+        { id: "gold", name: "Solar Gold", price: 700, hex: 0xEAB308 },
+      ],
+      dash: [
+        { id: "white", name: "White Dash", price: 0, hex: 0xF4F7F9 },
+        { id: "ocean", name: "Ocean Dash", price: 200, hex: 0xBAE6FD },
+        { id: "mintdash", name: "Mint Dash", price: 200, hex: 0xBBF7D0 },
+        { id: "graphitedash", name: "Graphite Dash", price: 400, hex: 0x475569 },
+      ],
+      glow: [
+        { id: "cyanglow", name: "Cyan Glow", price: 0, hex: 0x22D3EE },
+        { id: "violetglow", name: "Violet Glow", price: 250, hex: 0xA78BFA },
+        { id: "goldglow", name: "Gold Glow", price: 350, hex: 0xFACC15 },
+        { id: "mintglow", name: "Mint Glow", price: 250, hex: 0x34D399 },
+      ],
+    };
+    const hwWalletDefaults = () => ({
+      coins: 0,
+      owned: ["pearl", "white", "cyanglow"],
+      equip: { colors: "pearl", dash: "white", glow: "cyanglow" },
+    });
+    const hwSanitizeWallet = (raw) => {
+      const d = hwWalletDefaults();
+      if (!raw || typeof raw !== "object") return d;
+      const allIds = [].concat(...Object.values(HW_SHOP).map((a) => a.map((i) => i.id)));
+      if (Number.isFinite(raw.coins) && raw.coins >= 0)
+        d.coins = Math.floor(raw.coins);
+      if (Array.isArray(raw.owned))
+        d.owned = [...new Set(d.owned.concat(
+          raw.owned.filter((id) => allIds.includes(id))))];
+      if (raw.equip && typeof raw.equip === "object")
+        for (const cat of Object.keys(d.equip)) {
+          const id = raw.equip[cat];
+          if (HW_SHOP[cat].some((i) => i.id === id) && d.owned.includes(id))
+            d.equip[cat] = id;
+        }
+      return d;
+    };
     const ROAD_HALF = 5.6, SEG_LEN = 30, SEG_N = 18, LANES = [-3.6, 0, 3.6];
     const roadX = (z) => 14 * Math.sin(z * 0.0035) + 7 * Math.sin(z * 0.009 + 1.3);
     const roadY = (z) => 1.6 * Math.sin(z * 0.006) + 0.8 * Math.sin(z * 0.017 + 0.6);
@@ -4063,7 +4138,9 @@ registerGame({
     pClose.onclick = () => { panel.hidden = true; nxSet("nx_highway_help_seen", "1"); };
     panel.append(pTitle, pClose);
     [["W / ↑", "Gas"], ["S / ↓", "Brake / Reverse"], ["A D / ← →", "Steer"],
-     ["🛸 Pod traffic", "overtake, don't bump"]].forEach((r) => {
+     ["🛸 Pod traffic", "overtake, don't bump"],
+     ["📷 Camera", "cockpit / chase view"],
+     ["🪙 Every 5 km", "bonus coins for the Highway Shop"]].forEach((r) => {
       const row = document.createElement("div");
       row.className = "hw-row";
       const k = document.createElement("span");
@@ -4092,14 +4169,20 @@ registerGame({
     wrap.appendChild(distEl);
     const coinEl = document.createElement("div");
     coinEl.className = "fd-coin";
-    const hwCoins = () => {
+    // Phase 305 separate points: Highway Drive OWN wallet. The
+    // old shared balance stays in Forest Drive; this starts fresh.
+    const hwWallet = (() => {
       try {
-        const raw = JSON.parse(nxGet("nx_forestdrive_garage") || "null");
-        return raw && Number.isFinite(raw.coins) ? Math.floor(raw.coins) : 0;
-      } catch (e) { return 0; }
-    };
-    coinEl.textContent = "🪙 " + hwCoins();
+        return hwSanitizeWallet(JSON.parse(nxGet("nx_highway_garage") || "null"));
+      } catch (e) { return hwWalletDefaults(); }
+    })();
+    const hwSaveWallet = () =>
+      nxSet("nx_highway_garage", JSON.stringify(hwWallet));
+    const hwUpdateCoins = () => { coinEl.textContent = "🪙 " + hwWallet.coins; };
+    hwUpdateCoins();
     wrap.appendChild(coinEl);
+    const hwItem = (cat, id) =>
+      HW_SHOP[cat].find((i) => i.id === id) || HW_SHOP[cat][0];
     const bannerEl = document.createElement("div");
     bannerEl.className = "fd-banner";
     bannerEl.hidden = true;
@@ -4130,6 +4213,99 @@ registerGame({
     speedUnit.textContent = "km/h";
     speedEl.append(speedNum, speedUnit);
     wrap.appendChild(speedEl);
+    // Phase 305: chase-camera toggle (premium outside view of
+    // your EV) + Highway Shop (own coins, own items).
+    let camMode = nxGet("nx_highway_cam") === "chase" ? "chase" : "cockpit";
+    const camBtn = document.createElement("button");
+    camBtn.className = "hw-cam-btn";
+    const camLabel = () => {
+      camBtn.textContent = camMode === "chase" ? "📷 Cockpit" : "📷 Chase";
+    };
+    camLabel();
+    camBtn.onclick = () => {
+      camMode = camMode === "chase" ? "cockpit" : "chase";
+      nxSet("nx_highway_cam", camMode);
+      camLabel();
+    };
+    wrap.appendChild(camBtn);
+    let shopOpen = false;
+    const shopEl = document.createElement("div");
+    shopEl.className = "fd-garage";
+    shopEl.hidden = true;
+    const sHead = document.createElement("div");
+    sHead.className = "fd-garage-head";
+    const sTitle = document.createElement("b");
+    sTitle.textContent = "🛒 Highway Shop";
+    const sCoins = document.createElement("span");
+    sCoins.className = "fd-garage-coins";
+    const sClose = document.createElement("button");
+    sClose.className = "fd-garage-x";
+    sClose.textContent = "×";
+    sClose.onclick = () => { shopEl.hidden = true; shopOpen = false; };
+    sHead.append(sTitle, sCoins, sClose);
+    const sMsg = document.createElement("div");
+    sMsg.className = "fd-garage-msg";
+    const sList = document.createElement("div");
+    sList.className = "fd-garage-list";
+    shopEl.append(sHead, sMsg, sList);
+    wrap.appendChild(shopEl);
+    const shopBtn = document.createElement("button");
+    shopBtn.className = "hw-shop-btn";
+    shopBtn.textContent = "🛒 Shop";
+    shopBtn.onclick = () => {
+      shopOpen = true;
+      shopEl.hidden = false;
+      renderShop();
+    };
+    wrap.appendChild(shopBtn);
+    function renderShop() {
+      sCoins.textContent = "🪙 " + hwWallet.coins;
+      sList.textContent = "";
+      const cats = [["colors", "🎨 EV Colour"], ["dash", "🖥️ Dash Theme"],
+                    ["glow", "✨ Road Glow"]];
+      for (const [cat, label] of cats) {
+        const h = document.createElement("div");
+        h.className = "fd-garage-cat";
+        h.textContent = label;
+        sList.appendChild(h);
+        for (const item of HW_SHOP[cat]) {
+          const row = document.createElement("div");
+          row.className = "fd-garage-row";
+          const nm = document.createElement("span");
+          nm.className = "fd-garage-name";
+          nm.textContent = "⬤ " + item.name;
+          nm.style.color = "#" + item.hex.toString(16).padStart(6, "0");
+          const btn = document.createElement("button");
+          btn.className = "fd-garage-buy";
+          const owned = hwWallet.owned.includes(item.id);
+          const equipped = hwWallet.equip[cat] === item.id;
+          btn.textContent = equipped ? "Equipped ✓"
+            : owned ? "Equip" : "🪙 " + item.price;
+          btn.disabled = equipped;
+          btn.onclick = () => buyHwItem(cat, item);
+          row.append(nm, btn);
+          sList.appendChild(row);
+        }
+      }
+    }
+    function buyHwItem(cat, item) {
+      if (!hwWallet.owned.includes(item.id)) {
+        if (hwWallet.coins < item.price) {
+          sMsg.textContent = "Not enough coins — drive more milestones!";
+          return;
+        }
+        hwWallet.coins -= item.price;
+        hwWallet.owned.push(item.id);
+        sMsg.textContent = "Bought " + item.name + "!";
+      } else {
+        sMsg.textContent = "";
+      }
+      hwWallet.equip[cat] = item.id;
+      hwSaveWallet();
+      hwUpdateCoins();
+      applyHwEquip();
+      renderShop();
+    }
     const input = { gas: false, brake: false, left: false, right: false };
     const touch = document.createElement("div");
     touch.className = "hw-touch";
@@ -4159,14 +4335,14 @@ registerGame({
     // --- renderer / scene: premium light, soft shadows, ACES tone ---
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x8FD8F8);
-    scene.fog = new THREE.Fog(0xD6F0FA, 60, 250);
-    const camera = new THREE.PerspectiveCamera(64, 3 / 2, 0.05, 600);
+    scene.fog = new THREE.Fog(0xD6F0FA, 70, 310);
+    const camera = new THREE.PerspectiveCamera(HW_COCKPIT.fov, 3 / 2, 0.05, 700);
     scene.add(camera);
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.18;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const hemi = new THREE.HemisphereLight(0xEAF6FC, 0x7A9A6B, 0.95);
@@ -4186,8 +4362,9 @@ registerGame({
       c.width = 64; c.height = 256;
       const g = c.getContext("2d");
       const gr = g.createLinearGradient(0, 0, 0, 256);
-      gr.addColorStop(0, "#4FA8DC"); gr.addColorStop(0.45, "#9FE0F8");
-      gr.addColorStop(0.72, "#E2F5FC"); gr.addColorStop(1, "#FFFFFF");
+      gr.addColorStop(0, "#2E7FC4"); gr.addColorStop(0.4, "#6FC4EE");
+      gr.addColorStop(0.68, "#C4ECFA"); gr.addColorStop(0.88, "#EFFAFF");
+      gr.addColorStop(1, "#FFFFFF");
       g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
@@ -4258,21 +4435,35 @@ registerGame({
     const roadMat = new THREE.MeshStandardMaterial(
       { map: asphaltTex, roughness: 0.94, metalness: 0 });
     const winTex = (() => {
+      // Phase 305: deep glass facade — dark reflective windows,
+      // warm lit rooms, cyan sky reflections, floor lines.
       const c = document.createElement("canvas");
-      c.width = 64; c.height = 128;
+      c.width = 128; c.height = 256;
       const g = c.getContext("2d");
-      g.fillStyle = "#B9D9E8"; g.fillRect(0, 0, 64, 128);
-      for (let y = 6; y < 122; y += 13)
-        for (let x = 5; x < 56; x += 13) {
-          g.fillStyle = (x + y) % 3 ? "#EAF7FD" : "#7FC4DE";
-          g.fillRect(x, y, 9, 9);
+      const bg = g.createLinearGradient(0, 0, 128, 256);
+      bg.addColorStop(0, "#8FC6DE"); bg.addColorStop(0.5, "#6FAECB");
+      bg.addColorStop(1, "#5B97B8");
+      g.fillStyle = bg; g.fillRect(0, 0, 128, 256);
+      for (let y = 8; y < 244; y += 21) {
+        g.fillStyle = "rgba(240,250,253,.75)";
+        g.fillRect(0, y + 15, 128, 3);
+        for (let x = 7; x < 116; x += 21) {
+          const hsh = ((x * 31 + y * 17) % 11) / 11;
+          g.fillStyle = hsh < 0.16 ? "#FFE9A8"
+            : hsh < 0.42 ? "#DFF4FC"
+            : hsh < 0.72 ? "#2A5A78" : "#1D4059";
+          g.fillRect(x, y, 15, 14);
+          g.fillStyle = "rgba(255,255,255,.35)";
+          g.fillRect(x, y, 15, 3);
         }
+      }
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 4;
       return tex;
     })();
-    const buildingMats = [0xDCEEF6, 0xCBE4F2, 0xEAF4F8, 0xBFDCEC].map((c) =>
-      new THREE.MeshStandardMaterial({ color: c, map: winTex, roughness: 0.35, metalness: 0.25 }));
+    const buildingMats = [0xB9DCEC, 0x9CC8DE, 0xCFE8F2, 0xA8D2E4].map((c) =>
+      new THREE.MeshStandardMaterial({ color: c, map: winTex, roughness: 0.22, metalness: 0.38 }));
     // Solar panel texture: dark blue cells, cyan grid lines.
     const solarTex = (() => {
       const c = document.createElement("canvas");
@@ -4386,6 +4577,12 @@ registerGame({
       const w = 6 + h * 3.5, d = 6 + h * 3, ht = 15 + h * 20;
       g.add(mesh(GEO.box, pick(buildingMats), 0, ht / 2, 0, w, ht, d));
       g.add(mesh(GEO.box, whiteMat, 0, ht + 0.35, 0, w + 0.5, 0.7, d + 0.5));
+      g.add(mesh(GEO.blob, mat(pick(CANOPY), 0.95), 0, ht + 1.1, 0,
+                 w * 0.34, 0.85, d * 0.34, h * 6.28));
+      const roofPanel = mesh(GEO.box, solarMat, w * 0.22, ht + 0.85, 0,
+                             w * 0.52, 0.12, d * 0.62);
+      roofPanel.rotation.z = 0.16;
+      g.add(roofPanel);
       for (let i = 1; i <= 3; i++)
         g.add(mesh(GEO.box, whiteMat, 0, (ht / 4) * i, 0, w + 0.7, 0.32, d + 0.7));
       for (let i = 0; i < 3; i++) {
@@ -4440,6 +4637,11 @@ registerGame({
         rail.castShadow = true;
         rail.receiveShadow = true;
         roadG.add(rail);
+        const pavement = new THREE.Mesh(GEO.box, mat(0xD8E2E8, 0.95));
+        pavement.scale.set(2.6, 0.09, SEG_LEN + 0.6);
+        pavement.position.set(side * (ROAD_HALF + 2.2), 0.045, 0);
+        pavement.receiveShadow = true;
+        roadG.add(pavement);
         const strip = new THREE.Mesh(GEO.rail, cyanGlow);
         strip.scale.set(0.5, 0.22, 1);
         strip.position.set(side * (ROAD_HALF + 0.72), 0.74, 0);
@@ -4656,92 +4858,83 @@ registerGame({
       cockpit.add(m);
       return m;
     };
-    // White dashboard body + sculpted top + cyan ambient strip.
-    cMesh(GEO.box, dashWhite, 0, -0.44, -0.66, 2.1, 0.4, 0.48);
-    const dashTop = cMesh(GEO.box, dashWhite2, 0, -0.225, -0.72, 2.1, 0.06, 0.6);
-    dashTop.rotation.x = 0.09;
-    cMesh(GEO.box, cyanGlow, 0, -0.335, -0.415, 1.94, 0.014, 0.02);
-    cMesh(GEO.box, dashWhite2, 0, -0.52, -0.43, 1.9, 0.05, 0.03);
-    // Holographic curved glass display across the dash.
+    // Phase 305: portrait cockpit, mockup H proportions.
+    // Shaped white dash low in frame, slim holo band, visible
+    // yoke, slim A-pillars — road + sky own the top ~75%.
+    const dashBody = cMesh(GEO.box, dashWhite, 0, -0.47, -0.85, 0.78, 0.34, 0.34);
+    dashBody.rotation.x = 0.06;
+    const dashTop = cMesh(GEO.box, dashWhite2, 0, HW_COCKPIT.dashTopY, -0.88, 0.78, 0.035, 0.42);
+    dashTop.rotation.x = 0.1;
+    cMesh(GEO.box, cyanGlow, 0, -0.365, -0.695, 0.62, 0.008, 0.012);
+    cMesh(GEO.box, dashWhite2, 0, -0.55, -0.7, 0.66, 0.03, 0.02);
+    for (const side of [-1, 1]) {
+      cMesh(GEO.box, trimDark, side * 0.24, -0.42, -0.69, 0.09, 0.028, 0.012);
+      cMesh(GEO.box, chrome, side * 0.24, -0.405, -0.69, 0.09, 0.006, 0.012);
+    }
+    // Slim holographic band: live speed + charge + district/nav.
     const holoCanvas = document.createElement("canvas");
-    holoCanvas.width = 640; holoCanvas.height = 200;
+    holoCanvas.width = 640; holoCanvas.height = 128;
     const holoCtx = holoCanvas.getContext("2d");
     const holoTex = new THREE.CanvasTexture(holoCanvas);
     holoTex.encoding = THREE.sRGBEncoding;
     let holoKmh = -1, holoCharge = -1, holoDistrict = "";
     const drawHolo = (kmh, charge, district) => {
       const g2 = holoCtx;
-      g2.clearRect(0, 0, 640, 200);
-      g2.fillStyle = "rgba(6,32,48,.62)";
+      g2.clearRect(0, 0, 640, 128);
+      g2.fillStyle = "rgba(6,32,48,.58)";
       g2.beginPath();
-      if (g2.roundRect) g2.roundRect(4, 4, 632, 192, 26); else g2.rect(4, 4, 632, 192);
+      if (g2.roundRect) g2.roundRect(3, 3, 634, 122, 20); else g2.rect(3, 3, 634, 122);
       g2.fill();
-      g2.strokeStyle = "rgba(103,232,249,.85)"; g2.lineWidth = 2.5;
+      g2.strokeStyle = "rgba(103,232,249,.9)"; g2.lineWidth = 2.5;
       g2.stroke();
-      g2.strokeStyle = "rgba(103,232,249,.16)"; g2.lineWidth = 1;
-      for (let x = 40; x < 640; x += 40) {
-        g2.beginPath(); g2.moveTo(x, 8); g2.lineTo(x, 192); g2.stroke();
-      }
-      for (let y = 40; y < 200; y += 40) {
-        g2.beginPath(); g2.moveTo(8, y); g2.lineTo(632, y); g2.stroke();
-      }
-      // Big digital speed (real game speed).
-      g2.fillStyle = "#A5F3FC";
-      g2.font = "600 92px sans-serif";
       g2.textAlign = "left"; g2.textBaseline = "middle";
-      g2.fillText(String(kmh).padStart(3, "0"), 34, 88);
-      g2.font = "600 30px sans-serif";
-      g2.fillStyle = "#67E8F9";
-      g2.fillText("KM/H", 238, 104);
-      g2.font = "600 19px sans-serif";
-      g2.fillStyle = "#7DD3FC";
-      g2.fillText("EV · AUTO DRIVE", 38, 162);
-      // In-game charge bar (visual only, never stops the car).
-      g2.fillStyle = "#7DD3FC";
-      g2.font = "600 19px sans-serif";
-      g2.fillText("CHARGE", 330, 52);
-      g2.strokeStyle = "rgba(165,243,252,.8)"; g2.lineWidth = 2;
-      g2.strokeRect(330, 68, 170, 24);
-      g2.fillStyle = "#22D3EE";
-      g2.fillRect(333, 71, 164 * Math.max(0, Math.min(1, charge / 100)), 18);
       g2.fillStyle = "#A5F3FC";
+      g2.font = "600 72px sans-serif";
+      g2.fillText(String(kmh).padStart(3, "0"), 26, 58);
       g2.font = "600 24px sans-serif";
-      g2.fillText(Math.round(charge) + "%", 330, 122);
-      // Navigation mini-map: route line + arrow + district name.
-      g2.strokeStyle = "rgba(103,232,249,.35)"; g2.lineWidth = 6;
-      g2.beginPath(); g2.moveTo(560, 196); g2.lineTo(540, 60); g2.stroke();
-      g2.beginPath(); g2.moveTo(512, 150); g2.lineTo(628, 96); g2.stroke();
-      g2.strokeStyle = "#22D3EE"; g2.lineWidth = 7; g2.lineCap = "round";
-      g2.beginPath(); g2.moveTo(566, 196);
-      g2.bezierCurveTo(556, 140, 578, 96, 570, 34); g2.stroke();
+      g2.fillStyle = "#67E8F9";
+      g2.fillText("KM/H", 196, 72);
+      g2.font = "600 17px sans-serif";
+      g2.fillStyle = "#7DD3FC";
+      g2.fillText("EV · AUTO DRIVE", 28, 108);
+      g2.font = "600 18px sans-serif";
+      g2.fillText("CHARGE " + Math.round(charge) + "%", 300, 34);
+      g2.strokeStyle = "rgba(165,243,252,.85)"; g2.lineWidth = 2;
+      g2.strokeRect(300, 52, 170, 20);
+      g2.fillStyle = "#22D3EE";
+      g2.fillRect(303, 55, 164 * Math.max(0, Math.min(1, charge / 100)), 14);
+      g2.fillStyle = "#7DD3FC";
+      g2.font = "600 17px sans-serif";
+      g2.fillText(district, 300, 100);
+      g2.strokeStyle = "#22D3EE"; g2.lineWidth = 6; g2.lineCap = "round";
+      g2.beginPath(); g2.moveTo(566, 122);
+      g2.bezierCurveTo(556, 84, 578, 52, 570, 16); g2.stroke();
       g2.fillStyle = "#F0FDFA";
       g2.beginPath();
-      g2.moveTo(566, 150); g2.lineTo(552, 178); g2.lineTo(580, 178);
+      g2.moveTo(566, 86); g2.lineTo(553, 110); g2.lineTo(579, 110);
       g2.closePath(); g2.fill();
-      g2.fillStyle = "#7DD3FC";
-      g2.font = "600 18px sans-serif";
-      g2.fillText(district, 330, 162);
       holoTex.needsUpdate = true;
     };
     drawHolo(0, 87, "Solar Canopy City");
-    const holoGeo = new THREE.PlaneGeometry(1.3, 0.405, 24, 1);
+    const holoGeo = new THREE.PlaneGeometry(HW_COCKPIT.holoW, HW_COCKPIT.holoH, 24, 1);
     {
       const pos = holoGeo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i);
-        pos.setZ(i, -0.13 * Math.pow(Math.abs(x) / 0.65, 2));
+        pos.setZ(i, -0.05 * Math.pow(Math.abs(x) / (HW_COCKPIT.holoW / 2), 2));
       }
       holoGeo.computeVertexNormals();
     }
     const holoDisplay = new THREE.Mesh(holoGeo, new THREE.MeshBasicMaterial(
       { map: holoTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-    holoDisplay.position.set(0, -0.135, -0.60);
-    holoDisplay.rotation.x = -0.07;
+    holoDisplay.position.set(0, HW_COCKPIT.holoY, HW_COCKPIT.holoZ);
+    holoDisplay.rotation.x = -0.06;
     cockpit.add(holoDisplay);
-    // Yoke steering wheel: open-top rim, grips, dark hub (no logo).
+    // Yoke steering wheel, clearly in frame bottom-centre.
     const wheelTilt = new THREE.Group();
-    wheelTilt.position.set(0, -0.46, -0.42);
-    wheelTilt.rotation.x = -0.3;
+    wheelTilt.position.set(0, HW_COCKPIT.wheelY, HW_COCKPIT.wheelZ);
+    wheelTilt.rotation.x = -0.28;
+    wheelTilt.scale.set(0.58, 0.58, 0.58);
     cockpit.add(wheelTilt);
     const wheel = new THREE.Group();
     wheelTilt.add(wheel);
@@ -4766,25 +4959,24 @@ registerGame({
     }
     const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.082, 0.055, 22), trimDark);
     hubCap.rotation.x = Math.PI / 2;
-    hubCap.scale.y = 1;
     wheel.add(hubCap);
     const hubGlow = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.006, 8, 26), cyanGlow);
     hubGlow.position.z = 0.03;
     wheel.add(hubGlow);
-    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.3, 10), dashWhite2);
-    column.rotation.x = Math.PI / 2 - 0.3;
-    column.position.set(0, -0.5, -0.55);
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.03, 0.2, 10), dashWhite2);
+    column.rotation.x = Math.PI / 2 - 0.28;
+    column.position.set(0, -0.4, -0.72);
     cockpit.add(column);
-    // White A-pillars, header with cyan strip, mirrors, wipers.
+    // Slim A-pillars + header framing the view (mockup H).
     for (const side of [-1, 1]) {
-      const pillar = cMesh(GEO.box, dashWhite, side * 0.88, 0.1, -0.68, 0.1, 1.15, 0.13);
-      pillar.rotation.z = side * -0.24;
-      const door = cMesh(GEO.box, dashWhite2, side * 0.96, -0.56, -0.42, 0.15, 0.6, 0.75);
+      const pillar = cMesh(GEO.box, dashWhite, side * 0.315, 0.02, -0.85, 0.045, 0.85, 0.06);
+      pillar.rotation.z = side * -0.18;
+      const door = cMesh(GEO.box, dashWhite2, side * 0.34, -0.52, -0.62, 0.07, 0.42, 0.5);
       door.rotation.y = side * 0.1;
-      cMesh(GEO.box, cyanGlow, side * 0.92, -0.4, -0.42, 0.025, 0.03, 0.58);
+      cMesh(GEO.box, cyanGlow, side * 0.325, -0.42, -0.62, 0.012, 0.016, 0.4);
     }
-    cMesh(GEO.box, dashWhite, 0, 0.57, -0.66, 2.1, 0.18, 0.34);
-    cMesh(GEO.box, cyanGlow, 0, 0.475, -0.6, 1.7, 0.016, 0.02);
+    cMesh(GEO.box, dashWhite, 0, 0.44, -0.85, 0.78, 0.13, 0.2);
+    cMesh(GEO.box, cyanGlow, 0, 0.375, -0.8, 0.6, 0.008, 0.012);
     const mirrorTex = (() => {
       const c = document.createElement("canvas");
       c.width = 128; c.height = 48;
@@ -4800,32 +4992,74 @@ registerGame({
       return tex;
     })();
     const mirrorMat = new THREE.MeshBasicMaterial({ map: mirrorTex });
-    cMesh(GEO.box, dashWhite2, 0, 0.42, -0.61, 0.05, 0.08, 0.04);
-    cMesh(GEO.box, dashWhite, 0, 0.35, -0.595, 0.38, 0.125, 0.035);
-    const rearMirror = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.1), mirrorMat);
-    rearMirror.position.set(0, 0.35, -0.576);
+    cMesh(GEO.box, dashWhite2, 0, 0.345, -0.82, 0.025, 0.05, 0.025);
+    cMesh(GEO.box, dashWhite, 0, 0.3, -0.81, 0.22, 0.07, 0.02);
+    const rearMirror = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.055), mirrorMat);
+    rearMirror.position.set(0, 0.3, -0.798);
     cockpit.add(rearMirror);
     for (const side of [-1, 1]) {
-      const arm = cMesh(GEO.box, dashWhite2, side * 0.98, 0.24, -0.63, 0.2, 0.03, 0.03);
-      arm.rotation.z = side * 0.16;
-      cMesh(GEO.box, dashWhite, side * 1.07, 0.13, -0.63, 0.1, 0.32, 0.19);
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 0.28), mirrorMat);
-      glass.position.set(side * 1.07, 0.13, -0.53);
+      cMesh(GEO.box, dashWhite, side * 0.315, 0.14, -0.82, 0.055, 0.17, 0.1);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.15), mirrorMat);
+      glass.position.set(side * 0.315, 0.14, -0.768);
       cockpit.add(glass);
     }
     for (const side of [-1, 1]) {
-      const wiper = cMesh(GEO.box, trimDark, side * 0.38, -0.16, -0.8, 0.6, 0.016, 0.028);
-      wiper.rotation.z = side * 0.06;
+      const wiper = cMesh(GEO.box, trimDark, side * 0.14, -0.265, -0.92, 0.26, 0.008, 0.014);
+      wiper.rotation.z = side * 0.05;
     }
-    // Minimal white console, cyan touch button (no gear lever: EV).
-    cMesh(GEO.box, dashWhite2, 0.34, -0.64, -0.36, 0.4, 0.3, 0.6);
-    const touchBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.016, 18), cyanGlow);
-    touchBtn.position.set(0.34, -0.48, -0.42);
+    cMesh(GEO.box, dashWhite2, 0.17, -0.62, -0.55, 0.2, 0.18, 0.34);
+    const touchBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.01, 18), cyanGlow);
+    touchBtn.position.set(0.17, -0.52, -0.58);
     cockpit.add(touchBtn);
-    // Soft cabin fill so the white cockpit stays clean, never muddy.
-    const cabinLight = new THREE.PointLight(0xF2FBFF, 0.6, 3.4);
-    cabinLight.position.set(0, 0.38, 0.15);
+    const cabinLight = new THREE.PointLight(0xF2FBFF, 0.55, 3);
+    cabinLight.position.set(0, 0.3, 0.1);
     cockpit.add(cabinLight);
+    // --- Phase 305: player EV for chase camera + shop equip ---
+    const hwPaintMat = new THREE.MeshStandardMaterial(
+      { color: hwItem("colors", hwWallet.equip.colors).hex, roughness: 0.22, metalness: 0.4 });
+    const playerCar = new THREE.Group();
+    {
+      const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), hwPaintMat);
+      body.scale.set(0.95, 0.52, 2.3);
+      body.position.y = 0.6;
+      body.castShadow = true;
+      playerCar.add(body);
+      const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), glassMat);
+      canopy.scale.set(0.8, 0.46, 1.2);
+      canopy.position.set(0, 0.96, -0.15);
+      playerCar.add(canopy);
+      const fin = new THREE.Mesh(GEO.box, hwPaintMat);
+      fin.scale.set(0.06, 0.22, 0.7);
+      fin.position.set(0, 1.02, -1.85);
+      playerCar.add(fin);
+      const tail = new THREE.Mesh(GEO.box, cyanGlow);
+      tail.scale.set(1.5, 0.12, 0.07);
+      tail.position.set(0, 0.72, -2.26);
+      playerCar.add(tail);
+      const nose = new THREE.Mesh(GEO.box, cyanGlow);
+      nose.scale.set(1.45, 0.1, 0.07);
+      nose.position.set(0, 0.64, 2.24);
+      playerCar.add(nose);
+      for (const side of [-1, 1]) {
+        const skirt = new THREE.Mesh(GEO.box, cyanGlow);
+        skirt.scale.set(0.05, 0.09, 2.9);
+        skirt.position.set(side * 0.94, 0.34, 0);
+        playerCar.add(skirt);
+      }
+      playerCar.userData.wheels = addWheels(playerCar, [-0.86, 0.86], [1.5, -1.5], 0.37);
+    }
+    playerCar.visible = false;
+    scene.add(playerCar);
+    function applyHwEquip() {
+      if (hwPaintMat.color && hwPaintMat.color.setHex)
+        hwPaintMat.color.setHex(hwItem("colors", hwWallet.equip.colors).hex);
+      if (dashWhite.color && dashWhite.color.setHex)
+        dashWhite.color.setHex(hwItem("dash", hwWallet.equip.dash).hex);
+      const glowHex = hwItem("glow", hwWallet.equip.glow).hex;
+      if (cyanGlow.emissive && cyanGlow.emissive.setHex)
+        cyanGlow.emissive.setHex(glowHex);
+    }
+    applyHwEquip();
     // Phase 304: EV hum + wind + music via shared drive audio.
     const thud = () => hwDriveAudio.event("thud");
     // --- drive state ---
@@ -4872,14 +5106,11 @@ registerGame({
         lastMile = mileIdx;
         const mileKm = mileIdx * 5;
         const bonus = hwBonusFor(mileKm);
-        try {
-          const raw = JSON.parse(nxGet("nx_forestdrive_garage") || "null") || {};
-          raw.coins = (Number.isFinite(raw.coins) ? Math.floor(raw.coins) : 0) + bonus;
-          nxSet("nx_forestdrive_garage", JSON.stringify(raw));
-          coinEl.textContent = "🪙 " + raw.coins;
-        } catch (e) {}
+        hwWallet.coins += bonus;
+        hwSaveWallet();
+        hwUpdateCoins();
         showBanner("🎉 " + mileKm + " km!",
-          "+" + bonus + " 🪙 bonus — spend it in the Forest Drive Garage",
+          "+" + bonus + " 🪙 bonus — spend it in the Highway Shop",
           mileKm % 25 === 0);
         hwDriveAudio.event(mileKm % 25 === 0 ? "big" : "milestone");
         mileFired = true;
@@ -4927,18 +5158,36 @@ registerGame({
         for (const seg of segments.values()) seg.group.position.z = -origin;
       }
       refreshSegments(absZ);
-      // Camera: driver eye, sway/vibration, speed FOV.
+      // Camera: cockpit driver eye or premium chase view.
       const px = roadX(absZ) + lateral, py = roadY(absZ) + 2.55, pz = absZ - origin;
       const speedRatio = Math.min(1, Math.abs(speed) / 48);
       bump = Math.max(0, bump - dt * 2.6);
       const vib = Math.sin(elapsed * 43) * 0.006 * speedRatio +
                   Math.sin(elapsed * 91) * 0.02 * bump +
                   (!onRoad && Math.abs(speed) > 2 ? Math.sin(elapsed * 67) * 0.012 : 0);
-      camera.position.set(px, py + vib, pz);
-      const lookX = roadX(absZ + 34) + lateral * 0.72;
-      camera.lookAt(lookX, roadY(absZ + 34) + 2.25, pz + 34);
-      camera.rotateZ(-steerVis * 0.022 + Math.sin(elapsed * 1.7) * 0.0022 * speedRatio);
-      const targetFov = 64 + speedRatio * 9;
+      const heading = Math.atan2(roadX(absZ + 10) - roadX(absZ - 10), 20);
+      if (camMode === "chase") {
+        cockpit.visible = false;
+        playerCar.visible = true;
+        playerCar.position.set(px, roadY(absZ), pz);
+        playerCar.rotation.y = heading + steerVis * 0.16;
+        playerCar.rotation.z = -steerVis * 0.045;
+        for (const w of playerCar.userData.wheels) w.rotation.x += speed * dt / 0.37;
+        const back = 8.6 + speedRatio * 1.6;
+        camera.position.set(px - Math.sin(heading) * back - steerVis * 0.7,
+                            roadY(absZ) + 3.4 + vib, pz - Math.cos(heading) * back);
+        camera.lookAt(roadX(absZ + 26) + lateral * 0.8,
+                      roadY(absZ + 26) + 1.7, pz + 26);
+        camera.rotateZ(-steerVis * 0.018);
+      } else {
+        cockpit.visible = true;
+        playerCar.visible = false;
+        camera.position.set(px, py + vib, pz);
+        const lookX = roadX(absZ + 34) + lateral * 0.72;
+        camera.lookAt(lookX, roadY(absZ + 34) + 2.3, pz + 34);
+        camera.rotateZ(-steerVis * 0.022 + Math.sin(elapsed * 1.7) * 0.0022 * speedRatio);
+      }
+      const targetFov = HW_COCKPIT.fov + speedRatio * 8;
       if (Math.abs(camera.fov - targetFov) > 0.08) {
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 3);
         camera.updateProjectionMatrix();
@@ -5034,7 +5283,7 @@ registerGame({
       if (dead || paused) return;
       const dt = Math.min(0.05, Math.max(0, last ? (t - last) / 1000 : 0.016));
       last = t;
-      step(dt);
+      if (!shopOpen) step(dt);
       raf = requestAnimationFrame(loop);
     };
     const onVis = () => {
@@ -5076,6 +5325,9 @@ registerGame({
       hwBiomeAt, hwTrafficCap, hwCollide,
       segments: () => segments.size,
       trafficCap: () => Math.min(TRAFFIC_MAX, hwTrafficCap(absZ / 1000)),
+      camMode: () => camMode,
+      wallet: () => JSON.parse(JSON.stringify(hwWallet)),
+      frame: () => hwFrame(),
       muted: () => hwDriveAudio.pref().mode === "off",
       audioPref: () => hwDriveAudio.pref(),
     };

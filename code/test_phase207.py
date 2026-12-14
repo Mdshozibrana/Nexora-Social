@@ -107,17 +107,17 @@ assert "color: #" not in block, block
 print("2. CSS: two card designs, theme-var based OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=304") == 5, HTML.count("?v=304")
+assert HTML.count("?v=305") == 5, HTML.count("?v=305")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=304" in HTML and "games.js?v=304" in HTML
-assert "style.css?v=304" in HTML
-assert 'menu_url.rstrip("/") + "/?v=304"' in BOT
+assert "app.js?v=305" in HTML and "games.js?v=305" in HTML
+assert "style.css?v=305" in HTML
+assert 'menu_url.rstrip("/") + "/?v=305"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
-assert _health_version() == 304, _health_version()
-print("3. version ?v=304, routes 191, backup 55, health 207 OK")
+assert _health_version() == 305, _health_version()
+print("3. version ?v=305, routes 191, backup 55, health 207 OK")
 
 # --- 4. app.js still parses + the Node harness proves the cards. -----
 r = subprocess.run(["node", "--check",
