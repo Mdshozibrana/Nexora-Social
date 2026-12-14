@@ -6652,4 +6652,4 @@ blend, distance counter + best distance (nx_forestdrive_bestdist),
 best speed kept, grass slow-down kept, minimap shows road ahead,
 help panel collapsible behind ? chip (seen flag). Routes 235,
 backup 68, sprite 60, admin 25 unchanged. Regression 287.
-Live verification: shell ?v=300, /health 200 (numbers filled after deploy).
+Live verification: shell 5 fetches x 5x ?v=300 / 0x ?v=299, /health 200, old service 503, served app.js/style.css/games.js MD5 == repo (app.js 666,494 B, 13,506 B headroom; games.js 144,994 B), admin nesting 25/25, div balance 0, CSP frame-src 'self', Referrer-Policy/HSTS/nosniff/noindex present. Regression 287/287 (first full run 286/287: test_phase215 EOF-slice caught the new CSS block's game-view selector; selectors renamed to body.game-open, 215/300/197/283 re-ran green, .ok timestamps touched, resume 287/287).
