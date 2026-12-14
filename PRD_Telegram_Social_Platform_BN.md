@@ -6897,3 +6897,38 @@ by roads/shops/offices, expert additions invited.
   admin sections 25, CSP frame-src 'self', Referrer-Policy /
   HSTS / nosniff / noindex present. Commits d73d0b59 + this
   PRD numbers commit.
+
+## Phase 307 — Realistic cars + horn + drift + veil fix (Dec 15, 2026)
+
+Owner orders Dec 15 ~01:28-01:31 Dhaka: cars realistic (not
+cartoon), horn button, traffic gives side when honked; drift-style
+driving specifically in Highway Drive (BMW drift reference), horn
+tones from a horn-compilation reference; Highway Drive stuck on
+"Loading Future EV..." veil on his phone.
+
+- Realistic generic cars both games (no brand logos/models):
+  shared buildRealCar with extruded bevelled body/cabin profiles
+  (12 models), glass cabin, metallic paint, detailed wheels
+  (torus tyre, brake disc, 5-spoke rim texture, hub), glowing
+  headlights/tail bar, grille, mirrors, handles, exhausts,
+  plate, wheel-arch trim. Player shop models keep Phase 306
+  silhouettes/stats; traffic realistic too; cached geometries.
+- Horn: 56px+ HORN button + keyboard H, dual-tone WebAudio,
+  4 selectable tones (Classic/Sport/Truck/Melody) in the sound
+  menu with preview. Traffic ahead within 55 units moves aside
+  (indicator blinking, slight slow), pedestrians step back,
+  900ms spam cooldown. Near-miss/nitro/missions unchanged.
+- Drift (Highway priority, Forest too): DRIFT button + Space/B,
+  rear slide with tyre smoke, drift points banked as coins into
+  that game's wallet. New original phonk-style track
+  "Phonk Drift" in the music list.
+- Loading-veil hang root cause: veil lifted only after the first
+  successful step/render, so any init/first-frame throw on a real
+  phone (WebGL context creation/loss) left it forever and killed
+  the animation loop. Fixed: guarded renderer creation, loop
+  try/catch, 6s watchdog, webglcontextlost handler — veil lifts
+  on first frame or offers tap-to-retry.
+- Version ?v=307. Routes 235, backup tables 68, sprite 60,
+  admin sections 25 unchanged. app.js 666,509 B (ceiling
+  680,000). games.js 298,693 B.
+- Regression/live numbers: filled after deploy verification.

@@ -5340,3 +5340,11 @@ html[data-theme] .drv-nitro-btn.on { background: #EA580C; color: #FFFFFF; }
 .fd-stat-label { font-size: 11px; font-weight: 600; color: #CBD5E1; min-width: 104px; }
 .fd-stat-bar { flex: 1; height: 7px; border-radius: 12px; background: rgba(255, 255, 255, .14); overflow: hidden; }
 .fd-stat-fill { height: 100%; background: #22D3EE; border-radius: 12px; }
+
+/* Phase 307: horn + drift buttons. Weights <=600, 12px radii,
+   themed selectors (294 lesson). Horn above nitro (right),
+   drift above steer (left); neither covers steer/BRAKE/GAS. */
+html[data-theme] .drv-horn-btn { position: absolute; right: 12px; bottom: 214px; z-index: 4; min-width: 84px; min-height: 56px; border-radius: 12px; border: 1px solid rgba(251, 191, 36, .65); background: rgba(120, 53, 15, .85); color: #FEF3C7; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+html[data-theme] .drv-horn-btn:active { background: #D97706; color: #FFFFFF; }
+html[data-theme] .drv-drift-btn { position: absolute; left: 12px; bottom: 150px; z-index: 4; min-width: 84px; min-height: 56px; border-radius: 12px; border: 1px solid rgba(103, 232, 249, .6); background: rgba(8, 47, 73, .85); color: #CFFAFE; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+html[data-theme] .drv-drift-btn.on { background: #0E7490; color: #FFFFFF; }

@@ -21,7 +21,7 @@ CONFIRMED MODEL (owner, Dec 6, 12:06 + 12:08 Dhaka):
 - SCOPE: admin Verify section only. No change to the Messages views
   (Phase 254), no change to the grant/revoke rules, no change to the
   official-account guard.
-1. Versions ?v=306, routes 235, backup 68, health 306, size
+1. Versions ?v=307, routes 235, backup 68, health 307, size
    ceiling, sprite 60.
 2. Client markers: VBU_TIMEOUT_MS + vbuCard + search endpoint +
    timeoutMs + waking message; Phase 120 markers intact.
@@ -121,23 +121,23 @@ r = c.post(f"/users/{BOB}/follow", headers=HB)
 assert r.status_code == 200 and r.json()["following"] is True, r.text
 print("0. seed OK (official + Alice family + Bob, Alice follows Bob)")
 
-# --- 1. Version pins: ?v=306, routes 235, backup 68, health 306. --------
-assert HTML.count("?v=306") == 5, HTML.count("?v=306")
+# --- 1. Version pins: ?v=307, routes 235, backup 68, health 307. --------
+assert HTML.count("?v=307") == 5, HTML.count("?v=307")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=306") == 4, JS.count("?v=306")
+assert JS.count("?v=307") == 4, JS.count("?v=307")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=306"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=307"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=306" in HTML
-assert "style.css?v=306" in HTML
-assert _health_version() == 306, _health_version()
+assert "games.js?v=307" in HTML
+assert "style.css?v=307" in HTML
+assert _health_version() == 307, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert "/admin/users/search" in paths, paths
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=306, routes 235, backup 68, health 306, sprite 60 OK")
+print("1. version ?v=307, routes 235, backup 68, health 307, sprite 60 OK")
 
 # --- 2. Client markers: timeout + name search + per-card buttons. --------
 assert "const VBU_TIMEOUT_MS = 30000;" in JS
@@ -273,15 +273,15 @@ assert "FAIL B1. username match shows one card" in r.stdout, r.stdout
 assert "FAIL B5a. timeout clears Searching" in r.stdout, r.stdout
 assert "FAIL C1. timeout constant + search endpoint" in r.stdout, r.stdout
 assert "FAIL D1. search no longer calls the single by-username" in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=306" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=307" in r.stdout, r.stdout
 print("4b. node harness fails on pre-253 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=306") == 5, html.count("?v=306")
+assert html.count("?v=307") == 5, html.count("?v=307")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=306") == 4, served_js.count("?v=306")
+assert served_js.count("?v=307") == 4, served_js.count("?v=307")
 assert ("?v=27" + "0") not in served_js
 assert "VBU_TIMEOUT_MS" in served_js
 assert "/admin/users/search?q=" in served_js

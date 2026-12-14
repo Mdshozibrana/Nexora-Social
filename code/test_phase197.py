@@ -206,6 +206,28 @@ function makePerson(matFn, seed) {
     speed: 1.4, dir: 1, side: 1, lat: 8, z: 0, standing: false, bob: 0 };
 }
 function animatePerson(p, dt, moving) { p.bob = 0; }
+// Phase 307: FD start wires realistic cars/horn/drift (extracted
+// slice does not carry the shared helpers) — stubs, same shape.
+function buildRealCar(opts) {
+  const node = () => (typeof mkNode === "function") ? mkNode()
+    : { children: [], position: { set() {} }, rotation: {},
+        scale: { set() {} }, add() {}, remove() {} };
+  const wheels = [node(), node(), node(), node()];
+  return { group: node(), wheels, steer: [node(), node()],
+    indMat: { emissiveIntensity: 0.25 },
+    tailMat: { emissiveIntensity: 0.7 },
+    wheelR: 0.42, len: 4.3, parts: 30 };
+}
+function makeTyreSmoke() {
+  return { points: (typeof mkNode === "function") ? mkNode() : {},
+    puff() {}, update() {} };
+}
+function hornReady() { return true; }
+function hornShouldYield() { return false; }
+function hornYieldTarget(p, v, lo, hi) { return v; }
+function driftRate() { return 0; }
+function driftCoinsFor() { return 0; }
+
 const GameRegistry = [];
 function registerGame(def) { GameRegistry.push(def); }
 let rafId = 0; const rafQueue = new Map();
@@ -668,10 +690,10 @@ with TestClient(app) as c:
 
     # 6. Served assets: version + markers + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=306") == 5, html.count("?v=306")
+    assert html.count("?v=307") == 5, html.count("?v=307")
     assert "?v=19" + "6" not in html
-    assert "app.js?v=306" in html and "style.css?v=306" in html
-    assert "games.js?v=306" in html and "three.min.js?v=306" in html
+    assert "app.js?v=307" in html and "style.css?v=307" in html
+    assert "games.js?v=307" in html and "three.min.js?v=307" in html
     served_games = c.get("/webapp/games.js").text
     for marker in ("forest-drive", "runner-rush", "_imm197",
                    "wrap.clientHeight", "fd-map", "fd-speed", "fd-touch",
@@ -691,12 +713,12 @@ with TestClient(app) as c:
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 235, len(paths)
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 306, h
+    assert h["version"] == 307, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 68, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=306"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=306)")
+    assert 'menu_url.rstrip("/") + "/?v=307"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=307)")
 
 print("PHASE 197 OK")

@@ -65,8 +65,58 @@ const DRIVE_TRACKS = [
     chords: [[0, 4, 7, 11], [5, 9, 12, 16], [7, 11, 14, 17], [0, 4, 7, 11]],
     mel: [12, null, 16, null, 19, null, 16, null,
           14, null, 12, null, 16, null, 12, null] },
+  // Phase 307: phonk-style drift track (owner reference video:
+  // BMW drift with phonk music) — dark minor cowbell melody,
+  // composed here, no copyrighted track.
+  { id: "phonk", name: "Phonk Drift", bpm: 128, root: 146.83,
+    wave: "square", tick: true,
+    chords: [[0, 3, 7, 10], [0, 3, 7, 10], [-2, 2, 5, 8], [-4, 0, 3, 7]],
+    mel: [24, null, 22, 24, null, 19, null, 22,
+          24, null, 27, 24, 22, null, 19, null] },
 ];
 const DRIVE_MODES = ["original", "music", "both", "off"];
+// Phase 307: selectable horn tones (owner reference video:
+// many car horns) — dual-tone WebAudio horns, selectable in the
+// sound menu with a preview honk. No brand samples.
+const HORN_TONES = [
+  { id: "classic", name: "Classic Horn", freqs: [400, 500] },
+  { id: "sport", name: "Sport Horn", freqs: [440, 554] },
+  { id: "truck", name: "Truck Horn", freqs: [220, 277] },
+  { id: "melody", name: "Melody Horn", freqs: [523, 659, 784] },
+];
+function hornTone(id) {
+  return HORN_TONES.find((t) => t.id === id) || HORN_TONES[0];
+}
+const HORN_COOLDOWN_MS = 900;
+const HORN_RANGE = 55;
+function hornReady(lastMs, nowMs) {
+  return nowMs - (Number(lastMs) || 0) >= HORN_COOLDOWN_MS;
+}
+// Traffic ahead in the player's path gives side (owner: horn
+// dile gari side dibe). Pure so the harness can prove it.
+function hornShouldYield(dz, latGap) {
+  return dz > 2 && dz < HORN_RANGE && Math.abs(latGap) < 3.4;
+}
+function hornYieldTarget(playerLat, vehLat, minLat, maxLat) {
+  const side = vehLat >= playerLat ? 1 : -1;
+  return Math.max(minLat, Math.min(maxLat, vehLat + side * 3.0));
+}
+// Drift (Phase 307, owner reference: BMW drift): holding drift
+// while steering at speed slides the rear and scores points;
+// banked points pay coins when the drift ends.
+function driftRate(kmh, steerAbs, active) {
+  if (!active || kmh < 55 || steerAbs < 0.3) return 0;
+  return kmh * steerAbs * 0.9;
+}
+function driftCoinsFor(points) {
+  return Math.floor(Math.max(0, Number(points) || 0) / 60);
+}
+// Loading veil watchdog (Phase 307): lift after first frame,
+// offer retry if no frame renders within 6s.
+function veilAction(frames, elapsedMs) {
+  if (frames > 0) return "lift";
+  return elapsedMs > 6000 ? "retry" : "wait";
+}
 function drivePrefSanitize(raw, legacyMuted) {
   let p = null;
   try { p = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) {}
@@ -77,7 +127,8 @@ function drivePrefSanitize(raw, legacyMuted) {
   let vol = Number(p.vol);
   if (!Number.isFinite(vol)) vol = 0.7;
   vol = Math.max(0, Math.min(1, vol));
-  return { mode, track, vol };
+  const horn = HORN_TONES.some((t) => t.id === p.horn) ? p.horn : "classic";
+  return { mode, track, vol, horn };
 }
 function drivePrefSave(p) {
   nxSet("nx_drive_audio", JSON.stringify(p));
@@ -282,6 +333,32 @@ function createDriveAudio(kind) {
   }
   function event(name) {
     if (!ctx || stopped) return;
+    if (name === "horn") {
+      // Dual-tone horn; sounds in every mode except Off.
+      if (pref.mode === "off") return;
+      try {
+        const t = ctx.currentTime;
+        const tone = hornTone(pref.horn);
+        const lp2 = ctx.createBiquadFilter();
+        lp2.type = "lowpass"; lp2.frequency.value = 2600;
+        lp2.connect(master);
+        tone.freqs.forEach((f, i) => {
+          const t0 = t + (tone.freqs.length > 2 ? i * 0.16 : 0);
+          [f, f * 2].forEach((ff, j) => {
+            const o = ctx.createOscillator(), gn = ctx.createGain();
+            o.type = j ? "triangle" : "square";
+            o.frequency.value = ff;
+            gn.gain.setValueAtTime(0.0001, t0);
+            gn.gain.exponentialRampToValueAtTime(j ? 0.03 : 0.085, t0 + 0.02);
+            gn.gain.setValueAtTime(j ? 0.03 : 0.085, t0 + 0.34);
+            gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.46);
+            o.connect(gn); gn.connect(lp2);
+            o.start(t0); o.stop(t0 + 0.5);
+          });
+        });
+      } catch (e) {}
+      return;
+    }
     if (pref.mode !== "original" && pref.mode !== "both") return;
     try {
       const t = ctx.currentTime;
@@ -357,6 +434,28 @@ function createDriveAudio(kind) {
       trackRow.appendChild(b);
     });
     menuEl.appendChild(trackRow);
+    const hornTitle = document.createElement("div");
+    hornTitle.className = "drv-sound-sub";
+    hornTitle.textContent = "📯 Horn tone";
+    menuEl.appendChild(hornTitle);
+    const hornRow = document.createElement("div");
+    hornRow.className = "drv-sound-row drv-sound-tracks";
+    const hornBtns = {};
+    HORN_TONES.forEach((tone) => {
+      const b = document.createElement("button");
+      b.className = "drv-sound-opt";
+      b.textContent = tone.name;
+      b.onclick = () => {
+        pref.horn = tone.id;
+        drivePrefSave(pref);
+        ensure();
+        event("horn");  // preview honk
+        refreshMenu();
+      };
+      hornBtns[tone.id] = b;
+      hornRow.appendChild(b);
+    });
+    menuEl.appendChild(hornRow);
     const volRow = document.createElement("div");
     volRow.className = "drv-sound-vol";
     const volLabel = document.createElement("span");
@@ -378,6 +477,8 @@ function createDriveAudio(kind) {
         modeBtns[mode].classList.toggle("on", pref.mode === mode));
       DRIVE_TRACKS.forEach((tr) =>
         trackBtns[tr.id].classList.toggle("on", pref.track === tr.id));
+      HORN_TONES.forEach((tone) =>
+        hornBtns[tone.id].classList.toggle("on", pref.horn === tone.id));
       vol.value = String(Math.round(pref.vol * 100));
       refreshChip();
     }
@@ -605,6 +706,279 @@ function drawCarPreview(cv, modelId, hex) {
   }
 }
 // --- end Phase 306 shared helpers ---
+
+// --- Phase 307: realistic cars + horn + drift ---
+// Generic realistic cars (no brand logos/models): extruded side
+// profile with bevelled edges (long bonnet, sloped windshield,
+// curved roofline), glass cabin, metallic paint, detailed
+// wheels (tyre, rim spokes texture, brake disc), glowing
+// lights, grille, mirrors, handles, exhausts. Shared cached
+// geometries; pooled traffic reuses them.
+const REAL_CAR_PROFILES = {
+  jeep:    { len: 4.3, wid: 1.92, wheelR: 0.44, wheelZ: 1.42, lift: 0.32,
+    body: [[2.15,0.42],[2.12,0.86],[1.55,0.98],[0.72,1.02],[-1.7,1.04],[-2.12,0.98],[-2.15,0.45]],
+    cabin: [[0.78,1.0],[0.42,1.52],[-1.28,1.56],[-1.72,1.02]] },
+  pickup:  { len: 4.6, wid: 1.94, wheelR: 0.46, wheelZ: 1.55, lift: 0.3,
+    body: [[2.3,0.4],[2.26,0.84],[1.6,0.94],[0.9,0.98],[-2.2,1.0],[-2.3,0.44]],
+    cabin: [[0.95,0.96],[0.6,1.5],[-0.35,1.53],[-0.55,0.98]] },
+  sport:   { len: 4.5, wid: 1.94, wheelR: 0.39, wheelZ: 1.48, lift: 0.16,
+    body: [[2.25,0.3],[2.18,0.52],[1.5,0.66],[0.5,0.74],[-1.6,0.8],[-2.2,0.72],[-2.25,0.34]],
+    cabin: [[0.72,0.72],[0.15,1.12],[-0.95,1.14],[-1.55,0.78]] },
+  hyper:   { len: 4.7, wid: 2.02, wheelR: 0.4, wheelZ: 1.58, lift: 0.13,
+    body: [[2.35,0.24],[2.26,0.44],[1.45,0.58],[0.4,0.66],[-1.7,0.72],[-2.3,0.62],[-2.35,0.28]],
+    cabin: [[0.65,0.64],[0.05,1.0],[-0.95,1.02],[-1.6,0.7]] },
+  monster: { len: 4.5, wid: 2.05, wheelR: 0.8, wheelZ: 1.5, lift: 0.78,
+    body: [[2.25,0.95],[2.2,1.42],[1.5,1.56],[0.85,1.6],[-2.15,1.62],[-2.25,1.0]],
+    cabin: [[0.9,1.58],[0.55,2.14],[-0.5,2.17],[-0.72,1.6]] },
+  cityev:  { len: 4.1, wid: 1.9, wheelR: 0.37, wheelZ: 1.36, lift: 0.2,
+    body: [[2.05,0.32],[1.98,0.62],[1.3,0.8],[0.4,0.9],[-1.55,0.94],[-2.0,0.82],[-2.05,0.36]],
+    cabin: [[0.85,0.88],[0.35,1.42],[-1.05,1.46],[-1.6,0.92]] },
+  aeroev:  { len: 4.6, wid: 1.94, wheelR: 0.39, wheelZ: 1.52, lift: 0.16,
+    body: [[2.3,0.28],[2.2,0.54],[1.45,0.7],[0.4,0.8],[-1.7,0.86],[-2.25,0.74],[-2.3,0.32]],
+    cabin: [[0.75,0.78],[0.15,1.2],[-1.0,1.22],[-1.65,0.84]] },
+  hyperev: { len: 4.8, wid: 2.04, wheelR: 0.4, wheelZ: 1.62, lift: 0.12,
+    body: [[2.4,0.22],[2.3,0.42],[1.5,0.56],[0.4,0.64],[-1.8,0.7],[-2.35,0.6],[-2.4,0.26]],
+    cabin: [[0.65,0.62],[0.0,0.98],[-1.0,1.0],[-1.7,0.68]] },
+  sedan:   { len: 4.6, wid: 1.88, wheelR: 0.39, wheelZ: 1.52, lift: 0.18,
+    body: [[2.3,0.34],[2.24,0.64],[1.55,0.8],[0.6,0.88],[-1.7,0.92],[-2.24,0.84],[-2.3,0.38]],
+    cabin: [[0.85,0.86],[0.3,1.32],[-1.0,1.34],[-1.65,0.9]] },
+  hatch:   { len: 4.1, wid: 1.86, wheelR: 0.38, wheelZ: 1.36, lift: 0.18,
+    body: [[2.05,0.34],[1.98,0.66],[1.3,0.84],[0.4,0.92],[-1.6,0.96],[-2.0,0.86],[-2.05,0.38]],
+    cabin: [[0.8,0.9],[0.3,1.38],[-1.05,1.42],[-1.62,0.94]] },
+  van:     { len: 4.7, wid: 1.96, wheelR: 0.42, wheelZ: 1.58, lift: 0.26,
+    body: [[2.35,0.36],[2.3,0.9],[1.75,1.28],[1.2,1.72],[-2.2,1.78],[-2.35,0.42]],
+    cabin: [[1.85,0.95],[1.32,1.62],[0.7,1.66],[0.55,0.98]] },
+  pod:     { len: 4.0, wid: 1.9, wheelR: 0.35, wheelZ: 1.3, lift: 0.18,
+    body: [[2.0,0.3],[1.94,0.66],[1.25,0.9],[0.3,1.0],[-1.5,1.02],[-1.95,0.86],[-2.0,0.34]],
+    cabin: [[0.95,0.96],[0.4,1.5],[-1.0,1.54],[-1.6,1.0]] },
+};
+const _realGeoCache = {};
+function _profileGeo(model, part, pts, wid) {
+  const key = model + ":" + part;
+  if (_realGeoCache[key]) return _realGeoCache[key];
+  let geo;
+  if (THREE.ExtrudeGeometry && THREE.Shape) {
+    const shape = new THREE.Shape();
+    pts.forEach((p, i) => i ? shape.lineTo(p[0], p[1]) : shape.moveTo(p[0], p[1]));
+    shape.closePath();
+    const depth = Math.max(0.3, wid - 0.14);
+    geo = new THREE.ExtrudeGeometry(shape, { depth, steps: 1,
+      bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06,
+      bevelSegments: 2 });
+    geo.rotateY(-Math.PI / 2);       // shape X -> world +Z (front)
+    geo.translate(depth / 2, 0, 0);  // centre across width
+  } else {
+    geo = new THREE.BoxGeometry(wid, 0.6, 4);
+  }
+  _realGeoCache[key] = geo;
+  return geo;
+}
+let _rimTex = null;
+function _rimTexture() {
+  if (_rimTex) return _rimTex;
+  const c = document.createElement("canvas");
+  c.width = 128; c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = "#191D22"; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = "#39424C"; g.lineWidth = 7;
+  g.beginPath(); g.arc(64, 64, 34, 0, 6.29); g.stroke();  // brake disc
+  g.fillStyle = "#D7DEE6";
+  for (let i = 0; i < 5; i++) {
+    g.save(); g.translate(64, 64); g.rotate(i * 1.2566);
+    g.beginPath();
+    g.moveTo(-6, -8); g.lineTo(6, -8); g.lineTo(10, -56); g.lineTo(-10, -56);
+    g.closePath(); g.fill(); g.restore();
+  }
+  g.beginPath(); g.arc(64, 64, 13, 0, 6.29); g.fill();
+  g.fillStyle = "#39424C";
+  g.beginPath(); g.arc(64, 64, 6, 0, 6.29); g.fill();
+  _rimTex = new THREE.CanvasTexture(c);
+  _rimTex.encoding = THREE.sRGBEncoding;
+  return _rimTex;
+}
+function buildRealCar(opts) {
+  const model = REAL_CAR_PROFILES[opts.model] ? opts.model : "sedan";
+  const P = REAL_CAR_PROFILES[model];
+  const detail = opts.detail !== false;
+  const g = new THREE.Group();
+  const indMat = new THREE.MeshStandardMaterial(
+    { color: 0x7A4A08, emissive: 0xB45309, emissiveIntensity: 0.25,
+      roughness: 0.4 });
+  const tailMat = opts.tail || new THREE.MeshStandardMaterial(
+    { color: 0x7A1414, emissive: 0xCC2222, emissiveIntensity: 0.7,
+      roughness: 0.3 });
+  const add = (geo, material, x, y, z, sx, sy, sz) => {
+    const m = new THREE.Mesh(geo, material);
+    m.position.set(x, y, z);
+    if (sx) m.scale.set(sx, sy || 1, sz || 1);
+    g.add(m);
+    return m;
+  };
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const body = add(_profileGeo(model, "body", P.body, P.wid), opts.paint, 0, 0, 0);
+  body.castShadow = true;
+  const cabin = add(_profileGeo(model, "cabin", P.cabin, P.wid * 0.86),
+    opts.glass, 0, 0, 0);
+  cabin.castShadow = true;
+  const front = P.len / 2, rear = -P.len / 2;
+  const beltY = P.body[3][1];
+  // Roof panel in paint over the glass cabin.
+  const roofY = Math.max(...P.cabin.map((p) => p[1])) + 0.015;
+  const roofZ = (P.cabin[1][0] + P.cabin[2][0]) / 2;
+  const roofLen = Math.abs(P.cabin[1][0] - P.cabin[2][0]) + 0.24;
+  if (model !== "van" && model !== "pod")
+    add(box(P.wid * 0.8, 0.055, roofLen), opts.paint, 0, roofY, roofZ);
+  // Grille + chrome slats + front bumper + plate.
+  add(box(P.wid * 0.62, 0.2, 0.07), opts.black, 0, beltY - 0.34, front - 0.03);
+  if (detail) for (let i = 0; i < 3; i++)
+    add(box(P.wid * 0.58, 0.028, 0.02), opts.chrome,
+      0, beltY - 0.42 + i * 0.075, front + 0.012);
+  add(box(P.wid * 0.96, 0.2, 0.14), opts.black, 0, 0.3, front - 0.06);
+  add(box(P.wid * 0.96, 0.2, 0.14), opts.black, 0, 0.32, rear + 0.06);
+  add(box(0.52, 0.15, 0.03), opts.chrome, 0, 0.46, rear - 0.015);
+  // Glowing headlights + DRL strip, tail light bar, indicators.
+  for (const s of [-1, 1]) {
+    const hl = add(new THREE.SphereGeometry(0.16, 12, 8), opts.light,
+      s * P.wid * 0.34, beltY - 0.16, front - 0.1);
+    hl.scale.set(1.5, 0.62, 0.7);
+    add(box(0.3, 0.07, 0.05), indMat, s * P.wid * 0.42, beltY - 0.3, front - 0.04);
+    add(box(0.3, 0.08, 0.05), indMat, s * P.wid * 0.4, beltY - 0.12, rear + 0.02);
+    if (detail) {
+      // Mirrors on stalks, door handles, side skirt, exhaust.
+      add(box(0.16, 0.045, 0.045), opts.black, s * (P.wid / 2 + 0.05),
+        P.cabin[0][1] + 0.18, P.cabin[0][0] - 0.12);
+      add(box(0.07, 0.17, 0.26), opts.paint, s * (P.wid / 2 + 0.14),
+        P.cabin[0][1] + 0.2, P.cabin[0][0] - 0.12);
+      add(box(0.03, 0.14, 0.2), opts.glass, s * (P.wid / 2 + 0.18),
+        P.cabin[0][1] + 0.2, P.cabin[0][0] - 0.12);
+      add(box(0.035, 0.045, 0.3), opts.chrome, s * (P.wid / 2 + 0.012),
+        beltY - 0.1, 0.28);
+      add(box(0.035, 0.045, 0.3), opts.chrome, s * (P.wid / 2 + 0.012),
+        beltY - 0.1, -0.72);
+      add(box(0.07, 0.14, P.wheelZ * 1.15), opts.black,
+        s * (P.wid / 2 - 0.02), 0.24, 0);
+      const ex = add(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 10),
+        opts.chrome, s * P.wid * 0.32, 0.24, rear - 0.05);
+      ex.rotation.x = Math.PI / 2;
+    }
+  }
+  add(box(P.wid * 0.82, 0.11, 0.06), tailMat, 0, beltY - 0.1, rear + 0.01);
+  if (opts.accent) {
+    add(box(P.wid * 0.8, 0.055, 0.05), opts.accent, 0, beltY - 0.3, front - 0.02);
+    for (const s of [-1, 1])
+      add(box(0.045, 0.06, P.len * 0.72), opts.accent,
+        s * (P.wid / 2 + 0.008), 0.36, 0);
+  }
+  // Model signatures kept distinct (306 silhouettes).
+  if (model === "sport" || model === "hyper" || model === "hyperev") {
+    for (const s of [-1, 1])
+      add(box(0.09, 0.3, 0.3), opts.black, s * P.wid * 0.4, beltY + 0.16, rear + 0.22);
+    add(box(P.wid * 1.04, 0.07, 0.46), opts.black, 0, beltY + 0.34, rear + 0.18);
+  }
+  if (model === "hyper" || model === "hyperev" || model === "aeroev")
+    add(box(0.07, 0.3, 0.95), opts.paint, 0, beltY + 0.2, rear + 0.75);
+  if (model === "pickup") {
+    add(box(P.wid * 0.88, 0.07, 1.65), opts.black, 0, 0.99, -1.35);
+    for (const s of [-1, 1])
+      add(box(0.14, 0.07, 1.15), opts.chrome, s * (P.wid / 2 + 0.05), 0.34, 0.35);
+  }
+  if (model === "jeep") {
+    const spare = add(new THREE.CylinderGeometry(0.42, 0.42, 0.24, 20),
+      opts.tyre, 0, 0.92, rear - 0.14);
+    spare.rotation.x = Math.PI / 2;
+    add(box(P.wid * 0.8, 0.07, 1.5), opts.black, 0, roofY + 0.05, roofZ);
+  }
+  if (model === "monster") {
+    for (const s of [-1, 1]) for (const zz of [P.wheelZ, -P.wheelZ])
+      add(box(0.15, 0.85, 0.15), opts.black, s * 0.72, 0.72, zz);
+    add(box(P.wid * 0.9, 0.16, 0.5), opts.black, 0, 1.28, front - 0.3);
+  }
+  if (model === "van")
+    for (const s of [-1, 1])
+      add(box(0.04, 0.62, 2.5), opts.glass, s * (P.wid / 2 + 0.01), 1.38, -0.75);
+  // Detailed wheels: tyre torus, rim-spoke disc, brake disc, hub.
+  const wheels = [], steer = [];
+  const rimMat = new THREE.MeshStandardMaterial(
+    { map: _rimTexture(), roughness: 0.35, metalness: 0.55 });
+  const discMat = new THREE.MeshStandardMaterial(
+    { color: 0x8A939E, roughness: 0.4, metalness: 0.8 });
+  for (const s of [-1, 1]) for (const zz of [P.wheelZ, -P.wheelZ]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(s * (P.wid / 2 - 0.1), P.wheelR * 1.08, zz);
+    const spin = new THREE.Group();
+    const tyre = new THREE.Mesh(
+      new THREE.TorusGeometry(P.wheelR * 0.78, P.wheelR * 0.3, 10, 24),
+      opts.tyre);
+    tyre.rotation.y = Math.PI / 2;
+    tyre.castShadow = true;
+    spin.add(tyre);
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(P.wheelR * 0.52, P.wheelR * 0.52, 0.05, 18),
+      discMat);
+    disc.rotation.z = Math.PI / 2;
+    spin.add(disc);
+    const rim = new THREE.Mesh(
+      new THREE.CircleGeometry(P.wheelR * 0.72, 24), rimMat);
+    rim.position.x = s * P.wheelR * 0.26;
+    rim.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+    spin.add(rim);
+    const hub = new THREE.Mesh(
+      new THREE.CylinderGeometry(P.wheelR * 0.16, P.wheelR * 0.16,
+        P.wheelR * 0.62, 12), opts.chrome);
+    hub.rotation.z = Math.PI / 2;
+    spin.add(hub);
+    pivot.add(spin);
+    g.add(pivot);
+    wheels.push(spin);
+    if (zz > 0) steer.push(pivot);
+    if (detail) {
+      const arch = new THREE.Mesh(
+        new THREE.TorusGeometry(P.wheelR * 1.14, 0.055, 8, 20, Math.PI),
+        opts.black);
+      arch.position.set(s * (P.wid / 2 + 0.01), P.wheelR * 1.08, zz);
+      arch.rotation.y = Math.PI / 2;
+      g.add(arch);
+    }
+  }
+  return { group: g, wheels, steer, indMat, tailMat,
+           wheelR: P.wheelR, len: P.len, parts: g.children.length };
+}
+// Pooled tyre smoke for drifting (shared by both games).
+function makeTyreSmoke() {
+  const N = 90;
+  const pos = new Float32Array(N * 3);
+  const vel = new Float32Array(N * 3);
+  const life = new Float32Array(N);
+  for (let i = 0; i < N; i++) pos[i * 3 + 1] = -50;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const points = new THREE.Points(geo, new THREE.PointsMaterial(
+    { color: 0xE8EEF2, size: 0.85, transparent: true, opacity: 0.34,
+      depthWrite: false }));
+  let head = 0;
+  return { points,
+    puff(x, y, z, vx, vz) {
+      const i = head; head = (head + 1) % N;
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+      vel[i * 3] = vx + (Math.random() - 0.5) * 1.6;
+      vel[i * 3 + 1] = 1.1 + Math.random() * 1.2;
+      vel[i * 3 + 2] = vz + (Math.random() - 0.5) * 1.6;
+      life[i] = 0.9 + Math.random() * 0.5;
+    },
+    update(dt) {
+      for (let i = 0; i < N; i++) {
+        if (life[i] <= 0) continue;
+        life[i] -= dt;
+        if (life[i] <= 0) { pos[i * 3 + 1] = -50; continue; }
+        pos[i * 3] += vel[i * 3] * dt;
+        pos[i * 3 + 1] += vel[i * 3 + 1] * dt;
+        pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
+      }
+      geo.attributes.position.needsUpdate = true;
+    } };
+}
+// --- end Phase 307 shared helpers ---
+
 
 let gameCleanup = null;
 function stopGame() {
@@ -1481,6 +1855,15 @@ registerGame({
     nitroBtn.className = "drv-nitro-btn";
     nitroBtn.textContent = "🔥 NITRO";
     wrap.appendChild(nitroBtn);
+    // Phase 307: horn (traffic gives side) + drift buttons.
+    const hornBtn = document.createElement("button");
+    hornBtn.className = "drv-horn-btn";
+    hornBtn.textContent = "📯 HORN";
+    wrap.appendChild(hornBtn);
+    const driftBtn = document.createElement("button");
+    driftBtn.className = "drv-drift-btn";
+    driftBtn.textContent = "🌀 DRIFT";
+    wrap.appendChild(driftBtn);
     const nitroMeter = document.createElement("div");
     nitroMeter.className = "drv-nitro-meter";
     const nitroFill = document.createElement("div");
@@ -1551,7 +1934,7 @@ registerGame({
         }
       }
     }
-    const input = { gas: false, brake: false, left: false, right: false, nitro: false };
+    const input = { gas: false, brake: false, left: false, right: false, nitro: false, drift: false };
     const touch = document.createElement("div");
     touch.className = "fd-touch";
     const mkBtn = (parent, label, key, cls) => {
@@ -1583,6 +1966,17 @@ registerGame({
     nitroBtn.addEventListener("pointerup", nitroOff);
     nitroBtn.addEventListener("pointercancel", nitroOff);
     nitroBtn.addEventListener("pointerleave", nitroOff);
+    const driftOn = (e) => { if (e) e.preventDefault(); input.drift = true; fdDriveAudio.ensure(); };
+    const driftOff = (e) => { if (e) e.preventDefault(); input.drift = false; };
+    driftBtn.addEventListener("pointerdown", driftOn);
+    driftBtn.addEventListener("pointerup", driftOff);
+    driftBtn.addEventListener("pointercancel", driftOff);
+    driftBtn.addEventListener("pointerleave", driftOff);
+    hornBtn.addEventListener("pointerdown", (e) => {
+      if (e) e.preventDefault();
+      fdDriveAudio.ensure();
+      honk();
+    });
     // --- Three.js scene ---
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9A86C8);
@@ -1941,12 +2335,26 @@ registerGame({
     const streaks = new THREE.Points(streakGeo, streakMat);
     function buildJeep() {
       while (jeep.children.length) jeep.remove(jeep.children[0]);
-      wheels = []; steerGroups = [];
-      const bodyMat = new THREE.MeshLambertMaterial(
-        { color: fdItem("colors", garage.equip.colors).hex });
-      const hubMat = new THREE.MeshLambertMaterial(
-        { color: garage.equip.extras === "rims" ? 0xD9A404 : 0x9AA5B1 });
       const model = garage.equip.models;
+      const paint = new THREE.MeshStandardMaterial(
+        { color: fdItem("colors", garage.equip.colors).hex,
+          roughness: 0.28, metalness: 0.55 });
+      const glass = new THREE.MeshStandardMaterial(
+        { color: 0x12222E, roughness: 0.12, metalness: 0.75,
+          emissive: 0x0A2A3A, emissiveIntensity: 0.35 });
+      const chrome = new THREE.MeshStandardMaterial(
+        { color: garage.equip.extras === "rims" ? 0xD9A404 : 0xC8D2DC,
+          roughness: 0.25, metalness: 0.9 });
+      const accent = (model === "hyper")
+        ? new THREE.MeshStandardMaterial({ color: 0x164E63,
+            emissive: 0x22D3EE, emissiveIntensity: 1.1, roughness: 0.35 })
+        : null;
+      const built = buildRealCar({ model, paint, glass, chrome, accent,
+        black: blackMat, tyre: tyreMat, light: lightMat, detail: true });
+      jeep.add(built.group);
+      wheels = built.wheels;
+      steerGroups = built.steer;
+      wheelR = built.wheelR;
       const add = (geo, material, x, y, z) => {
         const m = new THREE.Mesh(geo, material);
         m.position.set(x, y, z);
@@ -1954,123 +2362,28 @@ registerGame({
         return m;
       };
       const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-      let wx = 0.95, wz = 1.15, wy = 0.42;
-      wheelR = 0.42;
-      // Phase 306: silhouettes unmistakable per model — stance,
-      // wheels, spoiler, lights, stripes all differ.
-      if (model === "hyper") {
-        add(box(2.0, 0.34, 4.0), bodyMat, 0, 0.36, 0);
-        const noseH = add(box(1.8, 0.22, 1.1), bodyMat, 0, 0.3, 2.1);
-        noseH.rotation.x = 0.22;
-        add(box(1.35, 0.36, 1.6), darkMat, 0, 0.68, -0.2);
-        add(box(0.08, 0.3, 1.1), bodyMat, 0, 0.82, -1.5);
-        add(box(0.12, 0.42, 0.34), blackMat, -0.82, 0.72, -1.95);
-        add(box(0.12, 0.42, 0.34), blackMat, 0.82, 0.72, -1.95);
-        add(box(2.15, 0.08, 0.55), blackMat, 0, 0.96, -2.0);
-        const glowMat = new THREE.MeshLambertMaterial(
-          { color: 0x164E63, emissive: 0x22D3EE });
-        add(box(0.08, 0.07, 3.2), glowMat, -1.0, 0.3, 0);
-        add(box(0.08, 0.07, 3.2), glowMat, 1.0, 0.3, 0);
-        add(box(1.7, 0.09, 0.08), glowMat, 0, 0.44, 2.02);
-        add(box(1.8, 0.1, 0.08),
-          new THREE.MeshLambertMaterial({ color: 0x7A1414, emissive: 0xCC2222 }),
-          0, 0.5, -2.02);
-        wx = 1.0; wz = 1.42; wy = 0.4; wheelR = 0.4;
-      } else if (model === "sport") {
-        add(box(1.9, 0.42, 3.7), bodyMat, 0, 0.42, 0);
-        const nose = add(box(1.7, 0.3, 0.9), bodyMat, 0, 0.36, 1.95);
-        nose.rotation.x = 0.18;
-        add(box(1.5, 0.42, 1.7), darkMat, 0, 0.8, -0.25);
-        add(box(1.56, 0.1, 1.5), bodyMat, 0, 1.04, -0.3);
-        add(box(0.12, 0.34, 0.3), blackMat, -0.7, 0.82, -1.78);
-        add(box(0.12, 0.34, 0.3), blackMat, 0.7, 0.82, -1.78);
-        add(box(1.9, 0.09, 0.5), blackMat, 0, 1.02, -1.85);
-        add(box(0.34, 0.05, 3.6), blackMat, -0.3, 0.66, 0);
-        add(box(0.34, 0.05, 3.6), blackMat, 0.3, 0.66, 0);
-        add(box(1.7, 0.12, 0.3), blackMat, 0, 0.2, -1.9);
-        wx = 0.98; wz = 1.3; wy = 0.38; wheelR = 0.38;
-      } else if (model === "monster") {
-        add(box(2.0, 0.6, 3.5), bodyMat, 0, 1.15, 0);
-        add(box(1.65, 0.55, 1.6), darkMat, 0, 1.68, -0.3);
-        add(box(1.72, 0.12, 1.7), bodyMat, 0, 2.0, -0.3);
-        add(box(1.7, 0.3, 0.5), blackMat, 0, 0.72, 1.55);
-        add(box(0.14, 0.7, 0.14), blackMat, -0.7, 0.75, 1.2);
-        add(box(0.14, 0.7, 0.14), blackMat, 0.7, 0.75, 1.2);
-        add(box(0.14, 0.7, 0.14), blackMat, -0.7, 0.75, -1.2);
-        add(box(0.14, 0.7, 0.14), blackMat, 0.7, 0.75, -1.2);
-        wx = 1.12; wz = 1.3; wy = 0.78; wheelR = 0.78;
-      } else if (model === "pickup") {
-        add(box(1.9, 0.55, 3.6), bodyMat, 0, 0.55, 0);
-        add(box(1.65, 0.55, 1.25), darkMat, 0, 1.08, 0.55);
-        add(box(1.72, 0.12, 1.35), bodyMat, 0, 1.4, 0.55);
-        add(box(0.1, 0.42, 1.7), bodyMat, -0.9, 0.95, -0.95);
-        add(box(0.1, 0.42, 1.7), bodyMat, 0.9, 0.95, -0.95);
-        add(box(1.9, 0.42, 0.1), bodyMat, 0, 0.95, -1.78);
-        add(box(1.6, 0.3, 1.5), blackMat, 0, 0.82, -0.95);
-        add(box(1.7, 0.34, 0.1), hubMat, 0, 0.55, 1.83);
-        add(box(0.16, 0.08, 1.1), blackMat, -1.0, 0.28, 0.4);
-        add(box(0.16, 0.08, 1.1), blackMat, 1.0, 0.28, 0.4);
-        wx = 0.97; wz = 1.28; wy = 0.46; wheelR = 0.46;
-      } else {
-        add(box(1.9, 0.55, 3.4), bodyMat, 0, 0.55, 0);
-        add(box(1.6, 0.5, 1.6), darkMat, 0, 1.05, -0.3);
-        add(box(1.66, 0.12, 1.7), bodyMat, 0, 1.36, -0.3);
-        add(box(1.5, 0.07, 1.3), blackMat, 0, 1.46, -0.3);
-        const spare = add(new THREE.CylinderGeometry(0.44, 0.44, 0.24, 14),
-          tyreMat, 0, 0.85, -1.78);
-        spare.rotation.x = Math.PI / 2;
-        const spareHub = add(new THREE.CylinderGeometry(0.2, 0.2, 0.26, 10),
-          hubMat, 0, 0.85, -1.78);
-        spareHub.rotation.x = Math.PI / 2;
-        add(box(1.7, 0.34, 0.12), blackMat, 0, 0.42, 1.76);
-        add(box(0.1, 0.5, 0.1), blackMat, -0.75, 0.55, 1.8);
-        add(box(0.1, 0.5, 0.1), blackMat, 0.75, 0.55, 1.8);
-        add(box(1.6, 0.08, 0.08), blackMat, 0, 0.78, 1.8);
-        for (const fx of [-0.95, 0.95]) for (const fz of [1.15, -1.15])
-          add(box(0.22, 0.16, 1.05), blackMat, fx, 0.82, fz);
-      }
-      const lightZ = model === "hyper" ? 2.06 : 1.72;
-      const lightY = model === "monster" ? 1.22 : model === "hyper" ? 0.44 : 0.62;
-      add(box(0.24, 0.14, 0.08), lightMat, -0.6, lightY, lightZ);
-      add(box(0.24, 0.14, 0.08), lightMat, 0.6, lightY, lightZ);
       // Phase 306 nitro flame (shown while boosting).
       const flame = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.7, 10),
         mat(0x38BDF8));
       flame.rotation.x = -Math.PI / 2;
-      flame.position.set(0, model === "monster" ? 0.9 : 0.42,
-        model === "hyper" ? -2.9 : -2.6);
+      flame.position.set(0, model === "monster" ? 1.1 : 0.42,
+        model === "hyper" ? -3.1 : -2.9);
       flame.visible = false;
       jeep.add(flame);
       jeep.userData = jeep.userData || {}; jeep.userData.flame = flame;
       if (garage.equip.extras === "lights") {
-        const ly = model === "monster" ? 2.22 : model === "sport" ? 1.24 : 1.62;
+        const ly = model === "monster" ? 2.34 : model === "sport" ? 1.3 : 1.74;
         add(box(1.3, 0.1, 0.16), blackMat, 0, ly, -0.3);
         for (const lx of [-0.48, -0.16, 0.16, 0.48])
           add(box(0.2, 0.16, 0.1), lightMat, lx, ly, -0.18);
       }
       if (garage.equip.extras === "flag") {
         const pole = add(new THREE.CylinderGeometry(0.03, 0.03, 1.7, 6),
-          hubMat, -0.85, 1.5, -1.7);
+          chrome, -0.85, 1.5, -1.9);
         pole.rotation.z = 0.08;
         add(box(0.06, 0.5, 0.85), new THREE.MeshLambertMaterial({ color: 0xE5484D }),
-          -0.92, 2.05, -2.05);
+          -0.92, 2.05, -2.25);
       }
-      const wheelGeo = new THREE.CylinderGeometry(wheelR, wheelR, wheelR * 0.76, 14);
-      const hubGeo = new THREE.CylinderGeometry(wheelR * 0.48, wheelR * 0.48, wheelR * 0.8, 10);
-      [[-wx, wz, true], [wx, wz, true], [-wx, -wz, false], [wx, -wz, false]].forEach((w) => {
-        const pivot = new THREE.Group();
-        pivot.position.set(w[0], wy, w[1]);
-        const spin = new THREE.Group();
-        const tyre = new THREE.Mesh(wheelGeo, tyreMat);
-        tyre.rotation.z = Math.PI / 2;
-        const hub = new THREE.Mesh(hubGeo, hubMat);
-        hub.rotation.z = Math.PI / 2;
-        spin.add(tyre, hub);
-        pivot.add(spin);
-        jeep.add(pivot);
-        wheels.push(spin);
-        if (w[2]) steerGroups.push(pivot);
-      });
       jeep.add(streaks);
     }
     buildJeep();
@@ -2079,47 +2392,20 @@ registerGame({
     const TRAFFIC_COLS = [0xF4F7F9, 0x2F7FBF, 0xE5484D, 0xF59E0B,
                           0x22A06B, 0x8B5CF6, 0x334155, 0xEC4899];
     const buildTrafficCar = (seed) => {
-      const g = new THREE.Group();
-      const paint = new THREE.MeshLambertMaterial(
-        { color: TRAFFIC_COLS[Math.floor(seed * 8) % 8] });
-      const kind = seed % 1;
-      const addT = (geo, material, x, y, z) => {
-        const m = new THREE.Mesh(geo, material);
-        m.position.set(x, y, z);
-        g.add(m);
-        return m;
-      };
-      const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-      if (kind > 0.72) {  // van
-        addT(bx(1.9, 1.5, 3.9), paint, 0, 1.05, 0);
-        addT(bx(1.7, 0.6, 0.1), darkMat, 0, 1.35, 1.96);
-      } else if (kind > 0.4) {  // sedan
-        addT(bx(1.85, 0.5, 3.9), paint, 0, 0.55, 0);
-        addT(bx(1.6, 0.48, 1.9), darkMat, 0, 1.02, -0.2);
-        addT(bx(1.66, 0.1, 2.0), paint, 0, 1.3, -0.2);
-      } else {  // hatch
-        addT(bx(1.8, 0.55, 3.3), paint, 0, 0.58, 0);
-        addT(bx(1.55, 0.52, 1.7), darkMat, 0, 1.08, -0.35);
-        addT(bx(1.6, 0.1, 1.8), paint, 0, 1.38, -0.35);
-      }
-      addT(bx(0.26, 0.14, 0.08), lightMat, -0.6, 0.62, 1.96);
-      addT(bx(0.26, 0.14, 0.08), lightMat, 0.6, 0.62, 1.96);
-      const tailM = new THREE.MeshLambertMaterial(
-        { color: 0x7A1414, emissive: 0xCC2222 });
-      addT(bx(0.3, 0.14, 0.08), tailM, -0.62, 0.66, -1.96);
-      addT(bx(0.3, 0.14, 0.08), tailM, 0.62, 0.66, -1.96);
-      const wGeo = new THREE.CylinderGeometry(0.4, 0.4, 0.3, 12);
-      const tw = [];
-      for (const wx2 of [-0.88, 0.88]) for (const wz2 of [1.25, -1.25]) {
-        const pivot = new THREE.Group();
-        pivot.position.set(wx2, 0.4, wz2);
-        const tyre = new THREE.Mesh(wGeo, tyreMat);
-        tyre.rotation.z = Math.PI / 2;
-        pivot.add(tyre);
-        g.add(pivot);
-        tw.push(pivot);
-      }
-      return { group: g, wheels: tw, z: 0, lat: 2.3, speed: 20,
+      const kind = seed % 1 > 0.72 ? "van" : seed % 1 > 0.4 ? "sedan" : "hatch";
+      const paint = new THREE.MeshStandardMaterial(
+        { color: TRAFFIC_COLS[Math.floor(seed * 8) % 8],
+          roughness: 0.3, metalness: 0.5 });
+      const built = buildRealCar({ model: kind, paint,
+        glass: new THREE.MeshStandardMaterial({ color: 0x12222E,
+          roughness: 0.14, metalness: 0.7 }),
+        chrome: new THREE.MeshStandardMaterial({ color: 0xC8D2DC,
+          roughness: 0.3, metalness: 0.85 }),
+        black: blackMat, tyre: tyreMat, light: lightMat, detail: false });
+      return { group: built.group, wheels: built.wheels,
+               indMat: built.indMat, tailMat: built.tailMat,
+               z: 0, lat: 2.3, speed: 20, baseSpeed: 20,
+               yieldLat: null, yieldT: 0,
                prevDz: 999, passed: false };
     };
     const traffic = [];
@@ -2128,6 +2414,7 @@ registerGame({
       v.z = 60 + i * 34;
       v.lat = (i % 2 ? 1 : -1) * 2.3;
       v.speed = 17 + hash(i * 389) * 11;
+      v.baseSpeed = v.speed;
       scene.add(v.group);
       traffic.push(v);
     }
@@ -2137,6 +2424,9 @@ registerGame({
       v.z = absZ + 130 + hash(trafficSeq * 271) * 130;
       v.lat = (hash(trafficSeq * 389) < 0.5 ? -1 : 1) * 2.3;
       v.speed = 17 + hash(trafficSeq * 173) * 11;
+      v.baseSpeed = v.speed;
+      v.yieldLat = null;
+      v.yieldT = 0;
       v.prevDz = 999;
       v.passed = false;
     };
@@ -2259,6 +2549,35 @@ registerGame({
       }
       renderGarage();
     }
+    // Phase 307: horn — traffic ahead gives side, people step back.
+    let lastHonkMs = 0, honkCount = 0;
+    const fdSmoke = makeTyreSmoke();
+    scene.add(fdSmoke.points);
+    let velHeading = heading, driftPts = 0, drifting = false;
+    function honk() {
+      const now = Date.now();
+      if (!hornReady(lastHonkMs, now)) return false;
+      lastHonkMs = now;
+      honkCount++;
+      fdDriveAudio.event("horn");
+      const absZ = pos.z + origin;
+      const playerLat = pos.x - roadX(absZ);
+      let yielded = 0;
+      for (const v of traffic) {
+        const dz = v.z - absZ;
+        if (hornShouldYield(dz, v.lat - playerLat)) {
+          v.yieldLat = hornYieldTarget(playerLat, v.lat, -4.8, 4.8);
+          v.yieldT = 4.5;
+          yielded++;
+        }
+      }
+      for (const p of people) {
+        const dz = p.z - absZ;
+        if (dz > 0 && dz < 34) p.startle = 1.4;
+      }
+      if (yielded) showPopup("📯 Side please!");
+      return true;
+    }
     const scoreText = (kmh) => "🚗 " + kmh + " km/h · " + distKm.toFixed(1) +
       " km · Best " + Math.max(bestDist, distKm).toFixed(1) + " km";
     setScore(scoreText(0));
@@ -2313,8 +2632,43 @@ registerGame({
       const steerMax = (0.62 - Math.min(0.44, Math.abs(speed) * 0.0052)) *
         (0.72 + carStats.handling * 0.45);
       const steer = steerIn * steerMax;
+      // Phase 307 drift: handbrake slides the rear — heading
+      // yaws faster than the velocity direction, tyre smoke,
+      // points bank into coins when the drift ends.
+      const rate = driftRate(Math.abs(speed) * 3.6, Math.abs(steerIn),
+        input.drift && onRoad);
+      const wasDrifting = drifting;
+      drifting = rate > 0 && speed > 15;
+      if (drifting) {
+        driftPts += rate * dt;
+        heading += steer * 2.1 * dt;
+        speed = Math.max(14, speed - 4.5 * dt);
+        const bx = pos.x - Math.sin(heading) * 1.7;
+        const bz = pos.z - Math.cos(heading) * 1.7;
+        fdSmoke.puff(bx, roadY(absZ) + 0.25, bz,
+          -Math.sin(velHeading) * 2, -Math.cos(velHeading) * 2);
+        fdSmoke.puff(bx, roadY(absZ) + 0.25, bz,
+          -Math.sin(velHeading) * 2, -Math.cos(velHeading) * 2);
+      } else if (wasDrifting && driftPts > 0) {
+        const coins = driftCoinsFor(driftPts);
+        if (coins > 0) {
+          garage.coins += coins;
+          fdSaveGarage(); updateCoins();
+          showPopup("🌀 Drift +" + coins + " 🪙");
+          fdDriveAudio.event("milestone");
+        }
+        driftPts = 0;
+      }
+      if (driftBtn.classList && driftBtn.classList.toggle)
+        driftBtn.classList.toggle("on", drifting);
       heading += steer * Math.min(1.6, Math.max(-1.6, speed / 9)) * dt * 1.05;
-      const fx = Math.sin(heading), fz = Math.cos(heading);
+      // Velocity direction lags heading while drifting (slide),
+      // catches up smoothly otherwise.
+      let dh = heading - velHeading;
+      while (dh > Math.PI) dh -= Math.PI * 2;
+      while (dh < -Math.PI) dh += Math.PI * 2;
+      velHeading += dh * Math.min(1, dt * (drifting ? 1.5 : 7));
+      const fx = Math.sin(velHeading), fz = Math.cos(velHeading);
       pos.x += fx * speed * dt;
       pos.z += fz * speed * dt;
       distKm += Math.abs(speed) * dt / 1000;
@@ -2360,7 +2714,20 @@ registerGame({
         }
       }
       // Phase 306 traffic: overtake, near-miss bonus, soft bump.
+      // Phase 307: honked traffic moves aside, indicator blinking.
       for (const v of traffic) {
+        if (v.yieldT > 0) {
+          v.yieldT -= dt;
+          v.lat += (v.yieldLat - v.lat) * Math.min(1, dt * 1.7);
+          v.speed += (v.baseSpeed * 0.8 - v.speed) * Math.min(1, dt * 2);
+          if (v.indMat && v.indMat.emissiveIntensity !== undefined)
+            v.indMat.emissiveIntensity =
+              Math.sin(performance.now() * 0.012) > 0 ? 2.6 : 0.25;
+          if (v.yieldT <= 0 && v.indMat)
+            v.indMat.emissiveIntensity = 0.25;
+        } else {
+          v.speed += (v.baseSpeed - v.speed) * Math.min(1, dt * 0.8);
+        }
         v.z += v.speed * dt;
         const dz = v.z - absZ;
         const vx = roadX(v.z) + v.lat;
@@ -2405,7 +2772,8 @@ registerGame({
         const pdz = p.z - absZ;
         if (pdz < -35 || pdz > 280) respawnPerson(p, absZ);
         const rw = biomeNum(p.z / 1000, "roadW");
-        const px2 = roadX(p.z) + p.side * (rw + 2.1);
+        if (p.startle > 0) p.startle -= dt;
+        const px2 = roadX(p.z) + p.side * (rw + 2.1 + (p.startle > 0 ? 0.85 : 0));
         animatePerson(p, dt, !p.standing);
         p.group.position.set(px2, roadY(p.z) + (p.bob || 0), p.z - origin);
         p.group.rotation.y = p.standing
@@ -2489,13 +2857,20 @@ registerGame({
         distEl.textContent = distKm.toFixed(1) + " km · " +
           biomeAt(absZ / 1000).a.name + " · Best " + bestDist.toFixed(1) + " km";
       }
+      fdSmoke.update(dt);
       drawMinimap();
       renderer.render(scene, camera);
     };
     const KEYS = { KeyW: "gas", ArrowUp: "gas", KeyS: "brake", ArrowDown: "brake",
                    KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
-                   ShiftLeft: "nitro", ShiftRight: "nitro", KeyN: "nitro" };
+                   ShiftLeft: "nitro", ShiftRight: "nitro", KeyN: "nitro",
+                   Space: "drift", KeyB: "drift" };
     const onKeyDown = (e) => {
+      if (e.code === "KeyH") {
+        e.preventDefault();
+        if (!e.repeat) { fdDriveAudio.ensure(); honk(); }
+        return;
+      }
       const k = KEYS[e.code];
       if (!k) return;
       e.preventDefault();
@@ -2583,6 +2958,11 @@ registerGame({
       nitro: () => nitro,
       mission: () => ({ def: fdMission.def, st: { ...fdMission.st } }),
       carStats: () => fdItem("models", garage.equip.models),
+      honk, honks: () => honkCount,
+      trafficState: () => traffic.map((v) => ({ lat: v.lat, z: v.z,
+        yieldT: v.yieldT, yieldLat: v.yieldLat })),
+      drift: () => ({ drifting, points: driftPts }),
+      carParts: () => jeep.children.length,
     };
     return cleanup;
   }
@@ -4833,6 +5213,17 @@ registerGame({
     nitroFill.className = "drv-nitro-fill";
     nitroMeter.appendChild(nitroFill);
     wrap.appendChild(nitroMeter);
+    // Phase 307: horn (traffic gives side) + drift buttons.
+    // Drift is the Highway Drive priority (owner reference:
+    // BMW drift video).
+    const hornBtn = document.createElement("button");
+    hornBtn.className = "drv-horn-btn";
+    hornBtn.textContent = "📯 HORN";
+    wrap.appendChild(hornBtn);
+    const driftBtn = document.createElement("button");
+    driftBtn.className = "drv-drift-btn";
+    driftBtn.textContent = "🌀 DRIFT";
+    wrap.appendChild(driftBtn);
     function renderShop() {
       sCoins.textContent = "🪙 " + hwWallet.coins;
       sList.textContent = "";
@@ -4913,7 +5304,7 @@ registerGame({
       applyHwEquip();
       renderShop();
     }
-    const input = { gas: false, brake: false, left: false, right: false, nitro: false };
+    const input = { gas: false, brake: false, left: false, right: false, nitro: false, drift: false };
     const touch = document.createElement("div");
     touch.className = "hw-touch";
     const mkBtn = (parent, label, key, cls) => {
@@ -4945,13 +5336,44 @@ registerGame({
     nitroBtn.addEventListener("pointerup", nitroOff);
     nitroBtn.addEventListener("pointercancel", nitroOff);
     nitroBtn.addEventListener("pointerleave", nitroOff);
+    const driftOn = (e) => { if (e) e.preventDefault(); input.drift = true; hwDriveAudio.ensure(); };
+    const driftOff = (e) => { if (e) e.preventDefault(); input.drift = false; };
+    driftBtn.addEventListener("pointerdown", driftOn);
+    driftBtn.addEventListener("pointerup", driftOff);
+    driftBtn.addEventListener("pointercancel", driftOff);
+    driftBtn.addEventListener("pointerleave", driftOff);
+    hornBtn.addEventListener("pointerdown", (e) => {
+      if (e) e.preventDefault();
+      hwDriveAudio.ensure();
+      honk();
+    });
     // --- renderer / scene: premium light, soft shadows, ACES tone ---
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x8FD8F8);
     scene.fog = new THREE.Fog(0xD6F0FA, 70, 310);
     const camera = new THREE.PerspectiveCamera(HW_COCKPIT.fov, 3 / 2, 0.05, 700);
     scene.add(camera);
-    const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
+    } catch (e) {
+      loadEl.textContent = "⚠️ 3D could not start on this phone. Tap to retry.";
+      loadEl.onclick = () => { stopGame(); openGame("highway-drive"); };
+      return () => { loadEl.onclick = null; };
+    }
+    let hwFrames = 0;
+    const veilWatch = setTimeout(() => {
+      if (veilAction(hwFrames, 6001) === "retry" && loadEl.parentNode) {
+        loadEl.textContent = "⚠️ Still loading… tap to retry.";
+        loadEl.onclick = () => { stopGame(); openGame("highway-drive"); };
+      }
+    }, 6000);
+    if (cv.addEventListener) cv.addEventListener("webglcontextlost", (e) => {
+      if (e && e.preventDefault) e.preventDefault();
+      loadEl.textContent = "⚠️ Graphics context lost. Tap to retry.";
+      if (!loadEl.parentNode) wrap.appendChild(loadEl);
+      loadEl.onclick = () => { stopGame(); openGame("highway-drive"); };
+    });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -5393,44 +5815,16 @@ registerGame({
       return wheels;
     };
     const buildVehicle = (kind, h) => {
-      const g = new THREE.Group();
       const col = CAR_COLS[Math.floor(h * CAR_COLS.length) % CAR_COLS.length];
-      const paint = mat(col, 0.28, 0.35);
       const tm = tailMat();
-      let len = 3.9, wheels = [];
-      if (kind === "pod") {
-        // White autonomous pod: rounded body, glass canopy, cyan
-        // light strips front + rear, wheels tucked under.
-        const body = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), paint);
-        body.scale.set(0.98, 0.82, 1.95);
-        body.position.y = 0.88;
-        body.castShadow = true;
-        g.add(body);
-        const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), glassMat);
-        canopy.scale.set(0.82, 0.62, 1.25);
-        canopy.position.set(0, 1.22, 0.28);
-        g.add(canopy);
-        g.add(mesh(GEO.box, cyanGlow, 0, 0.78, 1.9, 1.3, 0.11, 0.06));
-        g.add(mesh(GEO.box, tm, 0, 0.82, -1.92, 1.25, 0.13, 0.06));
-        g.add(mesh(GEO.box, cyanGlow, -0.97, 0.62, 0, 0.05, 0.09, 2.6));
-        g.add(mesh(GEO.box, cyanGlow, 0.97, 0.62, 0, 0.05, 0.09, 2.6));
-        wheels = addWheels(g, [-0.82, 0.82], [1.15, -1.15], 0.34);
-      } else { // sleek EV car
-        len = 4.5;
-        const body = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), paint);
-        body.scale.set(0.92, 0.5, 2.25);
-        body.position.y = 0.58;
-        body.castShadow = true;
-        g.add(body);
-        const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), glassMat);
-        canopy.scale.set(0.78, 0.44, 1.15);
-        canopy.position.set(0, 0.92, -0.15);
-        g.add(canopy);
-        g.add(mesh(GEO.box, cyanGlow, 0, 0.62, 2.18, 1.45, 0.1, 0.06));
-        g.add(mesh(GEO.box, tm, 0, 0.68, -2.2, 1.4, 0.12, 0.06));
-        wheels = addWheels(g, [-0.84, 0.84], [1.45, -1.45], 0.36);
-      }
-      return { group: g, len, wheels, tailMat: tm, kind };
+      const built = buildRealCar({
+        model: kind === "pod" ? "pod" : "aeroev",
+        paint: mat(col, 0.24, 0.55), glass: glassMat, chrome: hubMat,
+        black: mat(0x232A32, 0.65, 0.2), tyre: tyreMat, light: headMat,
+        tail: tm, accent: cyanGlow, detail: false });
+      return { group: built.group, len: built.len, wheels: built.wheels,
+               tailMat: tm, indMat: built.indMat, kind,
+               yieldLat: null, yieldT: 0, baseSpeed: 24 };
     };
     let spawnSeq = 0;
     const spawnTraffic = (absZ, far) => {
@@ -5448,6 +5842,9 @@ registerGame({
       v.lat = lane;
       v.z = absZ + ahead;
       v.speed = (kind === "car" ? 27 : 23) + hwHash(spawnSeq * 173) * 10;
+      v.baseSpeed = v.speed;
+      v.yieldLat = null;
+      v.yieldT = 0;
       v.prevDz = 999;
       v.passed = false;
       v.wander = hwHash(spawnSeq * 101) * 6.28;
@@ -5631,78 +6028,27 @@ registerGame({
     cockpit.add(cabinLight);
     // --- Phase 305: player EV for chase camera + shop equip ---
     const hwPaintMat = new THREE.MeshStandardMaterial(
-      { color: hwItem("colors", hwWallet.equip.colors).hex, roughness: 0.22, metalness: 0.4 });
+      { color: hwItem("colors", hwWallet.equip.colors).hex, roughness: 0.24, metalness: 0.6 });
     const playerCar = new THREE.Group();
     // Phase 306: each EV model a distinct silhouette in chase view.
     function buildPlayerCar() {
       while (playerCar.children.length)
         playerCar.remove(playerCar.children[0]);
       const model = hwWallet.equip.models;
-      const body = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), hwPaintMat);
-      const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), glassMat);
-      if (model === "cityev") {
-        body.scale.set(0.98, 0.78, 1.95);
-        body.position.y = 0.86;
-        canopy.scale.set(0.84, 0.6, 1.2);
-        canopy.position.set(0, 1.24, 0.25);
-      } else if (model === "hyperev") {
-        body.scale.set(1.0, 0.4, 2.45);
-        body.position.y = 0.48;
-        canopy.scale.set(0.72, 0.36, 1.05);
-        canopy.position.set(0, 0.8, -0.2);
-      } else {  // aeroev
-        body.scale.set(0.95, 0.52, 2.3);
-        body.position.y = 0.6;
-        canopy.scale.set(0.8, 0.46, 1.2);
-        canopy.position.set(0, 0.96, -0.15);
-      }
-      body.castShadow = true;
-      playerCar.add(body, canopy);
-      if (model !== "cityev") {
-        const fin = new THREE.Mesh(GEO.box, hwPaintMat);
-        fin.scale.set(0.06, model === "hyperev" ? 0.34 : 0.22, 0.8);
-        fin.position.set(0, model === "hyperev" ? 0.92 : 1.02, -1.9);
-        playerCar.add(fin);
-      }
-      if (model === "hyperev") {
-        for (const side of [-1, 1]) {
-          const post = new THREE.Mesh(GEO.box, trimDark);
-          post.scale.set(0.1, 0.4, 0.28);
-          post.position.set(side * 0.8, 0.78, -2.15);
-          playerCar.add(post);
-        }
-        const wing = new THREE.Mesh(GEO.box, trimDark);
-        wing.scale.set(2.1, 0.08, 0.5);
-        wing.position.set(0, 1.0, -2.2);
-        playerCar.add(wing);
-      }
-      const tail = new THREE.Mesh(GEO.box, cyanGlow);
-      tail.scale.set(1.5, 0.12, 0.07);
-      tail.position.set(0, model === "cityev" ? 0.84 : 0.72,
-        model === "hyperev" ? -2.42 : -2.26);
-      playerCar.add(tail);
-      const nose = new THREE.Mesh(GEO.box, cyanGlow);
-      nose.scale.set(1.45, 0.1, 0.07);
-      nose.position.set(0, model === "cityev" ? 0.78 : 0.64,
-        model === "hyperev" ? 2.4 : 2.24);
-      playerCar.add(nose);
-      for (const side of [-1, 1]) {
-        const skirt = new THREE.Mesh(GEO.box, cyanGlow);
-        skirt.scale.set(0.05, 0.09, 2.9);
-        skirt.position.set(side * 0.94, 0.34, 0);
-        playerCar.add(skirt);
-      }
+      const built = buildRealCar({ model, paint: hwPaintMat,
+        glass: glassMat, chrome: hubMat, black: trimDark,
+        tyre: tyreMat, light: headMat, accent: cyanGlow, detail: true });
+      playerCar.add(built.group);
       const flame = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.8, 10),
-        hwMat(0x38BDF8));
+        mat(0x38BDF8, 0.5));
       flame.rotation.x = -Math.PI / 2;
       flame.position.set(0, 0.5, -3.2);
       flame.visible = false;
       playerCar.add(flame);
       playerCar.userData = playerCar.userData || {};
       playerCar.userData.flame = flame;
-      playerCar.userData.wheels = addWheels(playerCar,
-        [-(model === "hyperev" ? 0.92 : 0.86), model === "hyperev" ? 0.92 : 0.86],
-        [1.5, -1.5], model === "cityev" ? 0.34 : 0.37);
+      playerCar.userData.wheels = built.wheels;
+      playerCar.userData.parts = built.parts;
     }
     buildPlayerCar();
     playerCar.visible = false;
@@ -5752,6 +6098,33 @@ registerGame({
       neon: "Night Neon District" };
     const hwBonusFor = (km) => km % 100 === 0 ? 2500
       : km % 50 === 0 ? 1000 : km % 25 === 0 ? 500 : 100;
+    // Phase 307: horn — pod traffic gives side, people step back.
+    let lastHonkMs = 0, honkCount = 0;
+    const hwSmoke = makeTyreSmoke();
+    scene.add(hwSmoke.points);
+    let driftPts = 0, drifting = false, driftAngle = 0;
+    function honk() {
+      const now = Date.now();
+      if (!hornReady(lastHonkMs, now)) return false;
+      lastHonkMs = now;
+      honkCount++;
+      hwDriveAudio.event("horn");
+      let yielded = 0;
+      for (const v of traffic) {
+        const dz = v.z - absZ;
+        if (hornShouldYield(dz, v.lat - lateral)) {
+          v.yieldLat = hornYieldTarget(lateral, v.lat, -5.3, 5.3);
+          v.yieldT = 4.5;
+          yielded++;
+        }
+      }
+      for (const p of people) {
+        const dz = p.z - absZ;
+        if (dz > 0 && dz < 36) p.startle = 1.4;
+      }
+      if (yielded) showPopup("📯 Side please!");
+      return true;
+    }
     const scoreText = (kmh) => "⚡ " + kmh + " km/h · " + distKm.toFixed(1) +
       " km · Best " + Math.max(bestDist, distKm).toFixed(1) + " km";
     setScore(scoreText(0));
@@ -5781,6 +6154,36 @@ registerGame({
       if (Math.abs(speed) < 0.04 && !input.gas && !input.brake) speed = 0;
       const steerIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
       steerVis += (steerIn - steerVis) * Math.min(1, dt * 7);
+      // Phase 307 drift (owner reference: BMW drift video):
+      // hold DRIFT while steering at speed — rear slides out,
+      // tyre smoke, points bank into coins when it ends.
+      const rate = driftRate(Math.abs(speed) * 3.6, Math.abs(steerIn),
+        input.drift && onRoad);
+      const wasDrifting = drifting;
+      drifting = rate > 0 && speed > 15;
+      if (drifting) {
+        driftPts += rate * dt;
+        driftAngle += (steerIn * 0.62 - driftAngle) * Math.min(1, dt * 5);
+        lateral += steerIn * Math.abs(speed) * 0.16 * dt;
+        speed = Math.max(15, speed - 3.6 * dt);
+        const bx = roadX(absZ) + lateral;
+        hwSmoke.puff(bx - 0.8, roadY(absZ) + 0.25, absZ - origin - 1.8, -1, -3);
+        hwSmoke.puff(bx + 0.8, roadY(absZ) + 0.25, absZ - origin - 1.8, 1, -3);
+      } else {
+        driftAngle += (0 - driftAngle) * Math.min(1, dt * 6);
+        if (wasDrifting && driftPts > 0) {
+          const coins = driftCoinsFor(driftPts);
+          if (coins > 0) {
+            hwWallet.coins += coins;
+            hwSaveWallet(); hwUpdateCoins();
+            showPopup("🌀 Drift +" + coins + " 🪙");
+            hwDriveAudio.event("milestone");
+          }
+          driftPts = 0;
+        }
+      }
+      if (driftBtn.classList && driftBtn.classList.toggle)
+        driftBtn.classList.toggle("on", drifting);
       // Curve push: the highway bends, the car wants to go straight.
       const curve = (roadX(absZ + 26) - 2 * roadX(absZ + 13) + roadX(absZ)) / 169;
       lateral += (steerVis * (2.6 + Math.abs(speed) * 0.20) *
@@ -5831,9 +6234,22 @@ registerGame({
       const cap = Math.min(TRAFFIC_MAX, hwTrafficCap(absZ / 1000));
       for (let i = traffic.length - 1; i >= 0; i--) {
         const v = traffic[i];
+        // Phase 307: honked traffic moves aside, indicator on.
+        if (v.yieldT > 0) {
+          v.yieldT -= dt;
+          v.lat += (v.yieldLat - v.lat) * Math.min(1, dt * 1.8);
+          v.speed += (v.baseSpeed * 0.8 - v.speed) * Math.min(1, dt * 2);
+          if (v.indMat && v.indMat.emissiveIntensity !== undefined)
+            v.indMat.emissiveIntensity =
+              Math.sin(performance.now() * 0.012) > 0 ? 2.8 : 0.25;
+          if (v.yieldT <= 0 && v.indMat)
+            v.indMat.emissiveIntensity = 0.25;
+        } else {
+          v.speed += (v.baseSpeed - v.speed) * Math.min(1, dt * 0.8);
+        }
         v.z += v.speed * dt;
         v.wander += dt * 0.7;
-        const vLat = v.lat + Math.sin(v.wander) * 0.14;
+        const vLat = v.lat + (v.yieldT > 0 ? 0 : Math.sin(v.wander) * 0.14);
         if (hwCollide(lateral, absZ, vLat, v.z, v.len)) {
           if (speed > v.speed * 0.92) {
             speed = v.speed * 0.92;
@@ -5889,7 +6305,9 @@ registerGame({
         const pdz = p.z - absZ;
         if (pdz < -40 || pdz > 340) respawnPerson(p, absZ);
         animatePerson(p, dt, !p.standing);
-        p.group.position.set(roadX(p.z) + p.side * (ROAD_HALF + 2.2),
+        if (p.startle > 0) p.startle -= dt;
+        p.group.position.set(roadX(p.z) +
+          p.side * (ROAD_HALF + 2.2 + (p.startle > 0 ? 0.85 : 0)),
           roadY(p.z) + (p.bob || 0), p.z - origin);
         p.group.rotation.y = p.standing
           ? (p.side < 0 ? Math.PI / 2 : -Math.PI / 2)
@@ -5914,7 +6332,7 @@ registerGame({
         cockpit.visible = false;
         playerCar.visible = true;
         playerCar.position.set(px, roadY(absZ), pz);
-        playerCar.rotation.y = heading + steerVis * 0.16;
+        playerCar.rotation.y = heading + steerVis * 0.16 + driftAngle;
         playerCar.rotation.z = -steerVis * 0.045;
         for (const w of (playerCar.userData && playerCar.userData.wheels) || []) w.rotation.x += speed * dt / 0.37;
         const back = 8.6 + speedRatio * 1.6;
@@ -5929,7 +6347,8 @@ registerGame({
         camera.position.set(px, py + vib, pz);
         const lookX = roadX(absZ + 34) + lateral * 0.72;
         camera.lookAt(lookX, roadY(absZ + 34) + 2.3, pz + 34);
-        camera.rotateZ(-steerVis * 0.022 + Math.sin(elapsed * 1.7) * 0.0022 * speedRatio);
+        camera.rotateZ(-steerVis * 0.022 - driftAngle * 0.05 +
+          Math.sin(elapsed * 1.7) * 0.0022 * speedRatio);
       }
       const targetFov = HW_COCKPIT.fov + speedRatio * 9 + (boosting ? 5 : 0);
       if (Math.abs(camera.fov - targetFov) > 0.08) {
@@ -5997,13 +6416,24 @@ registerGame({
         distEl.textContent = distKm.toFixed(1) + " km · " +
           district + " · Best " + bestDist.toFixed(1) + " km";
       }
+      hwSmoke.update(dt);
       renderer.render(scene, camera);
-      if (loadEl.parentNode) loadEl.remove();
+      hwFrames++;
+      if (veilAction(hwFrames, 0) === "lift" && loadEl.parentNode) {
+        clearTimeout(veilWatch);
+        loadEl.remove();
+      }
     };
     const KEYS = { KeyW: "gas", ArrowUp: "gas", KeyS: "brake", ArrowDown: "brake",
                    KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right",
-                   ShiftLeft: "nitro", ShiftRight: "nitro", KeyN: "nitro" };
+                   ShiftLeft: "nitro", ShiftRight: "nitro", KeyN: "nitro",
+                   Space: "drift", KeyB: "drift" };
     const onKeyDown = (e) => {
+      if (e.code === "KeyH") {
+        e.preventDefault();
+        if (!e.repeat) { hwDriveAudio.ensure(); honk(); }
+        return;
+      }
       const k = KEYS[e.code];
       if (!k) return;
       e.preventDefault();
@@ -6035,7 +6465,15 @@ registerGame({
       if (dead || paused) return;
       const dt = Math.min(0.05, Math.max(0, last ? (t - last) / 1000 : 0.016));
       last = t;
-      if (!shopOpen) step(dt);
+      try {
+        if (!shopOpen) step(dt);
+      } catch (e) {
+        // Never hang behind the loading veil (Phase 307).
+        loadEl.textContent = "⚠️ Something went wrong. Tap to retry.";
+        if (!loadEl.parentNode) wrap.appendChild(loadEl);
+        loadEl.onclick = () => { stopGame(); openGame("highway-drive"); };
+        return;
+      }
       raf = requestAnimationFrame(loop);
     };
     const onVis = () => {
@@ -6046,6 +6484,7 @@ registerGame({
     raf = requestAnimationFrame(loop);
     const cleanup = () => {
       dead = true;
+      clearTimeout(veilWatch);
       hwDriveAudio.stop();
       clearTimeout(popupTimer);
       clearTimeout(bannerTimer);
@@ -6090,6 +6529,13 @@ registerGame({
       mission: () => ({ def: hwMission.def, st: { ...hwMission.st } }),
       carStats: () => hwItem("models", hwWallet.equip.models),
       coins: () => hwWallet.coins,
+      honk, honks: () => honkCount,
+      trafficState: () => traffic.map((v) => ({ lat: v.lat, z: v.z,
+        yieldT: v.yieldT, yieldLat: v.yieldLat })),
+      drift: () => ({ drifting, points: driftPts, angle: driftAngle }),
+      carParts: () => playerCar.userData.parts || 0,
+      frames: () => hwFrames,
+      veil: () => !!loadEl.parentNode,
     };
     return cleanup;
   }
