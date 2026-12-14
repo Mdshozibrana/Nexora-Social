@@ -71,8 +71,8 @@ def _extract_game_src():
     return src
 
 
-# --- 1. Static: 4 games, the plane game, no old emoji on its face. --
-assert GAMES.count("registerGame({") == 4, GAMES.count("registerGame({")
+# --- 1. Static: 5 games, the plane game, no old emoji on its face. --
+assert GAMES.count("registerGame({") == 5, GAMES.count("registerGame({")
 src209 = _extract_game_src()
 assert 'icon: \'<svg viewBox="0 0 64 64"' in src209, "icon must be a 64x64 svg tile"
 for m in ("0D9488", "F59E0B", "0C2115"):
@@ -89,7 +89,7 @@ assert 'name: "Island Plane Landing"' in src209, "def name must be the new title
 assert 'title: "Island Plane Landing"' in src209, "def title must be the new title"
 assert '"Crazy Plane Landing"' not in src209.split("start(stage")[1], \
     "source title copied into the game code"
-print("1. games.js: 4 games, plane-landing registered, teal/gold icon OK")
+print("1. games.js: 5 games, plane-landing registered, teal/gold icon OK")
 
 # --- 2. CSS: Phase 209 block, dark-green HUD, immersive extended. ----
 assert "Phase 209 — Island Plane Landing" in CSS, "block missing"
@@ -116,30 +116,30 @@ for m in ("#view-game.immersive .fd-wrap, #view-game.immersive .rr-wrap",
 print("2. CSS: Phase 209 block, HUD + immersive OK")
 
 # --- 3. Mascot + Nexa know the 14th game. ----------------------------
-assert "4 games are built in" in JS, "mascot tip must say 4 games"
+assert "5 games are built in" in JS, "mascot tip must say 5 games"
 assert "Island Plane Landing" in JS, "mascot must name the plane game"
 assert "14 games are built in" not in JS, "stale 14-games tip"
-assert "4 games" in MAIN and "Island Plane Landing" in MAIN, \
-    "Nexa must know 4 games incl. Island Plane Landing"
+assert "5 games" in MAIN and "Island Plane Landing" in MAIN, \
+    "Nexa must know 5 games incl. Island Plane Landing"
 # 237: was 5 — the 5th was the Bengali duplicate of the games
 # sentence in the fallback, removed when it went English-only.
 assert MAIN.count("Island Plane Landing") == 4, MAIN.count("Island Plane Landing")
-assert "The Games page has 4 games" in MAIN, "Nexa must say 4 games"
+assert "The Games page has 5 games" in MAIN, "Nexa must say 5 games"
 assert "14 games" not in MAIN, "stale 14-games in Nexa knowledge"
-print("3. mascot + Nexa know 4 games OK")
+print("3. mascot + Nexa know 5 games OK")
 
 # --- 4. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=300") == 5, HTML.count("?v=300")
+assert HTML.count("?v=301") == 5, HTML.count("?v=301")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=300" in HTML and "games.js?v=300" in HTML
-assert "style.css?v=300" in HTML
-assert 'menu_url.rstrip("/") + "/?v=300"' in BOT
+assert "app.js?v=301" in HTML and "games.js?v=301" in HTML
+assert "style.css?v=301" in HTML
+assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
-assert _health_version() == 300, _health_version()
-print("4. version ?v=300, routes 191, backup 55, health 209 OK")
+assert _health_version() == 301, _health_version()
+print("4. version ?v=301, routes 191, backup 55, health 209 OK")
 
 HARNESS_PRELUDE = r'''
 "use strict";
@@ -439,10 +439,10 @@ _run_node_harness()
 
 # --- 6. Served assets: version + markers + neighbours. ----------------
 html = c.get("/webapp/").text
-assert html.count("?v=300") == 5, html.count("?v=300")
+assert html.count("?v=301") == 5, html.count("?v=301")
 assert "?v=20" + "8" not in html
-assert "app.js?v=300" in html and "games.js?v=300" in html
-assert "style.css?v=300" in html and "three.min.js?v=300" in html
+assert "app.js?v=301" in html and "games.js?v=301" in html
+assert "style.css?v=301" in html and "three.min.js?v=301" in html
 served_games = c.get("/webapp/games.js").text
 for marker in ("plane-landing", "Island Plane Landing", "pl-yoke",
                "pl-throttle", "pl-map", "pl-speed", "pl-phase",
@@ -450,12 +450,12 @@ for marker in ("plane-landing", "Island Plane Landing", "pl-yoke",
                "requestAnimationFrame"):
     assert marker in served_games, marker
 served_js = c.get("/webapp/app.js").text
-assert "4 games are built in" in served_js
+assert "5 games are built in" in served_js
 css = c.get("/webapp/style.css").text
 for marker in ("Phase 209 — Island Plane Landing", ".pl-wrap",
                ".pl-yoke", ".pl-thr-handle", ".pl-over",
                "#view-game.immersive .pl-wrap"):
     assert marker in css, marker
-print("6. served assets ?v=300 + markers OK")
+print("6. served assets ?v=301 + markers OK")
 
 print("PHASE 209 OK (Island Plane Landing)")

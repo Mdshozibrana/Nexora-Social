@@ -6,7 +6,7 @@ Removal guards (Phase 159/161 pattern): the 10 removed games'
 ids, titles, helpers (dpad/swipe/GX_CANVAS_BG) and board CSS must
 be gone from the code; the 4 kept games stay present with their
 Phase 198 SVG icons and openable via openGame; mascot + Nexa say
-4 games (EN + BN); the Games section stays dark green with the
+5 games (EN + BN); the Games section stays dark green with the
 Phase 197 buttons. Plain script (run.sh runs it directly).
 """
 import os
@@ -53,6 +53,7 @@ KEPT = {
     "forest-drive": ("Forest Drive", ["E5484D", "6B7280", "BFE3F2"]),
     "runner-rush": ("Runner Rush", ["F97316", "1F2937"]),
     "plane-landing": ("Island Plane Landing", ["0D9488", "F59E0B", "0C2115"]),
+    "highway-drive": ("Highway Drive", ["0E2233", "F59E0B", "7FC8F8"]),
 }
 # The removed games are named exactly once in games.js — in the
 # header comment, as the removal record. Name checks run against
@@ -60,10 +61,10 @@ KEPT = {
 GAMES_BODY = GAMES.split("were removed in Phase 212.\n", 1)[1]
 
 # --- 1. Removal guards: ids, titles, helpers gone. -------------------
-assert GAMES.count("registerGame({") == 4, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 5, GAMES.count("registerGame({")
 ids = re.findall(r'\n  id: "([\w-]+)",', GAMES)
 assert ids == ["archery", "forest-drive", "runner-rush",
-               "plane-landing"], ids
+               "plane-landing", "highway-drive"], ids
 for gid, name in REMOVED.items():
     assert f'id: "{gid}"' not in GAMES, gid
     assert name not in GAMES_BODY, name
@@ -75,14 +76,14 @@ for old in ('"#14141f"', '"#101408"', '"#070714"', '"#0B1035"',
             '"rgba(7,7,20,.85)"', '"rgba(12,33,21,.85)"',
             '"#b7c25e"', '"#8ED6F2"'):
     assert old not in GAMES, f"removed-game fill still present: {old}"
-print("1. removal guards OK (10 ids/titles/helpers/fills gone, 4 kept)")
+print("1. removal guards OK (10 ids/titles/helpers/fills gone, 5 kept)")
 
 # --- 2. Kept games: defs, titles, SVG icons. -------------------------
 pat = re.compile(
     r'id: "([\w-]+)", icon: \'(<svg.*?</svg>)\', name: "([^"]+)",'
     r'\s*title: "([^"]+)",', re.DOTALL)
 defs = pat.findall(GAMES)
-assert len(defs) == 4, len(defs)
+assert len(defs) == 5, len(defs)
 assert [d[0] for d in defs] == list(KEPT), [d[0] for d in defs]
 for gid, icon, name, title in defs:
     exp_title, markers = KEPT[gid]
@@ -91,26 +92,26 @@ for gid, icon, name, title in defs:
     ET.fromstring(icon)
     for m in markers:
         assert m in icon, "%s icon missing %r" % (gid, m)
-print("2. kept games OK (4 defs, titles, SVG tiles)")
+print("2. kept games OK (5 defs, titles, SVG tiles)")
 
-# --- 3. Mascot + Nexa say 4 games (EN + BN). -------------------------
-assert "4 games are built in — Archery, Forest Drive, Runner Rush and Island Plane Landing." in JS, \
+# --- 3. Mascot + Nexa say 5 games (EN + BN). -------------------------
+assert "5 games are built in — Archery, Forest Drive, Runner Rush, Island Plane Landing and Highway Drive." in JS, \
     "mascot tip must name the 4 kept games"
 assert "14 games" not in JS, "stale 14-games mascot tip"
 for name in REMOVED.values():
     assert name not in JS, f"removed game {name} still in app.js"
-assert "4 games" in MAIN and "Island Plane Landing" in MAIN, \
-    "Nexa must know 4 games"
+assert "5 games" in MAIN and "Island Plane Landing" in MAIN, \
+    "Nexa must know 5 games"
 # 237: was 5 — the 5th was the Bengali duplicate of the games
 # sentence in the fallback, removed when it went English-only.
 assert MAIN.count("Island Plane Landing") == 4, \
     MAIN.count("Island Plane Landing")
-assert "The Games page has 4 games" in MAIN, "Nexa must say 4 games"
+assert "The Games page has 5 games" in MAIN, "Nexa must say 5 games"
 assert "14 games" not in MAIN, "stale 14-games in Nexa knowledge"
 assert "১৪টা গেম" not in MAIN, "stale ১৪টা in Nexa knowledge"
 for name in ("Snake", "Tetris", "Pac-Man"):
     assert name not in MAIN, f"removed game {name} still in main.py"
-print("3. mascot + Nexa know 4 games OK")
+print("3. mascot + Nexa know 5 games OK")
 
 # --- 4. CSS: per-game boards gone, section + buttons kept. ------------
 for bit in (".mem-grid", ".mem-card", ".mine-grid", ".mine-cell",
@@ -127,7 +128,7 @@ for m in ("Phase 226",
     assert m in CSS, f"kept-games CSS marker lost: {m}"
 print("4. CSS OK (boards gone, themed section + buttons kept)")
 
-# --- 5. Node harness: grid builds 4 cards, each opens. ---------------
+# --- 5. Node harness: grid builds 5 cards, each opens. ---------------
 HARNESS_PRELUDE = r'''
 function assert(c, m) { if (!c) throw new Error("ASSERT: " + m); }
 function makeEl(tag) {
@@ -162,13 +163,14 @@ function showView() {}
 '''
 
 HARNESS_MAIN = r'''
-assert(GameRegistry.length === 4, "4 games registered, got " + GameRegistry.length);
+assert(GameRegistry.length === 5, "5 games registered, got " + GameRegistry.length);
 const grid = $("game-grid");
-assert(grid.children.length === 4, "4 cards rendered, got " + grid.children.length);
+assert(grid.children.length === 5, "5 cards rendered, got " + grid.children.length);
 const EXPECT = {
   "archery": ["E5484D", "8B5E34"], "forest-drive": ["E5484D", "6B7280"],
   "runner-rush": ["F97316", "1F2937"],
   "plane-landing": ["0D9488", "F59E0B", "0C2115"],
+  "highway-drive": ["0E2233", "F59E0B"],
 };
 GameRegistry.forEach((g, i) => {
   const card = grid.children[i];
@@ -206,24 +208,24 @@ assert r.returncode == 0, "node --check failed:\n" + r.stderr
 r = subprocess.run(["node", path], capture_output=True, text=True, timeout=30)
 assert r.returncode == 0, "harness failed:\n" + r.stdout + r.stderr
 assert "HARNESS OK" in r.stdout, r.stdout
-print("5. node harness OK (4 cards render SVG icons, each opens)")
+print("5. node harness OK (5 cards render SVG icons, each opens)")
 
 # --- 6. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=300") == 5, HTML.count("?v=300")
+assert HTML.count("?v=301") == 5, HTML.count("?v=301")
 assert "?v=21" + "1" not in HTML, "stale ?v=211 in shell"
-assert "app.js?v=300" in HTML and "games.js?v=300" in HTML
-assert "style.css?v=300" in HTML
-assert 'menu_url.rstrip("/") + "/?v=300"' in BOT
+assert "app.js?v=301" in HTML and "games.js?v=301" in HTML
+assert "style.css?v=301" in HTML
+assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
 assert ("/?v=21" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
-assert _health_version() == 300, _health_version()
-print("6. version ?v=300, routes 196, backup 55, health 212 OK")
+assert _health_version() == 301, _health_version()
+print("6. version ?v=301, routes 196, backup 55, health 212 OK")
 
 # --- 7. Served assets carry the removal. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=300") == 5, html.count("?v=300")
+assert html.count("?v=301") == 5, html.count("?v=301")
 assert ("?v=21" + "1") not in html
 served_games = c.get("/webapp/games.js").text
 for gid in REMOVED:
@@ -232,11 +234,11 @@ for gid in KEPT:
     assert f'id: "{gid}"' in served_games, gid
 assert "GX_CANVAS_BG" not in served_games
 served_js = c.get("/webapp/app.js").text
-assert "4 games are built in" in served_js
+assert "5 games are built in" in served_js
 assert "14 games" not in served_js
 css = c.get("/webapp/style.css").text
 assert ".mem-card" not in css and ".mine-cell" not in css
 assert ".g2048-cell" not in css
-print("7. served assets OK (4 games, no removed code)")
+print("7. served assets OK (5 games, no removed code)")
 
 print("PHASE 212 OK (only Archery, Forest Drive, Runner Rush, Island Plane Landing)")

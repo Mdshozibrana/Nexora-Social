@@ -95,8 +95,8 @@ with TestClient(app) as c:
         "Phase 111 cache gone"
     print("Phase 108/109/110/111 markers OK")
 
-    for asset in ("style.css?v=300", "app.js?v=300", "games.js?v=300"):
+    for asset in ("style.css?v=301", "app.js?v=301", "games.js?v=301"):
         assert asset in html, asset
-    print("asset version ?v=300 OK")
+    print("asset version ?v=301 OK")
 
 print("PHASE 112 OK")

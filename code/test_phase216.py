@@ -206,7 +206,7 @@ assert ".vc-card {" in CSS
 print("5. CSS fixed palettes per template OK")
 
 # --- 6. Games untouched --------------------------------------------------
-assert GAMES.count("registerGame({") == 4, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 5, GAMES.count("registerGame({")
 assert "visitingCard" not in GAMES
 assert "CARD_DESIGNS" not in GAMES
 print("6. games untouched (4 kept games) OK")
@@ -218,19 +218,19 @@ assert JS.count("{thumb: true}") == 13, JS.count("{thumb: true}")
 print("7. Phase 214/215 markers intact OK")
 
 # --- 8. Version pins + routes + backup + health -------------------------
-assert HTML.count("?v=300") == 5, HTML.count("?v=300")
+assert HTML.count("?v=301") == 5, HTML.count("?v=301")
 assert "?v=21" + "5" not in HTML, "shell still on the previous version"
-assert "app.js?v=300" in HTML and "games.js?v=300" in HTML
-assert "style.css?v=300" in HTML
-assert 'menu_url.rstrip("/") + "/?v=300"' in BOT
+assert "app.js?v=301" in HTML and "games.js?v=301" in HTML
+assert "style.css?v=301" in HTML
+assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
 assert ("/?v=21" + "5") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
-assert _health_version() == 300, _health_version()
+assert _health_version() == 301, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
-print("8. version ?v=300, routes 196, backup 55, health 216 OK")
+print("8. version ?v=301, routes 196, backup 55, health 216 OK")
 
 # --- 9. Negative control: harness must fail on pre-216 app.js -----------
 # Pinned to the fixed Phase 215 commit eb47b4c (NOT HEAD — HEAD moves

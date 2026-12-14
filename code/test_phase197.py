@@ -17,7 +17,7 @@ uses wrap.clientHeight instead of the fixed 3:2 box). (4) Game
 buttons get vivid gradients + white bold labels + a pressed state —
 with wrap/stage-qualified selectors that beat `html[data-theme]
 button`. Mini-games keep their designed canvas sizes, centred in the
-stage — no exception needed, the shell applies to all 4 games.
+stage — no exception needed, the shell applies to all 5 games.
 """
 import hashlib
 import hmac
@@ -595,13 +595,13 @@ def _test_showview_source():
 
 def _test_size_renderer_source():
     js = open(os.path.join(ROOT, "webapp/games.js")).read()
-    assert js.count('classList.contains("immersive")') == 3, \
-        "all three 3D sizeRenderers must read the immersive class"
-    assert js.count("wrap.clientHeight") == 6, \
-        "all three 3D sizeRenderers must size from wrap.clientHeight (2x each: guard + value)"
-    assert js.count("typeof document !== \"undefined\" && document.getElementById") == 3, \
-        "all three guards must survive the node harness (no getElementById)"
-    print("sizeRenderer source OK (FD + RR + PL immersive sizing with harness guard)")
+    assert js.count('classList.contains("immersive")') == 4, \
+        "all four 3D sizeRenderers must read the immersive class"
+    assert js.count("wrap.clientHeight") == 8, \
+        "all four 3D sizeRenderers must size from wrap.clientHeight (2x each: guard + value)"
+    assert js.count("typeof document !== \"undefined\" && document.getElementById") == 4, \
+        "all four guards must survive the node harness (no getElementById)"
+    print("sizeRenderer source OK (FD + RR + PL + HW immersive sizing with harness guard)")
 
 
 with TestClient(app) as c:
@@ -624,19 +624,19 @@ with TestClient(app) as c:
     _test_showview_source()
     _test_size_renderer_source()
 
-    # 5. Static: 4 games registered, no points (Phase 209's plane game kept).
+    # 5. Static: 5 games registered, no points (Phase 209's plane game kept).
     games_js = open(os.path.join(ROOT, "webapp/games.js")).read()
-    assert games_js.count("registerGame({") == 4, games_js.count("registerGame({")
+    assert games_js.count("registerGame({") == 5, games_js.count("registerGame({")
     js = open(os.path.join(ROOT, "webapp/app.js")).read()
-    assert "4 games are built in" in js, "mascot tip must say 4 games"
-    print("static OK (4 games registered; plane game kept; FD/RR mechanics unchanged)")
+    assert "5 games are built in" in js, "mascot tip must say 5 games"
+    print("static OK (5 games registered; plane game kept; FD/RR mechanics unchanged)")
 
     # 6. Served assets: version + markers + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=300") == 5, html.count("?v=300")
+    assert html.count("?v=301") == 5, html.count("?v=301")
     assert "?v=19" + "6" not in html
-    assert "app.js?v=300" in html and "style.css?v=300" in html
-    assert "games.js?v=300" in html and "three.min.js?v=300" in html
+    assert "app.js?v=301" in html and "style.css?v=301" in html
+    assert "games.js?v=301" in html and "three.min.js?v=301" in html
     served_games = c.get("/webapp/games.js").text
     for marker in ("forest-drive", "runner-rush", "_imm197",
                    "wrap.clientHeight", "fd-map", "fd-speed", "fd-touch",
@@ -646,7 +646,7 @@ with TestClient(app) as c:
     served_js = c.get("/webapp/app.js").text
     assert 'toggle("immersive"' in served_js, "served app.js must toggle immersive"
     assert 'toggle("game-open"' in served_js, "served app.js must toggle game-open"
-    assert "4 games are built in" in served_js
+    assert "5 games are built in" in served_js
     css = c.get("/webapp/style.css").text
     for marker in ("#view-game.immersive", ".fd-wrap .fd-gas",
                    ".fd-wrap .fd-brake", ".rr-wrap .rr-steer",
@@ -656,12 +656,12 @@ with TestClient(app) as c:
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 235, len(paths)
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 300, h
+    assert h["version"] == 301, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 68, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=300"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=300)")
+    assert 'menu_url.rstrip("/") + "/?v=301"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=301)")
 
 print("PHASE 197 OK")

@@ -79,20 +79,20 @@ def H(uid, name, username=None):
 ALICE = H(701, "Alice", "alice300")
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=300") == 5, HTML.count("?v=300")
-assert ("?v=29" + "9") not in HTML
-assert JS.count("?v=300") == 4, JS.count("?v=300")
-assert ("?v=29" + "9") not in JS
-assert 'menu_url.rstrip("/") + "/?v=300"' in BOT
-assert ("/?v=29" + "9") not in BOT
-assert _health_version() == 300, _health_version()
+assert HTML.count("?v=301") == 5, HTML.count("?v=301")
+assert ("?v=30" + "0") not in HTML
+assert JS.count("?v=301") == 4, JS.count("?v=301")
+assert ("?v=30" + "0") not in JS
+assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
+assert ("/?v=30" + "0") not in BOT
+assert _health_version() == 301, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=300, routes 235, backup 68, health 300 OK")
+print("1. version ?v=301, routes 235, backup 68, health 301 OK")
 
 # --- 2. Controls uncovered + endless road wiring --------------------------
 assert "body.game-open .bottom-nav { display: none; }" in CSS
@@ -144,7 +144,7 @@ print("4b. node harness fails on pre-300 files OK")
 
 # --- 5. Served assets ------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=300") == 5
+assert html.count("?v=301") == 5
 served_games = c.get("/webapp/games.js").text
 assert "const BIOMES = [" in served_games
 served_css = c.get("/webapp/style.css").text

@@ -26,7 +26,7 @@ strips (the product), the skeleton pulse, the press scale.
 UNCHANGED (guarded here): the 10 notification toggles' behaviour,
 the Theme shade picker, the App PIN set/change/forgot flow (Phase
 210), the Portfolio toggle, Help & Support actions, all Settings
-endpoints, routes 235, backup 68 tables; the 4 games.
+endpoints, routes 235, backup 68 tables; the 5 games.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -104,17 +104,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=300, routes 235, backup 68, health 233. --------
-assert HTML.count("?v=300") == 5, HTML.count("?v=300")
+# --- 1. Version pins: ?v=301, routes 235, backup 68, health 233. --------
+assert HTML.count("?v=301") == 5, HTML.count("?v=301")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=300") == 4, JS.count("?v=300")
+assert JS.count("?v=301") == 4, JS.count("?v=301")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=300"' in BOT
-assert _health_version() == 300, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
+assert _health_version() == 301, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
-print("1. version ?v=300, routes 235, backup 68, health 233 OK")
+print("1. version ?v=301, routes 235, backup 68, health 233 OK")
 
 # --- 2. Shell: plain Settings title, sprite 52 incl. 7 new symbols. -----
 SETTINGS = HTML[HTML.index('id="view-settings"'):]
@@ -336,7 +336,7 @@ r = c.get("/me/wallet", headers=ALICE)
 assert r.status_code == 200, r.text
 assert set(r.json()) == {"wallet_network", "wallet_address"}, r.json()
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 300, r.text
+assert r.status_code == 200 and r.json()["version"] == 301, r.text
 print("5. behaviour: notif prefs, PIN status, theme, wallet endpoints OK")
 
 # --- 6. Node harness: positive + negative control. -------------------------
@@ -368,7 +368,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=300") == 5, html.count("?v=300")
+assert html.count("?v=301") == 5, html.count("?v=301")
 assert ("?v=27" + "0") not in html
 assert '<h2 class="view-title">Settings</h2>' in html
 served_js = c.get("/webapp/app.js").text
@@ -382,12 +382,12 @@ assert served_css.count("Phase 233 — Settings unslop") == 1
 assert "settings-skel-pulse" in served_css
 print("7. served assets OK")
 
-# --- 8. The 4 games are untouched. -----------------------------------------
+# --- 8. The 5 games are untouched. -----------------------------------------
 for name in ("Archery", "Forest Drive", "Runner Rush",
              "Island Plane Landing"):
     assert name in JS, name
-assert "4 games are built in — Archery, Forest Drive, Runner Rush " \
-    "and Island Plane Landing." in JS
+assert "5 games are built in — Archery, Forest Drive, Runner Rush, " \
+    "Island Plane Landing and Highway Drive." in JS
 print("8. games untouched OK")
 
 print("ALL PHASE 233 CHECKS PASSED")

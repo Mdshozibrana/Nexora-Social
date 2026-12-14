@@ -509,30 +509,30 @@ with TestClient(app) as c:
     # 2. Node harness: real game start against DOM + THREE stubs.
     _run_node_harness()
 
-    # 3. Static: 4 games, Nexa + mascot know the 4 kept, no points.
+    # 3. Static: 5 games, Nexa + mascot know the 4 kept, no points.
     games_js = open(os.path.join(ROOT, "webapp/games.js")).read()
-    assert games_js.count("registerGame({") == 4, games_js.count("registerGame({")
+    assert games_js.count("registerGame({") == 5, games_js.count("registerGame({")
     js = open(os.path.join(ROOT, "webapp/app.js")).read()
-    assert "4 games are built in" in js, "mascot tip must say 4 games"
+    assert "5 games are built in" in js, "mascot tip must say 5 games"
     assert "Runner Rush" in js, "mascot tip must name Runner Rush"
     assert "12 games" not in js, "old 12-games tip must be gone"
     assert "14 games" not in js, "old 14-games tip must be gone"
     main_py = open(os.path.join(ROOT, "app/main.py")).read()
-    assert "4 games" in main_py and "Runner Rush" in main_py, \
-        "Nexa must know 4 games incl. Runner Rush"
-    assert "The Games page has 4 games" in main_py, "Nexa answer must say 4 games"
+    assert "5 games" in main_py and "Runner Rush" in main_py, \
+        "Nexa must know 5 games incl. Runner Rush"
+    assert "The Games page has 5 games" in main_py, "Nexa answer must say 5 games"
     assert "১৩টা গেম" not in main_py, "old ১৩টা Nexa text must be gone"
     assert "১৪টা গেম" not in main_py, "old ১৪টা Nexa text must be gone"
     assert "12 games" not in main_py, "old 12-games Nexa text must be gone"
     assert "১২টা গেম" not in main_py, "old ১২টা Nexa text must be gone"
-    print("static OK (4 games registered; Nexa + mascot updated; no points)")
+    print("static OK (5 games registered; Nexa + mascot updated; no points)")
 
     # 4. Served assets: version + markers + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=300") == 5, html.count("?v=300")
+    assert html.count("?v=301") == 5, html.count("?v=301")
     assert "?v=19" + "5" not in html
-    assert "app.js?v=300" in html and "style.css?v=300" in html
-    assert "games.js?v=300" in html and "three.min.js?v=300" in html
+    assert "app.js?v=301" in html and "style.css?v=301" in html
+    assert "games.js?v=301" in html and "three.min.js?v=301" in html
     served_games = c.get("/webapp/games.js").text
     for marker in ("runner-rush", "Runner Rush", "rr-picker", "rr-hud",
                    "rr-progress", "nx_runnerrush_best", "tide gate",
@@ -544,7 +544,7 @@ with TestClient(app) as c:
     assert "from \"react\"" not in served_games, "no React in served games.js"
     assert "framer-motion" not in served_games, "no framer-motion in served games.js"
     served_js = c.get("/webapp/app.js").text
-    assert "4 games are built in" in served_js
+    assert "5 games are built in" in served_js
     css = c.get("/webapp/style.css").text
     for marker in (".rr-wrap", ".rr-canvas", ".rr-hud", ".rr-picker",
                    ".rr-pick-card", ".rr-touch", ".rr-btn", ".rr-steer",
@@ -555,12 +555,12 @@ with TestClient(app) as c:
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 235, len(paths)
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 300, h
+    assert h["version"] == 301, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 68, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=300"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=300)")
+    assert 'menu_url.rstrip("/") + "/?v=301"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=301)")
 
 print("PHASE 196 OK")

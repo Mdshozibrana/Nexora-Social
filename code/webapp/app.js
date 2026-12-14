@@ -638,8 +638,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=300"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=300")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=301"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=301")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -816,8 +816,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=300"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=300")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=301"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=301")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -16121,7 +16121,7 @@ const MASCOT_TIPS_BY_VIEW = {
     "Share a post from its ⋮ menu to send it to someone you follow.",
   ],
   games: [
-    "4 games are built in — Archery, Forest Drive, Runner Rush and Island Plane Landing.",
+    "5 games are built in — Archery, Forest Drive, Runner Rush, Island Plane Landing and Highway Drive.",
     "Tap a game card to play it right inside the app.",
   ],
   game: [

@@ -14,7 +14,7 @@ for gid in ('id: "flappy"', 'id: "g2048"', 'id: "pacman"',
             'id: "memory"', 'id: "pong"', 'id: "invaders"',
             'id: "mines"'):
     assert gid not in JS, gid
-assert JS.count("registerGame({") == 4, JS.count("registerGame({")
+assert JS.count("registerGame({") == 5, JS.count("registerGame({")
 for marker in ("Flappy Bird", "Pac-Man", "chase the 2048 tile"):
     assert marker not in JS_BODY, marker
 assert "g2048-grid" not in JS and "g2048-grid" not in CSS

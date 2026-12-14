@@ -114,7 +114,7 @@ assert ".game-card .g-icon svg { width: 44px; height: 44px;" in CSS
 # golds and the plane game its score texture gold.
 assert "0xFDE68A" in GAMES, "Runner Rush cloud gold lost"
 assert '"#FDE68A"' in GAMES, "plane score texture gold lost"
-assert GAMES.count("registerGame({") == 4, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 5, GAMES.count("registerGame({")
 # The Phase 37 lamp is untouched (its own dark overlay).
 assert "#games-dark { position: absolute; inset: 0; z-index: 6;" in CSS
 assert "background: #0a0612;" in CSS
@@ -163,21 +163,21 @@ DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 with TestClient(app) as c:
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=300") == 5, html.count("?v=300")
+    assert html.count("?v=301") == 5, html.count("?v=301")
     assert ("?v=22" + "5") not in html
-    assert "app.js?v=300" in html and "games.js?v=300" in html
-    assert "style.css?v=300" in html
+    assert "app.js?v=301" in html and "games.js?v=301" in html
+    assert "style.css?v=301" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=300") == 4, js.count("?v=300")
+    assert js.count("?v=301") == 4, js.count("?v=301")
     assert ("?v=22" + "5") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=300"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
     assert ("/?v=22" + "5") not in BOT
     assert html.count('<symbol id="ic-') == 60, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 235, len(paths)
     assert len(main_mod._BACKUP_TABLES) == 68, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 300, main_mod._health_version()
+    assert main_mod._health_version() == 301, main_mod._health_version()
     print("version pins + routes + backup + health + sprite OK")
 
     # --- app.js parses + the Node harness proves the theme ---

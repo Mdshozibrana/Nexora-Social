@@ -5232,3 +5232,35 @@ body.game-open .fd-touch, body.game-open .rr-touch, body.game-open .pl-touch { b
 .fd-wrap .fd-help-btn { position: absolute; top: 10px; left: 12px; width: 36px; height: 36px; min-width: 36px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(10, 16, 28, .72); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; z-index: 4; }
 .fd-panel { top: 54px; }
 @media (max-width: 380px) { .fd-btn { min-width: 56px; height: 56px; } }
+
+/* --------------------------------------------- Phase 301: Highway Drive -- */
+/* Premium cockpit truck game HUD: glass chips, 56px+ touch targets
+   clear of the safe area, loading veil. Weights <= 600, radii 12px,
+   no gradients (EOF-slice rules). */
+.hw-wrap { position: relative; width: 100%; }
+.hw-canvas { display: block; width: 100%; height: auto; border-radius: 12px; background: #0E2233; touch-action: none; }
+.hw-load { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #E8F4FC; background: rgba(8, 18, 28, .72); border-radius: 12px; font-size: 15px; font-weight: 600; z-index: 6; }
+.hw-panel { position: absolute; top: 54px; left: 8px; background: rgba(10, 16, 28, .82); border: 1px solid rgba(255, 255, 255, .16); border-radius: 12px; padding: 8px 10px; color: #F1F5F9; font-size: 11.5px; line-height: 1.5; max-width: 62%; z-index: 5; }
+.hw-panel b { font-size: 12.5px; font-weight: 600; }
+.hw-wrap .hw-x { position: absolute; top: 2px; right: 6px; background: transparent; border: 0; color: #CBD5E1; font-size: 16px; padding: 2px 4px; cursor: pointer; }
+.hw-row { display: flex; gap: 8px; white-space: nowrap; }
+.hw-key { font-weight: 600; color: #FBBF24; min-width: 74px; }
+.hw-wrap .hw-help-btn, .hw-wrap .hw-sound-btn { position: absolute; top: 10px; width: 36px; height: 36px; min-width: 36px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(10, 16, 28, .72); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; z-index: 4; }
+.hw-wrap .hw-help-btn { left: 12px; }
+.hw-wrap .hw-sound-btn { left: 56px; }
+.hw-dist { position: absolute; top: 10px; right: 12px; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .7); text-align: right; line-height: 1.3; background: rgba(10, 16, 28, .72); border: 1px solid rgba(255, 255, 255, .18); border-radius: 12px; padding: 5px 10px; font-size: 12px; font-weight: 600; z-index: 4; }
+.hw-speed { position: absolute; left: 50%; transform: translateX(-50%); bottom: 86px; color: #fff; text-align: center; line-height: 1; background: rgba(10, 16, 28, .66); border: 1px solid rgba(255, 255, 255, .2); border-radius: 12px; padding: 6px 14px; z-index: 4; }
+.hw-speed b { font-size: 30px; font-weight: 600; }
+.hw-speed span { font-size: 12px; margin-left: 3px; opacity: .85; }
+.hw-touch { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.hw-steer, .hw-pedals { display: flex; gap: 10px; }
+.hw-wrap .hw-btn { touch-action: none; user-select: none; -webkit-user-select: none; min-width: 64px; height: 60px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .4); background: #334155; color: #F8FAFC; font-size: 17px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
+.hw-wrap .hw-btn:active { transform: scale(.94); }
+.hw-wrap .hw-gas { background: #15803D; min-width: 80px; }
+.hw-wrap .hw-brake { background: #B91C1C; }
+.hw-wrap .hw-left, .hw-wrap .hw-right { background: #1D4ED8; }
+#view-game.immersive .hw-wrap { flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; }
+#view-game.immersive .hw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; }
+#view-game.immersive .hw-touch { position: absolute; left: 12px; right: 12px; bottom: 12px; margin-top: 0; z-index: 3; }
+body.game-open .hw-touch { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 380px) { .hw-wrap .hw-btn { min-width: 58px; height: 58px; } .hw-speed b { font-size: 25px; } }

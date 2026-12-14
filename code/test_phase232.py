@@ -19,7 +19,7 @@ in 219/221) for the wide / searchbar / earn-rate buttons — with
 :not(.danger-btn) so the red delete button survives.
 UNCHANGED (guarded here): the Phase 194 glassy TOTP gate (byte-
 identical region vs commit 2d6104a); the 15 sections' CONTENT and
-ORDER; all admin behaviour, routes 235, backup 68 tables; the 4 games.
+ORDER; all admin behaviour, routes 235, backup 68 tables; the 5 games.
 Plain script (run.sh runs it directly).
 """
 import hashlib
@@ -97,17 +97,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=300, routes 235, backup 68, health 232. --------
-assert HTML.count("?v=300") == 5, HTML.count("?v=300")
+# --- 1. Version pins: ?v=301, routes 235, backup 68, health 232. --------
+assert HTML.count("?v=301") == 5, HTML.count("?v=301")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=300") == 4, JS.count("?v=300")
+assert JS.count("?v=301") == 4, JS.count("?v=301")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=300"' in BOT
-assert _health_version() == 300, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
+assert _health_version() == 301, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
-print("1. version ?v=300, routes 235, backup 68, health 232 OK")
+print("1. version ?v=301, routes 235, backup 68, health 232 OK")
 
 # --- 2. Shell: hero plain, nav 25 icon buttons in order, headers plain,
 # sprite 45 incl. the 5 new admin symbols. --------------------------------
@@ -309,7 +309,7 @@ for h in (ALICE, BOB, ADMIN):
     r = c.post("/auth", json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 300, r.text
+assert r.status_code == 200 and r.json()["version"] == 301, r.text
 r = c.get("/admin/stats", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert r.json()["users"] == 4, r.json()  # Alice + Bob + Admin + seeded official (id 1)
@@ -348,7 +348,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=300") == 5, html.count("?v=300")
+assert html.count("?v=301") == 5, html.count("?v=301")
 assert ("?v=27" + "0") not in html
 assert '<div class="obs-greet">Admin panel</div>' in html
 served_js = c.get("/webapp/app.js").text
@@ -361,12 +361,12 @@ assert served_css.count("Phase 232 — Admin unslop") == 1
 assert "livePulse" not in served_css
 print("7. served assets OK")
 
-# --- 8. The 4 games are untouched. -----------------------------------------
+# --- 8. The 5 games are untouched. -----------------------------------------
 for name in ("Archery", "Forest Drive", "Runner Rush",
              "Island Plane Landing"):
     assert name in JS, name
-assert "4 games are built in — Archery, Forest Drive, Runner Rush " \
-    "and Island Plane Landing." in JS
+assert "5 games are built in — Archery, Forest Drive, Runner Rush, " \
+    "Island Plane Landing and Highway Drive." in JS
 print("8. games untouched OK")
 
 print("ALL PHASE 232 CHECKS PASSED")

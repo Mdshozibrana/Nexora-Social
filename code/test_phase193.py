@@ -30,7 +30,7 @@ needing Postgres in CI):
     (id 1 parent id 2) — both restore in the right order.
 (f) endpoint: POST /admin/restore with the chain payload returns
     200 and the rows land (the live path, FK-enforced).
-(g) version pins: shell ?v=300 (x10), old version gone, bot menu
+(g) version pins: shell ?v=301 (x10), old version gone, bot menu
     URL bumped, /admin/health version 193, backup 52 tables.
 No BACKUP_ENCRYPTION_KEY in this env, so plaintext restores are
 accepted (same as test_phase107/192). Plain script (run.sh runs
@@ -246,19 +246,19 @@ print("endpoint restore OK (FK-enforced, 200)")
 with TestClient(app, raise_server_exceptions=False) as c:
     r = c.get("/health")
     assert r.status_code == 200, r.text
-    assert HTML.count("?v=300") == 5, HTML.count("?v=300")
-    assert "app.js?v=300" in HTML and "games.js?v=300" in HTML
+    assert HTML.count("?v=301") == 5, HTML.count("?v=301")
+    assert "app.js?v=301" in HTML and "games.js?v=301" in HTML
     assert ("?v=19" + "2") not in HTML
     BOT = open(os.path.join(BASE, "app", "bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=300"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
     app.dependency_overrides[admin_user] = lambda: object()
     try:
         r = c.get("/admin/health")
         assert r.status_code == 200, r.text
         h = r.json()
-        assert h["version"] == 300, h["version"]
+        assert h["version"] == 301, h["version"]
     finally:
         app.dependency_overrides.clear()
 assert len(main_mod._BACKUP_TABLES) == 68, len(main_mod._BACKUP_TABLES)
-print("version ?v=300 + routes 184 + backup 52 OK")
+print("version ?v=301 + routes 184 + backup 52 OK")
 print("PHASE 193 ALL OK")

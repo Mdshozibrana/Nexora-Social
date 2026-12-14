@@ -246,7 +246,7 @@ print("5. TOTP gate untouched OK")
 
 # --- 6. Served assets: version + markers. -------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=300") == 5, html.count("?v=300")
+assert html.count("?v=301") == 5, html.count("?v=301")
 assert "?v=21" + "7" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("deriveTheme", "THEME_PALETTES", "totpGateAdmin",
@@ -258,7 +258,7 @@ for marker in ("Phase 218 — Admin Dashboard, themed", ".pin-doorbrand",
     assert marker in served_css, marker
 assert "#0D0D17" not in served_css and "#8B5CF6" not in served_css, \
     "Obsidian literals in served CSS"
-print("6. served assets ?v=300 + markers OK")
+print("6. served assets ?v=301 + markers OK")
 
 # --- 7. Server guards unchanged. -----------------------------------------
 r = c.get("/me/notification-prefs", headers=ALICE)
@@ -269,27 +269,27 @@ assert r.json().get("ok") is True, r.text
 print("7. server guards OK")
 
 # --- 8. Games untouched. ---------------------------------------------------
-assert GAMES.count("registerGame({") == 4, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 5, GAMES.count("registerGame({")
 for name in ("Archery", "Forest Drive", "Runner Rush", "Island Plane"):
     assert name in GAMES, name
 assert "Phase 218" not in GAMES and "totp" not in GAMES.lower()
 print("8. games untouched (4 kept games) OK")
 
 # --- 9. Version pins + routes + backup + health. --------------------------
-assert HTML.count("?v=300") == 5, HTML.count("?v=300")
+assert HTML.count("?v=301") == 5, HTML.count("?v=301")
 assert "?v=21" + "7" not in HTML, "shell still on the previous version"
-assert "app.js?v=300" in HTML and "games.js?v=300" in HTML
-assert "style.css?v=300" in HTML
-assert 'menu_url.rstrip("/") + "/?v=300"' in BOT
+assert "app.js?v=301" in HTML and "games.js?v=301" in HTML
+assert "style.css?v=301" in HTML
+assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
 assert ("/?v=21" + "7") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
-assert _health_version() == 300, _health_version()
+assert _health_version() == 301, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.text
 assert r.json().get("ok") is True, r.text
-print("9. version ?v=300, routes 235, backup 68, health 232 OK")
+print("9. version ?v=301, routes 235, backup 68, health 232 OK")
 
 # --- 10. Contact sheet exists. --------------------------------------------
 sheet = os.path.join(DESIGNS, "phase218_admin.html")

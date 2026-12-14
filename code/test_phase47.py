@@ -18,7 +18,7 @@ for marker in ("Space Invaders", "Minesweeper", "first to 7"):
     assert marker not in JS_BODY, marker
 assert "mine-grid" not in JS and "mine-grid" not in CSS
 assert ".mine-cell" not in CSS and ".mine-open" not in CSS
-assert JS.count("registerGame({") == 4, JS.count("registerGame({")
+assert JS.count("registerGame({") == 5, JS.count("registerGame({")
 for gid in ('id: "archery"', 'id: "forest-drive"',
             'id: "runner-rush"', 'id: "plane-landing"'):
     assert gid in JS, gid

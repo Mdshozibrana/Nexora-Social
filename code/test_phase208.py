@@ -56,11 +56,11 @@ for old in ('"#14141f"', '"#101408"', '"#070714"', '"#0B1035"',
             'ctx.fillStyle = "rgba(12,33,21,.85)";'):
     assert old not in GAMES, f"removed-game fill still present: {old}"
 # All 4 kept games registered; 197 buttons + 198 icons wired.
-assert GAMES.count("registerGame({") == 4, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 5, GAMES.count("registerGame({")
 for m in ("fd-gas", "fd-brake", "fd-left", "fd-right", "rr-steer",
           "g-icon", "game-card"):
     assert m in GAMES, f"Phase 197/198 marker lost: {m}"
-print("1. games.js: 2D canvases + GX board gone, 4 games kept OK")
+print("1. games.js: 2D canvases + GX board gone, 5 games kept OK")
 
 # --- 2. CSS: themed room (Phase 226 replaced the Phase 208 dark green). ---
 import re
@@ -115,17 +115,17 @@ assert ".game-card .g-icon svg { width: 44px; height: 44px;" in CSS, \
 print("2. CSS: themed room, var discipline, buttons/icons kept OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=300") == 5, HTML.count("?v=300")
+assert HTML.count("?v=301") == 5, HTML.count("?v=301")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=300" in HTML and "games.js?v=300" in HTML
-assert "style.css?v=300" in HTML
-assert 'menu_url.rstrip("/") + "/?v=300"' in BOT
+assert "app.js?v=301" in HTML and "games.js?v=301" in HTML
+assert "style.css?v=301" in HTML
+assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
-assert _health_version() == 300, _health_version()
-print("3. version ?v=300, routes 191, backup 55, health 208 OK")
+assert _health_version() == 301, _health_version()
+print("3. version ?v=301, routes 191, backup 55, health 208 OK")
 
 # --- 4. JS still parses + the Node harness proves the dark green. ----
 for name in ("app.js", "games.js"):

@@ -6653,3 +6653,33 @@ best speed kept, grass slow-down kept, minimap shows road ahead,
 help panel collapsible behind ? chip (seen flag). Routes 235,
 backup 68, sprite 60, admin 25 unchanged. Regression 287.
 Live verification: shell 5 fetches x 5x ?v=300 / 0x ?v=299, /health 200, old service 503, served app.js/style.css/games.js MD5 == repo (app.js 666,494 B, 13,506 B headroom; games.js 144,994 B), admin nesting 25/25, div balance 0, CSP frame-src 'self', Referrer-Policy/HSTS/nosniff/noindex present. Regression 287/287 (first full run 286/287: test_phase215 EOF-slice caught the new CSS block's game-view selector; selectors renamed to body.game-open, 215/300/197/283 re-ran green, .ok timestamps touched, resume 287/287).
+
+## Phase 301 — Highway Drive, new 5th game, premium cockpit (Dec 14, 2026)
+Owner order from reference screenshot: a SEPARATE new game (not a
+Forest Drive change), premium quality. Highway Drive joins the
+Games Quest Path as the 5th station (scene SVG, Play chip 44px,
+alternating path unchanged). First-person truck cockpit attached
+to the camera: leather dashboard + wood trim + chrome line,
+stitched steering wheel turning with input, lit gauge cluster
+(speedo/rpm canvas dials + live needles), GPS screen, vents, lit
+button dots, A-pillars, visors, rear + side mirrors (stylised
+reflection, no fake traffic), wipers, console + gear lever, cabin
+fill light. No brand logos. Endless 3-lane highway reusing the
+Phase 300 segment/biome tech: recycled pooled segments + floating
+origin, asphalt texture with lane dashes/edge lines, guardrails +
+posts, biome cycle 13.4 km (hills, village houses/shops, city
+buildings/shopfronts/lamps, coast, desert, snow) with 0.7 km
+blend, highway signs, distant hills, drifting clouds, gradient
+sky dome + fog. Premium render: ACES tone mapping, PCF soft
+shadows (sun follows truck), antialias, camera sway/vibration +
+speed FOV. Pooled traffic (max 12; cars/trucks/buses, density by
+biome — city busiest, desert quietest), brake lights when closing,
+collision slows to traffic speed + bump + thud, never crash-out.
+Controls steer/BRAKE/GAS 60px in immersive safe area + WASD/
+arrows; help panel collapsible; loading veil; mutable WebAudio
+engine/wind (nx_highway_muted); distance + best distance/speed
+(nx_highway_bestdist/_best). Mascot tip + Nexa manual/answer now
+say 5 games incl. Highway Drive. app.js 666,494 -> 666,509 B
+(13,491 B headroom under 680,000); games.js 144,994 -> 195,055 B.
+Routes 235, backup 68, sprite 60, admin 25 unchanged.
+Regression target 288/288. Live verification numbers to follow.

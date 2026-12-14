@@ -17,7 +17,7 @@ so the ghost area stays visible. The overlay must not mutate the page
 (detach logic, TOTP gate, sidebar and ghost behaviour untouched) and
 is removable in a later phase once the ghost is resolved.
 
-- 1. Versions ?v=300, routes 235, backup 68, health 300, size
+- 1. Versions ?v=301, routes 235, backup 68, health 301, size
    ceiling RE-BASED 630,000 -> 640,000 (app.js 635,043 B on disk,
    Python len 632,614 — 7,386 B headroom), sprite 60. ?v=272 was
    never shipped (Phase 272 was an audit with no deploy).
@@ -114,19 +114,19 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=300, routes 235, backup 68, health 300. --------
-assert HTML.count("?v=300") == 5, HTML.count("?v=300")
-assert ("?v=29" + "9") not in HTML
+# --- 1. Version pins: ?v=301, routes 235, backup 68, health 301. --------
+assert HTML.count("?v=301") == 5, HTML.count("?v=301")
+assert ("?v=30" + "0") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=300") == 4, JS.count("?v=300")
-assert ("?v=29" + "9") not in JS
+assert JS.count("?v=301") == 4, JS.count("?v=301")
+assert ("?v=30" + "0") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=300"' in BOT
-assert ("/?v=29" + "9") not in BOT
+assert 'menu_url.rstrip("/") + "/?v=301"' in BOT
+assert ("/?v=30" + "0") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=300" in HTML
-assert "style.css?v=300" in HTML
-assert _health_version() == 300, _health_version()
+assert "games.js?v=301" in HTML
+assert "style.css?v=301" in HTML
+assert _health_version() == 301, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert "/services" in paths
@@ -135,7 +135,7 @@ assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=300, routes 235, backup 68, health 300, sprite 60 OK")
+print("1. version ?v=301, routes 235, backup 68, health 301, sprite 60 OK")
 
 # --- 2. Diagnostics overlay markers (read-only, temporary). --------------
 # The overlay is a fact printer, not a fix: it reads live DOM state and
@@ -248,21 +248,21 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-273 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=300, 0x ?v=299" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=301, 0x ?v=300" in r.stdout, r.stdout
 assert "FAIL D0. diag markers (collect/render/open/close/tap + Settings row + CSS)" in r.stdout, r.stdout
 print("4b. node harness fails on pre-273 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=300") == 5, html.count("?v=300")
-assert ("?v=29" + "9") not in html
+assert html.count("?v=301") == 5, html.count("?v=301")
+assert ("?v=30" + "0") not in html
 assert ("?v=27" + "2") not in html
 assert 'class="admin-ghost-guard"' in html
 assert 'inert aria-hidden="true" hidden' in html
 assert 'id="view-admin"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=300") == 4, served_js.count("?v=300")
-assert ("?v=29" + "9") not in served_js
+assert served_js.count("?v=301") == 4, served_js.count("?v=301")
+assert ("?v=30" + "0") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "function diagCollect() {" in served_js
 assert "const DIAG_LABELS" in served_js
