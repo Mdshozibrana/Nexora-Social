@@ -3633,17 +3633,21 @@ registerGame({
 
 // --------------------------------------------- Phase 301: Highway Drive --
 // Owner Dec 14, 2026: a NEW separate game from his reference
-// screenshot — premium first-person truck cockpit on an endless
-// highway (dashboard, turning wheel, lit gauges, mirrors, traffic,
-// villages/shops/city blending past). No brand logos. Reuses the
-// Phase 300 endless-segment + biome-blend ideas, rebuilt for a
-// 3-lane highway with pooled traffic and WebAudio engine/wind
-// (mutable). Best distance/speed per account; no points.
+// screenshot. Phase 303 redesign (owner-picked mockup H "Future
+// EV 2040" after 301 "was not good"): minimalist white cockpit,
+// yoke wheel, curved holographic dash (live speed, in-game charge
+// bar — visual only, nav mini-map), glowing cyan lane lines,
+// solar-panel canopy arches, green smart-city towers, white
+// autonomous pod traffic, future-district cycle with gradual
+// blends. No brand logos; HUD fiction is game-only, never real
+// device data. Endless pooled segments + traffic, WebAudio EV
+// hum/wind (mutable), milestone bonus into the shared Garage
+// wallet (302). Best distance/speed per account; no points.
 registerGame({
-  id: "highway-drive", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#0E2233"/><path d="M26 62 L31 30 h2 L38 62z" fill="#3F454D"/><line x1="32" y1="34" x2="32" y2="40" stroke="#F9FAFB" stroke-width="2"/><line x1="32" y1="46" x2="32" y2="54" stroke="#F9FAFB" stroke-width="2.4"/><path d="M6 30 L26 62 M58 30 L38 62" stroke="#7FC8F8" stroke-width="2"/><circle cx="32" cy="26" r="13" fill="none" stroke="#E8EEF4" stroke-width="4"/><path d="M20 30 h24 M32 26 v12" stroke="#E8EEF4" stroke-width="3.4" stroke-linecap="round"/><circle cx="32" cy="26" r="3.4" fill="#F59E0B"/></svg>', name: "Highway Drive",
+  id: "highway-drive", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#DFF4FC"/><path d="M6 22 Q32 8 58 22" fill="none" stroke="#0E7490" stroke-width="3"/><path d="M10 26 Q32 14 54 26" fill="none" stroke="#22D3EE" stroke-width="2.4"/><path d="M24 62 L30 34 h4 L40 62z" fill="#334155"/><line x1="32" y1="40" x2="32" y2="46" stroke="#22D3EE" stroke-width="2.2"/><line x1="32" y1="50" x2="32" y2="58" stroke="#22D3EE" stroke-width="2.6"/><path d="M18 44 a14 14 0 1 0 28 0" fill="none" stroke="#F8FAFC" stroke-width="4.4" stroke-linecap="round"/><path d="M20 46 h24" stroke="#F8FAFC" stroke-width="3.4" stroke-linecap="round"/><circle cx="32" cy="46" r="3.2" fill="#0E7490"/></svg>', name: "Highway Drive",
   title: "Highway Drive",
-  desc: "Premium truck cockpit — endless highway, traffic, villages and city.",
-  help: "WASD or arrow keys to drive. On your phone use the ◀ ▶ steer and GAS / BRAKE buttons. Overtake the traffic — villages, shops and city roll past for thousands of km.",
+  desc: "Future EV 2040 — holographic cockpit, solar canopy highway, pod traffic.",
+  help: "WASD or arrow keys to drive. On your phone use the ◀ ▶ steer and GAS / BRAKE buttons. Overtake the pod traffic — solar canopy city, green towers and neon districts roll past for thousands of km.",
   start(stage, setScore) {
     if (typeof THREE === "undefined" || !window.WebGLRenderingContext) {
       const p = document.createElement("p");
@@ -3654,18 +3658,21 @@ registerGame({
     }
     // --- endless highway maths (pure; harness runs this slice) ---
     const HW_BIOMES = [
-      { name: "hills",   km: 2.4, ground: 0x4E8C3E, sky: 0x8FD0F2, fog: 0xC4E6F5,
-        objs: [["tree", .5], ["pine", .3], ["sign", .2]], traffic: 6 },
-      { name: "village", km: 2.2, ground: 0x8FAE56, sky: 0x9FD8F0, fog: 0xCDEAF5,
-        objs: [["house", .42], ["shop", .28], ["tree", .18], ["lamp", .12]], traffic: 7 },
-      { name: "city",    km: 2.6, ground: 0x565D66, sky: 0x7C8DB5, fog: 0x9AA8C4,
-        objs: [["building", .48], ["shop", .3], ["lamp", .22]], traffic: 11 },
-      { name: "coast",   km: 2.0, ground: 0xEED9A4, sky: 0x6FC4F5, fog: 0xBDE9F8,
-        objs: [["tree", .34], ["house", .3], ["lamp", .2], ["sign", .16]], traffic: 6 },
-      { name: "desert",  km: 2.2, ground: 0xE8C87E, sky: 0xF7DC9E, fog: 0xF9E8BC,
-        objs: [["cactus", .55], ["sign", .25], ["house", .2]], traffic: 4 },
-      { name: "snow",    km: 2.0, ground: 0xF4F8FB, sky: 0xC9DCEC, fog: 0xE8F1F8,
-        objs: [["pine", .72], ["lamp", .28]], traffic: 5 },
+      { name: "solar",   km: 2.6, ground: 0xA8C69A, sky: 0x8FD8F8, fog: 0xD6F0FA,
+        objs: [["tower", .42], ["tree", .28], ["lamp", .16], ["sign", .14]],
+        traffic: 8, canopy: 1 },
+      { name: "green",   km: 2.4, ground: 0x7FB069, sky: 0x9FE0F2, fog: 0xDFF6EC,
+        objs: [["tower", .5], ["tree", .34], ["lamp", .16]],
+        traffic: 7, canopy: 0.45 },
+      { name: "coastal", km: 2.2, ground: 0xE8DDB0, sky: 0x6FCBF5, fog: 0xCDEFFA,
+        objs: [["palm", .34], ["dome", .26], ["tower", .22], ["lamp", .18]],
+        traffic: 6, canopy: 0.35 },
+      { name: "desert",  km: 2.2, ground: 0xEAD29A, sky: 0xF2DFA8, fog: 0xF7ECD2,
+        objs: [["panel", .55], ["sign", .2], ["lamp", .15], ["tree", .1]],
+        traffic: 4, canopy: 0.85 },
+      { name: "neon",    km: 2.4, ground: 0x2A3444, sky: 0x101E38, fog: 0x1C2C48,
+        objs: [["tower", .52], ["sign", .26], ["lamp", .22]],
+        traffic: 10, canopy: 0.3 },
     ];
     const HW_CYCLE_KM = HW_BIOMES.reduce((a, b) => a + b.km, 0);
     const HW_BLEND_KM = 0.7;
@@ -3698,6 +3705,10 @@ registerGame({
       const m = hwBiomeAt(km);
       return Math.round(m.a.traffic + (m.b.traffic - m.a.traffic) * m.t);
     };
+    const hwBiomeNum = (km, key) => {
+      const m = hwBiomeAt(km);
+      return m.a[key] + (m.b[key] - m.a[key]) * m.t;
+    };
     const hwHash = (n) => {
       let t = (n * 2654435761) >>> 0;
       t = Math.imul(t ^ t >>> 15, 2246822519) >>> 0;
@@ -3718,7 +3729,7 @@ registerGame({
     wrap.appendChild(cv);
     const loadEl = document.createElement("div");
     loadEl.className = "hw-load";
-    loadEl.textContent = "Loading highway…";
+    loadEl.textContent = "Loading Future EV…";
     wrap.appendChild(loadEl);
     const panel = document.createElement("div");
     panel.className = "hw-panel";
@@ -3730,7 +3741,7 @@ registerGame({
     pClose.onclick = () => { panel.hidden = true; nxSet("nx_highway_help_seen", "1"); };
     panel.append(pTitle, pClose);
     [["W / ↑", "Gas"], ["S / ↓", "Brake / Reverse"], ["A D / ← →", "Steer"],
-     ["🚛 Traffic", "overtake, don't bump"]].forEach((r) => {
+     ["🛸 Pod traffic", "overtake, don't bump"]].forEach((r) => {
       const row = document.createElement("div");
       row.className = "hw-row";
       const k = document.createElement("span");
@@ -3825,8 +3836,8 @@ registerGame({
     wrap.appendChild(touch);
     // --- renderer / scene: premium light, soft shadows, ACES tone ---
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x8FD0F2);
-    scene.fog = new THREE.Fog(0xC4E6F5, 60, 240);
+    scene.background = new THREE.Color(0x8FD8F8);
+    scene.fog = new THREE.Fog(0xD6F0FA, 60, 250);
     const camera = new THREE.PerspectiveCamera(64, 3 / 2, 0.05, 600);
     scene.add(camera);
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
@@ -3836,7 +3847,8 @@ registerGame({
     renderer.toneMappingExposure = 1.12;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    scene.add(new THREE.HemisphereLight(0xD8ECF8, 0x6B7A56, 0.85));
+    const hemi = new THREE.HemisphereLight(0xEAF6FC, 0x7A9A6B, 0.95);
+    scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xFFF0D0, 1.35);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -3852,8 +3864,8 @@ registerGame({
       c.width = 64; c.height = 256;
       const g = c.getContext("2d");
       const gr = g.createLinearGradient(0, 0, 0, 256);
-      gr.addColorStop(0, "#3E8FD0"); gr.addColorStop(0.45, "#8FD0F2");
-      gr.addColorStop(0.72, "#D8F0FA"); gr.addColorStop(1, "#F4FBFE");
+      gr.addColorStop(0, "#4FA8DC"); gr.addColorStop(0.45, "#9FE0F8");
+      gr.addColorStop(0.72, "#E2F5FC"); gr.addColorStop(1, "#FFFFFF");
       g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
@@ -3893,20 +3905,27 @@ registerGame({
       if (m.color && m.color.setHex) m.color.setHex(hex);
       else if (m.params) m.params.color = hex;
     };
-    // Asphalt texture: noise, solid edge lines, two dashed lane lines.
+    // Sleek future asphalt: dark blue-grey, glowing cyan lane
+    // lines, thin white edge lines (mockup H).
     const asphaltTex = (() => {
       const c = document.createElement("canvas");
       c.width = 256; c.height = 256;
       const g = c.getContext("2d");
-      g.fillStyle = "#33373D"; g.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 2600; i++) {
-        const v = 42 + Math.random() * 34;
-        g.fillStyle = "rgb(" + v + "," + (v + 3) + "," + (v + 7) + ")";
+      g.fillStyle = "#2E3742"; g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 1600; i++) {
+        const v = 44 + Math.random() * 26;
+        g.fillStyle = "rgb(" + v + "," + (v + 6) + "," + (v + 14) + ")";
         g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
       }
-      g.fillStyle = "#E8ECF0";
-      g.fillRect(10, 0, 5, 256); g.fillRect(241, 0, 5, 256);
-      g.fillRect(83, 18, 5, 92); g.fillRect(168, 18, 5, 92);
+      g.fillStyle = "rgba(240,248,252,.9)";
+      g.fillRect(8, 0, 4, 256); g.fillRect(244, 0, 4, 256);
+      g.shadowColor = "#22D3EE"; g.shadowBlur = 13;
+      g.fillStyle = "#67E8F9";
+      g.fillRect(82, 14, 6, 104); g.fillRect(168, 14, 6, 104);
+      g.fillRect(82, 150, 6, 60); g.fillRect(168, 150, 6, 60);
+      g.shadowBlur = 0;
+      g.fillStyle = "rgba(34,211,238,.5)";
+      g.fillRect(16, 0, 3, 256); g.fillRect(237, 0, 3, 256);
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(1, SEG_LEN / 12);
@@ -3920,20 +3939,48 @@ registerGame({
       const c = document.createElement("canvas");
       c.width = 64; c.height = 128;
       const g = c.getContext("2d");
-      g.fillStyle = "#8A93A3"; g.fillRect(0, 0, 64, 128);
-      g.fillStyle = "#FFE9A8";
-      for (let y = 8; y < 120; y += 14)
-        for (let x = 6; x < 56; x += 14) g.fillRect(x, y, 8, 9);
+      g.fillStyle = "#B9D9E8"; g.fillRect(0, 0, 64, 128);
+      for (let y = 6; y < 122; y += 13)
+        for (let x = 5; x < 56; x += 13) {
+          g.fillStyle = (x + y) % 3 ? "#EAF7FD" : "#7FC4DE";
+          g.fillRect(x, y, 9, 9);
+        }
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
       return tex;
     })();
-    const buildingMats = [0x9AA5B1, 0xB08968, 0x7C8DA6, 0xA67C7C].map((c) =>
-      new THREE.MeshStandardMaterial({ color: c, map: winTex, roughness: 0.85 }));
-    const CANOPY = [0x2F7A3E, 0x3E8C46, 0x57A047, 0x2F6B33, 0x6FA84F];
-    const WALLS = [0xF2E3C6, 0xE8C39E, 0xD9E2EC, 0xF0D5C0, 0xCFE0C3];
-    const ROOFS = [0xB5493A, 0x8A5A2E, 0x5B7C99, 0xA63D2F];
-    const SIGNS = [0xE5484D, 0x2F7FBF, 0x22A06B, 0xF59E0B, 0x8B5CF6];
+    const buildingMats = [0xDCEEF6, 0xCBE4F2, 0xEAF4F8, 0xBFDCEC].map((c) =>
+      new THREE.MeshStandardMaterial({ color: c, map: winTex, roughness: 0.35, metalness: 0.25 }));
+    // Solar panel texture: dark blue cells, cyan grid lines.
+    const solarTex = (() => {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 128;
+      const g = c.getContext("2d");
+      g.fillStyle = "#12365E"; g.fillRect(0, 0, 256, 128);
+      for (let y = 0; y < 128; y += 16)
+        for (let x = 0; x < 256; x += 32) {
+          g.fillStyle = (x / 32 + y / 16) % 2 ? "#17497C" : "#103257";
+          g.fillRect(x + 1, y + 1, 30, 14);
+        }
+      g.strokeStyle = "rgba(103,232,249,.55)"; g.lineWidth = 1;
+      for (let x = 0; x <= 256; x += 32) {
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 128); g.stroke();
+      }
+      for (let y = 0; y <= 128; y += 16) {
+        g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 1.4);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    })();
+    const solarMat = new THREE.MeshStandardMaterial(
+      { map: solarTex, roughness: 0.3, metalness: 0.45 });
+    const whiteMat = mat(0xF2F6F8, 0.5, 0.1);
+    const cyanGlow = new THREE.MeshStandardMaterial(
+      { color: 0x164E63, emissive: 0x22D3EE, emissiveIntensity: 1.15, roughness: 0.35 });
+    const CANOPY = [0x2F8C46, 0x3FA653, 0x57B84F, 0x2F7A3E, 0x6FC25E];
     const mesh = (geo, material, x, y, z, sx, sy, sz, ry) => {
       const m = new THREE.Mesh(geo, material);
       m.position.set(x, y, z);
@@ -3948,68 +3995,85 @@ registerGame({
       const pick = (arr) => arr[Math.floor(h * arr.length) % arr.length];
       if (type === "tree") {
         const s = 0.9 + h * 0.9;
-        g.add(mesh(GEO.trunk, mat(0x6B4226), 0, 0.85 * s, 0, s, s, s));
+        g.add(mesh(GEO.trunk, mat(0x8A97A3, 0.8), 0, 0.85 * s, 0, s, s, s));
         g.add(mesh(GEO.blob, mat(pick(CANOPY), 0.95), 0, 3.2 * s, 0, s, s * 1.1, s, h * 6.28));
         g.add(mesh(GEO.blob, mat(pick(CANOPY), 0.95), 0.9 * s, 2.5 * s, 0.4, s * 0.62, s * 0.62, s * 0.62));
         return g;
       }
-      if (type === "pine") {
-        const s = 0.95 + h * 0.85;
-        g.add(mesh(GEO.trunk, mat(0x5A3A22), 0, 0.85 * s, 0, s, s, s));
-        g.add(mesh(GEO.pine, mat(0x2F6B33, 0.95), 0, 3.4 * s, 0, s, s, s, h * 6.28));
-        return g;
-      }
-      if (type === "cactus") {
-        const s = 0.85 + h * 0.7;
-        g.add(mesh(GEO.cactus, mat(0x3E7C4F, 0.9), 0, 1.4 * s, 0, s, s, s));
-        g.add(mesh(GEO.cactus, mat(0x3E7C4F, 0.9), 0.6 * s, 1.8 * s, 0, s * 0.45, s * 0.5, s * 0.45));
+      if (type === "palm") {
+        const s = 1 + h * 0.7;
+        const trunk = mesh(GEO.trunk, mat(0x9A7B5A, 0.9), 0, 2.2 * s, 0, s * 0.8, s * 2.6, s * 0.8);
+        trunk.rotation.z = 0.14;
+        g.add(trunk);
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2 + h * 3;
+          const frond = mesh(GEO.box, mat(pick(CANOPY), 0.95),
+            Math.cos(a) * 1.5 * s, 4.7 * s, Math.sin(a) * 1.5 * s,
+            3.1 * s, 0.09, 0.55 * s, -a);
+          frond.rotation.z = Math.cos(a) * -0.38;
+          g.add(frond);
+        }
         return g;
       }
       if (type === "lamp") {
-        g.add(mesh(GEO.pole, mat(0x3F454D, 0.6, 0.5), 0, 2.7, 0));
-        const arm = mesh(GEO.box, mat(0x3F454D, 0.6, 0.5), 0, 5.35, 0.9, 0.12, 0.12, 1.9);
+        g.add(mesh(GEO.pole, whiteMat, 0, 2.7, 0));
+        const arm = mesh(GEO.box, whiteMat, 0, 5.35, 0.9, 0.1, 0.1, 1.9);
         g.add(arm);
-        const head = mesh(GEO.lampHead, new THREE.MeshStandardMaterial(
-          { color: 0xFFE9A8, emissive: 0xCC9922, emissiveIntensity: 0.55, roughness: 0.4 }), 0, 5.3, 1.8);
-        g.add(head);
+        g.add(mesh(GEO.box, cyanGlow, 0, 5.28, 1.8, 0.16, 0.09, 0.7));
         return g;
       }
       if (type === "sign") {
-        g.add(mesh(GEO.pole, mat(0x6B7280, 0.55, 0.6), -1.1, 1.7, 0, 1, 0.75, 1));
-        g.add(mesh(GEO.pole, mat(0x6B7280, 0.55, 0.6), 1.1, 1.7, 0, 1, 0.75, 1));
-        g.add(mesh(GEO.box, mat(0x14663C, 0.7), 0, 3.6, 0, 3.4, 1.5, 0.12));
-        g.add(mesh(GEO.box, mat(0xF4F8F4, 0.6), -0.7, 3.85, 0.08, 1.7, 0.22, 0.03));
-        g.add(mesh(GEO.box, mat(0xF4F8F4, 0.6), -0.95, 3.45, 0.08, 1.2, 0.22, 0.03));
-        g.add(mesh(GEO.box, mat(0xF4F8F4, 0.6), 1.25, 3.6, 0.08, 0.55, 0.55, 0.03));
+        // Holographic direction sign: translucent cyan panel.
+        g.add(mesh(GEO.pole, whiteMat, -1.2, 1.9, 0, 0.8, 0.85, 0.8));
+        g.add(mesh(GEO.pole, whiteMat, 1.2, 1.9, 0, 0.8, 0.85, 0.8));
+        const holo = new THREE.Mesh(GEO.box, new THREE.MeshBasicMaterial(
+          { color: 0x22D3EE, transparent: true, opacity: 0.34, depthWrite: false }));
+        holo.position.set(0, 4.1, 0);
+        holo.scale.set(3.8, 1.7, 0.06);
+        g.add(holo);
+        g.add(mesh(GEO.box, cyanGlow, -0.75, 4.42, 0.06, 1.9, 0.16, 0.03));
+        g.add(mesh(GEO.box, cyanGlow, -1.0, 3.95, 0.06, 1.4, 0.16, 0.03));
+        g.add(mesh(GEO.box, cyanGlow, 1.3, 4.18, 0.06, 0.16, 0.85, 0.03));
+        g.add(mesh(GEO.box, cyanGlow, 1.3, 4.62, 0.06, 0.55, 0.16, 0.03));
         return g;
       }
-      if (type === "house") {
-        const w = 4.8 + h * 2, d = 4.4 + h * 1.6, ht = 2.9 + h * 0.8;
-        g.add(mesh(GEO.box, mat(pick(WALLS), 0.9), 0, ht / 2, 0, w, ht, d));
-        g.add(mesh(GEO.roof, mat(pick(ROOFS), 0.9), 0, ht + 1.05, 0,
-          w * 0.78, 2.1, d * 0.78, Math.PI / 4));
-        g.add(mesh(GEO.box, mat(0x5A3A22, 0.85), 0, 0.95, d / 2 + 0.03, 0.95, 1.9, 0.08));
-        g.add(mesh(GEO.box, mat(0xBFE3F2, 0.25, 0.4), -w / 4, 1.75, d / 2 + 0.03, 0.95, 0.95, 0.08));
-        g.add(mesh(GEO.box, mat(0xBFE3F2, 0.25, 0.4), w / 4, 1.75, d / 2 + 0.03, 0.95, 0.95, 0.08));
+      if (type === "panel") {
+        // Ground solar array (desert solar farm).
+        g.add(mesh(GEO.pole, whiteMat, -1.6, 0.8, 0, 0.8, 0.4, 0.8));
+        g.add(mesh(GEO.pole, whiteMat, 1.6, 0.8, 0, 0.8, 0.4, 0.8));
+        const arr = mesh(GEO.box, solarMat, 0, 1.75, 0, 5.6, 0.14, 3.4);
+        arr.rotation.x = -0.42;
+        g.add(arr);
+        g.add(mesh(GEO.box, whiteMat, 0, 1.62, 0.1, 5.8, 0.1, 3.6));
         return g;
       }
-      if (type === "shop") {
-        const w = 5.8 + h * 2, d = 4.8, ht = 3.5;
-        g.add(mesh(GEO.box, mat(pick(WALLS), 0.9), 0, ht / 2, 0, w, ht, d));
-        g.add(mesh(GEO.box, mat(pick(ROOFS), 0.9), 0, ht + 0.18, 0, w + 0.5, 0.36, d + 0.5));
-        g.add(mesh(GEO.box, mat(pick(SIGNS), 0.6), 0, ht - 0.45, d / 2 + 0.16, w * 0.92, 0.85, 0.3));
-        const awn = mesh(GEO.box, mat(pick(SIGNS), 0.75), 0, 2.2, d / 2 + 0.8, w * 0.9, 0.1, 1.8);
-        awn.rotation.x = 0.42;
-        g.add(awn);
-        g.add(mesh(GEO.box, mat(0x9FD8F0, 0.2, 0.45), 0, 1.05, d / 2 + 0.04, w * 0.8, 1.9, 0.08));
+      if (type === "dome") {
+        const r = 3.6 + h * 1.6;
+        g.add(mesh(GEO.box, whiteMat, 0, 0.5, 0, r * 2.1, 1, r * 2.1));
+        const dome = new THREE.Mesh(
+          new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+          new THREE.MeshStandardMaterial({ color: 0xBFE6F5, roughness: 0.15,
+            metalness: 0.3, transparent: true, opacity: 0.82 }));
+        dome.position.y = 1;
+        dome.castShadow = true;
+        g.add(dome);
+        g.add(mesh(GEO.box, cyanGlow, 0, 1.05, r * 1.02, r * 1.1, 0.14, 0.08));
         return g;
       }
-      // building (city)
-      const w = 6.5 + h * 4, d = 6.5 + h * 3, ht = 12 + h * 16;
+      // tower: glass smart-city tower with vegetation + balconies
+      const w = 6 + h * 3.5, d = 6 + h * 3, ht = 15 + h * 20;
       g.add(mesh(GEO.box, pick(buildingMats), 0, ht / 2, 0, w, ht, d));
-      g.add(mesh(GEO.box, mat(0x4A5058, 0.9), 0, ht + 0.3, 0, w + 0.4, 0.6, d + 0.4));
-      g.add(mesh(GEO.box, mat(pick(SIGNS), 0.55), 0, 2.7, d / 2 + 0.14, w * 0.8, 0.95, 0.26));
-      g.add(mesh(GEO.box, mat(0x9FD8F0, 0.2, 0.45), 0, 1.15, d / 2 + 0.05, w * 0.72, 2.1, 0.08));
+      g.add(mesh(GEO.box, whiteMat, 0, ht + 0.35, 0, w + 0.5, 0.7, d + 0.5));
+      for (let i = 1; i <= 3; i++)
+        g.add(mesh(GEO.box, whiteMat, 0, (ht / 4) * i, 0, w + 0.7, 0.32, d + 0.7));
+      for (let i = 0; i < 3; i++) {
+        const vy = ht * (0.3 + i * 0.24), vs = 0.85 + ((h * 7 + i) % 1) * 0.6;
+        g.add(mesh(GEO.blob, mat(pick(CANOPY), 0.95),
+          (i % 2 ? 1 : -1) * (w / 2 + 0.3), vy, (h - 0.5) * d * 0.5,
+          vs, vs * 1.25, vs, h * 6.28 + i));
+      }
+      g.add(mesh(GEO.box, cyanGlow, 0, 2.6, d / 2 + 0.12, w * 0.78, 0.2, 0.08));
+      g.add(mesh(GEO.box, mat(0x9FD8F0, 0.18, 0.45), 0, 1.2, d / 2 + 0.05, w * 0.7, 2.2, 0.08));
       return g;
     };
     // --- recycled highway segments ---
@@ -4022,8 +4086,8 @@ registerGame({
       for (const [type, w] of b.objs) { acc += w; if (u <= acc) return type; }
       return b.objs[b.objs.length - 1][0];
     };
-    const railMat = mat(0xB8C2CC, 0.35, 0.85);
-    const postMat = mat(0x7C8794, 0.5, 0.7);
+    const railMat = mat(0xEDF3F6, 0.45, 0.2);
+    const postMat = mat(0xC9D6DE, 0.5, 0.4);
     const buildSegment = (idx) => {
       const seg = segPool.pop() || {
         group: new THREE.Group(),
@@ -4049,19 +4113,57 @@ registerGame({
       roadG.add(road);
       for (const side of [-1, 1]) {
         const rail = new THREE.Mesh(GEO.rail, railMat);
-        rail.position.set(side * (ROAD_HALF + 0.85), 0.62, 0);
+        rail.scale.y = 1.7;
+        rail.position.set(side * (ROAD_HALF + 0.85), 0.42, 0);
         rail.castShadow = true;
+        rail.receiveShadow = true;
         roadG.add(rail);
+        const strip = new THREE.Mesh(GEO.rail, cyanGlow);
+        strip.scale.set(0.5, 0.22, 1);
+        strip.position.set(side * (ROAD_HALF + 0.72), 0.74, 0);
+        roadG.add(strip);
         for (let pI = 0; pI < 5; pI++) {
           const post = new THREE.Mesh(GEO.post, postMat);
           post.position.set(side * (ROAD_HALF + 0.85), 0.36, -SEG_LEN / 2 + 3 + pI * 6);
           roadG.add(post);
         }
       }
+      // Solar-panel canopy arch over the road (mockup H), recurring
+      // by district density; white curved pillars + panel roof.
+      if (hwHash(idx * 911 + 5) < hwBiomeNum(km, "canopy")) {
+        const arch = new THREE.Group();
+        for (const side of [-1, 1]) {
+          const leg = new THREE.Mesh(GEO.box, whiteMat);
+          leg.scale.set(0.55, 7.4, 0.8);
+          leg.position.set(side * (ROAD_HALF + 2.3), 3.7, 0);
+          leg.rotation.z = side * 0.1;
+          leg.castShadow = true;
+          arch.add(leg);
+          const brace = new THREE.Mesh(GEO.box, whiteMat);
+          brace.scale.set(0.4, 3.6, 0.6);
+          brace.position.set(side * (ROAD_HALF + 1.15), 6.6, 0);
+          brace.rotation.z = side * 0.72;
+          arch.add(brace);
+        }
+        const roof = new THREE.Mesh(GEO.box, solarMat);
+        roof.scale.set(ROAD_HALF * 2 + 6.4, 0.22, 8.5);
+        roof.position.set(0, 7.85, 0);
+        roof.rotation.x = 0.05;
+        roof.castShadow = true;
+        arch.add(roof);
+        const lip = new THREE.Mesh(GEO.box, whiteMat);
+        lip.scale.set(ROAD_HALF * 2 + 6.6, 0.3, 0.35);
+        lip.position.set(0, 7.72, 4.3);
+        arch.add(lip);
+        const lipGlow = new THREE.Mesh(GEO.box, cyanGlow);
+        lipGlow.scale.set(ROAD_HALF * 2 + 6.6, 0.09, 0.1);
+        lipGlow.position.set(0, 7.55, 4.32);
+        arch.add(lipGlow);
+        roadG.add(arch);
+      }
       seg.group.add(roadG);
       const mix = hwBiomeAt(km);
-      const settled = mix.a.name === "village" || mix.a.name === "city" ||
-                      mix.b.name === "village" || mix.b.name === "city";
+      const settled = mix.a.name !== "desert" && mix.b.name !== "desert";
       for (let s = 0; s < 8; s++) {
         const h1 = hwHash(idx * 131 + s * 17 + 3);
         const h2 = hwHash(idx * 197 + s * 29 + 7);
@@ -4127,7 +4229,7 @@ registerGame({
     const TRAFFIC_MAX = 12;
     const traffic = [];
     const trafficPool = [];
-    const CAR_COLS = [0xC0392B, 0x2F6FBF, 0xE8ECF0, 0x2B2F36, 0xF59E0B, 0x22A06B, 0x8B5CF6, 0xD96C2C];
+    const CAR_COLS = [0xF4F7F9, 0xE8EEF2, 0xDCE8EE, 0xF8FAFC, 0xCFE3EC, 0xE2E8F0];
     const glassMat = mat(0x16222E, 0.15, 0.6);
     const tyreMat = mat(0x14161A, 0.95);
     const hubMat = mat(0xC8D2DC, 0.3, 0.9);
@@ -4156,41 +4258,40 @@ registerGame({
     const buildVehicle = (kind, h) => {
       const g = new THREE.Group();
       const col = CAR_COLS[Math.floor(h * CAR_COLS.length) % CAR_COLS.length];
-      const paint = mat(col, 0.32, 0.55);
+      const paint = mat(col, 0.28, 0.35);
       const tm = tailMat();
-      let len = 4.4, wheels = [];
-      if (kind === "car") {
-        g.add(mesh(GEO.box, paint, 0, 0.62, 0, 1.82, 0.62, 4.4));
-        g.add(mesh(GEO.box, glassMat, 0, 1.12, -0.18, 1.62, 0.52, 2.15));
-        g.add(mesh(GEO.box, paint, 0, 1.42, -0.18, 1.68, 0.1, 2.25));
-        g.add(mesh(GEO.box, headMat, -0.62, 0.68, 2.21, 0.42, 0.16, 0.05));
-        g.add(mesh(GEO.box, headMat, 0.62, 0.68, 2.21, 0.42, 0.16, 0.05));
-        g.add(mesh(GEO.box, tm, -0.62, 0.72, -2.21, 0.44, 0.15, 0.05));
-        g.add(mesh(GEO.box, tm, 0.62, 0.72, -2.21, 0.44, 0.15, 0.05));
-        wheels = addWheels(g, [-0.86, 0.86], [1.42, -1.42], 0.36);
-      } else if (kind === "truck") {
-        len = 9.6;
-        g.add(mesh(GEO.box, paint, 0, 1.55, 3.55, 2.35, 2.5, 2.1));
-        g.add(mesh(GEO.box, glassMat, 0, 2.25, 4.62, 2.05, 0.95, 0.06));
-        g.add(mesh(GEO.box, mat(0x2B2F36, 0.6, 0.4), 0, 0.95, 4.62, 2.1, 0.7, 0.06));
-        g.add(mesh(GEO.box, headMat, -0.85, 0.85, 4.63, 0.4, 0.2, 0.05));
-        g.add(mesh(GEO.box, headMat, 0.85, 0.85, 4.63, 0.4, 0.2, 0.05));
-        g.add(mesh(GEO.box, mat(0xEDF1F5, 0.55, 0.25), 0, 1.95, -1.15, 2.45, 2.7, 6.9));
-        g.add(mesh(GEO.box, paint, 0, 1.35, -1.15, 2.47, 0.5, 6.92));
-        g.add(mesh(GEO.box, tm, -0.9, 0.8, -4.62, 0.36, 0.22, 0.05));
-        g.add(mesh(GEO.box, tm, 0.9, 0.8, -4.62, 0.36, 0.22, 0.05));
-        wheels = addWheels(g, [-1.05, 1.05], [3.5, -2.6, -3.9], 0.5);
-      } else { // bus
-        len = 10.4;
-        g.add(mesh(GEO.box, paint, 0, 1.6, 0, 2.45, 2.75, 10.4));
-        g.add(mesh(GEO.box, glassMat, 0, 2.35, 0, 2.47, 0.95, 9.9));
-        g.add(mesh(GEO.box, mat(0xEDF1F5, 0.5, 0.3), 0, 0.85, 0, 2.47, 0.55, 10.42));
-        g.add(mesh(GEO.box, glassMat, 0, 2.1, 5.21, 2.1, 1.3, 0.06));
-        g.add(mesh(GEO.box, headMat, -0.85, 0.8, 5.22, 0.42, 0.22, 0.05));
-        g.add(mesh(GEO.box, headMat, 0.85, 0.8, 5.22, 0.42, 0.22, 0.05));
-        g.add(mesh(GEO.box, tm, -0.9, 1.0, -5.22, 0.34, 0.5, 0.05));
-        g.add(mesh(GEO.box, tm, 0.9, 1.0, -5.22, 0.34, 0.5, 0.05));
-        wheels = addWheels(g, [-1.08, 1.08], [3.4, -3.4], 0.5);
+      let len = 3.9, wheels = [];
+      if (kind === "pod") {
+        // White autonomous pod: rounded body, glass canopy, cyan
+        // light strips front + rear, wheels tucked under.
+        const body = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), paint);
+        body.scale.set(0.98, 0.82, 1.95);
+        body.position.y = 0.88;
+        body.castShadow = true;
+        g.add(body);
+        const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), glassMat);
+        canopy.scale.set(0.82, 0.62, 1.25);
+        canopy.position.set(0, 1.22, 0.28);
+        g.add(canopy);
+        g.add(mesh(GEO.box, cyanGlow, 0, 0.78, 1.9, 1.3, 0.11, 0.06));
+        g.add(mesh(GEO.box, tm, 0, 0.82, -1.92, 1.25, 0.13, 0.06));
+        g.add(mesh(GEO.box, cyanGlow, -0.97, 0.62, 0, 0.05, 0.09, 2.6));
+        g.add(mesh(GEO.box, cyanGlow, 0.97, 0.62, 0, 0.05, 0.09, 2.6));
+        wheels = addWheels(g, [-0.82, 0.82], [1.15, -1.15], 0.34);
+      } else { // sleek EV car
+        len = 4.5;
+        const body = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), paint);
+        body.scale.set(0.92, 0.5, 2.25);
+        body.position.y = 0.58;
+        body.castShadow = true;
+        g.add(body);
+        const canopy = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), glassMat);
+        canopy.scale.set(0.78, 0.44, 1.15);
+        canopy.position.set(0, 0.92, -0.15);
+        g.add(canopy);
+        g.add(mesh(GEO.box, cyanGlow, 0, 0.62, 2.18, 1.45, 0.1, 0.06));
+        g.add(mesh(GEO.box, tm, 0, 0.68, -2.2, 1.4, 0.12, 0.06));
+        wheels = addWheels(g, [-0.84, 0.84], [1.45, -1.45], 0.36);
       }
       return { group: g, len, wheels, tailMat: tm, kind };
     };
@@ -4198,7 +4299,7 @@ registerGame({
     const spawnTraffic = (absZ, far) => {
       spawnSeq++;
       const h = hwHash(spawnSeq * 613 + 7);
-      const kind = h < 0.52 ? "car" : (h < 0.82 ? "truck" : "bus");
+      const kind = h < 0.62 ? "pod" : "car";
       let v = trafficPool.pop();
       if (!v || v.kind !== kind) {
         if (v) scene.remove(v.group);
@@ -4209,18 +4310,22 @@ registerGame({
                         : 65 + hwHash(spawnSeq * 271) * 150;
       v.lat = lane;
       v.z = absZ + ahead;
-      v.speed = (kind === "car" ? 21 : 16.5) + hwHash(spawnSeq * 173) * 9;
+      v.speed = (kind === "car" ? 23 : 20) + hwHash(spawnSeq * 173) * 9;
       v.wander = hwHash(spawnSeq * 101) * 6.28;
       scene.add(v.group);
       traffic.push(v);
       return v;
     };
-    // --- premium cockpit (attached to camera; forward is -Z) ---
+    // --- Future EV cockpit (attached to camera; forward is -Z) --
+    // Mockup H: minimalist white dash, yoke wheel, curved
+    // holographic glass display (live speed, in-game charge bar —
+    // visual only, nav mini-map). No brand logos, no ETA/device
+    // claims: the charge readout is game fiction, labelled CHARGE.
     const cockpit = new THREE.Group();
     camera.add(cockpit);
-    const leather = mat(0x23262C, 0.82);
-    const leather2 = mat(0x2E323A, 0.78);
-    const trimDark = mat(0x171A1F, 0.7);
+    const dashWhite = mat(0xF4F7F9, 0.55, 0.08);
+    const dashWhite2 = mat(0xE4ECF1, 0.6, 0.08);
+    const trimDark = mat(0x232A32, 0.65, 0.2);
     const chrome = mat(0xC8D2DC, 0.22, 0.95);
     const cMesh = (geo, material, x, y, z, sx, sy, sz) => {
       const m = new THREE.Mesh(geo, material);
@@ -4229,221 +4334,177 @@ registerGame({
       cockpit.add(m);
       return m;
     };
-    const woodTex = (() => {
-      const c = document.createElement("canvas");
-      c.width = 256; c.height = 32;
-      const g = c.getContext("2d");
-      g.fillStyle = "#6E4525"; g.fillRect(0, 0, 256, 32);
-      for (let i = 0; i < 46; i++) {
-        g.strokeStyle = i % 2 ? "rgba(46,26,12,.55)" : "rgba(150,98,52,.5)";
-        g.lineWidth = 1 + Math.random() * 2;
-        g.beginPath();
-        const y = Math.random() * 32;
-        g.moveTo(0, y);
-        g.bezierCurveTo(80, y + 3, 170, y - 3, 256, y + 1);
-        g.stroke();
+    // White dashboard body + sculpted top + cyan ambient strip.
+    cMesh(GEO.box, dashWhite, 0, -0.44, -0.66, 2.1, 0.4, 0.48);
+    const dashTop = cMesh(GEO.box, dashWhite2, 0, -0.225, -0.72, 2.1, 0.06, 0.6);
+    dashTop.rotation.x = 0.09;
+    cMesh(GEO.box, cyanGlow, 0, -0.335, -0.415, 1.94, 0.014, 0.02);
+    cMesh(GEO.box, dashWhite2, 0, -0.52, -0.43, 1.9, 0.05, 0.03);
+    // Holographic curved glass display across the dash.
+    const holoCanvas = document.createElement("canvas");
+    holoCanvas.width = 640; holoCanvas.height = 200;
+    const holoCtx = holoCanvas.getContext("2d");
+    const holoTex = new THREE.CanvasTexture(holoCanvas);
+    holoTex.encoding = THREE.sRGBEncoding;
+    let holoKmh = -1, holoCharge = -1, holoDistrict = "";
+    const drawHolo = (kmh, charge, district) => {
+      const g2 = holoCtx;
+      g2.clearRect(0, 0, 640, 200);
+      g2.fillStyle = "rgba(6,32,48,.62)";
+      g2.beginPath();
+      if (g2.roundRect) g2.roundRect(4, 4, 632, 192, 26); else g2.rect(4, 4, 632, 192);
+      g2.fill();
+      g2.strokeStyle = "rgba(103,232,249,.85)"; g2.lineWidth = 2.5;
+      g2.stroke();
+      g2.strokeStyle = "rgba(103,232,249,.16)"; g2.lineWidth = 1;
+      for (let x = 40; x < 640; x += 40) {
+        g2.beginPath(); g2.moveTo(x, 8); g2.lineTo(x, 192); g2.stroke();
       }
-      const tex = new THREE.CanvasTexture(c);
-      tex.encoding = THREE.sRGBEncoding;
-      return tex;
-    })();
-    const woodMat = new THREE.MeshStandardMaterial(
-      { map: woodTex, roughness: 0.32, metalness: 0.08 });
-    // Dashboard body + padded top + wood strip + chrome line.
-    cMesh(GEO.box, leather, 0, -0.40, -0.66, 2.0, 0.42, 0.46);
-    const dashTop = cMesh(GEO.box, leather2, 0, -0.185, -0.70, 2.0, 0.07, 0.56);
-    dashTop.rotation.x = 0.10;
-    cMesh(GEO.box, woodMat, 0, -0.30, -0.425, 1.86, 0.055, 0.02);
-    cMesh(GEO.box, chrome, 0, -0.345, -0.425, 1.86, 0.012, 0.02);
-    // Instrument cluster: hood, lit gauge face, needles.
-    cMesh(GEO.box, trimDark, -0.35, -0.20, -0.60, 0.66, 0.24, 0.34);
-    const gaugeTex = (() => {
-      const c = document.createElement("canvas");
-      c.width = 512; c.height = 224;
-      const g = c.getContext("2d");
-      g.fillStyle = "#101318"; g.fillRect(0, 0, 512, 224);
-      const dial = (cx, cy, r, max, step, label, redFrom) => {
-        g.beginPath(); g.arc(cx, cy, r, 0, 6.2832);
-        g.fillStyle = "#171C24"; g.fill();
-        g.lineWidth = 5; g.strokeStyle = "#3A4353"; g.stroke();
-        for (let v = 0; v <= max; v += step) {
-          const a = Math.PI * 0.75 + (v / max) * Math.PI * 1.5;
-          const x1 = cx + Math.cos(a) * (r - 16), y1 = cy + Math.sin(a) * (r - 16);
-          const x2 = cx + Math.cos(a) * (r - 30), y2 = cy + Math.sin(a) * (r - 30);
-          g.lineWidth = 4;
-          g.strokeStyle = v >= redFrom ? "#E5484D" : "#E8EEF4";
-          g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
-          g.fillStyle = "#E8EEF4";
-          g.font = "600 21px sans-serif";
-          g.textAlign = "center"; g.textBaseline = "middle";
-          g.fillText(String(v), cx + Math.cos(a) * (r - 50), cy + Math.sin(a) * (r - 50));
-        }
-        g.fillStyle = "#8FA3B8"; g.font = "600 17px sans-serif";
-        g.textAlign = "center";
-        g.fillText(label, cx, cy + r * 0.52);
-      };
-      dial(128, 112, 100, 160, 20, "km/h", 140);
-      dial(384, 112, 100, 30, 5, "rpm x100", 26);
-      const tex = new THREE.CanvasTexture(c);
-      tex.encoding = THREE.sRGBEncoding;
-      return tex;
-    })();
-    const gaugeFace = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.58, 0.254),
-      new THREE.MeshBasicMaterial({ map: gaugeTex }));
-    gaugeFace.position.set(-0.35, -0.235, -0.428);
-    cockpit.add(gaugeFace);
-    const mkNeedle = (x) => {
-      const pivot = new THREE.Group();
-      pivot.position.set(x, -0.235, -0.42);
-      const n = new THREE.Mesh(GEO.box,
-        new THREE.MeshBasicMaterial({ color: 0xE5484D }));
-      n.scale.set(0.006, 0.088, 0.004);
-      n.position.y = 0.034;
-      pivot.add(n);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.01, 12), chrome);
-      cap.rotation.x = Math.PI / 2;
-      pivot.add(cap);
-      cockpit.add(pivot);
-      return pivot;
+      for (let y = 40; y < 200; y += 40) {
+        g2.beginPath(); g2.moveTo(8, y); g2.lineTo(632, y); g2.stroke();
+      }
+      // Big digital speed (real game speed).
+      g2.fillStyle = "#A5F3FC";
+      g2.font = "600 92px sans-serif";
+      g2.textAlign = "left"; g2.textBaseline = "middle";
+      g2.fillText(String(kmh).padStart(3, "0"), 34, 88);
+      g2.font = "600 30px sans-serif";
+      g2.fillStyle = "#67E8F9";
+      g2.fillText("KM/H", 238, 104);
+      g2.font = "600 19px sans-serif";
+      g2.fillStyle = "#7DD3FC";
+      g2.fillText("EV · AUTO DRIVE", 38, 162);
+      // In-game charge bar (visual only, never stops the car).
+      g2.fillStyle = "#7DD3FC";
+      g2.font = "600 19px sans-serif";
+      g2.fillText("CHARGE", 330, 52);
+      g2.strokeStyle = "rgba(165,243,252,.8)"; g2.lineWidth = 2;
+      g2.strokeRect(330, 68, 170, 24);
+      g2.fillStyle = "#22D3EE";
+      g2.fillRect(333, 71, 164 * Math.max(0, Math.min(1, charge / 100)), 18);
+      g2.fillStyle = "#A5F3FC";
+      g2.font = "600 24px sans-serif";
+      g2.fillText(Math.round(charge) + "%", 330, 122);
+      // Navigation mini-map: route line + arrow + district name.
+      g2.strokeStyle = "rgba(103,232,249,.35)"; g2.lineWidth = 6;
+      g2.beginPath(); g2.moveTo(560, 196); g2.lineTo(540, 60); g2.stroke();
+      g2.beginPath(); g2.moveTo(512, 150); g2.lineTo(628, 96); g2.stroke();
+      g2.strokeStyle = "#22D3EE"; g2.lineWidth = 7; g2.lineCap = "round";
+      g2.beginPath(); g2.moveTo(566, 196);
+      g2.bezierCurveTo(556, 140, 578, 96, 570, 34); g2.stroke();
+      g2.fillStyle = "#F0FDFA";
+      g2.beginPath();
+      g2.moveTo(566, 150); g2.lineTo(552, 178); g2.lineTo(580, 178);
+      g2.closePath(); g2.fill();
+      g2.fillStyle = "#7DD3FC";
+      g2.font = "600 18px sans-serif";
+      g2.fillText(district, 330, 162);
+      holoTex.needsUpdate = true;
     };
-    const speedNeedle = mkNeedle(-0.495);
-    const rpmNeedle = mkNeedle(-0.205);
-    // Centre GPS screen (glowing route map, no fake data).
-    const gpsTex = (() => {
-      const c = document.createElement("canvas");
-      c.width = 256; c.height = 176;
-      const g = c.getContext("2d");
-      g.fillStyle = "#0D1B26"; g.fillRect(0, 0, 256, 176);
-      g.strokeStyle = "rgba(127,200,248,.28)"; g.lineWidth = 7;
-      for (let i = 0; i < 6; i++) {
-        g.beginPath(); g.moveTo(i * 52 - 20, 176); g.lineTo(i * 52 + 30, 0); g.stroke();
+    drawHolo(0, 87, "Solar Canopy City");
+    const holoGeo = new THREE.PlaneGeometry(1.3, 0.405, 24, 1);
+    {
+      const pos = holoGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        pos.setZ(i, -0.13 * Math.pow(Math.abs(x) / 0.65, 2));
       }
-      g.strokeStyle = "#2FA84F"; g.lineWidth = 11; g.lineCap = "round";
-      g.beginPath(); g.moveTo(128, 176);
-      g.bezierCurveTo(118, 120, 150, 84, 138, 30); g.stroke();
-      g.fillStyle = "#F59E0B";
-      g.beginPath(); g.moveTo(128, 138); g.lineTo(114, 162); g.lineTo(142, 162);
-      g.closePath(); g.fill();
-      g.fillStyle = "#E8F4FC"; g.font = "600 19px sans-serif";
-      g.fillText("Highway", 14, 28);
-      const tex = new THREE.CanvasTexture(c);
-      tex.encoding = THREE.sRGBEncoding;
-      return tex;
-    })();
-    cMesh(GEO.box, trimDark, 0.24, -0.24, -0.47, 0.40, 0.30, 0.05);
-    const gps = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.26),
-      new THREE.MeshBasicMaterial({ map: gpsTex }));
-    gps.position.set(0.24, -0.24, -0.442);
-    cockpit.add(gps);
-    // Vents + button row with tiny lit dots.
-    for (const vx of [-0.82, 0.62]) {
-      cMesh(GEO.box, trimDark, vx, -0.24, -0.44, 0.20, 0.09, 0.03);
-      for (let i = 0; i < 3; i++)
-        cMesh(GEO.box, chrome, vx, -0.265 + i * 0.028, -0.422, 0.17, 0.008, 0.01);
+      holoGeo.computeVertexNormals();
     }
-    for (let i = 0; i < 5; i++) {
-      const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 10),
-        new THREE.MeshStandardMaterial({
-          color: 0x22303C, emissive: [0x22A06B, 0xF59E0B, 0x2F7FBF, 0xE5484D, 0x22A06B][i],
-          emissiveIntensity: 0.8, roughness: 0.4 }));
-      dot.rotation.x = Math.PI / 2;
-      dot.position.set(0.08 + i * 0.07, -0.415, -0.428);
-      cockpit.add(dot);
-    }
-    // Steering wheel: stitched leather rim, spokes, hub (no logo).
+    const holoDisplay = new THREE.Mesh(holoGeo, new THREE.MeshBasicMaterial(
+      { map: holoTex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    holoDisplay.position.set(0, -0.135, -0.60);
+    holoDisplay.rotation.x = -0.07;
+    cockpit.add(holoDisplay);
+    // Yoke steering wheel: open-top rim, grips, dark hub (no logo).
     const wheelTilt = new THREE.Group();
-    wheelTilt.position.set(-0.35, -0.40, -0.40);
-    wheelTilt.rotation.x = -0.32;
+    wheelTilt.position.set(0, -0.46, -0.42);
+    wheelTilt.rotation.x = -0.3;
     cockpit.add(wheelTilt);
     const wheel = new THREE.Group();
     wheelTilt.add(wheel);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.024, 12, 40), leather);
-    wheel.add(rim);
-    const stitchMat = new THREE.MeshBasicMaterial({ color: 0xD8B98A });
-    for (let i = 0; i < 28; i++) {
-      const a = (i / 28) * Math.PI * 2;
-      const st = new THREE.Mesh(GEO.box, stitchMat);
-      st.scale.set(0.016, 0.005, 0.005);
-      st.position.set(Math.cos(a) * 0.195, Math.sin(a) * 0.195, 0.024);
-      st.rotation.z = a + Math.PI / 2;
-      wheel.add(st);
-    }
-    for (const a of [Math.PI, 0, -Math.PI / 2]) {
-      const spoke = new THREE.Mesh(GEO.box, leather2);
-      spoke.scale.set(0.19, 0.045, 0.03);
-      spoke.position.set(Math.cos(a) * 0.095, Math.sin(a) * 0.095, -0.005);
-      spoke.rotation.z = a;
+    const yokeRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.205, 0.027, 12, 44, Math.PI * 1.62), dashWhite);
+    yokeRim.rotation.z = Math.PI * 0.69;
+    wheel.add(yokeRim);
+    for (const side of [-1, 1]) {
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.15, 12), trimDark);
+      grip.position.set(side * 0.185, 0.115, 0);
+      grip.rotation.z = side * -0.32;
+      wheel.add(grip);
+      const spoke = new THREE.Mesh(GEO.box, dashWhite2);
+      spoke.scale.set(0.17, 0.05, 0.035);
+      spoke.position.set(side * 0.115, -0.01, -0.008);
+      spoke.rotation.z = side * 0.1;
       wheel.add(spoke);
+      const btn = new THREE.Mesh(GEO.box, trimDark);
+      btn.scale.set(0.055, 0.035, 0.02);
+      btn.position.set(side * 0.145, 0.005, 0.02);
+      wheel.add(btn);
     }
-    const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.068, 0.05, 20), leather2);
+    const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.082, 0.055, 22), trimDark);
     hubCap.rotation.x = Math.PI / 2;
+    hubCap.scale.y = 1;
     wheel.add(hubCap);
-    const emblem = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.006, 8, 24), chrome);
-    emblem.position.z = 0.028;
-    wheel.add(emblem);
-    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.3, 10), trimDark);
-    column.rotation.x = Math.PI / 2 - 0.32;
-    column.position.set(-0.35, -0.43, -0.52);
+    const hubGlow = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.006, 8, 26), cyanGlow);
+    hubGlow.position.z = 0.03;
+    wheel.add(hubGlow);
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.3, 10), dashWhite2);
+    column.rotation.x = Math.PI / 2 - 0.3;
+    column.position.set(0, -0.5, -0.55);
     cockpit.add(column);
-    // A-pillars, header, visors, mirrors, wipers, console + lever.
+    // White A-pillars, header with cyan strip, mirrors, wipers.
     for (const side of [-1, 1]) {
-      const pillar = cMesh(GEO.box, leather2, side * 0.86, 0.10, -0.66, 0.11, 1.15, 0.14);
+      const pillar = cMesh(GEO.box, dashWhite, side * 0.88, 0.1, -0.68, 0.1, 1.15, 0.13);
       pillar.rotation.z = side * -0.24;
-      const door = cMesh(GEO.box, leather, side * 0.94, -0.55, -0.42, 0.16, 0.62, 0.75);
+      const door = cMesh(GEO.box, dashWhite2, side * 0.96, -0.56, -0.42, 0.15, 0.6, 0.75);
       door.rotation.y = side * 0.1;
-      cMesh(GEO.box, woodMat, side * 0.90, -0.38, -0.42, 0.03, 0.045, 0.6);
+      cMesh(GEO.box, cyanGlow, side * 0.92, -0.4, -0.42, 0.025, 0.03, 0.58);
     }
-    cMesh(GEO.box, leather2, 0, 0.56, -0.64, 2.0, 0.20, 0.34);
-    for (const side of [-1, 1]) {
-      const visor = cMesh(GEO.box, leather, side * 0.42, 0.44, -0.60, 0.52, 0.03, 0.24);
-      visor.rotation.x = 0.5;
-    }
+    cMesh(GEO.box, dashWhite, 0, 0.57, -0.66, 2.1, 0.18, 0.34);
+    cMesh(GEO.box, cyanGlow, 0, 0.475, -0.6, 1.7, 0.016, 0.02);
     const mirrorTex = (() => {
       const c = document.createElement("canvas");
       c.width = 128; c.height = 48;
-      const g = c.getContext("2d");
-      const gr = g.createLinearGradient(0, 0, 0, 48);
-      gr.addColorStop(0, "#A8D4EE"); gr.addColorStop(0.55, "#D8ECF6");
-      gr.addColorStop(0.56, "#5A646E"); gr.addColorStop(1, "#3A4048");
-      g.fillStyle = gr; g.fillRect(0, 0, 128, 48);
-      g.fillStyle = "rgba(255,255,255,.85)";
-      g.fillRect(60, 30, 4, 14);
+      const g2 = c.getContext("2d");
+      const gr = g2.createLinearGradient(0, 0, 0, 48);
+      gr.addColorStop(0, "#A8DFF2"); gr.addColorStop(0.55, "#E2F4FA");
+      gr.addColorStop(0.56, "#5A6A74"); gr.addColorStop(1, "#38434C");
+      g2.fillStyle = gr; g2.fillRect(0, 0, 128, 48);
+      g2.fillStyle = "rgba(103,232,249,.9)";
+      g2.fillRect(58, 30, 4, 14); g2.fillRect(68, 30, 4, 14);
       const tex = new THREE.CanvasTexture(c);
       tex.encoding = THREE.sRGBEncoding;
       return tex;
     })();
     const mirrorMat = new THREE.MeshBasicMaterial({ map: mirrorTex });
-    cMesh(GEO.box, trimDark, 0, 0.415, -0.60, 0.05, 0.09, 0.04);
-    cMesh(GEO.box, trimDark, 0, 0.345, -0.585, 0.38, 0.125, 0.035);
-    const rearMirror = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.10), mirrorMat);
-    rearMirror.position.set(0, 0.345, -0.566);
+    cMesh(GEO.box, dashWhite2, 0, 0.42, -0.61, 0.05, 0.08, 0.04);
+    cMesh(GEO.box, dashWhite, 0, 0.35, -0.595, 0.38, 0.125, 0.035);
+    const rearMirror = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.1), mirrorMat);
+    rearMirror.position.set(0, 0.35, -0.576);
     cockpit.add(rearMirror);
     for (const side of [-1, 1]) {
-      const arm = cMesh(GEO.box, trimDark, side * 0.97, 0.22, -0.62, 0.20, 0.035, 0.035);
-      arm.rotation.z = side * 0.18;
-      cMesh(GEO.box, trimDark, side * 1.06, 0.10, -0.62, 0.10, 0.34, 0.20);
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 0.30), mirrorMat);
-      glass.position.set(side * 1.06, 0.10, -0.515);
+      const arm = cMesh(GEO.box, dashWhite2, side * 0.98, 0.24, -0.63, 0.2, 0.03, 0.03);
+      arm.rotation.z = side * 0.16;
+      cMesh(GEO.box, dashWhite, side * 1.07, 0.13, -0.63, 0.1, 0.32, 0.19);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 0.28), mirrorMat);
+      glass.position.set(side * 1.07, 0.13, -0.53);
       cockpit.add(glass);
     }
     for (const side of [-1, 1]) {
-      const wiper = cMesh(GEO.box, trimDark, side * 0.38, -0.135, -0.78, 0.62, 0.018, 0.03);
+      const wiper = cMesh(GEO.box, trimDark, side * 0.38, -0.16, -0.8, 0.6, 0.016, 0.028);
       wiper.rotation.z = side * 0.06;
     }
-    cMesh(GEO.box, leather, 0.10, -0.62, -0.34, 0.34, 0.34, 0.62);
-    const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.24, 8), chrome);
-    lever.position.set(0.10, -0.38, -0.38);
-    lever.rotation.x = 0.25;
-    cockpit.add(lever);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 10), leather2);
-    knob.position.set(0.10, -0.27, -0.41);
-    cockpit.add(knob);
-    // Soft cabin fill so the cockpit never goes muddy.
-    const cabinLight = new THREE.PointLight(0xFFF2DC, 0.55, 3.2);
-    cabinLight.position.set(0, 0.35, 0.15);
+    // Minimal white console, cyan touch button (no gear lever: EV).
+    cMesh(GEO.box, dashWhite2, 0.34, -0.64, -0.36, 0.4, 0.3, 0.6);
+    const touchBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.016, 18), cyanGlow);
+    touchBtn.position.set(0.34, -0.48, -0.42);
+    cockpit.add(touchBtn);
+    // Soft cabin fill so the white cockpit stays clean, never muddy.
+    const cabinLight = new THREE.PointLight(0xF2FBFF, 0.6, 3.4);
+    cabinLight.position.set(0, 0.38, 0.15);
     cockpit.add(cabinLight);
-    // --- audio: engine + wind via WebAudio, mutable ---
+    // --- audio: EV hum + wind via WebAudio, mutable ---
     let audio = null;
     const ensureAudio = () => {
       if (audio || muted) return;
@@ -4452,14 +4513,14 @@ registerGame({
         if (!AC) return;
         const ctx = new AC();
         const osc = ctx.createOscillator();
-        osc.type = "sawtooth";
-        osc.frequency.value = 58;
+        osc.type = "sine";
+        osc.frequency.value = 90;
         const osc2 = ctx.createOscillator();
-        osc2.type = "square";
-        osc2.frequency.value = 29;
+        osc2.type = "triangle";
+        osc2.frequency.value = 180;
         const lp = ctx.createBiquadFilter();
         lp.type = "lowpass";
-        lp.frequency.value = 420;
+        lp.frequency.value = 900;
         const eGain = ctx.createGain();
         eGain.gain.value = 0.0;
         osc.connect(lp); osc2.connect(lp); lp.connect(eGain);
@@ -4509,16 +4570,16 @@ registerGame({
     let bestDist = +(nxGet("nx_highway_bestdist") || 0);
     let distKm = 0, lastDistShown = -1, lastKmh = -1;
     let absZ = 0, lateral = 0, speed = 0, steerVis = 0, bump = 0, elapsed = 0;
-    let lastMile = 0, curBiome = "hills";
-    const HW_LABELS = { hills: "the Hills", village: "the Village",
-      city: "the City", coast: "the Coast", desert: "the Desert",
-      snow: "the Snowfields" };
+    let lastMile = 0, curBiome = "solar", charge = 87;
+    const HW_LABELS = { solar: "Solar Canopy City", green: "Green Towers",
+      coastal: "Coastal Smart City", desert: "Desert Solar Farm",
+      neon: "Night Neon District" };
     const hwBonusFor = (km) => km % 100 === 0 ? 2500
       : km % 50 === 0 ? 1000 : km % 25 === 0 ? 500 : 100;
-    const scoreText = (kmh) => "🚛 " + kmh + " km/h · " + distKm.toFixed(1) +
+    const scoreText = (kmh) => "⚡ " + kmh + " km/h · " + distKm.toFixed(1) +
       " km · Best " + Math.max(bestDist, distKm).toFixed(1) + " km";
     setScore(scoreText(0));
-    distEl.textContent = "0.0 km · hills · Best " + bestDist.toFixed(1) + " km";
+    distEl.textContent = "0.0 km · Solar Canopy City · Best " + bestDist.toFixed(1) + " km";
     refreshSegments(0);
     for (let i = 0; i < 6; i++) spawnTraffic(i * 38, false);
     const step = (dt) => {
@@ -4632,20 +4693,38 @@ registerGame({
       const skyHex = hwBiomeCol(km, "sky"), fogHex = hwBiomeCol(km, "fog");
       if (scene.background && scene.background.setHex) scene.background.setHex(skyHex);
       if (scene.fog && scene.fog.color && scene.fog.color.setHex) scene.fog.color.setHex(fogHex);
-      // Wheel + gauges follow the drive.
+      const lum = ((skyHex >> 16) & 255) * 0.4 + ((skyHex >> 8) & 255) * 0.45 +
+                  (skyHex & 255) * 0.15;
+      if (skyDome.material.color && skyDome.material.color.setHex)
+        skyDome.material.color.setHex(hwLerpCol(0xFFFFFF, 0x35486E,
+          Math.max(0, Math.min(1, 1 - lum / 165))));
+      sun.intensity = 0.4 + (lum / 255) * 1.05;
+      hemi.intensity = 0.42 + (lum / 255) * 0.62;
+      // Yoke + holographic dash follow the drive. Charge is a
+      // visual-only in-game readout: drains under power, regens
+      // on brake/coast, clamped so it never stops the car.
       wheel.rotation.z = -steerVis * 2.35;
       const kmh = Math.round(Math.abs(speed) * 3.6);
-      const rpm = 7 + (Math.abs(speed) * 3.6 % 42) / 42 * 19 + (input.gas ? 2.5 : 0);
-      speedNeedle.rotation.z = Math.PI * 0.75 - (Math.min(200, kmh) / 200) * Math.PI * 1.5;
-      rpmNeedle.rotation.z = Math.PI * 0.75 - (Math.min(30, rpm) / 30) * Math.PI * 1.5;
-      // Audio follows rpm + speed.
+      if (input.brake && speed > 0.5) charge += 2.2 * dt;
+      else if (input.gas) charge -= (0.35 + speedRatio * 0.75) * dt;
+      else charge += 0.3 * dt;
+      charge = Math.max(12, Math.min(98, charge));
+      const district = HW_LABELS[hwBiomeAt(km).a.name] || hwBiomeAt(km).a.name;
+      if (kmh !== holoKmh || Math.round(charge) !== holoCharge ||
+          district !== holoDistrict) {
+        holoKmh = kmh;
+        holoCharge = Math.round(charge);
+        holoDistrict = district;
+        drawHolo(kmh, charge, district);
+      }
+      // EV hum follows speed (no engine rpm in an EV).
       if (audio && !muted) {
-        const f = 52 + rpm * 5.2;
+        const f = 72 + speedRatio * 270 + (input.gas ? 26 : 0);
         audio.osc.frequency.value = f;
-        audio.osc2.frequency.value = f / 2;
-        audio.lp.frequency.value = 380 + rpm * 46;
-        audio.eGain.gain.value = 0.028 + (input.gas ? 0.02 : 0) + speedRatio * 0.012;
-        audio.wGain.gain.value = speedRatio * speedRatio * 0.085;
+        audio.osc2.frequency.value = f * 2;
+        audio.lp.frequency.value = 520 + speedRatio * 1500;
+        audio.eGain.gain.value = 0.02 + (input.gas ? 0.012 : 0) + speedRatio * 0.01;
+        audio.wGain.gain.value = speedRatio * speedRatio * 0.08;
       }
       const distShown = Math.round(distKm * 10);
       if (kmh !== lastKmh || distShown !== lastDistShown) {
@@ -4659,7 +4738,7 @@ registerGame({
         }
         setScore(scoreText(kmh));
         distEl.textContent = distKm.toFixed(1) + " km · " +
-          hwBiomeAt(km).a.name + " · Best " + bestDist.toFixed(1) + " km";
+          district + " · Best " + bestDist.toFixed(1) + " km";
       }
       renderer.render(scene, camera);
       if (loadEl.parentNode) loadEl.remove();
@@ -4728,7 +4807,8 @@ registerGame({
     cleanup._hw = {
       state: () => ({ z: absZ, lateral, speed, steerVis, best, distKm, bestDist,
                       biome: hwBiomeAt(absZ / 1000).a.name,
-                      traffic: traffic.length, wheel: wheel.rotation.z }),
+                      traffic: traffic.length, wheel: wheel.rotation.z,
+                      charge, district: HW_LABELS[hwBiomeAt(absZ / 1000).a.name] }),
       teleport: (z, lat) => {
         absZ = z;
         if (typeof lat === "number") lateral = lat;
@@ -4755,7 +4835,7 @@ const GQP_SCENES = {
   "forest-drive": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#BFE3F2"/><circle cx="104" cy="12" r="6" fill="#FFD93D"/><path d="M14 26 l5-10 h4 l5 10z" fill="#2FA84F"/><rect x="18" y="26" width="2" height="6" fill="#8B5E34"/><path d="M96 24 l5-8 h4 l5 8z" fill="#2FA84F"/><rect x="100" y="24" width="2" height="8" fill="#8B5E34"/><rect x="4" y="40" width="112" height="14" rx="7" fill="#6B7280"/><line x1="8" y1="47" x2="112" y2="47" stroke="#F9FAFB" stroke-width="2" stroke-dasharray="6 6"/><path d="M38 40 v-6 h12 l4-6 h10 l4 6 h8 v6z" fill="#E5484D"/><circle cx="46" cy="41" r="4" fill="#1F2937"/><circle cx="46" cy="41" r="1.6" fill="#D1D5DB"/><circle cx="66" cy="41" r="4" fill="#1F2937"/><circle cx="66" cy="41" r="1.6" fill="#D1D5DB"/></svg>',
   "runner-rush": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#D9F2EC"/><path d="M2 46 Q30 40 60 46 T118 46 L118 62 L2 62 Z" fill="#7CB8E8"/><circle cx="34" cy="38" r="8" fill="none" stroke="#1F2937" stroke-width="2.5"/><circle cx="62" cy="38" r="8" fill="none" stroke="#1F2937" stroke-width="2.5"/><path d="M34 38 L44 24 L62 38 M44 24 L54 24 M54 24 L58 17 M44 24 L40 17" stroke="#1F2937" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 10 h12 l-3 16 -3 6 -3-6 -3-16z" fill="#F97316"/><path d="M98 10 q-4-6 -8-6 M98 10 q0-7 2-8 M98 10 q4-6 8-5" stroke="#2FA84F" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
   "plane-landing": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#BFE3F2"/><circle cx="104" cy="12" r="6" fill="#FFD93D"/><path d="M2 44 Q30 38 60 44 T118 44 L118 62 L2 62 Z" fill="#1E7A46"/><rect x="52" y="40" width="16" height="22" fill="#0C2115"/><line x1="60" y1="44" x2="60" y2="60" stroke="#F9FAFB" stroke-width="1.6" stroke-dasharray="3 3"/><g fill="none" stroke="#F5B942" stroke-width="2"><circle cx="14" cy="18" r="4"/><circle cx="30" cy="12" r="4"/><circle cx="46" cy="16" r="4"/><circle cx="78" cy="14" r="4"/><circle cx="92" cy="20" r="4"/></g><path d="M60 8 l3 6 -3 22 -3-22z" fill="#0D9488"/><path d="M57 20 h6 l1 4 h-8z" fill="#F59E0B"/><path d="M48 26 l12-4 12 4 -12 3z" fill="#0D9488"/><circle cx="60" cy="14" r="2.4" fill="#F8FAFC"/></svg>',
-  "highway-drive": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#0E2233"/><path d="M2 62 L44 30 h32 L118 62z" fill="#3F454D"/><path d="M2 62 L44 30 M118 62 L76 30" stroke="#E8ECF0" stroke-width="2"/><line x1="60" y1="36" x2="60" y2="42" stroke="#F9FAFB" stroke-width="2.4"/><line x1="60" y1="48" x2="60" y2="58" stroke="#F9FAFB" stroke-width="3"/><rect x="52" y="20" width="16" height="11" rx="2" fill="#EDF1F5"/><rect x="52" y="27" width="16" height="3" fill="#C0392B"/><path d="M8 14 l6-8 h4 l6 8z" fill="#2F7A3E"/><path d="M96 14 l6-8 h4 l6 8z" fill="#2F7A3E"/><circle cx="60" cy="50" r="11" fill="none" stroke="#E8EEF4" stroke-width="4"/><path d="M50 53 h20 M60 50 v10" stroke="#E8EEF4" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="50" r="2.8" fill="#F59E0B"/></svg>',
+  "highway-drive": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#DFF4FC"/><path d="M14 20 Q60 4 106 20" fill="none" stroke="#0E7490" stroke-width="3.4"/><path d="M22 25 Q60 12 98 25" fill="none" stroke="#22D3EE" stroke-width="2.6"/><path d="M2 62 L44 32 h32 L118 62z" fill="#334155"/><line x1="60" y1="38" x2="60" y2="44" stroke="#22D3EE" stroke-width="2.6"/><line x1="60" y1="50" x2="60" y2="60" stroke="#22D3EE" stroke-width="3.2"/><ellipse cx="60" cy="27" rx="9" ry="6" fill="#F8FAFC"/><ellipse cx="60" cy="25" rx="6" ry="3.6" fill="#164E63"/><path d="M44 54 a16 16 0 1 0 32 0" fill="none" stroke="#F8FAFC" stroke-width="4.4" stroke-linecap="round"/><path d="M46 56 h28" stroke="#F8FAFC" stroke-width="3.4" stroke-linecap="round"/><circle cx="60" cy="56" r="3" fill="#0E7490"/></svg>',
 };
 (function buildGrid() {
   const grid = $("game-grid");

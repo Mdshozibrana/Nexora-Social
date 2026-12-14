@@ -6719,3 +6719,40 @@ green); Garage itself lives in Forest Drive. app.js unchanged
 unchanged. Regression target 289/289. Live verification numbers
 to follow.
 Live verification: shell 5 fetches x 5x ?v=302 / 0x ?v=301, /health 200, old service 503, served app.js/style.css/games.js MD5 == repo (app.js 666,509 B, 13,491 B headroom; games.js 220,693 B), admin nesting 25/25, div balance 0, sprite 60, CSP frame-src 'self', Referrer-Policy/HSTS/nosniff/noindex present. Regression 289/289 single run, 0 FAIL. Commit 491b9c00.
+
+## Phase 303 — Highway Drive redesign: Future EV 2040 (Dec 14, 2026)
+
+Owner said Highway Drive (Phase 301) "ভালো হয়নি", reviewed 8
+design mockups, picked H — Future EV 2040. Highway Drive rebuilt
+to match the mockup as closely as browser 3D allows:
+
+- Cockpit: minimalist white dashboard, yoke steering wheel
+  turning with input, curved holographic glass display with live
+  digital speed, in-game charge bar (drains under power, regens
+  on brake/coast, clamped 12–98%, visual only — never stops the
+  car), navigation mini-map with district name. No brand logos;
+  no ETA/battery device claims — charge is game fiction labelled
+  CHARGE. White A-pillars/header with cyan strip, mirrors.
+- Highway: sleek dark asphalt with glowing cyan lane lines,
+  white barriers with cyan strips, recurring solar-panel canopy
+  arches over the road (district density), glass smart-city
+  towers with vegetation/balconies, holographic signs, glass
+  domes, ground solar arrays, palms.
+- Traffic: white autonomous pods + sleek EV cars (pooled,
+  collision slows + bump, brake lights), density by district.
+- District cycle (11.8 km, gradual 0.7 km blends): Solar Canopy
+  City → Green Towers → Coastal Smart City → Desert Solar Farm →
+  Night Neon District → back; sky/fog/sun/hemi blend, welcome
+  banners. Milestone bonus every 5 km into the shared Garage
+  wallet (Phase 302) kept; distance/best kept; controls ≥56px
+  immersive + keyboard; EV hum + wind audio (mutable); loading
+  veil. Forest Drive and other games untouched (byte-identical).
+- Nexa manual updated; game icon + quest-path scene redrawn
+  white/cyan; HUD restyled white/cyan glass.
+
+Verification: test_phase303.py + phase303_proof.js (A1 cockpit/
+yoke/holo, A2 districts/canopy/pods via real pure source, A3
+milestone wallet/EV hum/controls), negative control on 9ee63870
+fails A1+A2+A3. Superseded pins re-pinned: test_phase301 +
+phase301_proof (holo/districts), icon markers in
+test_phase198/212 + phase283_proof scene markers.

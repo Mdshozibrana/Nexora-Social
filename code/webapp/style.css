@@ -5287,3 +5287,16 @@ body.game-open .hw-touch { bottom: calc(12px + env(safe-area-inset-bottom, 0px))
 .fd-garage-name { font-size: 14px; font-weight: 600; }
 .fd-garage .fd-garage-buy { min-width: 92px; min-height: 38px; border-radius: 12px; border: 1px solid rgba(255, 217, 61, .5); background: rgba(255, 217, 61, .14); color: #FFD93D; font-size: 13px; font-weight: 600; cursor: pointer; padding: 6px 10px; }
 .fd-garage .fd-garage-buy:disabled { opacity: .55; cursor: default; }
+
+/* Phase 303: Highway Drive Future EV 2040 HUD (white/cyan glass) */
+.hw-canvas { background: #BFE6F7; }
+.hw-load { color: #0E7490; background: rgba(240, 249, 253, .82); }
+.hw-panel { background: rgba(248, 252, 254, .92); border-color: rgba(14, 116, 144, .25); color: #164E63; }
+.hw-key { color: #0E7490; }
+.hw-wrap .hw-help-btn, .hw-wrap .hw-sound-btn { background: rgba(248, 252, 254, .9); border-color: rgba(14, 116, 144, .3); color: #164E63; }
+.hw-dist { background: rgba(8, 47, 66, .72); border-color: rgba(103, 232, 249, .45); color: #ECFEFF; }
+.hw-speed { background: rgba(8, 47, 66, .62); border-color: rgba(103, 232, 249, .55); color: #A5F3FC; }
+.hw-wrap .hw-btn { background: #F8FCFE; border-color: rgba(14, 116, 144, .35); color: #164E63; box-shadow: 0 4px 14px rgba(8, 47, 66, .28); }
+.hw-wrap .hw-gas { background: #0E7490; color: #ECFEFF; }
+.hw-wrap .hw-brake { background: #E2E8F0; color: #9F1239; }
+.hw-wrap .hw-left, .hw-wrap .hw-right { background: #E0F2FE; color: #075985; }

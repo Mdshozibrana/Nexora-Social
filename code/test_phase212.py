@@ -53,7 +53,7 @@ KEPT = {
     "forest-drive": ("Forest Drive", ["E5484D", "6B7280", "BFE3F2"]),
     "runner-rush": ("Runner Rush", ["F97316", "1F2937"]),
     "plane-landing": ("Island Plane Landing", ["0D9488", "F59E0B", "0C2115"]),
-    "highway-drive": ("Highway Drive", ["0E2233", "F59E0B", "7FC8F8"]),
+    "highway-drive": ("Highway Drive", ["DFF4FC", "22D3EE", "0E7490"]),
 }
 # The removed games are named exactly once in games.js — in the
 # header comment, as the removal record. Name checks run against
@@ -170,7 +170,7 @@ const EXPECT = {
   "archery": ["E5484D", "8B5E34"], "forest-drive": ["E5484D", "6B7280"],
   "runner-rush": ["F97316", "1F2937"],
   "plane-landing": ["0D9488", "F59E0B", "0C2115"],
-  "highway-drive": ["0E2233", "F59E0B"],
+  "highway-drive": ["DFF4FC", "22D3EE"],
 };
 GameRegistry.forEach((g, i) => {
   const card = grid.children[i];
@@ -211,21 +211,21 @@ assert "HARNESS OK" in r.stdout, r.stdout
 print("5. node harness OK (5 cards render SVG icons, each opens)")
 
 # --- 6. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=302") == 5, HTML.count("?v=302")
+assert HTML.count("?v=303") == 5, HTML.count("?v=303")
 assert "?v=21" + "1" not in HTML, "stale ?v=211 in shell"
-assert "app.js?v=302" in HTML and "games.js?v=302" in HTML
-assert "style.css?v=302" in HTML
-assert 'menu_url.rstrip("/") + "/?v=302"' in BOT
+assert "app.js?v=303" in HTML and "games.js?v=303" in HTML
+assert "style.css?v=303" in HTML
+assert 'menu_url.rstrip("/") + "/?v=303"' in BOT
 assert ("/?v=21" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 235, len(paths)
 assert len(_BACKUP_TABLES) == 68, len(_BACKUP_TABLES)
-assert _health_version() == 302, _health_version()
-print("6. version ?v=302, routes 196, backup 55, health 212 OK")
+assert _health_version() == 303, _health_version()
+print("6. version ?v=303, routes 196, backup 55, health 212 OK")
 
 # --- 7. Served assets carry the removal. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=302") == 5, html.count("?v=302")
+assert html.count("?v=303") == 5, html.count("?v=303")
 assert ("?v=21" + "1") not in html
 served_games = c.get("/webapp/games.js").text
 for gid in REMOVED:

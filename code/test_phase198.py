@@ -11,7 +11,7 @@ list order change. No backend/schema change.
 Checks: per-game icon SVG + scene markers + XML well-formedness,
 no old emoji icon anywhere in games.js, titles plain, list renders
 all 4 cards with the SVG icon, openGame renders icon + title in
-the head, version ?v=302 everywhere, CSS sizing rules present.
+the head, version ?v=303 everywhere, CSS sizing rules present.
 """
 import os
 import re
@@ -30,7 +30,7 @@ EXPECTED = {
     "forest-drive": ("Forest Drive", ["E5484D", "6B7280", "BFE3F2"]),
     "runner-rush": ("Runner Rush", ["F97316", "1F2937"]),
     "plane-landing": ("Island Plane Landing", ["0D9488", "F59E0B", "0C2115"]),
-    "highway-drive": ("Highway Drive", ["0E2233", "F59E0B", "7FC8F8"]),
+    "highway-drive": ("Highway Drive", ["DFF4FC", "22D3EE", "0E7490"]),
 }
 
 
@@ -72,13 +72,13 @@ def test_icons_static():
 def test_version():
     html = open(os.path.join(ROOT, "webapp/index.html"),
                 encoding="utf-8").read()
-    assert html.count("?v=302") == 5, html.count("?v=302")
-    assert "app.js?v=302" in html and "games.js?v=302" in html
+    assert html.count("?v=303") == 5, html.count("?v=303")
+    assert "app.js?v=303" in html and "games.js?v=303" in html
     assert "?v=19" + "7" not in html, "stale ?v=197 in shell"
     bot = open(os.path.join(ROOT, "app/bot.py"), encoding="utf-8").read()
-    assert '/?v=302' in bot, "menu button URL not ?v=302"
+    assert '/?v=303' in bot, "menu button URL not ?v=303"
     assert "?v=19" + "7" not in bot, "stale ?v=197 in bot.py"
-    print("version ?v=302 OK")
+    print("version ?v=303 OK")
 
 
 def test_css():
@@ -129,7 +129,7 @@ const EXPECT = {
   "archery": ["E5484D", "8B5E34"], "forest-drive": ["E5484D", "6B7280"],
   "runner-rush": ["F97316", "1F2937"],
   "plane-landing": ["0D9488", "F59E0B", "0C2115"],
-  "highway-drive": ["0E2233", "F59E0B"],
+  "highway-drive": ["DFF4FC", "22D3EE"],
 };
 GameRegistry.forEach((g, i) => {
   const card = grid.children[i];
@@ -180,7 +180,7 @@ def main():
     test_version()
     test_css()
     test_node_harness()
-    print("phase198 OK: 4 clear SVG icons, grid + head render, ?v=302")
+    print("phase198 OK: 4 clear SVG icons, grid + head render, ?v=303")
 
 
 if __name__ == "__main__":

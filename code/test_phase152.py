@@ -215,7 +215,7 @@ assert "distance_km" in MAIN and "me_shares" in MAIN
 print("Museum removal + neighbours OK")
 
 # 6. Version.
-assert HTML.count("?v=302") == 5, HTML.count("?v=302")
+assert HTML.count("?v=303") == 5, HTML.count("?v=303")
 assert "?v=15" + "1" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=302"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=303"' in BOT
 print("PHASE 152 OK")
