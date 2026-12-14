@@ -6889,3 +6889,11 @@ by roads/shops/offices, expert additions invited.
 - Invariants: routes 235, backup 68, sprite 60, admin 25;
   app.js 666,509 B (ceiling 680,000); games.js 245,039 ->
   279,626 B. Coins only from driving, wallets separate.
+- Phase 306 live verification: regression 293/293 (runtime
+  restart interrupted first attempt at 245/293; resumed from
+  .ok markers, sources unchanged), shell 5x ?v=306 / 0x
+  ?v=305, /health 200, old service 503, served app.js/
+  style.css/games.js/index.html MD5 == repo, sprite 60,
+  admin sections 25, CSP frame-src 'self', Referrer-Policy /
+  HSTS / nosniff / noindex present. Commits d73d0b59 + this
+  PRD numbers commit.
