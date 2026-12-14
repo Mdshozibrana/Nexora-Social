@@ -6594,3 +6594,6 @@ restart killed the first run at 169/282, 0 FAIL, resumed from
 .ok; test_phase186 system_session count pin 8 -> 9 for the
 /health piggyback, .ok timestamps touched after that
 test-pin-only fix). Commits 93297838 + this PRD commit.
+
+## Phase 296 addendum (Dec 14, 2026) — Task rows clickable
+Owner-reported Dec 14 ~05:52 Dhaka (screenshot, Weekly Challenge Day 1): "Clickable Na এই সেকশনগুলো।" Standing rule Dec 11: every option must be clickable. Weekly Challenge rows were decoration-only divs. Fix (?v=296): chGo routes every weekly row to where the task is done — Follow people -> Feed suggestions (#suggest-card), Get new followers / Refer 5 friends -> My QR card, Comment on posts -> first comment box, Like posts -> Feed, Watch videos -> Videos; Watch rewarded ads and Open the app explain honestly via status (no fake ad, automatic completion). Rows carry task-go class, chevron, role=button, keyboard handler, pressed state, min-height 44px; completed rows stay tappable. Daily Journey Map rows audited: already tappable since Phase 279 (tjmGo), unchanged; 90-Day nodes unchanged (277). Progress bars/counts unchanged. Routes 235, backup tables 68, sprite 60, admin sections 25 unchanged. Regression 283/283. Live verification numbers to follow.

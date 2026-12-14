@@ -638,8 +638,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=295"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=295")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=296"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=296")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -816,8 +816,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=295"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=295")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=296"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=296")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -8548,11 +8548,42 @@ function chTimeLeft(s) {
         m = Math.floor(s % 3600 / 60);
   return d > 0 ? d + "d " + h + "h left" : h + "h " + m + "m left";
 }
+function chGo(t) {
+  // Phase 296 (owner Dec 14): every Weekly Challenge row is a door,
+  // same rule as daily tasks (Phase 124) — tap lands where the task
+  // is done. Ads/open-app explain honestly instead of faking.
+  if (t.key === "follow50") { goFeedTo("#suggest-card"); return; }
+  if (t.key === "followers5" || t.key === "refer5") {
+    showView("qr"); return;
+  }
+  if (t.key === "comment20") { goFeedToFirstComment(); return; }
+  if (t.key === "like100") { showView("feed"); return; }
+  if (t.key === "watch30") { showView("videos"); return; }
+  if (t.key === "ads2") {
+    setStatus("No ads are live yet \u2014 this task completes " +
+      "automatically."); return;
+  }
+  if (t.key === "openapp1") {
+    setStatus(t.done ? "Done \u2014 opening the app counts " +
+      "automatically." : "You are already here \u2014 opening " +
+      "the app counts automatically."); return;
+  }
+}
 function chTaskRow(t) {
-  const card = chEl("div", "task-card");
+  const card = chEl("div", "task-card task-go ch-task-go");
+  card.setAttribute("role", "button");
+  card.tabIndex = 0;
+  card.setAttribute("aria-label", t.title);
+  card.onclick = () => chGo(t);
+  card.onkeydown = (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault(); chGo(t);
+    }
+  };
   const top = chEl("div", "task-top");
   top.append(chEl("span", "task-icon", (t.done ? "\u2713 " : "") + t.icon),
-    chEl("span", "task-title", t.title));
+    chEl("span", "task-title", t.title),
+    chEl("span", "task-go-chev", "\u203A"));
   const bar = chEl("div", "bar");
   const fill = chEl("div");
   fill.style.width = Math.round(100 * t.progress / t.target) + "%";

@@ -283,10 +283,10 @@ for f in ("webapp/app.js", "webapp/games.js"):
                        capture_output=True, text=True,
                        cwd=os.path.join(ROOT, "code"))
     assert r.returncode == 0, (f, r.stderr)
-assert HTML.count("?v=295") == 5, HTML.count("?v=295")
-assert "app.js?v=295" in HTML and "games.js?v=295" in HTML
+assert HTML.count("?v=296") == 5, HTML.count("?v=296")
+assert "app.js?v=296" in HTML and "games.js?v=296" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=295"' in BOT
-assert h["version"] == 295, h["version"]
-print("version ?v=295 + routes 184 + backup 52 OK")
+assert 'menu_url.rstrip("/") + "/?v=296"' in BOT
+assert h["version"] == 296, h["version"]
+print("version ?v=296 + routes 184 + backup 52 OK")
 print("PHASE 191 ALL OK")

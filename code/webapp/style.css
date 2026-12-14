@@ -5177,3 +5177,12 @@ body.chat-open #mascot-wrap { bottom: 150px; }
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 .reel-mute svg.ic { width: 22px; height: 22px; }
+
+/* ================================================================
+   Phase 296 — Weekly Challenge rows are tappable doors (owner
+   Dec 14: "Clickable Na"). Chevron right, pressed state, 44px+.
+   ================================================================ */
+.ch-task-go { cursor: pointer; min-height: 44px; }
+.ch-task-go:active { transform: scale(.99); opacity: .92; }
+.ch-task-go .task-title { flex: 1; }
+.ch-task-go .task-go-chev { margin-left: auto; }

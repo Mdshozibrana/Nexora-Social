@@ -18,7 +18,7 @@ timer and resume restarts it, so a mostly-paused watch never
 credits; the v.paused check at fire time stays. Feed inline
 videos stay out of scope. No backfill for watches done while
 the trigger was dead.
-1. Versions ?v=295, routes 235, backup 68, health 295, size
+1. Versions ?v=296, routes 235, backup 68, health 296, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: observer wiring + ownership guard present; Shorts
    and feed paths carry no watch call; targets/prizes unchanged.
@@ -102,16 +102,16 @@ def H(uid, name):
 
 MEMBER = H(601, "Ayesha")
 
-# --- 1. Version pins: ?v=295, routes 235, backup 68, health 295. --------
-assert HTML.count("?v=295") == 5, HTML.count("?v=295")
-assert ("?v=29" + "4") not in HTML
-assert JS.count("?v=295") == 4, JS.count("?v=295")
-assert ("?v=29" + "4") not in JS
-assert 'menu_url.rstrip("/") + "/?v=295"' in BOT
-assert ("/?v=29" + "4") not in BOT
-assert "games.js?v=295" in HTML
-assert "style.css?v=295" in HTML
-assert _health_version() == 295, _health_version()
+# --- 1. Version pins: ?v=296, routes 235, backup 68, health 296. --------
+assert HTML.count("?v=296") == 5, HTML.count("?v=296")
+assert ("?v=29" + "5") not in HTML
+assert JS.count("?v=296") == 4, JS.count("?v=296")
+assert ("?v=29" + "5") not in JS
+assert 'menu_url.rstrip("/") + "/?v=296"' in BOT
+assert ("/?v=29" + "5") not in BOT
+assert "games.js?v=296" in HTML
+assert "style.css?v=296" in HTML
+assert _health_version() == 296, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 235, len(paths)
 assert "/me/challenge/watch" in paths
@@ -120,7 +120,7 @@ assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=295, routes 235, backup 68, health 295, sprite 60, "
+print("1. version ?v=296, routes 235, backup 68, health 296, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: wiring present, Shorts/feed untouched, rules same. -----
@@ -233,16 +233,16 @@ assert r.returncode != 0, "harness must FAIL on pre-288 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. reelObserver starts watch timer" in r.stdout, r.stdout
 assert "FAIL B1b. credit at 20s" in r.stdout, r.stdout
-assert "FAIL V1. shell 5x ?v=295" in r.stdout, r.stdout
+assert "FAIL V1. shell 5x ?v=296" in r.stdout, r.stdout
 print("4b. node harness fails on pre-288 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=295") == 5, html.count("?v=295")
-assert ("?v=29" + "4") not in html
+assert html.count("?v=296") == 5, html.count("?v=296")
+assert ("?v=29" + "5") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=295") == 4, served_js.count("?v=295")
-assert ("?v=29" + "4") not in served_js
+assert served_js.count("?v=296") == 4, served_js.count("?v=296")
+assert ("?v=29" + "5") not in served_js
 assert "chWatchStart(en.target);" in served_js
 assert "chWatchPid === en.target.dataset.pid" in served_js
 print("5. served shell + app.js carry the markers OK")
