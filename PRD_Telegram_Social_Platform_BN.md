@@ -6756,3 +6756,8 @@ milestone wallet/EV hum/controls), negative control on 9ee63870
 fails A1+A2+A3. Superseded pins re-pinned: test_phase301 +
 phase301_proof (holo/districts), icon markers in
 test_phase198/212 + phase283_proof scene markers.
+Live Dec 14, 2026: ?v=303 (shell 5x, 0x ?v=302), /health 200,
+full regression 290/290 single run, app.js 666,509 B (13,491 B
+headroom under 680,000), games.js 223,584 B, served
+app.js/style.css/games.js MD5 == repo, sprite 60, admin 25/25,
+routes 235, backup 68 unchanged.
