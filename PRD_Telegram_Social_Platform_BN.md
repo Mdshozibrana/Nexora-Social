@@ -6840,3 +6840,11 @@ points per game ("আলাদা আলাদা পয়েন্ট কর�
 - app.js unchanged 666,509 B (ceiling 680,000); games.js
   233,781 -> 245,039 B. Routes 235, backup 68, sprite 60,
   admin 25 unchanged.
+- Phase 305 live verification: regression 292/292 single
+  resumed run (runtime restart SIGTERMed first attempt at
+  253/292; resumed from .ok markers, sources unchanged),
+  shell 5x ?v=305 / 0x ?v=304, /health 200, old service 503,
+  served app.js/style.css/games.js MD5 == repo, sprite 60,
+  admin sections 25, CSP frame-src 'self', Referrer-Policy /
+  HSTS / nosniff / noindex present. Commits 13e8cfe8 + this
+  PRD numbers commit.
