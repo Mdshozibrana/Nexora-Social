@@ -7211,3 +7211,22 @@ Live verification (Phase 316): shell 5x ?v=316 / 0x ?v=315,
 repo, admin sections 25, sprite 60, routes 236, backup tables 69,
 app.js 678,790 B (headroom 1,210 B under 680,000), games.js
 298,673 B, palettes 35. Commits 69583279 + PRD live-numbers commit.
+
+## Phase 317 — Audit fixes 5: a11y/CSS polish + remaining (Dec 15, 2026)
+
+Final audit batch (app_audit_2026-12-15.md). A11y: status
+aria-live, aria-labels on 20 icon-only buttons (35 total),
+global :focus-visible, 44px icon/story/sidebar touch targets,
+52px bottom-nav buttons, hint contrast .65 -> .85. CSS cascade:
+dead first .bottom-nav declarations removed (later unconditional
+capsule rules win; themed rules untouched). Remaining Mediums:
+GET /users/{id}/tips now authenticated + rate-limited;
+banned-word list enforced on post edit, draft publish and
+profile name/bio; backup pack fails closed on a malformed
+BACKUP_ENCRYPTION_KEY (no silent plaintext). No visual redesign,
+no feature removal; Aurora Navy/Wine checked in harness.
+Still open after this batch: RLS not enabled on production,
+Earn/Monetag written approval, refund-on-reject decision,
+file-id ownership, Stars amount binding, upload body limits,
+admin-fold refresh, BackButton coverage, z-index scale,
+main.py module size, DB expiry decision Dec 19.

@@ -123,6 +123,8 @@ RATE_LIMITS = {
     # poll votes. Comment likes share the post-like budget.
     "pin": (120, 3600),
     "draft": (120, 3600),
+    "post_edit": (60, 3600),
+    "tips_read": (300, 3600),
     "comment_like": (600, 3600),
     "poll_vote": (120, 3600),
     "theme": (120, 3600),

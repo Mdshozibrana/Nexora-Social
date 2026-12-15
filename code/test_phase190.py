@@ -120,7 +120,7 @@ print("boot harness OK (6/6: watchdog + hung/typeerror/503/401/no-telegram)")
 # --- 3. Shell watchdog: inline, before app.js, 60s, RETRY ---------
 assert "__nxBootWatchdog" in HTML, "no inline watchdog in shell"
 assert HTML.index("__nxBootWatchdog") < HTML.index(
-    '<script src="app.js?v=316">'), \
+    '<script src="app.js?v=317">'), \
     "watchdog must precede the app.js script tag"
 wd = HTML[HTML.index("// Phase 190: boot watchdog"):]
 wd = wd[:wd.index("</script>")]
@@ -182,11 +182,11 @@ assert "-m 25" not in kb, "keepalive still mentions -m 25"
 print("keepalive OK (saved job pings with -m 60)")
 
 # --- 7. Version + routes + backup pins ------------------------------
-assert HTML.count("?v=316") == 5, HTML.count("?v=316")
+assert HTML.count("?v=317") == 5, HTML.count("?v=317")
 assert "?v=18" + "9" not in HTML
-assert "app.js?v=316" in HTML and "games.js?v=316" in HTML
+assert "app.js?v=317" in HTML and "games.js?v=317" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=316"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=317"' in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 236, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
@@ -194,7 +194,7 @@ with TestClient(app) as cx:
     r = cx.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 316, h["version"]
-print("version ?v=316 + routes 184 + backup 52 OK")
+    assert h["version"] == 317, h["version"]
+print("version ?v=317 + routes 184 + backup 52 OK")
 
 print("PHASE 190 OK")

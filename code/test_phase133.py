@@ -10,7 +10,7 @@ tip (same charge id twice -> still one row), wrong payer ignored,
 creator notified + in-app row; /me/tips sent/received; /users
 public totals (names only, no per-tip amounts); /admin/tips totals
 + top + recent and non-admin 403; backup carries 39 tables incl.
-tips; ?v=316 x5, no ?v=132; tip client markers + Phase 123-132
+tips; ?v=317 x5, no ?v=132; tip client markers + Phase 123-132
 markers intact.
 """
 import asyncio
@@ -198,8 +198,9 @@ with TestClient(app) as c:
     pay("tip:333:222:0:10", "ch_2", 333, "Carol")
     print("successful_payment records one tip, duplicate ignored OK")
 
-    # 6. Public totals: names only, no per-tip amounts.
-    r = c.get("/users/222/tips")
+    # 6. Totals (Phase 317: authenticated): names only.
+    assert c.get("/users/222/tips").status_code == 401
+    r = c.get("/users/222/tips", headers=BOB)
     assert r.status_code == 200, r.text
     u = r.json()
     assert u["total_stars_received"] == 60 and u["tip_count"] == 2, u
@@ -243,7 +244,7 @@ with TestClient(app) as c:
 
     # 10. Client markers + asset version.
     html = open("webapp/index.html").read()
-    assert html.count("?v=316") == 5, html.count("?v=316")
+    assert html.count("?v=317") == 5, html.count("?v=317")
     assert "?v=132" not in html
     assert 'id="earn-tips-total"' in html
     assert 'id="earn-tips-top"' in html
@@ -260,7 +261,7 @@ with TestClient(app) as c:
         assert m in js, m
     css = open("webapp/style.css").read()
     assert ".tip-chip.active" in css  # Phase 145: .tip-total left with the profile stars line
-    print("client markers + ?v=316 OK")
+    print("client markers + ?v=317 OK")
 
     # Restore the real (absent in tests) bot app so the TestClient
     # shutdown does not touch the fake's missing updater.

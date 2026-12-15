@@ -87,17 +87,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 
-# --- 1. Version pins: ?v=316, routes 236, backup 69, health 231. --------
-assert HTML.count("?v=316") == 5, HTML.count("?v=316")
+# --- 1. Version pins: ?v=317, routes 236, backup 69, health 231. --------
+assert HTML.count("?v=317") == 5, HTML.count("?v=317")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=316") == 6, JS.count("?v=316")
+assert JS.count("?v=317") == 6, JS.count("?v=317")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=316"' in BOT
-assert _health_version() == 316, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=317"' in BOT
+assert _health_version() == 317, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("1. version ?v=316, routes 236, backup 69, health 231 OK")
+print("1. version ?v=317, routes 236, backup 69, health 231 OK")
 
 # --- 2. Shell copy + sprite (ic-reply added, 39 -> 40). ------------------
 assert '<h2 class="view-title">Notifications</h2>' in HTML
@@ -222,7 +222,7 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=316") == 5, html.count("?v=316")
+assert html.count("?v=317") == 5, html.count("?v=317")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("const NOTIF_EMOJI =", 'ic.innerHTML = icon(NOTIF_ICONS[it.type] || "bell")',

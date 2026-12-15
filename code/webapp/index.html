@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-xfg0.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=316">
-<link rel="preload" as="script" href="app.js?v=316">
+<link rel="stylesheet" href="style.css?v=317">
+<link rel="preload" as="script" href="app.js?v=317">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -124,13 +124,13 @@
 <header class="hero">
   <div class="hero-top">
     <div id="app-name">Nexora Social</div>
-    <button id="hero-bell" class="icon-btn" title="Notifications"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg><span id="bell-badge" class="bell-badge" hidden></span></button>
-    <button id="hero-msg" class="icon-btn" title="Messages"><svg class="ic" aria-hidden="true"><use href="#ic-message-circle"/></svg><span id="msg-badge" class="bell-badge" hidden></span></button>
-    <button id="hero-search" class="icon-btn" title="Search"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg></button>
+    <button id="hero-bell" class="icon-btn" title="Notifications" aria-label="Notifications"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg><span id="bell-badge" class="bell-badge" hidden></span></button>
+    <button id="hero-msg" class="icon-btn" title="Messages" aria-label="Messages"><svg class="ic" aria-hidden="true"><use href="#ic-message-circle"/></svg><span id="msg-badge" class="bell-badge" hidden></span></button>
+    <button id="hero-search" class="icon-btn" title="Search" aria-label="Search"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg></button>
   </div>
 </header>
 
-<p id="status"></p>
+<p id="status" role="status" aria-live="polite"></p>
 
 <div id="actas-banner" hidden>
   <span id="actas-text"><svg class="ic" aria-hidden="true"><use href="#ic-megaphone"/></svg> Acting as a managed user</span>
@@ -148,10 +148,10 @@
     <textarea id="composer-text" rows="2" maxlength="2000"
       placeholder="Share something"></textarea>
     <div class="composer-row">
-      <button id="composer-media" class="tool-btn" title="Add a photo or video"><svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg></button>
-      <button id="composer-poll-toggle" class="tool-btn" type="button" title="Add a poll"><svg class="ic" aria-hidden="true"><use href="#ic-chart-bar"/></svg></button>
-      <button id="composer-draft" class="tool-btn" type="button" title="Save as draft"><svg class="ic" aria-hidden="true"><use href="#ic-bookmark"/></svg> Save draft</button>
-      <button id="composer-schedule-toggle" class="tool-btn" type="button" title="Schedule this post"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> Schedule</button>
+      <button id="composer-media" class="tool-btn" title="Add a photo or video" aria-label="Add a photo or video"><svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg></button>
+      <button id="composer-poll-toggle" class="tool-btn" type="button" title="Add a poll" aria-label="Add a poll"><svg class="ic" aria-hidden="true"><use href="#ic-chart-bar"/></svg></button>
+      <button id="composer-draft" class="tool-btn" type="button" title="Save as draft" aria-label="Save as draft"><svg class="ic" aria-hidden="true"><use href="#ic-bookmark"/></svg> Save draft</button>
+      <button id="composer-schedule-toggle" class="tool-btn" type="button" title="Schedule this post" aria-label="Schedule this post"><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg> Schedule</button>
       <span id="composer-attach" class="attach-chip" hidden></span>
       <button id="composer-post" class="btn">Post</button>
     </div>
@@ -197,7 +197,7 @@
       placeholder="Paste the prompt for this design…"></textarea>
     <div id="design-prompt-count" class="hint" style="text-align:right"></div>
     <div class="composer-row">
-      <button id="design-pick" class="tool-btn" title="Pick the design image"><svg class="ic" aria-hidden="true"><use href="#ic-image"/></svg></button>
+      <button id="design-pick" class="tool-btn" title="Pick the design image" aria-label="Pick the design image"><svg class="ic" aria-hidden="true"><use href="#ic-image"/></svg></button>
       <span id="design-attach" class="attach-chip" hidden></span>
       <span id="design-status" class="hint"></span>
       <button id="design-post" type="button" class="btn">Post Design</button>
@@ -439,7 +439,7 @@
   <div id="nearby-map"></div>
   <div id="nearby-route" class="nb-route" hidden></div>
   <div id="streetview" class="sv-overlay" hidden>
-    <div class="sv-head"><b id="sv-title">Street View</b><button id="sv-close" class="sv-close" title="Close">✕</button></div>
+    <div class="sv-head"><b id="sv-title">Street View</b><button id="sv-close" class="sv-close" title="Close" aria-label="Close">✕</button></div>
     <div id="sv-viewer" class="sv-viewer"></div>
     <img id="sv-photo" class="sv-photo" alt="Street-level photo" hidden>
     <div id="sv-note" class="sv-note" hidden></div>
@@ -459,7 +459,7 @@
       <h2 class="view-title msg-hero-title">Messages</h2>
       <p class="msg-hero-sub" id="msg-unread-sub" hidden></p>
     </div>
-    <button id="msg-new" class="msg-new-btn" title="New chat">+</button>
+    <button id="msg-new" class="msg-new-btn" title="New chat" aria-label="New chat">+</button>
   </header>
   <div class="msg-search">
     <input id="msg-search" type="search" placeholder="Search chats" autocomplete="off">
@@ -476,7 +476,7 @@
   <div id="msg-people-sheet" class="msg-sheet" hidden>
     <div class="msg-sheet-head">
       <h3 class="msg-sec">People you follow</h3>
-      <button id="msg-people-close" class="icon-btn" title="Close">×</button>
+      <button id="msg-people-close" class="icon-btn" title="Close" aria-label="Close">×</button>
     </div>
     <main id="people-list"></main>
     <p id="people-empty" class="empty" hidden>Follow someone first, then you can message them here.</p>
@@ -487,15 +487,15 @@
   <!-- Phase 157: this header stays pinned while the messages
        scroll beneath it (owner order Nov 20, screenshot). -->
   <div class="chat-head">
-    <button id="chat-back" class="icon-btn" title="Back">←</button>
+    <button id="chat-back" class="icon-btn" title="Back" aria-label="Back">←</button>
     <span id="chat-avatar"></span>
     <div id="chat-title">Chat</div>
   </div>
   <main id="chat-thread"></main>
   <p id="chat-empty" class="empty" hidden>No messages yet — say hello!</p>
   <div class="chat-bar">
-    <button id="chat-photo" class="icon-btn" title="Send a photo"><svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg></button>
-    <button id="chat-mic" class="icon-btn" title="Record a voice message"><svg class="ic" aria-hidden="true"><use href="#ic-mic"/></svg></button>
+    <button id="chat-photo" class="icon-btn" title="Send a photo" aria-label="Send a photo"><svg class="ic" aria-hidden="true"><use href="#ic-camera"/></svg></button>
+    <button id="chat-mic" class="icon-btn" title="Record a voice message" aria-label="Record a voice message"><svg class="ic" aria-hidden="true"><use href="#ic-mic"/></svg></button>
     <input id="chat-file" type="file" accept="image/*" hidden>
     <input id="chat-input" type="text" maxlength="2000"
       placeholder="Write a message…" autocomplete="off">
@@ -1030,7 +1030,7 @@
     <div class="story-top">
       <span id="story-author"></span>
       <span id="story-time"></span>
-      <button id="story-close" title="Close">✕</button>
+      <button id="story-close" title="Close" aria-label="Close">✕</button>
     </div>
     <img id="story-img" alt="Story">
     <div class="story-tap story-tap-l" id="story-prev"></div>
@@ -1056,13 +1056,13 @@
 <div id="design-pop-backdrop" hidden></div>
 <div id="design-pop" hidden>
   <button id="dp-similar" class="dp-btn" type="button"
-    title="More like this"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#fff" stroke-width="2.2"/><line x1="15.3" y1="15.3" x2="20.8" y2="20.8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+    title="More like this" aria-label="More like this"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#fff" stroke-width="2.2"/><line x1="15.3" y1="15.3" x2="20.8" y2="20.8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   <button id="dp-wa" class="dp-btn dp-wa" type="button"
-    title="Share on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.1 5.1 3 6.5 3h11C18.9 3 20 4.1 20 5.5v8c0 1.4-1.1 2.5-2.5 2.5H12l-4.6 4v-4H6.5C5.1 16 4 14.9 4 13.5v-8Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
+    title="Share on WhatsApp" aria-label="Share on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.1 5.1 3 6.5 3h11C18.9 3 20 4.1 20 5.5v8c0 1.4-1.1 2.5-2.5 2.5H12l-4.6 4v-4H6.5C5.1 16 4 14.9 4 13.5v-8Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></button>
   <button id="dp-share" class="dp-btn" type="button"
-    title="Share in app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="6" cy="12" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="18" cy="19" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><path d="M8.3 10.8 15.7 6.2M8.3 13.2l7.4 4.6" stroke="#fff" stroke-width="2"/></svg></button>
+    title="Share in app" aria-label="Share in app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="6" cy="12" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><circle cx="18" cy="19" r="2.6" fill="none" stroke="#fff" stroke-width="2"/><path d="M8.3 10.8 15.7 6.2M8.3 13.2l7.4 4.6" stroke="#fff" stroke-width="2"/></svg></button>
   <button id="dp-save" class="dp-btn" type="button"
-    title="Save design"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s-7-6-7-11.4A7 7 0 1 1 19 10.1c0 5.4-7 11.4-7 11.4Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="#fff" stroke-width="2"/></svg></button>
+    title="Save design" aria-label="Save design"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s-7-6-7-11.4A7 7 0 1 1 19 10.1c0 5.4-7 11.4-7 11.4Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="#fff" stroke-width="2"/></svg></button>
 </div>
 
 <div id="design-sheet-wrap" hidden>
@@ -1113,7 +1113,7 @@
       <div class="gb-name">Nexora Social</div>
       <div class="gb-tag">CONNECT ANYWHERE</div>
     </div>
-    <button id="gb-toggle" title="Expand or collapse">›</button>
+    <button id="gb-toggle" title="Expand or collapse" aria-label="Expand or collapse">›</button>
   </div>
   <button class="gb-item gb-nexa" data-go="assistant"><img class="gb-nexa-img" src="nexa/idle.webp" alt="Nexa"><span class="gb-label">Nexa · AI Assistant<span class="gb-nexa-sub">Chat with me</span></span></button>
   <button class="gb-item gb-search" data-go="search"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg></span><span class="gb-label">Search pages</span></button>
@@ -1226,8 +1226,8 @@ window.__nxBootWatchdog = setTimeout(function () {
 }, 60000);
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=316"></script>
-<!-- Phase 308: vendor/three/three.min.js?v=316 + games.js?v=316
+<script src="app.js?v=317"></script>
+<!-- Phase 308: vendor/three/three.min.js?v=317 + games.js?v=317
      load lazily on first Games open (or idle preload) via
      ensureGamesAssets() in app.js - not eager script tags. -->
 </body>

@@ -2760,9 +2760,13 @@ async def edit_post(post_id: int, body: PostEditIn,
     re-extracted from the new text. Media, likes, comments,
     views and points stay untouched. Same ownership rule as
     delete: anyone else's post reads as not found."""
+    _enforce_rate("post_edit", f"u{user.telegram_id}")
     p = db.get(models.Post, post_id)
     if p is None or p.is_deleted or p.user_id != user.telegram_id:
         raise HTTPException(404, "Post not found")
+    # Phase 317: edits go through the banned-word list too.
+    if banned_word_in(db, body.caption):
+        raise HTTPException(400, BANNED_WORD_MESSAGE)
     p.caption = body.caption.strip()[:2000]
     p.hashtags = extract_hashtags(p.caption or "")
     db.commit()
@@ -2960,6 +2964,9 @@ def publish_draft(draft_id: int, user: models.User = Depends(current_user),
                                f"{ptype} screened out ({verdict})")
             raise HTTPException(
                 400, moderation.block_message(ptype, verdict))
+    # Phase 317: draft publish goes through the banned-word list.
+    if banned_word_in(db, d.text or ""):
+        raise HTTPException(400, BANNED_WORD_MESSAGE)
     post, _, _ = register_post(db, user, ptype, d.media_file_id,
                                d.text or "")
     db.delete(d)
@@ -6302,6 +6309,10 @@ def edit_my_profile(body: MyProfileIn,
     days. An unchanged name never trips (or consumes) the rule,
     so bio-only edits stay free at all times; the admin panel
     keeps its unrestricted override."""
+    # Phase 317: profile name/bio go through the banned-word list.
+    if banned_word_in(db, body.first_name or "") or \
+            banned_word_in(db, body.bio or ""):
+        raise HTTPException(400, BANNED_WORD_MESSAGE)
     if body.first_name is not None:
         name = body.first_name.strip()
         if not name:
@@ -8004,9 +8015,13 @@ def my_tips(user: models.User = Depends(current_user),
 
 
 @app.get("/users/{telegram_id}/tips")
-def user_tips(telegram_id: int, db: Session = Depends(get_db)):
-    """Public tip totals for a profile — the total and the
-    count, plus recent tippers' names (no per-tip amounts)."""
+def user_tips(telegram_id: int,
+              user: models.User = Depends(current_user),
+              db: Session = Depends(get_db)):
+    """Tip totals for a profile — the total and the count, plus
+    recent tippers' names (no per-tip amounts). Phase 317:
+    authenticated + rate-limited (was public/enumerable)."""
+    _enforce_rate("tips_read", f"u{user.telegram_id}")
     total = db.query(func.coalesce(
         func.sum(models.Tip.amount_stars), 0)).filter(
         models.Tip.to_user_id == telegram_id).scalar() or 0
@@ -12387,6 +12402,12 @@ def _backup_pack(payload: dict, prefix="nexora-full-backup"):
     cipher = _backup_fernet()
     stamp = datetime.utcnow().strftime("%Y-%m-%d")
     if cipher is None:
+        # Phase 317: fail closed — a configured-but-malformed key
+        # must never silently produce a plaintext backup.
+        if getattr(settings, "BACKUP_ENCRYPTION_KEY", ""):
+            raise HTTPException(
+                500, "Backup encryption key is invalid — "
+                     "refusing to write a plaintext backup")
         return data, prefix + "-" + stamp + ".json", False
     return cipher.encrypt(data), prefix + "-" + stamp + ".json.enc", True
 

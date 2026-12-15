@@ -280,16 +280,11 @@ input, textarea { font: inherit; width: 100%; padding: 10px; border-radius: 10px
 .task-claim.claimed { background: #d1fae5; color: #065f46; }
 
 /* ---- bottom nav ---- */
-.bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex;
-  gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-  background: var(--tg-theme-bg-color, #fff);
-  box-shadow: 0 -2px 12px rgba(25,25,70,.08); }
+.bottom-nav { position: fixed; display: flex; }
 .bottom-nav button { flex: 1; padding: 7px 4px; font-size: 17px; border-radius: 12px;
   background: transparent; display: flex; flex-direction: column;
   align-items: center; gap: 1px; }
-.bottom-nav button span { font-size: 11px; }
-.bottom-nav button.active { background: linear-gradient(135deg, #4f46e5, #7c3aed);
-  color: #fff; }
+.bottom-nav button.active { color: #fff; }
 
 /* ==========================================================================
    Clean AI Glass theme + neumorphic entry screens (owner request, Oct 31):
@@ -5359,3 +5354,14 @@ html[data-theme] .drv-drift-btn.on { background: #0E7490; color: #FFFFFF; }
    12px, bottom 86px base rules); waiting state shows Nexa. */
 .mascot-nexa-img { position: absolute; inset: 0; width: 100%;
   height: 100%; object-fit: cover; }
+
+/* Phase 317: a11y polish — visible keyboard focus, 44px touch
+   targets on icon controls, hint contrast. Themed selector so
+   html[data-theme] button rules cannot wash these out. */
+:focus-visible { outline: 2px solid #1F5E8C; outline-offset: 2px; }
+html[data-theme] .icon-btn, .icon-btn { width: 44px; height: 44px; }
+html[data-theme] .sv-close, .sv-close { width: 44px; height: 44px; }
+#story-close { min-width: 44px; min-height: 44px; }
+#gb-toggle { width: 44px; height: 44px; }
+.bottom-nav button { min-height: 52px; }
+.hint { opacity: .85; }

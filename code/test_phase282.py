@@ -19,7 +19,7 @@ live counts, Explore/Following, 1:1 interleaved YouTube Shorts with
 the visible "YouTube Shorts" label — all preserved.
 
 Checks:
-- 1. Version pins: ?v=316, routes 236, backup 69, health 316,
+- 1. Version pins: ?v=317, routes 236, backup 69, health 317,
    app.js < 680,000 (bytes AND chars), sprite 60.
 - 2. 282 code markers: chrome state machine, progress bar + mute,
    save rail + tip in sheet, old chrome gone, scrim + shade +
@@ -115,19 +115,19 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=316, routes 236, backup 69, health 316. --------
-assert HTML.count("?v=316") == 5, HTML.count("?v=316")
+# --- 1. Version pins: ?v=317, routes 236, backup 69, health 317. --------
+assert HTML.count("?v=317") == 5, HTML.count("?v=317")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=316") == 6, JS.count("?v=316")
+assert JS.count("?v=317") == 6, JS.count("?v=317")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=316"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=317"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=316" in HTML
-assert "style.css?v=316" in HTML
-assert _health_version() == 316, _health_version()
+assert "games.js?v=317" in HTML
+assert "style.css?v=317" in HTML
+assert _health_version() == 317, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 assert "/services" in paths
@@ -137,7 +137,7 @@ assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert len(JS.encode("utf-8")) < 680000, len(JS.encode("utf-8"))
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=316, routes 236, backup 69, health 316, sprite 60 OK")
+print("1. version ?v=317, routes 236, backup 69, health 317, sprite 60 OK")
 
 # --- 2a. Cinema chrome: hide while playing, show on tap. -------------
 assert "function videosChromeHide() {" in JS
@@ -363,7 +363,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-282 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=316" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=317" in r.stdout, r.stdout
 assert "FAIL C1. cinema chrome state machine" in r.stdout, r.stdout
 assert "FAIL C2. progress bar + mute" in r.stdout, r.stdout
 assert "FAIL C3. save rail + tip sheet + old chrome gone" in r.stdout, r.stdout
@@ -372,14 +372,14 @@ print("4b. node harness fails on pre-282 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=316") == 5, html.count("?v=316")
+assert html.count("?v=317") == 5, html.count("?v=317")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-tasks"' in html
 assert 'id="task-list"' in html
 assert 'id="challenge-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=316") == 6, served_js.count("?v=316")
+assert served_js.count("?v=317") == 6, served_js.count("?v=317")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "tjmPathPts" in served_js
