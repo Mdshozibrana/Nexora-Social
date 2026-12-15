@@ -73,10 +73,14 @@ function loadVendor(src) {
     const s = document.createElement("script");
     s.src = src;
     s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
+    // Phase 313 (audit): a failed load must not poison the cache
+    // forever — evict it so the next retry really retries.
+    s.onerror = () => { delete _vendorPromises[src];
+      s.remove(); resolve(false); };
     document.head.appendChild(s);
   });
-  _vendorPromises[src] = p;
+  // Phase 313: never cache a no-head failure either.
+  if (document.head) _vendorPromises[src] = p;
   return p;
 }
 function loadVendorCSS(href) {
@@ -86,7 +90,9 @@ function loadVendorCSS(href) {
     l.rel = "stylesheet";
     l.href = href;
     l.onload = () => resolve(true);
-    l.onerror = () => resolve(false);
+    // Phase 313 (audit): evict failed CSS loads too (see above).
+    l.onerror = () => { delete _vendorPromises[href];
+      l.remove(); resolve(false); };
     document.head.appendChild(l);
   });
   _vendorPromises[href] = p;
@@ -106,7 +112,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=312");
+    const ok = await loadVendor("vendor/three/three.min.js?v=313");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -118,7 +124,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=312");
+    const okGames = await loadVendor("games.js?v=313");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -126,13 +132,23 @@ function ensureGamesAssets() {
 }
 async function openGamesLazy() {
   const grid = $("game-grid");
-  if (grid && !grid.children.length)
+  // Phase 313 (audit): the loading hint used to make the grid
+  // non-empty, so the failure Retry could never appear and the
+  // hint stuck forever. Judge by real game cards, not children.
+  const built = grid && grid.querySelector(".game-card");
+  if (grid && !built)
     grid.innerHTML = '<p class="hint">Loading games…</p>';
   const ok = await ensureGamesAssets();
-  if (!ok && grid && !grid.children.length)
+  if (!grid) return;
+  if (ok) {
+    // buildGrid appends cards after the hint — clear the hint.
+    const hint = grid.querySelector(".hint");
+    if (hint && grid.querySelector(".game-card")) hint.remove();
+  } else if (!grid.querySelector(".game-card")) {
     grid.innerHTML = '<p class="hint">Games could not load. '
       + '<button type="button" class="stats-link" '
       + 'onclick="openGamesLazy()">Retry</button></p>';
+  }
 }
 let tab = "explore";
 let feedCursor = null;
@@ -616,6 +632,7 @@ if (tg.BackButton) tg.BackButton.onClick(onAppBack);
 // timers (and a closed Mini App cannot be tracked anyway).
 let nbMap = null, nbMeMarker = null, nbMarkers = {}, nbRouteLine = null;
 let nbTimer = null, nbPos = null, nbSharing = false, nbTarget = null;
+let nbGen = 0;  // Phase 313: Nearby open/leave generation guard
 let nbLastSent = 0, nbLastLat = null, nbLastLon = null;
 // Phase 246 (owner: phone heats up): the Nearby map is flat 2D
 // only — Leaflet (vendored) over OpenStreetMap tiles, no API key
@@ -685,8 +702,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=312"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=312")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=313"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=313")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -863,8 +880,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=312"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=312")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=313"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=313")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1098,8 +1115,10 @@ function nbPaintStories(people) {
 }
 
 async function nbRefresh() {
-  if (!nbSharing) return;
+  if (!nbSharing || currentView !== "nearby") return;
   const pos = await nbLocate();
+  // Phase 313 (audit): left Nearby while locating — send nothing.
+  if (!nbSharing || currentView !== "nearby") return;
   if (pos) {
     nbPos = pos;
     nbSendLocation();
@@ -1169,15 +1188,21 @@ function nbClearRoute() {
 }
 
 async function openNearby() {
+  // Phase 313 (audit): generation guard — leaving during the
+  // Leaflet load must not resume here, start the timer, or keep
+  // sending location from other pages.
+  const gen = ++nbGen;
+  const live = () => gen === nbGen && currentView === "nearby";
   // Phase 246: the flat map is ready before any people or route
   // is painted, so a slow Leaflet load can never paint markers
   // onto a missing map.
   const ok = await nbEnsureMap();
-  if (!ok) return;
+  if (!ok || !live()) return;
   setTimeout(() => {
-    if (nbMap) nbMap.invalidateSize();
+    if (nbMap && live()) nbMap.invalidateSize();
   }, 60);
   api("/me/nearby").then(r => {
+    if (!live()) return;
     nbSharing = !!r.sharing;
     nbPaintToggle();
     nbSetStatus(nbSharing ? "Sharing is on."
@@ -1185,10 +1210,13 @@ async function openNearby() {
     if (nbSharing) nbRefresh();
   }).catch(() => {});
   if (nbTimer) clearInterval(nbTimer);
-  nbTimer = setInterval(() => { if (nbSharing) nbRefresh(); }, 20000);
+  nbTimer = setInterval(() => {
+    if (nbSharing && live()) nbRefresh();
+  }, 20000);
 }
 
 function stopNearby() {
+  nbGen++;  // Phase 313: invalidate any in-flight openNearby
   if (nbTimer) { clearInterval(nbTimer); nbTimer = null; }
 }
 
@@ -1893,14 +1921,21 @@ let suggestInserted = false;
 let suggestDismissed = false;
 let feedPostCount = 0;
 
+let feedSeq = 0;  // Phase 313: feed tab-switch sequence guard
 async function loadFeed(reset) {
+  // Phase 313 (audit): capture tab/cursor and a sequence number;
+  // a slow earlier tab must never paint over a newer one.
+  const seq = ++feedSeq;
+  const myTab = tab;
+  const myCursor = feedCursor;
   try {
     // Phase 140: the Hashtags tab reads the followed-hashtag
     // feed instead of the Explore/Following tabs.
-    const url = tab === "hashtags"
-      ? "/feed/hashtags" + (reset || !feedCursor ? "" : "?cursor=" + feedCursor)
-      : "/feed?tab=" + tab + (reset || !feedCursor ? "" : "&cursor=" + feedCursor);
+    const url = myTab === "hashtags"
+      ? "/feed/hashtags" + (reset || !myCursor ? "" : "?cursor=" + myCursor)
+      : "/feed?tab=" + myTab + (reset || !myCursor ? "" : "&cursor=" + myCursor);
     const data = await api(url);
+    if (seq !== feedSeq) return;  // superseded by a newer load
     if (reset) {
       $("feed-list").innerHTML = "";
       feedPostCount = 0;
@@ -1910,7 +1945,7 @@ async function loadFeed(reset) {
     data.posts.forEach(p => {
       $("feed-list").appendChild(postCard(p));
       feedPostCount += 1;
-      if (reset && tab === "explore" && !suggestInserted &&
+      if (reset && myTab === "explore" && !suggestInserted &&
           !suggestDismissed && feedPostCount === SUGGEST_AFTER_POSTS) {
         suggestSlot = document.createElement("div");
         suggestSlot.className = "suggest-slot";
@@ -1920,7 +1955,7 @@ async function loadFeed(reset) {
     });
     // A short feed (fewer posts than the slot position)
     // still gets the card — at the end, after the last post.
-    if (reset && tab === "explore" && !suggestInserted &&
+    if (reset && myTab === "explore" && !suggestInserted &&
         !suggestDismissed && data.posts.length > 0) {
       suggestSlot = document.createElement("div");
       suggestSlot.className = "suggest-slot";
@@ -1931,14 +1966,16 @@ async function loadFeed(reset) {
     feedCursor = data.next_cursor;
     $("feed-more").hidden = !feedCursor;
     $("feed-empty").hidden = data.posts.length > 0 || !reset;
-    if (tab === "hashtags") {
+    if (myTab === "hashtags") {
       $("feed-empty").textContent = "Follow a hashtag to see its " +
         "posts here — tap any #tag to follow it.";
     } else {
       $("feed-empty").textContent = "No posts yet. Be the first to post.";
     }
     fitVerifiedNames($("feed-list"));
-  } catch (e) { setStatus("Could not load the feed."); }
+  } catch (e) {
+    if (seq === feedSeq) setStatus("Could not load the feed.");
+  }
 }
 
 // ------------------------------------------------------------- trending ---

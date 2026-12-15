@@ -7098,3 +7098,27 @@ Phase 312 live: commit 4367effb, shell 5x ?v=312, /health 200,
 app.js 671,068 B (ceiling 680,000), games.js 298,693 B, routes
 236, backup tables 69, sprite 60, admin sections 25, regression
 299/299, served MD5s match repo.
+
+## Phase 313 — Audit fixes 2: loader/race breakage (Dec 15, 2026)
+
+Owner-approved audit fix order, batch 2 (app_audit_2026-12-15.md
+items 10-12 + feed tab-switch race). No feature removal.
+1. Vendor loader (loadVendor/loadVendorCSS): a failed script or
+   stylesheet load is evicted from the promise cache and its
+   element removed, so Retry really retries instead of being a
+   no-op until full reload. Success stays cached; a no-head
+   failure is never cached.
+2. Games loader: openGamesLazy judges the grid by real .game-card
+   presence, not children — the "Loading games..." hint no longer
+   blocks the failure Retry, and the hint is cleared once cards
+   build (buildGrid appends after it).
+3. Nearby race: openNearby carries a generation guard (nbGen,
+   bumped by stopNearby) plus currentView checks; leaving during
+   the Leaflet load starts no timer and sends no location.
+   nbRefresh re-checks view/sharing after locating.
+4. Feed tab-switch race: loadFeed captures tab/cursor and a
+   sequence number (feedSeq); a slow earlier load never paints
+   over a newer tab, and stale errors stay silent.
+Neighbours spot-checked: mascot (ensureThree/mascotInit3D),
+sidebar (glassbar), games (5 registered), PIN header, Services
+memo from 312. Live numbers: filled after deploy verification.

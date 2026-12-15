@@ -187,21 +187,21 @@ DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 with TestClient(app) as c:
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=312") == 5, html.count("?v=312")
+    assert html.count("?v=313") == 5, html.count("?v=313")
     assert ("?v=27" + "0") not in html
-    assert "app.js?v=312" in html and "games.js?v=312" in html
-    assert "style.css?v=312" in html
+    assert "app.js?v=313" in html and "games.js?v=313" in html
+    assert "style.css?v=313" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=312") == 6, js.count("?v=312")
+    assert js.count("?v=313") == 6, js.count("?v=313")
     assert ("?v=27" + "0") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=312"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=313"' in BOT
     assert ("/?v=22" + "9") not in BOT
     assert html.count('<symbol id="ic-') == 60, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 236, len(paths)
     assert len(main_mod._BACKUP_TABLES) == 69, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 312, main_mod._health_version()
+    assert main_mod._health_version() == 313, main_mod._health_version()
     # Text-only, server side: the voice routes are gone (Phase 183).
     assert "/assistant/reply" not in paths
     assert "/assistant/speak" not in paths
