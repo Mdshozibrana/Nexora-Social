@@ -26,11 +26,11 @@ BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 c = TestClient(app)
 
 # 1 version pins
-assert HTML.count("?v=319") == 5
+assert HTML.count("?v=320") == 5
 assert ("?v=31" + "2") not in HTML
-assert JS.count("?v=319") == 6, JS.count("?v=319")
-assert 'menu_url.rstrip("/") + "/?v=319"' in BOT
-assert _health_version() == 319
+assert JS.count("?v=320") == 6, JS.count("?v=320")
+assert 'menu_url.rstrip("/") + "/?v=320"' in BOT
+assert _health_version() == 320
 assert len({r.path for r in app.routes}) == 236
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000
@@ -47,7 +47,7 @@ print("2. vendor failure eviction OK")
 
 # 3 games Retry reachable (audit 10)
 assert 'grid.querySelector(".game-card")' in JS
-assert "Games could not load." in JS and "openGamesLazy()\">Retry" in JS
+assert "Games could not load." in JS and "rb.onclick = openGamesLazy" in JS
 assert "!grid.children.length" not in JS.split(
     "async function openGamesLazy")[1].split("let tab")[0]
 print("3. games loading hint/retry OK")

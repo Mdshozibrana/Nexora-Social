@@ -467,7 +467,8 @@ _CSP = (
     "frame-src 'self'; "
     # Phase 298: AdsGram SDK removed (Videos ad gone) — its hosts
     # leave script-src/connect-src too.
-    "script-src 'self' https://telegram.org; "
+    "script-src 'self' https://telegram.org "
+    "'sha256-gM5oIuKR4R5qSSS7romZb8+A83fAeJAKNCvT+TI0+xg='; "  # 320: boot watchdog
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob: https:; "
     "media-src 'self' blob: https:; "
@@ -518,7 +519,7 @@ async def security_middleware(request, call_next):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = \
-        "camera=(), microphone=(), geolocation=()"
+        "camera=(), microphone=(self), geolocation=(self)"
     response.headers["Strict-Transport-Security"] = \
         "max-age=31536000; includeSubDomains"
     return response

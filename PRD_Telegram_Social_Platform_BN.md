@@ -7257,3 +7257,14 @@ app.js 679,388 B (headroom 612 B under 680,000), games.js
 ## Phase 319 — Inline TOTP where needed (?v=319)
 Owner stuck at Design Gallery admin verification with no code input. api() and apiFormProgress() now intercept the server 403 "Admin verification required", show an inline code + Verify card in place (wrong/expired/already-verified states), and on success retry the original action with entered text/file preserved. No Admin Panel detour; security unchanged (_require_totp). app.js diet (blank lines + decorative dashes, pinned anchors restored) keeps ceiling.
 Live verified: shell 5x ?v=319, /health 200, served MD5s match repo, regression 306/306, app.js 679,098 B (headroom 902), routes 236, backup 69, sprite 60, admin 25.
+
+## Phase 320 — Theme rebalance + full feature check (Dec 16, 2026)
+
+Owner: 318 themes too light/washed; check every feature works,
+fix broken. All 35 palettes moved to RGB midpoint between
+pre-318 and 318 stops; deriveTheme midway (bg wash 0.14/0.10,
+glow 0.38/0.28, shadow 0.29/0.22, accent desat 0.10).
+Mean saturation 0.321 (318) -> 0.426 (320); worst text
+contrast 4.60 across all palettes. Feature check: client
+wiring + server route/auth/smoke audit (details in report).
+Version ?v=320, regression 307.

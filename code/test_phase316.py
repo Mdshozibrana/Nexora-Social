@@ -41,11 +41,11 @@ r = c.post("/auth", headers=A, json={"initData": A["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=319") == 5
+assert HTML.count("?v=320") == 5
 assert ("?v=31" + "5") not in HTML
-assert JS.count("?v=319") == 6, JS.count("?v=319")
-assert 'menu_url.rstrip("/") + "/?v=319"' in BOT
-assert _health_version() == 319
+assert JS.count("?v=320") == 6, JS.count("?v=320")
+assert 'menu_url.rstrip("/") + "/?v=320"' in BOT
+assert _health_version() == 320
 assert len({r.path for r in app.routes}) == 236
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000
@@ -59,7 +59,7 @@ block = JS[JS.index("const THEME_PALETTES"):JS.index("];", JS.index("const THEME
 ids = re.findall(r'id: "([a-z0-9-]+)"', block)
 assert len(ids) == 35 and len(set(ids)) == 35, ids
 assert ids[-2:] == ["aurora-navy", "aurora-wine"], ids[-2:]
-for hexv in ("#3D5D78", "#7D8A82", "#8C525F", "#888888"):
+for hexv in ("#2A4861", "#6E7E74", "#7D3E4C", "#7C7C7C"):
     assert hexv in block, hexv
 assert "Aurora Navy" in JS and "Aurora Wine" in JS
 assert "Quietly moving" not in JS and "LOCKSCREEN" not in JS

@@ -29,16 +29,16 @@ HTML = open("webapp/index.html", encoding="utf-8").read()
 
 NEW = {
     "natural-leaf": ("Natural Leaf",
-                     ["#46725E", "#6CA182", "#9BB791", "#B0A18B",
-                      "#E3D4AD"]),
+                     ["#325C49", "#589B74", "#90B981", "#B09A7A",
+                      "#ECD8A4"]),
     "teal-ribbon": ("Teal Ribbon",
-                    ["#3E8199", "#79ADB6", "#EFE4CE", "#CB9163",
-                     "#3E4559"]),
+                    ["#2A708A", "#61AEBB", "#F7EACE", "#DA8440",
+                     "#282E3E"]),
     "modern-palette": ("Modern Palette",
-                       ["#274C6E", "#B53C5B", "#D7AE88", "#47BCC2",
-                        "#359BA0"]),
+                       ["#16334E", "#AE2548", "#EAA86C", "#2CBCC2",
+                        "#1E8E94"]),
     "copper-pay": ("Copper Pay",
-                   ["#454242", "#8B5D3D", "#B87E52", "#F0F0F0"]),
+                   ["#2A2828", "#784A29", "#B77039", "#F8F8F8"]),
 }
 for pid, (name, stops) in NEW.items():
     assert f'id: "{pid}"' in JS, pid
@@ -67,7 +67,7 @@ assert len(set(ids)) == 35
 import re as _re2
 for pid in NEW:
     assert _re2.match(r"^[a-z0-9][a-z0-9-]{0,39}$", pid)
-assert "app.js?v=319" in HTML and "style.css?v=319" in HTML
+assert "app.js?v=320" in HTML and "style.css?v=320" in HTML
 print("static contract OK")
 
 def make_init_data(user):

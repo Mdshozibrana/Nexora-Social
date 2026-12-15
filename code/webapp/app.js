@@ -110,7 +110,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=319");
+    const ok = await loadVendor("vendor/three/three.min.js?v=320");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -122,7 +122,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=319");
+    const okGames = await loadVendor("games.js?v=320");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -144,8 +144,8 @@ async function openGamesLazy() {
     if (hint && grid.querySelector(".game-card")) hint.remove();
   } else if (!grid.querySelector(".game-card")) {
     grid.innerHTML = '<p class="hint">Games could not load. '
-      + '<button type="button" class="stats-link" '
-      + 'onclick="openGamesLazy()">Retry</button></p>';
+      + '<button type="button" class="stats-link">Retry</button></p>';
+    const rb = grid.querySelector("button"); if (rb) rb.onclick = openGamesLazy;
   }
 }
 let tab = "explore";
@@ -594,6 +594,7 @@ function showView(name, viaBack) {
     "profile"].includes(name));
   if (name !== "game" && typeof stopGame === "function") stopGame();
   if (name === "games" || name === "game") openGamesLazy();
+  if (name === "feed" && !$("feed-list").children.length) loadFeed(true);
   if (name === "tasks") loadTasks();
   if (name === "qr") loadMyQr();
   if (name === "saved") loadSaved();
@@ -736,8 +737,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=319"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=319")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=320"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=320")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -903,8 +904,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=319"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=319")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=320"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=320")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -4385,59 +4386,59 @@ function searchTag(tag) {
 // THEME-ENGINE-BEGIN
 const THEME_PALETTES = [
   { id: "navy-mirage", name: "Navy Mirage",
-    stops: ["#3D4B64", "#5B7795"] },
+    stops: ["#28344A", "#486789"] },
   { id: "emerald-depth", name: "Emerald Depth",
-    stops: ["#375460", "#4F8460"] },
+    stops: ["#233A44", "#3C734D"] },
   { id: "obsidian-plum", name: "Obsidian Plum",
-    stops: ["#5C495F", "#755176"] },
+    stops: ["#443447", "#623E62"] },
   { id: "walnut-noir", name: "Walnut Noir",
-    stops: ["#5F4B46", "#7E6D67"] },
+    stops: ["#463530", "#6E5C55"] },
   { id: "crimson-velvet", name: "Crimson Velvet",
-    stops: ["#64373B", "#8D464A"] },
+    stops: ["#482326", "#7C3236"] },
   { id: "marple", name: "Marple",
-    stops: ["#BC6279", "#DC9695", "#DEBA9C", "#EADABF"] },
+    stops: ["#C34565", "#EE7E7E", "#EEB688", "#F4DEB9"] },
   { id: "sunset", name: "Sunset",
-    stops: ["#C9845D", "#CE9F6D", "#D2B477", "#EADABF"] },
+    stops: ["#DA7238", "#E39748", "#E6B654", "#F4DEB9"] },
   { id: "forest-mist", name: "Forest Mist",
-    stops: ["#276264", "#31665E", "#3E6A62", "#4B7B6F",
-            "#A2B7A9", "#D4E6D7"] },
+    stops: ["#164042", "#1E4842", "#2A514A", "#37675B",
+            "#98B6A2", "#D7ECDA"] },
   { id: "berry-rose", name: "Berry Rose",
-    stops: ["#62374F", "#814764", "#A15C7D", "#B9889E",
-            "#DAB3C3", "#EFD8E1"] },
+    stops: ["#462336", "#6E3350", "#98486E", "#BC7595",
+            "#E0ACC1", "#F4DEE6"] },
   { id: "terracotta", name: "Terracotta",
-    stops: ["#633E38", "#835146", "#AA6D59", "#C1947E",
-            "#DABCA3", "#ECDECD"] },
+    stops: ["#472924", "#703E32", "#A35C44", "#C88766",
+            "#E2B996", "#F2E2CE"] },
   { id: "copper-bordeaux", name: "Copper Bordeaux",
-    stops: ["#672F38", "#854249", "#A2555B", "#B88B7A",
-            "#D8B4A2", "#EFDFD2"] },
+    stops: ["#491C24", "#722E36", "#984148", "#BE7A62",
+            "#E0AE95", "#F5E4D6"] },
   { id: "mustard-anthracite", name: "Mustard Anthracite",
-    stops: ["#494949", "#63625D", "#8C897D", "#B8A265",
-            "#D6C99C", "#EEE8D0"] },
+    stops: ["#303030", "#4E4E49", "#807C6E", "#BD9E4A",
+            "#DFCC8E", "#F4EED3"] },
   { id: "sage-cream", name: "Sage Cream",
-    stops: ["#ACB49F", "#E7DFCD"] },
+    stops: ["#A8B294", "#ECE4CE"] },
   { id: "rose-olive", name: "Rose Olive",
-    stops: ["#C5AFAF", "#999B87"] },
+    stops: ["#C7A8A8", "#929578"] },
   { id: "lavender-beige", name: "Lavender Beige",
-    stops: ["#B2ABBE", "#D0C4B4"] },
+    stops: ["#ADA3BE", "#D4C4AE"] },
   // Phase 93: eight more from the owner's second batch
   // (uxintace combos, dopely wedding sets, aayudesigns103
   // pairs) — none duplicated the first fifteen.
   { id: "milk-plum", name: "Milk & Plum",
-    stops: ["#694261", "#F3E7DB"] },
+    stops: ["#502E4A", "#F9EDE0"] },
   { id: "night-kiwi", name: "Night & Kiwi",
-    stops: ["#515151", "#96C552"] },
+    stops: ["#3A3A3A", "#90D729"] },
   { id: "black-gold", name: "Black & Gold",
-    stops: ["#3C3C3C", "#575757", "#C1B597", "#ECE6DB", "#F0F0F0"] },
+    stops: ["#202020", "#414141", "#C5B488", "#F2ECE0", "#F8F8F8"] },
   { id: "peach-bloom", name: "Peach Bloom",
-    stops: ["#E7BFB6", "#D7ABAD", "#EFDBCF", "#F5EBE0", "#7E655A"] },
+    stops: ["#F3BAAC", "#DEA2A4", "#F6DED0", "#FAF2E8", "#6D5247"] },
   { id: "champagne-slate", name: "Champagne & Slate",
-    stops: ["#797B80", "#D8CCA6"] },
+    stops: ["#6A6C72", "#E0CF9A"] },
   { id: "cocoa-cloud", name: "Cocoa & Cloud",
-    stops: ["#795A51", "#BFCCD9"] },
+    stops: ["#66463E", "#BCCCDE"] },
   { id: "meadow-violet", name: "Meadow & Violet",
-    stops: ["#7C5E96", "#A5AF7F"] },
+    stops: ["#6D4C8A", "#A2B16A"] },
   { id: "winter-cherry", name: "Winter & Cherry",
-    stops: ["#BC3F4C", "#A8BACD"] },
+    stops: ["#BE2030", "#9EB7D2"] },
   // Phase 98: four more from the owner's third batch of Pinterest
   // screenshots — Natural Leaf sampled from the leaf board's flat
   // discs, Teal Ribbon sampled from the infographic bands, Modern
@@ -4445,13 +4446,13 @@ const THEME_PALETTES = [
   // the Rel-Pay brand sheet's printed hex labels (two cross-checked
   // by sampling). None duplicates the existing twenty-three.
   { id: "natural-leaf", name: "Natural Leaf",
-    stops: ["#46725E", "#6CA182", "#9BB791", "#B0A18B", "#E3D4AD"] },
+    stops: ["#325C49", "#589B74", "#90B981", "#B09A7A", "#ECD8A4"] },
   { id: "teal-ribbon", name: "Teal Ribbon",
-    stops: ["#3E8199", "#79ADB6", "#EFE4CE", "#CB9163", "#3E4559"] },
+    stops: ["#2A708A", "#61AEBB", "#F7EACE", "#DA8440", "#282E3E"] },
   { id: "modern-palette", name: "Modern Palette",
-    stops: ["#274C6E", "#B53C5B", "#D7AE88", "#47BCC2", "#359BA0"] },
+    stops: ["#16334E", "#AE2548", "#EAA86C", "#2CBCC2", "#1E8E94"] },
   { id: "copper-pay", name: "Copper Pay",
-    stops: ["#454242", "#8B5D3D", "#B87E52", "#F0F0F0"] },
+    stops: ["#2A2828", "#784A29", "#B77039", "#F8F8F8"] },
   // Phase 104: six more from the owner's fourth batch of
   // screenshots — Instagram colour posts by
   // illustrator.blog_artist (Nov 12), each a nature photo
@@ -4460,32 +4461,32 @@ const THEME_PALETTES = [
   // own fills (band order and hues match within JPEG
   // tolerance). None duplicates the existing twenty-seven.
   { id: "pink-hibiscus", name: "Pink Hibiscus",
-    stops: ["#9F3571", "#C95E96", "#DD98B9", "#EAC1D5",
-            "#F2D9E6", "#87A34C", "#567846"] },
+    stops: ["#951A60", "#D93A8D", "#EE82B5", "#F4BCD7",
+            "#F8DEEC", "#799838", "#426232"] },
   { id: "blue-hibiscus", name: "Blue Hibiscus",
-    stops: ["#9F354F", "#C56278", "#85B4D0", "#A7CEE2",
-            "#D1E5F0", "#70A255", "#437957"] },
+    stops: ["#951A38", "#D34060", "#6EB2DB", "#9AD1EC",
+            "#D2EAF8", "#609841", "#2F6342"] },
   { id: "ripe-mango", name: "Ripe Mango",
-    stops: ["#C6555B", "#C89159", "#D9AE8D", "#CCBB66",
-            "#A6B770", "#6FA255", "#477747"] },
+    stops: ["#D43039", "#DE862C", "#E6A877", "#E2C63E",
+            "#A5BE54", "#5E9841", "#336233"] },
   { id: "red-rose", name: "Red Rose",
-    stops: ["#8E2F40", "#B63D4D", "#C66572", "#558056",
-            "#70A160", "#ACBD82", "#D2DCBF"] },
+    stops: ["#7C182A", "#AF2538", "#D44456", "#426E42",
+            "#60984D", "#AAC36C", "#D4E2BC"] },
   { id: "autumn-maple", name: "Autumn Maple",
-    stops: ["#A63838", "#C45959", "#CD7C68", "#CDA06A",
-            "#D4C17E", "#9DB557", "#7F6E32"] },
+    stops: ["#982222", "#CE3939", "#DE6344", "#E29A44",
+            "#EACA5C", "#96B43E", "#66561F"] },
   { id: "avocado", name: "Avocado",
-    stops: ["#385A3B", "#506B44", "#637E55", "#79956C",
-            "#98A98C", "#DDE3D7"] },
+    stops: ["#233D26", "#3A5430", "#506C42", "#6A8A5A",
+            "#8EA77C", "#E1E8DA"] },
   // Phase 316: two Aurora colour combos from the owner's
   // lockscreen reference (Dec 15) — navy/cream/sage and
-  // burgundy/grey. Phase 318: softened — every palette's
-  // stops desaturated/lightness-compressed (owner: colours
-  // too dark, hurt the eyes); hues/identities kept.
+  // burgundy/grey. Phase 318 softened every palette;
+  // Phase 320: rebalanced midway back (318 too pale) —
+  // colour presence restored, not harsh; hues kept.
   { id: "aurora-navy", name: "Aurora Navy",
-    stops: ["#3D5D78", "#7D8A82", "#62927A", "#E3DFD8"] },
+    stops: ["#2A4861", "#6E7E74", "#50866B", "#E8E4DC"] },
   { id: "aurora-wine", name: "Aurora Wine",
-    stops: ["#8C525F", "#888888", "#A3727E", "#E5DBDD"] },
+    stops: ["#7D3E4C", "#7C7C7C", "#9E5E6E", "#EADFE2"] },
 ];
 const TH_WHITE = [255, 255, 255], TH_BLACK = [0, 0, 0];
 function thRgb(hex) {
@@ -4532,7 +4533,7 @@ function deriveTheme(stops) {
   for (let i = 0; i < 12 && thLum(card) < 0.72; i++)
     card = thMix(card, TH_WHITE, 0.12);
   const bgDeep = byLum.length > 2 ? byLum[byLum.length - 2] : dark;
-  const bg = thMix(card, bgDeep, byLum.length > 2 ? 0.10 : 0.07);
+  const bg = thMix(card, bgDeep, byLum.length > 2 ? 0.14 : 0.10);
   const input = thMix(card, TH_WHITE, 0.45);
   let ink = dark;
   for (let i = 0; i < 16 && thContrast(ink, card) < 7.15; i++)
@@ -4547,9 +4548,9 @@ function deriveTheme(stops) {
   if (!accLight) accLight = thMix(accDeep, TH_WHITE, 0.30);
   const thGrey = c => { const g = (c[0] + c[1] + c[2]) / 3;
     return [g, g, g]; };
-  accDeep = thMix(thMix(accDeep, thGrey(accDeep), 0.20),
-                  TH_WHITE, 0.12);
-  accLight = thMix(accLight, thGrey(accLight), 0.20);
+  accDeep = thMix(thMix(accDeep, thGrey(accDeep), 0.10),
+                  TH_WHITE, 0.06);
+  accLight = thMix(accLight, thGrey(accLight), 0.10);
   const accMid = thMix(accLight, accDeep, 0.5);
   const nearBlack = thRgb("#14090F");
   const onWhite = thContrast(TH_WHITE, accMid) >=
@@ -4568,15 +4569,15 @@ function deriveTheme(stops) {
     accText = thMix(accText, TH_BLACK, 0.12);
   const tint = thMix(dark, accDeep, 0.3);
   return {
-    bg: thHex(bg), glow1: thRgba(accLight, 0.26),
-    glow2: thRgba(accDeep, 0.18),
+    bg: thHex(bg), glow1: thRgba(accLight, 0.38),
+    glow2: thRgba(accDeep, 0.28),
     card: thHex(card), cardA: thRgba(card, 0.92),
     input: thHex(input), line: thRgba(ink, 0.10),
     ink: thHex(ink), dim: thHex(dim), faint: thHex(faint),
     acc1: thHex(accLight), acc2: thHex(accDeep), onAcc,
     accText: thHex(accText), chip: thHex(thMix(accLight, TH_WHITE, 0.84)),
-    tile: thHex(thMix(card, accDeep, 0.08)),
-    shadow: thRgba(tint, 0.20), shadowIn: thRgba(tint, 0.14),
+    tile: thHex(thMix(card, accDeep, 0.10)),
+    shadow: thRgba(tint, 0.29), shadowIn: thRgba(tint, 0.22),
   };
 }
 // THEME-ENGINE-END
@@ -11158,7 +11159,9 @@ async function loadDesigns(reset) {
     $("design-empty").hidden = grid.children.length > 0;
     maybeLoadMoreDesigns();
   } catch (e) {
-    if (reset) $("design-empty").hidden = false;
+    if (reset) { const de = $("design-empty"); de.hidden = false;
+      de.textContent = "Designs could not load — tap to retry.";
+      de.onclick = () => loadDesigns(true); }
   } finally {
     designLoading = false;
   }
@@ -13054,6 +13057,7 @@ async function totpGateAdmin() {
   // Phase 165: the setup card stays visible next to the gate.
   // Phase 166: the card carries no setup button any more — the
   // secret must never be visible on this screen, in any form.
+  const priorHidden = new Map([...view.children].map(el => [el, el.hidden]));
   [...view.children].forEach(el => { if (el.id !== "totp-card") el.hidden = true; });
   const gate = document.createElement("div");
   gate.className = "card totp-glass";
@@ -13116,7 +13120,7 @@ async function totpGateAdmin() {
         // only the loadAdmin re-entry is skipped while disconnected.
         // Skipping the unhide would strand a blank panel on return
         // (Phase 266 lesson). 265 verify-expands-all is unchanged.
-        [...view.children].forEach(el => { el.hidden = false; });
+        [...view.children].forEach(el => { el.hidden = !!priorHidden.get(el); });
         if (view.isConnected) loadAdmin();
       }, 900);
     } catch (e) {

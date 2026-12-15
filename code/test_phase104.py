@@ -31,23 +31,23 @@ HTML = open("webapp/index.html", encoding="utf-8").read()
 
 NEW = {
     "pink-hibiscus": ("Pink Hibiscus",
-                      ["#9F3571", "#C95E96", "#DD98B9", "#EAC1D5",
-                       "#F2D9E6", "#87A34C", "#567846"]),
+                      ["#951A60", "#D93A8D", "#EE82B5", "#F4BCD7",
+                       "#F8DEEC", "#799838", "#426232"]),
     "blue-hibiscus": ("Blue Hibiscus",
-                      ["#9F354F", "#C56278", "#85B4D0", "#A7CEE2",
-                       "#D1E5F0", "#70A255", "#437957"]),
+                      ["#951A38", "#D34060", "#6EB2DB", "#9AD1EC",
+                       "#D2EAF8", "#609841", "#2F6342"]),
     "ripe-mango": ("Ripe Mango",
-                   ["#C6555B", "#C89159", "#D9AE8D", "#CCBB66",
-                    "#A6B770", "#6FA255", "#477747"]),
+                   ["#D43039", "#DE862C", "#E6A877", "#E2C63E",
+                    "#A5BE54", "#5E9841", "#336233"]),
     "red-rose": ("Red Rose",
-                 ["#8E2F40", "#B63D4D", "#C66572", "#558056",
-                  "#70A160", "#ACBD82", "#D2DCBF"]),
+                 ["#7C182A", "#AF2538", "#D44456", "#426E42",
+                  "#60984D", "#AAC36C", "#D4E2BC"]),
     "autumn-maple": ("Autumn Maple",
-                     ["#A63838", "#C45959", "#CD7C68", "#CDA06A",
-                      "#D4C17E", "#9DB557", "#7F6E32"]),
+                     ["#982222", "#CE3939", "#DE6344", "#E29A44",
+                      "#EACA5C", "#96B43E", "#66561F"]),
     "avocado": ("Avocado",
-                ["#385A3B", "#506B44", "#637E55", "#79956C",
-                 "#98A98C", "#DDE3D7"]),
+                ["#233D26", "#3A5430", "#506C42", "#6A8A5A",
+                 "#8EA77C", "#E1E8DA"]),
 }
 for pid, (name, stops) in NEW.items():
     assert f'id: "{pid}"' in JS, pid
@@ -76,7 +76,7 @@ assert len(set(ids)) == 35
 import re as _re2
 for pid in NEW:
     assert _re2.match(r"^[a-z0-9][a-z0-9-]{0,39}$", pid)
-assert "app.js?v=319" in HTML and "style.css?v=319" in HTML
+assert "app.js?v=320" in HTML and "style.css?v=320" in HTML
 print("static contract OK")
 
 def make_init_data(user):

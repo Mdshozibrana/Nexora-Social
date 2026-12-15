@@ -26,10 +26,10 @@ for name in ("Navy Mirage", "Emerald Depth", "Obsidian Plum",
              "Copper Bordeaux", "Mustard Anthracite", "Sage Cream",
              "Rose Olive", "Lavender Beige"):
     assert name in APP, name
-for hexv in ("#3D4B64", "#5B7795", "#375460", "#4F8460",
-             "#5C495F", "#755176", "#BC6279", "#C9845D",
-             "#276264", "#D4E6D7", "#ACB49F", "#E7DFCD",
-             "#B8A265", "#EEE8D0", "#EFD8E1", "#A2555B"):
+for hexv in ("#28344A", "#486789", "#233A44", "#3C734D",
+             "#443447", "#623E62", "#C34565", "#DA7238",
+             "#164042", "#D7ECDA", "#A8B294", "#ECE4CE",
+             "#BD9E4A", "#F4EED3", "#F4DEE6", "#984148"):
     assert hexv in APP, hexv
 # the engine: derivation with its contrast floors
 for bit in ("deriveTheme", "thContrast(ink, card) < 7",
@@ -57,5 +57,5 @@ for bit in ("html[data-theme] body", "html[data-theme] #nav-pill",
     assert bit in CSS, bit
 # Nexa can explain the feature
 assert "THEME COLOURS" in MAIN and "never blend" in MAIN
-assert "app.js?v=319" in HTML and "games.js?v=319" in HTML
+assert "app.js?v=320" in HTML and "games.js?v=320" in HTML
 print("PHASE 90 OK")

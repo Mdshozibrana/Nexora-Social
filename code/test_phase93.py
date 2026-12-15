@@ -3,15 +3,15 @@ second batch (owner: add whichever is not already added;
 skip what exists). None of the eight duplicated the first
 fifteen, so the list grows 15 -> 23:
 
-  Milk & Plum (#694261/#F3E7DB), Night & Kiwi
-  (#515151/#96C552), Black & Gold (dopely wedding set of
+  Milk & Plum (#502E4A/#F9EDE0), Night & Kiwi
+  (#3A3A3A/#90D729), Black & Gold (dopely wedding set of
   five), Peach Bloom (dopely peach set of five — Cocoa
   Detail's label was unreadable in the screenshot, so its
-  hex #7E655A was sampled from the card's own fill, the
+  hex #6D5247 was sampled from the card's own fill, the
   method validated against the set's labelled cards),
-  Champagne & Slate (#797B80/#D8CCA6), Cocoa & Cloud
-  (#795A51/#BFCCD9), Meadow & Violet (#7C5E96/#A5AF7F),
-  Winter & Cherry (#BC3F4C/#A8BACD).
+  Champagne & Slate (#6A6C72/#E0CF9A), Cocoa & Cloud
+  (#66463E/#BCCCDE), Meadow & Violet (#6D4C8A/#A2B16A),
+  Winter & Cherry (#BE2030/#9EB7D2).
 
 All 23 palettes were re-run through the real deriveTheme
 engine in a node harness: worst ink/card 7.02, dim 4.21,
@@ -35,11 +35,11 @@ for name in ("Milk & Plum", "Night & Kiwi", "Black & Gold",
              "Peach Bloom", "Champagne & Slate", "Cocoa & Cloud",
              "Meadow & Violet", "Winter & Cherry"):
     assert name in APP, name
-for hexv in ("#694261", "#F3E7DB", "#515151", "#96C552",
-             "#3C3C3C", "#C1B597", "#E7BFB6", "#D7ABAD",
-             "#EFDBCF", "#F5EBE0", "#7E655A", "#797B80",
-             "#D8CCA6", "#795A51", "#BFCCD9", "#7C5E96",
-             "#A5AF7F", "#BC3F4C", "#A8BACD"):
+for hexv in ("#502E4A", "#F9EDE0", "#3A3A3A", "#90D729",
+             "#202020", "#C5B488", "#F3BAAC", "#DEA2A4",
+             "#F6DED0", "#FAF2E8", "#6D5247", "#6A6C72",
+             "#E0CF9A", "#66463E", "#BCCCDE", "#6D4C8A",
+             "#A2B16A", "#BE2030", "#9EB7D2"):
     assert hexv in APP, hexv
-assert "app.js?v=319" in HTML and "games.js?v=319" in HTML
+assert "app.js?v=320" in HTML and "games.js?v=320" in HTML
 print("PHASE 93 OK")
