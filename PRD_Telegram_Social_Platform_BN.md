@@ -7184,3 +7184,9 @@ batched (3 queries total, ranking unchanged), conversation
 user lookups and post mentions batched. No feature removed;
 neighbours spot-checked (mascot, sidebar, games, PIN, legal).
 Regression 302/302, ?v=315.
+Live verification (Phase 315): shell 5x ?v=315 / 0x ?v=314,
+/health 200, served app.js/style.css/games.js/index.html MD5 ==
+repo, admin sections 25, sprite 60, routes 236, backup tables 69,
+app.js 678,354 B (headroom 1,646 B under 680,000), games.js
+298,673 B. Boot deferred saving: games.js 84,969 B gzip no
+longer idle-preloaded. Commits 583e8b2b + PRD live-numbers commit.
