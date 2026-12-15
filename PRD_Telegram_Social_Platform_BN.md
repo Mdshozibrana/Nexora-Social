@@ -7054,4 +7054,11 @@ there from the start.
   genuine WebGL failure.
 - Version ?v=311. Routes 236, backup tables 69, sprite 60,
   admin sections 25 — unchanged.
-- Live numbers: filled after deployment verification.
+- Live verified Dec 15, 2026: shell 5x ?v=311 / 0x ?v=310
+  (5 fetches), /health 200, old service 503, served
+  app.js/style.css/games.js/index.html MD5 match repo, admin
+  sections 25, sprite 60, CSP frame-src 'self' + referrer /
+  HSTS / nosniff / noindex present. app.js 670,694 B
+  (9,306 B headroom under 680,000), games.js 298,693 B,
+  style.css 335,530 B. Full regression 298/298 (one runtime
+  restart at 143/298, resumed from .ok, sources unchanged).
