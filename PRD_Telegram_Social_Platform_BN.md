@@ -7122,3 +7122,9 @@ items 10-12 + feed tab-switch race). No feature removal.
 Neighbours spot-checked: mascot (ensureThree/mascotInit3D),
 sidebar (glassbar), games (5 registered), PIN header, Services
 memo from 312. Live numbers: filled after deploy verification.
+Phase 313 live: commit 96119269, shell 5x ?v=313, /health 200,
+app.js 672,849 B (ceiling 680,000, headroom 7,151), games.js
+298,693 B, style.css 335,530 B, routes 236, backup tables 69,
+sprite 60, admin sections 25, regression 300/300, served MD5s
+(app.js/style.css/games.js/index.html) match repo, CSP
+frame-src 'self' + Referrer-Policy/HSTS/nosniff/noindex present.
