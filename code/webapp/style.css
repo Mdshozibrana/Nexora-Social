@@ -4062,6 +4062,18 @@ html[data-theme] #nav-pill, #nav-pill { top: 4px; bottom: 4px; left: 0;
 .notif-text { line-height: 1.45; }
 #view-notifications .view-title { font-weight: 600; }
 
+/* Phase 319: inline TOTP card — fixed above bottom nav, themed
+   selector so html[data-theme] button cannot wash it out. */
+.totp-inline { position: fixed; left: 12px; right: 12px;
+  bottom: 86px; z-index: 120; padding: 14px; border-radius: 12px;
+  background: var(--t-card, #FFFBFC); color: var(--ink);
+  box-shadow: 0 12px 40px rgba(0,0,0,.28); }
+.totp-inline-row { display: flex; gap: 8px; align-items: center; }
+.totp-inline-row input { flex: 1; min-height: 44px; font-size: 17px;
+  letter-spacing: .18em; text-align: center; }
+html[data-theme] .totp-inline-row button,
+.totp-inline-row button { min-height: 44px; padding: 0 14px; }
+
 /* ===== Phase 232 — Admin unslop (variant A) ===== */
 /* Spacing: everything on the 4px grid (hero padding 16, nav
    gap 8, section margin 24/8, pill padding 8/12). Color: the
@@ -5365,3 +5377,4 @@ html[data-theme] .sv-close, .sv-close { width: 44px; height: 44px; }
 #gb-toggle { width: 44px; height: 44px; }
 .bottom-nav button { min-height: 52px; }
 .hint { opacity: .85; }
+

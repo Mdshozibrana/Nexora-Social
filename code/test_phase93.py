@@ -41,5 +41,5 @@ for hexv in ("#694261", "#F3E7DB", "#515151", "#96C552",
              "#D8CCA6", "#795A51", "#BFCCD9", "#7C5E96",
              "#A5AF7F", "#BC3F4C", "#A8BACD"):
     assert hexv in APP, hexv
-assert "app.js?v=318" in HTML and "games.js?v=318" in HTML
+assert "app.js?v=319" in HTML and "games.js?v=319" in HTML
 print("PHASE 93 OK")

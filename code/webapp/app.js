@@ -18,7 +18,6 @@ tg.expand();
 // Phase 23: stop Telegram's sheet gestures from fighting the page's
 // own scrolling (Bot API 7.7+; older clients simply ignore this).
 if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
-
 const initData = tg.initData || "";
 // Phase 210: app PIN lock — the unlock token from POST
 // /me/pin/unlock, session-scoped: a fresh app open (a new
@@ -53,7 +52,6 @@ function mediaUrl(id, opts) {
   if (opts && opts.bust) u += (u.includes("?") ? "&" : "?") + "b=" + (++mediaBust);
   return u;
 }
-
 // Phase 214 (owner: make the bot smooth and fast): the heavy map
 // libraries — Mapillary (1,092 KB) and Leaflet (148 KB) — no
 // longer load on every boot. They are fetched on demand, once,
@@ -112,7 +110,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=318");
+    const ok = await loadVendor("vendor/three/three.min.js?v=319");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -124,7 +122,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=318");
+    const okGames = await loadVendor("games.js?v=319");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -158,15 +156,12 @@ let profileCursor = null;
 // default, Portfolio when enabled); no new showView view, so the
 // back button, nav and mascot behaviour are unchanged.
 let profileUser = null;
-
 const $ = id => document.getElementById(id);
-
 // Phase 20: while the admin acts as a managed user, every request
 // carries the act-as header and the server resolves the caller to
 // that managed member (admins only, managed targets only).
 function actAsId() { return sessionStorage.getItem("nx_actas") || ""; }
-
-async function api(path, options = {}) {
+async function apiOnce(path, options = {}) {
   // Phase 183 (audit M17): opt-in client timeout — pass
   // timeoutMs and the request aborts instead of hanging.
   // Only the assistant call uses it today; other calls keep
@@ -202,7 +197,70 @@ async function api(path, options = {}) {
   }
   return res.json();
 }
-
+// Phase 319: inline TOTP — wherever the server asks for admin
+// verification (design post/edit/delete, act-as, moderator as
+// admin), ask in place and retry the original action; entered
+// text/file stay untouched. Security unchanged (_require_totp).
+let totpWait = null;
+const isTotpErr = e => e && e.status === 403 &&
+/Admin verification/.test(e.message || "");
+function totpInline() {
+if (totpWait) return totpWait;
+totpWait = new Promise(done => {
+const d = document.createElement("div");
+d.className = "totp-inline"; d.id = "totp-inline";
+d.innerHTML = '<b>🔐 Admin verification</b>' +
+'<p class="hint">Verification needed or expired — enter ' +
+'the 6-digit code from your authenticator app. ' +
+'Your work stays here.</p>' +
+'<div class="totp-inline-row">' +
+'<input inputmode="numeric" autocomplete="one-time-code" ' +
+'maxlength="6" aria-label="Authenticator code" ' +
+'placeholder="6-digit code">' +
+'<button type="button" class="btn">Verify</button>' +
+'<button type="button">Cancel</button></div>' +
+'<p class="hint" role="status"></p>';
+document.body.appendChild(d);
+const inp = d.querySelector("input");
+const msg = d.querySelector('[role="status"]');
+const btns = d.querySelectorAll("button");
+const end = v => { d.remove(); totpWait = null; done(v); };
+apiOnce("/admin/totp/status")
+.then(s => { if (s && s.verified) end(true); })
+.catch(() => {});
+btns[1].onclick = () => end(false);
+btns[0].onclick = async () => {
+const code = inp.value.replace(/\D/g, "");
+if (code.length !== 6) {
+msg.textContent = "Enter the 6-digit code."; return;
+}
+btns[0].disabled = true; msg.textContent = "Checking…";
+try {
+await apiOnce("/admin/totp/verify", { method: "POST",
+body: JSON.stringify({ code }) });
+msg.textContent = "Verified"; end(true);
+} catch (e) {
+btns[0].disabled = false;
+msg.textContent = e.message || "Wrong code — try again.";
+inp.select();
+}
+};
+inp.onkeydown = e => { if (e.key === "Enter") btns[0].onclick(); };
+inp.focus();
+});
+return totpWait;
+}
+async function withTotp(fn) {
+try { return await fn(); }
+catch (e) {
+if (isTotpErr(e) && await totpInline()) return fn();
+throw e;
+}
+}
+async function api(p, o) { return withTotp(() => apiOnce(p, o)); }
+function apiFormProgress(p, f, cb, id) {
+return withTotp(() => apiFormProgressOnce(p, f, cb, id));
+}
 // Phase 19: uploads of real phone videos can take a while on mobile
 // data, and a frozen "Uploading…" made members give up. XHR reports
 // real progress; onProgress(percent|null) - null once the file is
@@ -257,7 +315,7 @@ function logUploadFailure(entry) {
   api("/me/upload-failure", { method: "POST",
     body: JSON.stringify(entry) }).catch(() => queueUploadFailure(entry));
 }
-function apiFormProgress(path, form, onProgress, uploadId) {
+function apiFormProgressOnce(path, form, onProgress, uploadId) {
   return new Promise((resolve, reject) => {
     // Phase 27: when the XHR dies at network level (the Telegram
     // WebView drops some file uploads outright — the owner watched
@@ -350,21 +408,12 @@ function showUploadError(el, err, retry, fallbackMsg) {
   }
   el.textContent = (err && err.message) || fallbackMsg;
 }
-
 function newUploadId() {
   return "u" + Date.now().toString(36) +
     Math.random().toString(36).slice(2, 10);
 }
-
-// Phase 33: shrink photos IN THE BROWSER before upload. The
-// owner's remaining upload failures are network-level deaths of
-// the phone -> server request (XHR and fetch retry die with no
-// response): a 3-8 MB camera JPG is exactly the payload that
-// fragile path drops. At max 1600px it is typically 300-700 KB -
-// five to ten times less data - far sharper than any size the app
-// displays (feed/gallery < 800px). Videos take the background
-// path, HEIC is server-converted, PNG keeps format; ANY failure
-// falls back to the original file untouched.
+// Phase 33: shrink photos in-browser before upload;
+// any failure falls back to the original file.
 async function shrinkForUpload(file) {
   try {
     if (!file || !/^image\//.test(file.type || "")) return file;
@@ -399,7 +448,6 @@ async function shrinkForUpload(file) {
     } finally { URL.revokeObjectURL(url); }
   } catch (e) { return file; }
 }
-
 function setStatus(msg) { $("status").textContent = msg || ""; }
 // Phase 215 (owner): micro-interactions — one shared
 // async-button state (loading spinner / success flash /
@@ -425,7 +473,6 @@ function popOnce(el) {
   el.classList.add("just-on");
   setTimeout(() => el.classList.remove("just-on"), 350);
 }
-
 // ---
 // Phase 30 (owner report): a video kept playing after being
 // scrolled past and after switching to another page. One lifecycle
@@ -448,7 +495,6 @@ document.addEventListener("visibilitychange", () => {
 const feedVidObserver = new IntersectionObserver(entries => {
   entries.forEach(en => { if (!en.isIntersecting) en.target.pause(); });
 }, { root: document.getElementById("app-scroll"), threshold: 0.2 });
-
 // Phase 31 (owner request): UNIQUE view counting. The client fires
 // one view event per item per session (Set-guarded); the server
 // dedupes per member forever, so the 👁 counts are real people,
@@ -462,7 +508,6 @@ function markViewed(kind, id, onViews) {
     .then(r => { if (onViews) onViews(r.views); })
     .catch(() => {});
 }
-
 // Phase 271: #view-admin leaves the DOM when it is not current — a node
 // not in the document cannot paint, so its headers can never ghost
 // behind any page. Only admin detaches (Videos/Games must stay).
@@ -582,7 +627,6 @@ function showView(name, viaBack) {
   // with the detached admin gone instead of reusing an old tile.
   if (sc) { void sc.offsetHeight; requestAnimationFrame(() => { void sc.offsetHeight; }); }
 }
-
 // ---------- Phase 77: the back button stays inside the app ----
 // Telegram routes the Android back button to the app ONLY while
 // the app shows Telegram's own BackButton; with it hidden, back
@@ -594,7 +638,6 @@ function showView(name, viaBack) {
 // where leaving the app is the expected behaviour.
 let viewStack = [];
 let currentView = "feed";
-
 function anyOverlayOpen() {
   const pop = $("design-pop");
   return !$("reel-sheet-wrap").hidden
@@ -603,14 +646,12 @@ function anyOverlayOpen() {
     || (pop && !pop.hidden)
     || $("glassbar").classList.contains("open");
 }
-
 function updateBackButton() {
   if (!tg.BackButton) return;
   if (anyOverlayOpen() || viewStack.length || currentView !== "feed")
     tg.BackButton.show();
   else tg.BackButton.hide();
 }
-
 function onAppBack() {
   const pop = $("design-pop");
   if (!$("photo-viewer").hidden) closePhotoViewer();
@@ -624,7 +665,6 @@ function onAppBack() {
   updateBackButton();
 }
 if (tg.BackButton) tg.BackButton.onClick(onAppBack);
-
 // ---------- Phase 78: Nearby — live map of members around you --
 // Opt-in only: nothing is sent or shown until the member turns
 // sharing on. While the view is open, the app refreshes its own
@@ -641,11 +681,9 @@ let nbLastSent = 0, nbLastLat = null, nbLastLon = null;
 // The map never goes blank: if Leaflet fails to load, the view
 // says so honestly and asks the member to reopen Nearby.
 let nbInitPromise = null; // in-flight map initialisation
-
 function nbClosePopups() {
   if (nbMap) nbMap.closePopup();
 }
-
 function nbWirePopupEl(el) {
   if (!el) return;
   const pb = el.querySelector("[data-nb-profile]");
@@ -672,16 +710,13 @@ function nbWirePopupEl(el) {
     if (q) { nbClosePopups(); nbSVOpen(q.lat, q.lon, q.name || ""); }
   };
 }
-
 function nbGoTo(lat, lon, zoom) {
   if (nbMap) nbMap.setView([lat, lon], zoom);
 }
-
 function nbOpenPersonPopup(id) {
   const m = nbMarkers[id];
   if (m) m.openPopup();
 }
-
 function nbInit2D() {
   nbMap = L.map("nearby-map", { zoomControl: false });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -689,7 +724,6 @@ function nbInit2D() {
   nbMap.setView([23.8103, 90.4125], 13);
   nbMap.on("popupopen", e => nbWirePopupEl(e.popup.getElement()));
 }
-
 function nbEnsureMap() {
   if (nbMap) {
     nbMap.invalidateSize();
@@ -702,8 +736,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=318"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=318")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=319"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=319")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -730,24 +764,20 @@ function nbEnsureMap() {
 const NB_SV_GRAPH = "https://graph.mapillary.com/images";
 const NB_SV_FIELDS = "id,computed_geometry,thumb_1024_url,thumb_512_url,captured_at,creator,is_pano";
 let nbSVViewer = null;
-
 function nbSVToken() {
   return (me && me.mapillary_client_token) || "";
 }
-
 function nbSVWebGL() {
   try {
     const c = document.createElement("canvas");
     return !!(c.getContext("webgl2") || c.getContext("webgl"));
   } catch (e) { return false; }
 }
-
 function nbSVCanInteractive() {
   try {
     return typeof mapillary !== "undefined" && !!mapillary.Viewer && nbSVWebGL();
   } catch (e) { return false; }
 }
-
 function nbSVPickNearest(lat, lon, imgs) {
   let best = null, bestD = Infinity;
   (imgs || []).forEach(im => {
@@ -760,7 +790,6 @@ function nbSVPickNearest(lat, lon, imgs) {
   });
   return best;
 }
-
 // Phase 182 (audit L18): the timeout ABORTS the fetch — the
 // old Promise.race only stopped waiting while the request
 // kept running in the background.
@@ -770,7 +799,6 @@ function nbFetchTimeout(url, ms) {
   return fetch(url, { signal: ctl.signal })
     .finally(() => clearTimeout(timer));
 }
-
 // Phase 182 (audit M21/L18): the lookup has ONE overall
 // budget (NB_SV_LOOKUP_BUDGET_MS) — a radius attempt first
 // (at most NB_SV_ATTEMPT_MS), then a bbox attempt only with
@@ -827,7 +855,6 @@ async function nbSVLookup(lat, lon) {
     return { error: true };
   }
 }
-
 function nbSVAttribution(img) {
   let by = "";
   const c = img && img.creator;
@@ -843,16 +870,13 @@ function nbSVAttribution(img) {
     link: "https://www.mapillary.com/app/?pKey=" + (img && img.id ? img.id : "")
   };
 }
-
 function nbSVShowNote(t) {
   const n = $("sv-note");
   if (!n) return;
   n.hidden = !t;
   n.textContent = t || "";
 }
-
 function nbSVHideNote() { nbSVShowNote(""); }
-
 function nbSVShowStatic(img, why) {
   const box = $("sv-viewer");
   if (box) { box.hidden = true; box.innerHTML = ""; }
@@ -863,7 +887,6 @@ function nbSVShowStatic(img, why) {
   }
   nbSVShowNote(why || "");
 }
-
 async function nbSVOpen(lat, lon, label) {
   const ov = $("streetview");
   if (!ov) return;
@@ -880,8 +903,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=318"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=318")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=319"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=319")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -926,7 +949,6 @@ async function nbSVOpen(lat, lon, label) {
   }
   nbSVShowStatic(img, "Interactive view needs WebGL on this phone — showing the photo instead.");
 }
-
 function nbSVClose() {
   if (nbSVViewer) { try { nbSVViewer.remove(); } catch (e) {} nbSVViewer = null; }
   const box = $("sv-viewer");
@@ -937,13 +959,10 @@ function nbSVClose() {
   const ov = $("streetview");
   if (ov) ov.hidden = true;
 }
-
 const NB_DIRS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-
 function nbDir(b) { return NB_DIRS[Math.round(b / 45) % 8]; }
 function nbEsc(t) { const d = document.createElement("div");
   d.textContent = t == null ? "" : String(t); return d.innerHTML; }
-
 // Phase 80 (owner's pick: Sample F — Story Circles): markers
 // are bubble pins carrying the member's photo; the stories row
 // up top mirrors the same people.
@@ -951,7 +970,6 @@ const NB_PALS = [["#81C7FF", "#1E88E5"], ["#FFCC80", "#FB8C00"],
                  ["#B39DFF", "#673AB7"], ["#8CE8C3", "#00A86B"],
                  ["#FFABBC", "#E84393"]];
 function nbPal(id) { return NB_PALS[Math.abs(id) % NB_PALS.length]; }
-
 function nbAvaHTML(q, cls) {
   if (q.photo_file_id)
     return '<img class="' + cls + '" src="' +
@@ -961,13 +979,11 @@ function nbAvaHTML(q, cls) {
     pal[0] + "," + pal[1] + ')">' +
     nbEsc((q.name || "?").trim().charAt(0).toUpperCase()) + "</span>";
 }
-
 function nbBubbleIcon(q) {
   return L.divIcon({ className: "nb-wrap",
     html: '<div class="nb-pin">' + nbAvaHTML(q, "nb-pin-img") + "</div>",
     iconSize: [46, 56], iconAnchor: [23, 52], popupAnchor: [0, -50] });
 }
-
 function nbMePinHTML() {
   return '<div class="nb-me-pin"><svg viewBox="0 0 24 24" width="24" height="24" fill="#fff"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 20.5c.8-4 4.2-6 8.5-6s7.7 2 8.5 6"/></svg></div>';
 }
@@ -976,7 +992,6 @@ function nbMeIcon() {
     html: nbMePinHTML(),
     iconSize: [46, 46], iconAnchor: [23, 23] });
 }
-
 function nbGeo(res) {
   if (!navigator.geolocation) return res(null);
   navigator.geolocation.getCurrentPosition(
@@ -984,7 +999,6 @@ function nbGeo(res) {
     () => res(null),
     { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
 }
-
 function nbLocate() {
   // Telegram's LocationManager (Bot API 8.0+) where offered,
   // the browser geolocation API everywhere else.
@@ -1000,10 +1014,8 @@ function nbLocate() {
     if (lm.isInited) go(); else lm.init(go);
   });
 }
-
 function nbSetStatus(t) { const el = $("nearby-status"); if (el) el.textContent = t; }
 function nbPaintToggle() { $("nearby-toggle").classList.toggle("on", nbSharing); }
-
 async function nbSendLocation() {
   if (!nbSharing || !nbPos) return;
   const now = Date.now();
@@ -1014,7 +1026,6 @@ async function nbSendLocation() {
   try { await api("/me/location", { method: "POST", body: JSON.stringify(
     { lat: nbPos.lat, lon: nbPos.lon, share: true }) }); } catch (e) {}
 }
-
 function nbPaintPeople(people) {
   const seen = {};
   people.forEach(q => {
@@ -1077,7 +1088,6 @@ function nbPaintPeople(people) {
   nbSetStatus("Sharing is on — " + people.length +
     " member(s) within 500 m.");
 }
-
 function nbPaintStories(people) {
   const head = $("nearby-stories-head");
   const wrap = $("nearby-stories");
@@ -1113,7 +1123,6 @@ function nbPaintStories(people) {
   };
   wrap.append(inv);
 }
-
 async function nbRefresh() {
   if (!nbSharing || currentView !== "nearby") return;
   const pos = await nbLocate();
@@ -1145,7 +1154,6 @@ async function nbRefresh() {
     if (t) nbRoute(t, true); else nbClearRoute();
   }
 }
-
 async function nbRoute(q, silent) {
   if (!nbPos || !nbMap) return;
   nbTarget = q.id;
@@ -1179,14 +1187,12 @@ async function nbRoute(q, silent) {
     ' <button class="nb-route-x" id="nb-route-x">✕ Clear</button>';
   $("nb-route-x").onclick = nbClearRoute;
 }
-
 function nbClearRoute() {
   nbTarget = null;
   if (nbRouteLine && nbMap) nbMap.removeLayer(nbRouteLine);
   nbRouteLine = null;
   $("nearby-route").hidden = true;
 }
-
 async function openNearby() {
   // Phase 313 (audit): generation guard — leaving during the
   // Leaflet load must not resume here, start the timer, or keep
@@ -1214,12 +1220,10 @@ async function openNearby() {
     if (nbSharing && live()) nbRefresh();
   }, 20000);
 }
-
 function stopNearby() {
   nbGen++;  // Phase 313: invalidate any in-flight openNearby
   if (nbTimer) { clearInterval(nbTimer); nbTimer = null; }
 }
-
 $("nearby-toggle").onclick = async () => {
   if (nbSharing) {
     nbSharing = false;
@@ -1257,16 +1261,12 @@ $("nearby-toggle").onclick = async () => {
     }
   } catch (e) { nbSetStatus("Could not turn sharing on — try again."); }
 };
-
 // Phase 149: Street View close button (the overlay is a plain
 // fixed div — closing it returns to the map exactly as it was).
 const svCloseBtn = $("sv-close");
 if (svCloseBtn) svCloseBtn.onclick = nbSVClose;
-
-
 const NAV_IDS = ["nav-feed", "nav-videos", "nav-design", "nav-games", "nav-tasks",
                  "nav-ranks", "nav-me"];
-
 function moveNavPill() {
   const pill = $("nav-pill");
   if (!pill) return;
@@ -1275,7 +1275,6 @@ function moveNavPill() {
   pill.style.opacity = "1";
   pill.style.transform = "translateX(" + idx * 100 + "%)";
 }
-
 function verifiedBadge() {
   const b = document.createElement("span");
   b.className = "verified";
@@ -1283,7 +1282,6 @@ function verifiedBadge() {
   b.title = "Verified";
   return b;
 }
-
 // Phase 221: ONE inline-SVG line-icon set for the Feed (unslop
 // icon pass) — the sprite lives in index.html; icon() returns
 // the <svg> markup for a symbol. 18px, 1.5 stroke,
@@ -1294,7 +1292,6 @@ function icon(n) {
   return '<svg class="ic" aria-hidden="true"><use href="#ic-' + n +
     '"></use></svg>';
 }
-
 // Phase 160: ONE shared verified-name fit for the whole app
 // (owner: "সবখানেই এই নিয়ম এপ্লাই করো"). Every name + tick
 // renders as a .vname line with a .vname-text span; this one
@@ -1333,7 +1330,6 @@ window.addEventListener("resize", () => {
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(() => fitVerifiedNames());
 }
-
 function avatarEl(name, id, big, photoId) {
   if (photoId) {
     const img = document.createElement("img");
@@ -1363,8 +1359,7 @@ function avatarEl(name, id, big, photoId) {
   el.classList.add("avatar-initials");
   return el;
 }
-
-// ---------- Phase 112: full-screen profile photo viewer ----------
+// ---------- Phase 112: full-screen profile photo viewer ---
 // Tap any profile picture (avatarEl wires it) to see the photo big,
 // whole and uncropped; tap anywhere or ✕ (or the app back button)
 // to close. The image loads from the Phase 111 /media cache, so
@@ -1410,9 +1405,8 @@ $("photo-viewer").onclick = () => closePhotoViewer();
 $("pv-close").onclick = e => { e.stopPropagation(); closePhotoViewer(); };
 $("pv-prev").onclick = e => { e.stopPropagation(); stepPhotoViewer(-1); };
 $("pv-next").onclick = e => { e.stopPropagation(); stepPhotoViewer(1); };
-
 // ---------------------------------------------------------------- posts ---
-// -------------------------------------------------------- phase 123 --
+// --- phase 123 --
 // A poll rides under the caption — tappable options with live
 // percentage bars. Before voting the options are buttons; after
 // voting the results stay, the member's own choice is marked,
@@ -1468,7 +1462,6 @@ function pollBlock(p) {
   paint();
   return box;
 }
-
 // Phase 170: @mentions — render a caption/comment with tappable
 // mention links. Only usernames the server resolved (mentions)
 // become links; unknown names stay plain text. The text is
@@ -1497,7 +1490,6 @@ function renderRichText(el, text, mentions) {
   }
   if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
 }
-
 // Phase 170: @ autocomplete — type @ + a prefix in the composer
 // or a comment box and pick a member from the dropdown (uses the
 // existing GET /search). Tap inserts "@username ".
@@ -1544,7 +1536,6 @@ function attachMentionAutocomplete(ta) {
   ta.addEventListener("blur", () => setTimeout(close, 250));
 }
 attachMentionAutocomplete($("composer-text"));
-
 // Phase 171: albums — one photo renders exactly as before;
 // 2-10 photos render as a swipeable carousel (dots + counter).
 function albumItems(p) {
@@ -1614,11 +1605,9 @@ function albumFrame(p) {
   paint();
   return frame;
 }
-
 function postCard(p) {
   const el = document.createElement("article");
   el.className = "post";
-
   const head = document.createElement("button");
   head.className = "post-top";
   const who = document.createElement("span");
@@ -1653,7 +1642,6 @@ function postCard(p) {
     pin.innerHTML = icon("pin") + " Pinned";
     el.appendChild(pin);
   }
-
   if (p.media_file_id && p.type === "photo") {
     // Phase 171: albums render through albumFrame (one photo
     // exactly as before; 2-10 as a swipeable carousel).
@@ -1690,14 +1678,12 @@ function postCard(p) {
     frame.appendChild(playBadge);
     el.appendChild(frame);
   }
-
   if (p.caption) {
     const body = document.createElement("p");
     body.className = "caption";
     renderRichText(body, p.caption, p.mentions);
     el.appendChild(body);
   }
-
   if (p.hashtags) {
     const tags = document.createElement("div");
     tags.className = "tags";
@@ -1710,13 +1696,10 @@ function postCard(p) {
     });
     el.appendChild(tags);
   }
-
   // Phase 123: a poll rides under the caption.
   if (p.poll) el.appendChild(pollBlock(p));
-
   const actions = document.createElement("div");
   actions.className = "actions";
-
   const likeBtn = document.createElement("button");
   const paintLike = () => {
     likeBtn.innerHTML = icon("heart") + " " + p.like_count;
@@ -1730,12 +1713,10 @@ function postCard(p) {
     } catch (e) { setStatus("Could not update like."); }
   };
   actions.appendChild(likeBtn);
-
   const cBtn = document.createElement("button");
   cBtn.className = "cmt-btn";
   cBtn.innerHTML = icon("message-circle") + " " + p.comment_count;
   actions.appendChild(cBtn);
-
   // Phase 118: repost — share a post to your own feed (toggle).
   const rpBtn = document.createElement("button");
   let prevReposted = !!p.reposted_by_me;
@@ -1759,7 +1740,6 @@ function postCard(p) {
     } catch (e) { setStatus("Could not repost."); }
   };
   actions.appendChild(rpBtn);
-
   // Phase 133: Stars tip — not on your own posts.
   if (!me || p.author_id !== me.telegram_id) {
     const tipBtn = document.createElement("button");
@@ -1769,11 +1749,9 @@ function postCard(p) {
       postId: p.id, name: p.author_name });
     actions.appendChild(tipBtn);
   }
-
   const spacer = document.createElement("span");
   spacer.className = "spacer";
   actions.appendChild(spacer);
-
   // Phase 54 (owner): every post gets a Facebook-style ⋮
   // options button — the old lone 🗑/⚑ icons were all a feed
   // post had. The sheet (built for reels, fully generic) has
@@ -1785,7 +1763,6 @@ function postCard(p) {
   menuBtn.onclick = () => openReelMenu(p, el);
   actions.appendChild(menuBtn);
   el.appendChild(actions);
-
   const cBox = document.createElement("div");
   cBox.className = "comments";
   cBox.hidden = true;
@@ -1820,7 +1797,6 @@ function postCard(p) {
   };
   cBox.append(replyChip, cList, cForm);
   el.appendChild(cBox);
-
   let commentsLoaded = false;
   cBtn.onclick = async () => {
     cBox.hidden = !cBox.hidden;
@@ -1857,7 +1833,6 @@ function postCard(p) {
   fitVerifiedNamesSoon(el);
   return el;
 }
-
 function commentRow(cm, onReply) {
   const row = document.createElement("div");
   row.className = "comment";
@@ -1911,8 +1886,7 @@ function commentRow(cm, onReply) {
   fitVerifiedNamesSoon(row);
   return row;
 }
-
-// ----------------------------------------------------------------- feed ---
+// --- feed ---
 // Phase 95 (owner): the bot suggests people to follow, in
 // the Feed, while scrolling — a little way down, after the
 // 4th post (not at the very top, not buried at the bottom).
@@ -1920,7 +1894,6 @@ const SUGGEST_AFTER_POSTS = 4;
 let suggestInserted = false;
 let suggestDismissed = false;
 let feedPostCount = 0;
-
 let feedSeq = 0;  // Phase 313: feed tab-switch sequence guard
 async function loadFeed(reset) {
   // Phase 313 (audit): capture tab/cursor and a sequence number;
@@ -1977,8 +1950,7 @@ async function loadFeed(reset) {
     if (seq === feedSeq) setStatus("Could not load the feed.");
   }
 }
-
-// ------------------------------------------------------------- trending ---
+// --- trending ---
 // Phase 122: what is hot right now. Hashtag chips on top (tap
 // one to see every post with that tag, via the existing search
 // flow), ranked posts below. Each card is the normal postCard()
@@ -2021,20 +1993,16 @@ async function loadTrending() {
     fitVerifiedNames(list);
   } catch (e) { setStatus("Could not load Trending."); }
 }
-
-
-// ---------- Phase 151: blood donors ----------
+// --- Phase 151: blood donors ---
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 let bloodTab = "donors";
 let bloodGroupFilter = "";
-
 function bloodGroupBadge(group) {
   const b = document.createElement("span");
   b.className = "blood-group-badge";
   b.textContent = "🩸 " + group;
   return b;
 }
-
 // Phase 152: donor distance — under 1 km in metres, else km with
 // one decimal. Null/undefined means nobody shares location.
 function bloodDistance(d) {
@@ -2042,7 +2010,6 @@ function bloodDistance(d) {
   if (d < 1) return Math.round(d * 1000) + " m away";
   return d.toFixed(1) + " km away";
 }
-
 // Phase 153: ask for location when the Blood page opens, so donor
 // distances can show. At most once per app session (bloodLocAsked
 // is in-memory: a reload starts a new session). A denial — or an
@@ -2050,7 +2017,6 @@ function bloodDistance(d) {
 // instead of nagging. Reuses nbLocate() and POST /me/location;
 // Nearby's own toggle, timer and map behaviour are untouched.
 let bloodLocAsked = false;
-
 async function bloodMaybeAskLocation() {
   if (bloodLocAsked) return;
   bloodLocAsked = true;
@@ -2070,7 +2036,6 @@ async function bloodMaybeAskLocation() {
     } else if (hint) hint.hidden = false;
   } catch (e) { if (hint) hint.hidden = false; }
 }
-
 // Phase 153: the hint's retry button — user-initiated, so it is
 // NOT gated by the once-per-session flag.
 async function bloodRetryLocation() {
@@ -2087,7 +2052,6 @@ async function bloodRetryLocation() {
     }
   } catch (e) {}
 }
-
 async function loadBlood() {
   const dTab = $("blood-tab-donors");
   const rTab = $("blood-tab-requests");
@@ -2134,7 +2098,6 @@ async function loadBlood() {
   if (bloodTab === "donors") loadBloodDonors();
   else loadBloodRequests();
 }
-
 async function loadBloodDonors() {
   const box = $("blood-donor-list");
   const filters = $("blood-donor-filters");
@@ -2206,7 +2169,6 @@ async function loadBloodDonors() {
     }
   } catch (e) { box.innerHTML = ""; empty.hidden = false; empty.textContent = "Could not load donors."; }
 }
-
 async function loadBloodRequests() {
   const box = $("blood-request-list");
   const empty = $("blood-empty");
@@ -2266,15 +2228,13 @@ async function loadBloodRequests() {
     }
   } catch (e) { box.innerHTML = ""; empty.hidden = false; empty.textContent = "Could not load requests."; }
 }
-
-// ---------- Phase 158: Skill Swap (দক্ষতা বিনিময়) ----------
+// --- Phase 158: Skill Swap (দক্ষতা বিনিময়) ---
 // Directory (search + teach/learn filter) and computed matches.
 // Connect notifies the member and opens a DM — the swap itself is
 // arranged there, never in the app. No points, no payments.
 let skillTab = "directory";
 let skillKindFilter = "";
 let skillQuery = "";
-
 async function loadSkills() {
   const dTab = $("skill-tab-directory");
   const mTab = $("skill-tab-matches");
@@ -2311,7 +2271,6 @@ async function loadSkills() {
   if (skillTab === "directory") loadSkillsDirectory();
   else loadSkillsMatches();
 }
-
 function skillChip(text, kind) {
   const c = document.createElement("span");
   c.className = "skill-chip skill-chip-" + kind;
@@ -2319,7 +2278,6 @@ function skillChip(text, kind) {
   c.appendChild(document.createTextNode(text));
   return c;
 }
-
 function skillMemberCard(m) {
   const card = document.createElement("div");
   card.className = "card skill-card";
@@ -2354,7 +2312,6 @@ function skillMemberCard(m) {
   card.appendChild(top);
   return card;
 }
-
 async function loadSkillsDirectory() {
   const box = $("skill-directory-list");
   const empty = $("skill-empty");
@@ -2378,7 +2335,6 @@ async function loadSkillsDirectory() {
     }
   } catch (e) { box.innerHTML = ""; empty.hidden = false; empty.textContent = "Could not load skills."; }
 }
-
 async function loadSkillsMatches() {
   const box = $("skill-match-list");
   const empty = $("skill-empty");
@@ -2409,7 +2365,6 @@ async function loadSkillsMatches() {
     }
   } catch (e) { box.innerHTML = ""; empty.hidden = false; empty.textContent = "Could not load matches."; }
 }
-
 async function loadMySkills() {
   const box = $("settings-skill-list");
   if (!box) return;
@@ -2443,8 +2398,7 @@ async function loadMySkills() {
       box.textContent = "No skills listed yet.";
   } catch (e) { box.innerHTML = ""; box.textContent = "Could not load your skills."; }
 }
-
-// ---------- Phase 230: personal habit tracker ----------
+// --- Phase 230: personal habit tracker ---
 // Streaks are computed server-side (Dhaka days); the client only
 // renders them. Ticking never touches points — there is no points
 // call anywhere on this page, by design.
@@ -2454,7 +2408,6 @@ let habitCalMonth = 0;
 const HABIT_MONTHS = ["January", "February", "March", "April", "May",
   "June", "July", "August", "September", "October", "November", "December"];
 const HABIT_DOW = ["S", "M", "T", "W", "T", "F", "S"];
-
 function habitStreakText(h) {
   const s = h.streak || 0;
   const best = h.best_streak || 0;
@@ -2462,16 +2415,13 @@ function habitStreakText(h) {
   if (best > s) t += " · best " + best;
   return t;
 }
-
 function habitMilestone(h) {
   const s = h.streak || 0;
   if (s >= 30) return { text: "30-day done", cls: "warm" };
   if (s >= 7) return { text: "7-day done", cls: "" };
   return { text: (7 - s) + " more days to 7-day", cls: "plain" };
 }
-
 let habitData = null;
-
 async function loadHabits() {
   const list = $("habit-list");
   const empty = $("habit-empty");
@@ -2500,8 +2450,6 @@ async function loadHabits() {
   habitData = d;
   renderHabits(d);
 }
-
-
 // Phase 278: the Focus Cards week bar — seven Mon-Sun segments. A
 // segment is filled when that day falls inside the current streak
 // window (streak days ending today if ticked, else yesterday).
@@ -2525,7 +2473,6 @@ function habitWeekFill(h) {
   }
   return fill;
 }
-
 function renderHabits(d, popId) {
   const list = $("habit-list");
   const empty = $("habit-empty");
@@ -2682,7 +2629,6 @@ function renderHabits(d, popId) {
     list.appendChild(card);
   });
 }
-
 async function openHabitCalendar(h) {
   habitCalHabit = h;
   const now = new Date();
@@ -2701,7 +2647,6 @@ async function openHabitCalendar(h) {
   $("habit-cal-close").onclick = () => { $("habit-cal").hidden = true; };
   renderHabitCalendar();
 }
-
 async function renderHabitCalendar() {
   const h = habitCalHabit;
   if (!h) return;
@@ -2761,7 +2706,6 @@ async function renderHabitCalendar() {
       started + " · " + (h.ticked_today ? "ticked today" : "not ticked yet today");
   }
 }
-
 async function loadSuggestedInto(slot) {
   try {
     const data = await api("/suggested-users?limit=10");
@@ -2770,8 +2714,6 @@ async function loadSuggestedInto(slot) {
     slot.replaceWith(suggestCard(data.users));
   } catch (e) { if (slot.isConnected) slot.remove(); }
 }
-
-
 // Phase 252 (owner, confirmed Dec 6): after a successful follow /
 // follow-request in the Suggested card, the followed person's card
 // slides away to the left and the next suggested user comes
@@ -2802,7 +2744,6 @@ function suggestAdvance(scroll, person) {
     }
   }, SUGGEST_LEAVE_MS);
 }
-
 function suggestCard(users) {
   const el = document.createElement("section");
   el.className = "suggest-card blob";
@@ -2904,7 +2845,6 @@ function suggestCard(users) {
   fitVerifiedNamesSoon(el);
   return el;
 }
-
 function setTab(next) {
   tab = next;
   feedCursor = null;
@@ -2913,15 +2853,13 @@ function setTab(next) {
   $("tab-hashtags").classList.toggle("active", tab === "hashtags");
   loadFeed(true);
 }
-
-// --------------------------------------------------------------- videos ---
+// --- videos ---
 // Reels mode (owner request, Oct 31): full-screen vertical videos that
 // autoplay (muted) as they snap into view, like other social apps.
 // Tap a video to pause/resume; the corner button toggles sound.
 let vtab = "explore";
 let vCursor = null;
 let reelMuted = true;
-
 // Phase 282: True Full-Screen Cinema — while a reel plays, the app
 // chrome (bottom nav, sidebar pill, Nexa) hides; a tap on the video
 // pauses/resumes and reveals it, and it hides again after a short
@@ -2953,7 +2891,6 @@ function paintReelMuteButtons() {
     b.innerHTML = icon(reelMuted ? "volume-x" : "volume-2");
   });
 }
-
 const reelObserver = new IntersectionObserver(entries => {
   entries.forEach(en => {
     const v = en.target.querySelector("video");
@@ -2982,12 +2919,10 @@ const reelObserver = new IntersectionObserver(entries => {
     }
   });
 }, { root: document.getElementById("view-videos"), threshold: 0.6 });
-
 function reelCard(p) {
   const el = document.createElement("section");
   el.className = "reel";
   el.dataset.pid = p.id;
-
   const vid = document.createElement("video");
   vid.src = mediaUrl(p.media_file_id);
   vid.loop = true;
@@ -3013,7 +2948,6 @@ function reelCard(p) {
     }
   };
   el.appendChild(vid);
-
   // Phase 282: cinema progress bar + mute, bottom edge of the reel.
   const prog = document.createElement("div");
   prog.className = "reel-progress";
@@ -3034,7 +2968,6 @@ function reelCard(p) {
   muteBtn.innerHTML = icon(reelMuted ? "volume-x" : "volume-2");
   muteBtn.onclick = () => { toggleReelMute(); };
   el.appendChild(muteBtn);
-
   const shade = document.createElement("div");
   shade.className = "reel-shade";
   const author = document.createElement("button");
@@ -3073,7 +3006,6 @@ function reelCard(p) {
     shade.appendChild(cap);
   }
   el.appendChild(shade);
-
   const side = document.createElement("div");
   side.className = "reel-side";
   const likeWrap = document.createElement("div");
@@ -3165,7 +3097,6 @@ function reelCard(p) {
   rail.push(vWrap, mWrap);
   side.append(...rail);
   el.appendChild(side);
-
   const cBox = document.createElement("div");
   cBox.className = "comments";
   cBox.hidden = true;
@@ -3200,7 +3131,6 @@ function reelCard(p) {
   };
   cBox.append(replyChip, cList, cForm);
   el.appendChild(cBox);
-
   let commentsLoaded = false;
   cBtn.onclick = async () => {
     cBox.hidden = !cBox.hidden;
@@ -3237,7 +3167,6 @@ function reelCard(p) {
   fitVerifiedNamesSoon(el);
   return el;
 }
-
 // ------------------------------------------------------- options sheet ---
 // Phase 299: SHEET SCROLL LOCK (owner recording Dec 14: the post
 // ⋮ sheet was open while the Feed kept scrolling behind it).
@@ -3267,7 +3196,6 @@ function closeReelMenu() {
   }
   updateBackButton();
 }
-
 // Phase 133: Stars tipping — a Mini App cannot take a Stars
 // payment itself, so the sheet asks the bot to send an XTR
 // invoice into the member's Telegram chat; the member pays
@@ -3368,7 +3296,6 @@ async function openTipSheet(target) {
   sheet.appendChild(cancel);
   showReelSheet();
 }
-
 // Phase 175: pick collections for a post — tap toggles membership,
 // so the same sheet moves a post between collections or removes it.
 async function openSaveToCollection(p) {
@@ -3449,7 +3376,6 @@ async function openSaveToCollection(p) {
   sheet.appendChild(cancel);
   showReelSheet();
 }
-
 async function openReelMenu(p, reelEl) {
   const sheet = $("reel-sheet");
   sheet.innerHTML = "";
@@ -3467,7 +3393,6 @@ async function openReelMenu(p, reelEl) {
   const appLink = "https://t.me/" +
     (me && me.bot_username ? me.bot_username : "NexoraSocial_bot");
   const mine = me && p.author_id === me.telegram_id;
-
   row(icon("bookmark"), p.saved ? "Saved — tap to remove" : "Save", async () => {
     try {
       const r = await api("/posts/" + p.id + "/save", { method: "POST" });
@@ -3584,7 +3509,6 @@ async function openReelMenu(p, reelEl) {
   row("✕", "Cancel", () => {});
   showReelSheet();
 }
-
 // Phase 59: caption editor for your own post, inside the
 // Phase 134: per-post analytics sheet for the author —
 // totals, a 14-day bar chart of daily views (plain divs,
@@ -3675,7 +3599,6 @@ async function openInsights(postId, p) {
   cancel.onclick = () => closeReelMenu();
   sheet.appendChild(cancel);
 }
-
 // Phase 134: open one post (from the My-insights top list) as
 // a full card inside the sheet — the app has no single-post
 // view, so the card itself is the view.
@@ -3698,7 +3621,6 @@ async function openTopPost(postId) {
   cancel.onclick = () => closeReelMenu();
   sheet.appendChild(cancel);
 }
-
 // same sheet. On save the card's caption + hashtag chips
 // repaint in place (feed/profile cards); reels just keep
 // the updated data.
@@ -3767,8 +3689,7 @@ function openPostEditor(p, cardEl) {
   showReelSheet();
   ta.focus();
 }
-
-// ------------------------------------------------------------- sharing ---
+// --- sharing ---
 function shareViaTelegram(p) {
   const appLink = "https://t.me/" +
     (me && me.bot_username ? me.bot_username : "NexoraSocial_bot");
@@ -3778,7 +3699,6 @@ function shareViaTelegram(p) {
   if (tg.openTelegramLink) tg.openTelegramLink(url);
   else window.open(url, "_blank");
 }
-
 async function openSharePicker(p) {
   const sheet = $("reel-sheet");
   sheet.innerHTML = "";
@@ -3793,7 +3713,6 @@ async function openSharePicker(p) {
   searchRow.appendChild(input);
   const list = document.createElement("div");
   sheet.append(title, searchRow, list);
-
   const render = users => {
     list.innerHTML = "";
     const visible = users.filter(u => !me || u.telegram_id !== me.telegram_id);
@@ -3857,7 +3776,6 @@ async function openSharePicker(p) {
     list.append(tgRow, cancel);
     fitVerifiedNames(list);
   };
-
   try {
     const data = await api("/me/following");
     render(data.users);
@@ -3876,7 +3794,6 @@ async function openSharePicker(p) {
   };
   showReelSheet();
 }
-
 async function loadShared(more) {
   const box = $("shared-list");
   if (!more) {
@@ -3925,7 +3842,6 @@ async function loadShared(more) {
     else setStatus("Could not load more shared posts.");
   }
 }
-
 // Phase 184 (audit L9): tappable followers / following lists.
 // The profile counts open this sheet (the shared reel-sheet
 // container): avatar + name + follow state per member; tapping
@@ -4009,7 +3925,6 @@ async function openFollowList(userId, kind) {
   }
   showReelSheet();
 }
-
 // ---------------------------------------------------------------- saved ---
 // Phase 285: Saved Minimal Tiles (owner pick Dec 11). The home is
 // small square collection tiles (real cover, name, "N items") four
@@ -4275,7 +4190,6 @@ async function loadSaved(more) {
     else setStatus("Could not load more saved posts.");
   }
 }
-
 // Phase 292: member reels only — YouTube Shorts removed from the
 // Videos page (owner, Dec 13). No interleave, no Shorts fetch.
 async function loadVideos(reset) {
@@ -4297,7 +4211,6 @@ async function loadVideos(reset) {
     $("video-empty").hidden = data.posts.length > 0 || !reset;
   } catch (e) { setStatus("Could not load videos."); }
 }
-
 function setVTab(next) {
   vtab = next;
   vCursor = null;
@@ -4305,7 +4218,6 @@ function setVTab(next) {
   $("vtab-following").classList.toggle("active", vtab === "following");
   loadVideos(true);
 }
-
 // ----------------------------------------------------------- leaderboard ---
 async function loadRanks() {
   const box = $("rank-list");
@@ -4374,14 +4286,11 @@ async function loadRanks() {
     fitVerifiedNames(box);
   } catch (e) { box.textContent = "Could not load the leaderboard."; }
 }
-
 // --------------------------------------------------------------- search ---
 // Phase 140: the set of hashtags the caller follows, cached
 // for the search page's Follow button and the Me card.
 let followedTags = new Set();
 let followedTagsLoaded = false;
-
-
 async function runSearch(q) {
   try {
     // Phase 140: a #tag search shows a Follow button for the
@@ -4456,15 +4365,12 @@ async function runSearch(q) {
     else setStatus("");
   } catch (e) { setStatus("Search failed."); }
 }
-
 function searchTag(tag) {
   showView("search");
   $("search-input").value = "#" + tag;
   runSearch("#" + tag);
 }
-
-
-// ------------------------------------------------------------ themes -----
+// --- themes -----
 // Phase 90 (owner): every member picks colour shades in the
 // Me section and the whole site takes those colours. One
 // shade can dress everything, or shades can be assigned per
@@ -4674,7 +4580,6 @@ function deriveTheme(stops) {
   };
 }
 // THEME-ENGINE-END
-
 let themeState = { zone: "all",
                    picks: { bg: null, card: null, accent: null } };
 let themeDropOpen = false;
@@ -4793,7 +4698,6 @@ function applyUserTheme() {
   }
 }
 applyUserTheme();
-
 // The picker card that lives in the Me section (own profile).
 // Phase 100 (owner: "Data Control থেকে ডাটা এক্সপোর্ট হয়না"): the
 // /me/export endpoint has existed since Phase 28, but the app never
@@ -4907,8 +4811,7 @@ function dataCard() {
   card.append(delBtn, delBox);
   return card;
 }
-
-// ---------- Phase 101: After Rain Effect (Me view) ----------
+// --- Phase 101: After Rain Effect (Me view) ---
 // Owner (Nov 8): "Bot এ Me তে After Rain Effect এড করো" - droplets
 // resting on glass, gathering and growing, now and then one slides
 // down leaving a fading trail, under a soft post-rain mist. Purely
@@ -5043,7 +4946,6 @@ function rainCard() {
   card.appendChild(btn);
   return card;
 }
-
 function themeCard() {
   const card = document.createElement("div");
   card.className = "card theme-card";
@@ -5175,8 +5077,7 @@ function themeCard() {
   card.appendChild(now);
   return card;
 }
-
-// -------------------------------------------------------------- profile ---
+// --- profile ---
 // Phase 137: Levels & badges — one shared renderer for the
 // profile hero and the Me "My level" card. Earned badges in
 // colour, locked ones greyed with their requirement as a hint.
@@ -5216,7 +5117,6 @@ function renderLevelBlock(level, badges) {
   }
   return wrap;
 }
-
 // Phase 146 (owner): a reload must re-open the profile being
 // viewed, not the viewer's own. The viewed id is remembered
 // in sessionStorage (same pattern as nx_open_admin / nx_actas):
@@ -5242,7 +5142,6 @@ function restoreProfile() {
   const id = readRememberedProfile();
   if (id > 0) openProfile(id);
 }
-
 // Phase 308 (owner): who viewed your profile — own profile
 // only. Unique people + total views, latest viewers as person
 // rows (297 style), tap opens that member.
@@ -5278,7 +5177,6 @@ async function loadProfileViews(box) {
     box.appendChild(sec);
   } catch (e) { /* profile still renders without the section */ }
 }
-
 async function openProfile(userId) {
   profileId = userId;
   // Phase 146: remember the profile being viewed so a reload
@@ -5451,7 +5349,6 @@ async function openProfile(userId) {
       + '<path class="wave-line" d="M0,30 C120,8 240,52 360,30 C480,8 600,52 720,30" fill="none"/>'
       + '</svg>';
     box.appendChild(wave);
-
     if (u.is_official) {
       const chip = document.createElement("button");
       chip.className = "wide";
@@ -5563,7 +5460,6 @@ async function openProfile(userId) {
       };
       box.appendChild(muBtn);
     }
-
     if (me && userId === me.telegram_id) {
       // Phase 55: the wide Change-photo / Change-cover buttons
       // are gone — camera badges on the photo and cover above
@@ -5616,7 +5512,6 @@ async function openProfile(userId) {
       eBtn.onclick = () => { form.hidden = !form.hidden; };
       box.append(eBtn, form);
     }
-
     // Phase 188 (Job 3): the Settings button lived here (Me) — it
     // moved to the sidebar (ACCOUNT section). Me keeps only name,
     // photo, bio, cover and posts.
@@ -5633,9 +5528,7 @@ async function openProfile(userId) {
     }
   } catch (e) { box.textContent = "Could not load the profile."; }
 }
-
-
-// ---------- Phase 199: Portfolio -----------------------------------------
+// ---------- Phase 199: Portfolio ---
 // A member's showcase page (owner pick: sample #1 Organic Clay):
 // full-bleed cover photo + name/role below it on the theme card,
 // About, Work grid. Invisible until the owner turns it on in
@@ -5673,7 +5566,6 @@ function portfolioDropdownEl(userId, currentTab) {
   wrap.append(btn, menu);
   return wrap;
 }
-
 // Phase 216: the 10 visiting-card templates — the owner's 10
 // business-card references, rebuilt as CSS-only cards. Each
 // keeps its reference's palette, layout feel and typography
@@ -5753,7 +5645,6 @@ function visitingCardEl(pf) {
   card.appendChild(foot);
   return card;
 }
-
 async function renderPortfolioTab(userId) {
   const box = $("profile-box");
   const postsEl = $("profile-posts");
@@ -5914,7 +5805,6 @@ async function renderPortfolioTab(userId) {
     box.textContent = "Portfolio is not available.";
   }
 }
-
 // Pickers — everything comes from the member's own content:
 // their post photos (cover + project thumbnails), their posts
 // (post samples) and the public Design gallery (design samples).
@@ -5925,7 +5815,6 @@ async function renderPortfolioTab(userId) {
 // /me/portfolio/items/upload (shrink + progress + retry, like
 // every other upload point). portfolioPickPhotos,
 // portfolioPickPosts and portfolioPickDesigns were deleted here.
-
 async function openPortfolioEditor() {
   const box = $("profile-box");
   if (!box || !me) return;
@@ -6299,7 +6188,6 @@ async function openPortfolioEditor() {
   };
   box.append(titleIn, workHint, upBtn, workInput);
 }
-
 async function loadProfilePosts(reset) {
   try {
     const url = "/users/" + profileId + "/posts" +
@@ -6322,7 +6210,6 @@ async function loadProfilePosts(reset) {
     $("profile-more").hidden = !profileCursor;
   } catch (e) { setStatus("Could not load posts."); }
 }
-
 // Phase 245: one shared /me/monetization loader (hub row, link
 // card, Criteria detail read the same response, once per visit).
 function mkEl(t, c, x) {
@@ -6702,7 +6589,6 @@ async function myExtras() {
       } catch (e) { lvlBox.textContent = "Could not load your level."; }
     };
     wrap.append(lvlBtn, lvlBox);
-
     if (me.bot_username) {
       const link = "https://t.me/" + me.bot_username + "?start=ref_" + me.telegram_id;
       const rh = document.createElement("h3");
@@ -7082,8 +6968,6 @@ async function myExtras() {
   // their own Settings sections — no longer in this stack.
   return wrap;
 }
-
-
 // ---
 // Phase 144: Settings — one page per member gathering what used to
 // be scattered: profile, theme, privacy, notification toggles,
@@ -7103,7 +6987,6 @@ const NOTIF_PREF_META = [
   ["skills", "🤝 Skill swap", "Someone wants to swap skills with you"],
   ["mention", "Mentions", "Someone mentions you in a post or comment"],
 ];
-
 // ---
 // Phase 187: Settings hub (designcharan pattern) — the page is a hub,
 // not one long stack: a profile card on top, then ACCOUNT /
@@ -7135,7 +7018,6 @@ let settingsWalletSummary = null;
 let settingsMonetizationSummary = null;
 let settingsSearchQuery = "";
 let settingsLoadSeq = 0;
-
 // Phase 200: the hub opens instantly from the last cached render
 // (per account, this session only) and fresh data replaces it in
 // place — a repeat open never waits on the network first.
@@ -7174,13 +7056,11 @@ function settingsThemeName() {
   } catch (e) { /* theme state unreadable; keep the default label */ }
   return "Default pink";
 }
-
 function settingsVersion() {
   const s = document.querySelector('script[src*="app.js?v="]');
   const m = s && /[?&]v=(\d+)/.exec(s.src || "");
   return m ? m[1] : null;
 }
-
 // Phase 273: temporary diagnostics overlay — prints LIVE-DOM facts on
 // screen so the owner can read what the phone actually renders (V271
 // confirmed live on his phone Dec 10 ~14:42, ghost still there — the
@@ -7320,7 +7200,6 @@ function diagCloseOverlay() {
   diagEl = null;
   diagIdentify = false;
 }
-
 function settingsHubRow(iconName, label, sub, valueText, onOpen, valueClass, opts) {
   const b = document.createElement("button");
   b.className = "settings-row-btn";
@@ -7383,7 +7262,6 @@ function settingsHubRow(iconName, label, sub, valueText, onOpen, valueClass, opt
   b.onclick = onOpen;
   return b;
 }
-
 // Phase 200: one shared flip for every inline hub switch —
 // optimistic UI (switch + value flip at once), the row's value
 // text follows, and a failed save flips it back. The cached
@@ -7443,7 +7321,6 @@ function settingsFlipPrivate(switchEl, rowBtn) {
     },
   });
 }
-
 function settingsGroupEl(label, rows) {
   const wrap = document.createElement("div");
   const lab = document.createElement("div");
@@ -7455,7 +7332,6 @@ function settingsGroupEl(label, rows) {
   wrap.append(lab, card);
   return wrap;
 }
-
 // Phase 200: the skeleton — the first paint while the hub data
 // loads. Same shape as the hub (search bar + profile card + 3
 // groups) so the layout never jumps, theme-aware (tile
@@ -7514,7 +7390,6 @@ function renderSettingsSkeleton() {
   const sc = $("app-scroll");
   if (sc) sc.scrollTop = 0;
 }
-
 function renderSettingsHub() {
   const box = $("settings-box");
   if (!box) return;
@@ -7638,7 +7513,6 @@ function renderSettingsHub() {
   if (sc) sc.scrollTop = 0;
   updateBackButton();
 }
-
 // Phase 200: live search over the hub rows — matches the label +
 // subtitle only; a group with no matching row hides whole; when
 // nothing matches, the empty state shows instead.
@@ -7661,7 +7535,6 @@ function applySettingsSearch() {
   });
   if (empty) empty.hidden = visible !== 0;
 }
-
 // Phase 205: the detail top bar — a back pill + a large title,
 // like a current social-media app's settings detail, instead of
 // the bare "‹ Settings" text link. The pill keeps the exact
@@ -7703,7 +7576,6 @@ function openSettingsDetail(key) {
   if (sc) sc.scrollTop = 0;
   updateBackButton();
 }
-
 async function loadSettings() {
   const box = $("settings-box");
   if (!box || !me) return;
@@ -8440,7 +8312,6 @@ const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections"
     else setStatus("Could not refresh Settings.");
   }
 }
-
 // ---------------------------------------------------------------- tasks ---
 // Phase 124 (owner): an incomplete task card is a door, not a
 // label — tap it and you land where the task is done. Claimed
@@ -8473,7 +8344,6 @@ function goFeedToFirstComment() {
   };
   tick();
 }
-
 // Phase 279: Journey Map — daily tasks as stations on a winding
 // dotted path across an illustrated map. Scenes are tiny inline
 // SVG (no raster art). The mascot sits at the next station; the
@@ -8856,8 +8726,7 @@ async function loadChallenge() {
     box.innerHTML = '<p class="hint">Weekly Challenge unavailable right now.</p>';
   }
 }
-
-// ------------------------------------------- Phase 269: 90-day check-in challenge ----
+// --- Phase 269: 90-day check-in challenge ----
 // Sidebar section: check in every day for 90 days. Each check-in
 // shows 2-3 rewarded ads; the day's USD reward credits only when
 // every shown ad completes — never on check-in alone, never while
@@ -8869,11 +8738,9 @@ async function loadChallenge() {
 // unlocks a gift, picked by the member: $2 or a 3-month blue tick.
 let c90State = null;
 let c90SelNode = null;
-
 function c90Money(milli) {
   return "$" + ((milli || 0) / 1000).toFixed(3);
 }
-
 async function loadChallenge90() {
   const box = $("c90-box");
   if (!box) return;
@@ -8889,7 +8756,6 @@ async function loadChallenge90() {
     box.innerHTML = '<p class="hint">90-Day Challenge unavailable right now.</p>';
   }
 }
-
 function renderChallenge90() {
   const box = $("c90-box");
   if (!box || !c90State) return;
@@ -9038,8 +8904,6 @@ function renderChallenge90() {
     box.appendChild(chEl("p", "hint", "Gift picked: " + (s.gift_choice === "usd" && adsLive ? "$2" : s.gift_choice === "usd" ? "challenge gift" : "3-month blue tick") + "."));
   }
 }
-
-
 // Phase 277: tapping a path node shows that day's status in the
 // status line under the today card. Today (not yet checked in)
 // scrolls to the check-in button and focuses it — the tap itself
@@ -9079,7 +8943,6 @@ function c90NodeTap(d, node) {
   line.textContent = "Day " + d + (mile ? " \u00B7 Milestone" : "") +
     (s.ads_live ? " \u00B7 " + amt + " on completion" : " \u00B7 Upcoming");
 }
-
 function c90DayDate(s, d, todayDay) {
   // The calendar date day d was checked in: cycle_start + (d - 1)
   // days when the server knows the cycle start, else today minus
@@ -9095,7 +8958,6 @@ function c90DayDate(s, d, todayDay) {
   }
   return base.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
-
 function renderC90Ads(slots) {
   const box = $("c90-ads");
   if (!box) return;
@@ -9107,7 +8969,6 @@ function renderC90Ads(slots) {
   });
   box.appendChild(chEl("p", "hint", "Finish every ad — the day's reward credits when the last one completes."));
 }
-
 async function c90Checkin(btn) {
   if (btn) btn.disabled = true;
   try {
@@ -9124,7 +8985,6 @@ async function c90Checkin(btn) {
     if (btn) btn.disabled = false;
   }
 }
-
 // Phase 269: the ad provider's completion callback calls this with
 // the finished slot. There is NO button for it in the UI — a member
 // must never self-report an ad they did not watch.
@@ -9148,7 +9008,6 @@ async function c90AdComplete(slot) {
     setStatus(e.message || "Could not record that ad.");
   }
 }
-
 async function c90Gift(choice, btn) {
   if (btn) btn.disabled = true;
   try {
@@ -9163,7 +9022,6 @@ async function c90Gift(choice, btn) {
     if (btn) btn.disabled = false;
   }
 }
-
 async function c90Payout(btn) {
   if (btn) btn.disabled = true;
   try {
@@ -9176,8 +9034,7 @@ async function c90Payout(btn) {
     if (btn) btn.disabled = false;
   }
 }
-
-// ------------------------------------------- Phase 114: My QR --------
+// ------------------------------------------- Phase 114: My QR ---
 // Each member's own profile link as a QR code: the image comes from
 // /me/qr (server-generated, branded with NEXORA SOCIAL), the link is
 // shown for copying, and Download uses Telegram's native downloadFile
@@ -9321,7 +9178,6 @@ async function loadMyQrInto(boxId) {
     }).catch(() => {});
   } catch (e) { box.textContent = "Could not load your QR code."; }
 }
-
 async function downloadQr(btn, qrUrl) {
   // Phase 284: Download exports the FULL profile card (avatar + name
   // + QR + NEXORA SOCIAL branding) as one image, not the bare QR.
@@ -9361,7 +9217,6 @@ async function downloadQr(btn, qrUrl) {
   } catch (e) { setStatus("Could not download the profile card."); }
   btn.innerHTML = icon("download") + " Download";
 }
-
 function shareQrLink(link) {
   // Phase 284: Share opens Telegram's share sheet with the profile
   // link (same t.me/share pattern as shareViaTelegram).
@@ -9370,7 +9225,6 @@ function shareQrLink(link) {
   if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
   else window.open(url, "_blank");
 }
-
 // ----------------------------------------------------------------- init ---
 // ---
 // Phase 19: heartbeat — while the app is open, a beat every 30s lets the
@@ -9399,7 +9253,6 @@ function startHeartbeat() {
     if (!document.hidden) { sendHeartbeat(); refreshMediaToken(); }
   });
 }
-
 // Phase 164: re-issue the media token (1-hour, user-bound) without
 // disturbing the open app — /auth answers with the act-as identity
 // when the admin is acting as a managed user, same as loadMe.
@@ -9426,7 +9279,6 @@ async function refreshMediaToken() {
   })();
   try { await mediaTokenRefresh; } finally { mediaTokenRefresh = null; }
 }
-
 // Phase 229 (audit #12b): initData now lives 1 hour — a member
 // who keeps the app open (or backgrounded) past the hour gets a
 // 401 from /auth, and no retry can fix it: Telegram only issues
@@ -9443,8 +9295,7 @@ function sessionExpired() {
   document.body.appendChild(d);
   d.querySelector("#nx-session-retry").onclick = () => location.reload();
 }
-
-// ------------------------------------------------------- Phase 210: app PIN
+// --- Phase 210: app PIN
 // Owner model (Nov 27): first visit auto-logs in via Telegram as
 // today; once a 4-digit PIN is set from Settings, EVERY later app
 // open shows the PIN card and the PIN unlocks it. The card copies
@@ -9467,14 +9318,12 @@ let pinStep = "entry";    // entry | new | confirm
 let pinFirst = "";
 let pinCurrent = "";
 let pinBusy = false;
-
 function pinEl(tag, cls, text) {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
   if (text !== undefined && text !== null) el.textContent = text;
   return el;
 }
-
 function buildPinLock() {
   if (pinLockEl) return pinLockEl;
   const ov = pinEl("div", "pin-lock");
@@ -9540,7 +9389,6 @@ function buildPinLock() {
   pinCloseEl = close;
   return ov;
 }
-
 // The video's own updatePinDots, kept verbatim in shape: grey
 // idle, blue filled, red error, green success.
 function updatePinDots(state = "normal") {
@@ -9555,13 +9403,11 @@ function updatePinDots(state = "normal") {
     }
   });
 }
-
 function pinLockSetMsg(text, isErr) {
   if (!pinMsgEl) return;
   pinMsgEl.textContent = text || "";
   pinMsgEl.classList.toggle("pin-msg-err", !!isErr);
 }
-
 function pinLockTitle() {
   const t = { unlock: "Enter your PIN",
     set: pinStep === "confirm" ? "Confirm your PIN" : "Choose a 4-digit PIN",
@@ -9570,7 +9416,6 @@ function pinLockTitle() {
     remove: "Enter your current PIN" }[pinMode] || "Enter your PIN";
   if (pinTitleEl) pinTitleEl.textContent = t;
 }
-
 // Phase 210 follow-up: the detail is built once in loadSettings,
 // so after a set/change/remove in the same Settings session the
 // state text, Set/Change label and Remove visibility would stay at
@@ -9585,7 +9430,6 @@ function refreshPinDetail() {
   const rb = document.getElementById("settings-pin-remove");
   if (rb) rb.hidden = !settingsPinSet;
 }
-
 function showPinLock(mode) {
   buildPinLock();
   pinMode = mode || "unlock";
@@ -9604,32 +9448,27 @@ function showPinLock(mode) {
   pinLockSetMsg("");
   updatePinDots();
 }
-
 function hidePinLock() {
   if (pinLockEl) pinLockEl.hidden = true;
   currentPin = "";
 }
-
 function pinBackspace() {
   if (pinBusy || !currentPin) return;
   currentPin = currentPin.slice(0, -1);
   updatePinDots();
 }
-
 function pinKey(d) {
   if (pinBusy || currentPin.length >= 4) return;
   currentPin += d;
   updatePinDots();
   if (currentPin.length === 4) pinSubmit();
 }
-
 function pinShake() {
   if (!pinLockBodyEl) return;
   pinLockBodyEl.classList.remove("pin-shake");
   void pinLockBodyEl.offsetWidth;
   pinLockBodyEl.classList.add("pin-shake");
 }
-
 async function pinSubmit() {
   if (pinBusy) return;
   const entered = currentPin;
@@ -9744,7 +9583,6 @@ async function pinSubmit() {
     setTimeout(() => { currentPin = ""; pinLockSetMsg(""); updatePinDots(); }, 900);
   }
 }
-
 async function pinForgot() {
   if (pinBusy) return;
   pinBusy = true;
@@ -9767,7 +9605,6 @@ async function pinForgot() {
     pinLockSetMsg(e.message || "Could not clear the PIN.", true);
   }
 }
-
 async function loadMe() {
   // Phase 190: bounded /auth — without timeoutMs a wedged server
   // (Nov 26 pool outage) hangs this fetch forever and the app
@@ -9808,16 +9645,13 @@ async function loadMe() {
     }).catch(() => {});
   }
 }
-
 function composerStatus(msg) {
   const el = $("composer-status");
   if (el) el.textContent = msg || "";
 }
-
 let composerFile = null;
 let composerFiles = [];  // Phase 171: multi-pick album staging
 let composerUploadId = null;
-
 function paintAttach() {
   const chip = $("composer-attach");
   if (!composerFile) { chip.hidden = true; chip.textContent = ""; return; }
@@ -9839,7 +9673,6 @@ function paintAttach() {
   x.onclick = () => { composerFile = null; composerFiles = []; composerUploadId = null; $("composer-file").value = ""; paintAttach(); };
   chip.appendChild(x);
 }
-
 $("composer-media").onclick = () => $("composer-file").click();
 $("composer-file").onchange = () => {
   // Phase 171: multi-pick — up to 10 photos in one album. A video
@@ -9879,7 +9712,6 @@ $("composer-file").onchange = () => {
   paintAttach();
   return;
 };
-
 // Phase 123: creator tools in the composer — an optional poll
 // (question + 2–4 options, hidden until the poll button is tapped) and
 // Draft, which keeps the text for later.
@@ -9918,7 +9750,6 @@ $("composer-draft").onclick = async () => {
     setStatus("Draft saved.");
   } catch (e) { composerStatus("Could not save the draft."); }
 };
-
 // Phase 135: schedule this post — pick a date + time and the
 // server posts it then. Text only from the composer: a photo or
 // video attached here is posted right away instead (the composer
@@ -9980,7 +9811,6 @@ $("composer-sched-send").onclick = async () => {
     $("composer-schedule-toggle").classList.remove("on");
   } catch (e) { composerStatus("Could not schedule the post."); }
 };
-
 $("composer-post").onclick = async () => {
   const text = $("composer-text").value.trim();
   if (!text && !composerFiles.length) {
@@ -10127,7 +9957,6 @@ $("composer-post").onclick = async () => {
   btn.disabled = false;
   btn.textContent = "Post";
 };
-
 // Phase 204: profile photo goes through the shared hardened
 // upload path (progress + once-only fetch retry + upload-id
 // dedupe), like the composer.
@@ -10202,7 +10031,6 @@ $("video-more").onclick = () => loadVideos(false);
 $("reel-sheet-backdrop").onclick = () => closeReelMenu();
 $("saved-back").onclick = () => { if (me) openProfile(me.telegram_id); };
 $("shared-back").onclick = () => { if (me) openProfile(me.telegram_id); };
-
 // Phase 114: a scanned profile QR opens the app with a start
 // parameter (t.me startapp link, or the WebApp URL's ?startapp=).
 // After login, jump straight to that member's profile; a bad id
@@ -10246,7 +10074,6 @@ function bootOk() {
   // for everyone — it loads on first Games open (hint + Retry),
   // saving ~85 KB gzip for members who never open Games.
 }
-
 function bootFailed(err) {
   // Phase 190: disarm the inline shell watchdog — the app did
   // reach a boot outcome (even a failed one), so the watchdog
@@ -10322,7 +10149,6 @@ loadMe().then(bootOk).catch((err) => {
     });
   }, 2000);
 });
-
 // Phase 76 (owner screenshot: every image on the site broken
 // after a slow first open, while the data itself loaded fine):
 // the WebView never retries a failed image, so one cold-start
@@ -10379,7 +10205,6 @@ document.addEventListener("error", async (e) => {
   const bust = (src.includes("?") ? "&r=" : "?r=") + (tries + 1);
   setTimeout(() => { t.src = src + bust; }, 800 * (tries + 1));
 }, true);
-
 // ---------------------------------------------------- entry (Sign Up/Login) ---
 // Neumorphic entry screens in the owner's chosen design (Oct 31).
 // Inside Telegram there is no password: Telegram itself is the secure
@@ -10387,7 +10212,6 @@ document.addEventListener("error", async (e) => {
 // button simply enters the app. "Remember me" skips this screen on
 // future opens; without it, the screen greets every fresh open.
 let entryMode = "login";
-
 function paintEntry() {
   const signup = entryMode === "signup";
   $("entry-title").textContent = signup ? "Sign Up" : "Login";
@@ -10400,7 +10224,6 @@ function paintEntry() {
   $("entry-field-name").hidden = !signup;
   $("entry-remember-row").hidden = signup;
 }
-
 $("entry-toggle").onclick = e => {
   e.preventDefault();
   entryMode = entryMode === "signup" ? "login" : "signup";
@@ -10422,8 +10245,7 @@ if (localStorage.getItem("nx_remember") === "1" ||
   $("entry-screen").hidden = true;
 }
 paintEntry();
-
-// ------------------------------------------------- glassy sidebar (P39) --
+// --- glassy sidebar (P39) --
 // Owner reference: a "Glassy SideBar" video — a slim frosted-glass
 // icon rail floats at the left edge; tapping its chevron expands
 // it with a spring animation into a wide glass
@@ -10492,8 +10314,7 @@ function paintGlassFoot() {
 }
 $("gb-toggle").onclick = toggleSidebar;
 $("gb-backdrop").onclick = closeSidebar;
-
-// ------------------------------------------- draggable sidebar (P48) --
+// --- draggable sidebar (P48) --
 // Owner: the sidebar must be movable — drag it wherever is
 // convenient. The COLLAPSED pill can be dragged anywhere on
 // screen; on release it snaps to the nearer edge (left/right)
@@ -10615,8 +10436,7 @@ $("gb-logout").onclick = () => {
   $("entry-screen").hidden = false;
 };
 moveNavPill();
-
-// ---------------------------------------------------------------- admin --
+// --- admin --
 // Owner-only panel (Phase 18). The sidebar item stays hidden unless /auth
 // says this account is in ADMIN_IDS; every /admin/* endpoint re-checks
 // that server-side, so the panel is a convenience, not the security.
@@ -10627,7 +10447,6 @@ function applyAdminVisibility() {
   if (off) off.hidden = !(me && me.is_admin);
   paintComposerAs();
 }
-
 function statCard(label, val) {
   const d = document.createElement("div");
   d.className = "stat-card";
@@ -10638,8 +10457,7 @@ function statCard(label, val) {
   d.append(n, l);
   return d;
 }
-
-// ------------------------------------------------------- Phase 20: bell --
+// --- Phase 20: bell --
 // In-app notifications: badge in the hero, list in view-notifications.
 function paintBell(count) {
   const b = $("bell-badge");
@@ -10661,7 +10479,6 @@ async function refreshBell() {
     paintBell(r.unread_count);
   } catch (e) { /* badge just stays as-is */ }
 }
-
 let notifCursor = null;
 let notifFilter = "all";
 // Phase 231: notification type -> line-icon name. Blood + Skills keep
@@ -10918,7 +10735,6 @@ async function loadNotifications(reset) {
 }
 $("notif-more").onclick = () => loadNotifications(false);
 $("hero-bell").onclick = () => showView("notifications");
-
 // ------------------------------------------------- Phase 20: act-as mode --
 function paintActAs() {
   const on = !!actAsId();
@@ -10934,8 +10750,7 @@ function paintActAs() {
 }
 $("actas-stop").onclick = () => stopActAs();
 paintActAs();
-
-// ---------------------------------------------------- Phase 25: designs --
+// --- Phase 25: designs --
 // Pinterest-style gallery. Posting is official-only (the server
 // enforces it); admins on their own ID get a one-tap switch card,
 // the official identity gets the upload card.
@@ -10945,7 +10760,6 @@ let designLoading = false;
 let designFile = null;
 let designUploadId = null;
 let currentDesign = null;
-
 function paintDesignAccess() {
   // Phase 34 (owner directive): the upload card belongs to the
   // admin's OWN account only — never while acting as anyone
@@ -10954,7 +10768,6 @@ function paintDesignAccess() {
   const canPost = !!(me && me.is_admin) && !actAsId();
   $("design-upload").hidden = !canPost;
 }
-
 function paintDesignLike(d) {
   document.querySelectorAll('[data-did="' + d.id + '"]')
     .forEach(b => {
@@ -10966,7 +10779,6 @@ function paintDesignLike(d) {
     $("ds-like").classList.toggle("liked", !!d.liked);
   }
 }
-
 // Phase 223: the three design stats, unique members per action.
 // One chip on the card (glass pill, bottom-right) and one row
 // in the detail sheet — small plain text + the line-icon set.
@@ -11005,8 +10817,6 @@ function recordDesignEvent(d, action) {
     })
     .catch(() => {});
 }
-
-
 async function toggleDesignLike(d) {
   try {
     const r = await api("/designs/" + d.id + "/like",
@@ -11015,8 +10825,7 @@ async function toggleDesignLike(d) {
     paintDesignLike(d);
   } catch (e) { setStatus("Could not update the like."); }
 }
-
-// ------------------------------------------------- phase 66: the design
+// --- phase 66: the design
 // long-press popup. HOLD a design (owner, Pinterest-style) and four
 // round icon buttons float on its right side — every one working:
 // 🔍 similar designs, 💬 WhatsApp share, 📤 in-app share, 📌 save.
@@ -11038,7 +10847,6 @@ let designPressed = null;
 // Phase 244: whether this press began on a design button.
 let designPressOnBtn = false;
 let dsFullSeq = 0;
-
 function attachLongPress(el, fire) {
   el.addEventListener("pointerdown", e => {
     lpFired = false; lpSX = e.clientX; lpSY = e.clientY;
@@ -11058,7 +10866,6 @@ function attachLongPress(el, fire) {
   el.addEventListener("pointercancel", cancel);
   el.addEventListener("contextmenu", e => e.preventDefault());
 }
-
 function showDesignPop(d, anchorEl) {
   popDesign = d; popAnchor = anchorEl;
   const pop = $("design-pop");
@@ -11077,7 +10884,6 @@ function showDesignPop(d, anchorEl) {
   if (anchorEl.classList) anchorEl.classList.add("lp-on");
   if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) {} }
 }
-
 function hideDesignPop() {
   $("design-pop").hidden = true;
   $("design-pop-backdrop").hidden = true;
@@ -11086,7 +10892,6 @@ function hideDesignPop() {
     popAnchor.classList.remove("lp-on");
   popAnchor = null; popDesign = null;
 }
-
 async function designPopSave() {
   const d = popDesign; if (!d) return;
   try {
@@ -11098,7 +10903,6 @@ async function designPopSave() {
                       : "Removed from Saved.");
   } catch (e) { setStatus("Could not save the design."); }
 }
-
 function designPopWhatsApp() {
   const d = popDesign; if (!d) return;
   const text = "🎨 " + (d.prompt || "Design").slice(0, 140) +
@@ -11108,14 +10912,12 @@ function designPopWhatsApp() {
   if (window.Telegram && tg && tg.openLink) tg.openLink(url);
   else window.open(url, "_blank");
 }
-
 function designPopShare() {
   const d = popDesign; if (!d) return;
   hideDesignPop();
   if (!$("design-sheet-wrap").hidden) closeDesignSheet();
   openDesignSharePicker(d);
 }
-
 function designPopSimilar() {
   const d = popDesign; if (!d) return;
   hideDesignPop();
@@ -11124,14 +10926,12 @@ function designPopSimilar() {
   $("app-scroll").scrollTop = 0;
   loadDesigns(true);
 }
-
 function setSimilarMode(d) {
   designSimilar = d;
   $("design-similar-bar").hidden = !d;
   if (d) $("design-similar-text").textContent =
     (d.prompt || "this design").slice(0, 42);
 }
-
 async function openDesignSharePicker(d) {
   const sheet = $("reel-sheet");
   sheet.innerHTML = "";
@@ -11146,7 +10946,6 @@ async function openDesignSharePicker(d) {
   searchRow.appendChild(input);
   const list = document.createElement("div");
   sheet.append(title, searchRow, list);
-
   const render = users => {
     list.innerHTML = "";
     const visible = users.filter(u => !me || u.telegram_id !== me.telegram_id);
@@ -11203,7 +11002,6 @@ async function openDesignSharePicker(d) {
     list.appendChild(cancel);
     fitVerifiedNames(list);
   };
-
   try {
     const data = await api("/me/following");
     render(data.users);
@@ -11222,7 +11020,6 @@ async function openDesignSharePicker(d) {
   };
   showReelSheet();
 }
-
 $("dp-save").onclick = designPopSave;
 $("dp-wa").onclick = designPopWhatsApp;
 $("dp-share").onclick = designPopShare;
@@ -11238,7 +11035,6 @@ $("app-scroll").addEventListener("scroll",
 attachLongPress($("ds-media"), () => {
   if (currentDesign) showDesignPop(currentDesign, $("ds-media"));
 });
-
 function designCard(d) {
   const el = document.createElement("div");
   el.className = "design-card";
@@ -11332,9 +11128,6 @@ function designCard(d) {
     openDesignSheet(designPressed || d); designPressed = null; };
   return el;
 }
-
-
-
 async function loadDesigns(reset) {
   paintDesignAccess();
   const grid = $("design-grid");
@@ -11370,7 +11163,6 @@ async function loadDesigns(reset) {
     designLoading = false;
   }
 }
-
 // Phase 116: infinite scroll — while the Design gallery is open,
 // near the bottom (or when the page is not even scrollable yet)
 // the next page loads itself. The guard keeps it to one load.
@@ -11385,7 +11177,6 @@ function maybeLoadMoreDesigns() {
 $("app-scroll").addEventListener("scroll", maybeLoadMoreDesigns,
                                  { passive: true });
 $("design-more").onclick = () => loadDesigns(false);
-
 // Phase 61 (owner): pull-to-refresh on the Design gallery — pull
 // down from the very top and the gallery reloads fresh; the server
 // orders the fresh page by the member's interests (Phase 61 API).
@@ -11438,7 +11229,6 @@ $("design-more").onclick = () => loadDesigns(false);
   sc.addEventListener("touchend", finish);
   sc.addEventListener("touchcancel", finish);
 })();
-
 // Phase 72 (owner): pull-to-refresh on EVERY main page, just
 // like Design's — pulling down from the top reloads whichever
 // page is open with its own loader. Design keeps its own
@@ -11470,7 +11260,6 @@ $("design-more").onclick = () => loadDesigns(false);
   const THRESH = 70;
   const current = () => Object.keys(LOADERS)
     .find(v => { const el = $("view-" + v); return el && !el.hidden; });
-
   // Phase 125: the Videos page scrolls inside its own fixed overlay
   // (#view-videos), so #app-scroll never moves there and the old
   // scrollTop guard never disarmed — every upward drag was eaten as
@@ -11521,7 +11310,6 @@ $("design-more").onclick = () => loadDesigns(false);
   sc.addEventListener("touchend", finish);
   sc.addEventListener("touchcancel", finish);
 })();
-
 function openDesignSheet(d) {
   const isNew = !currentDesign || currentDesign.id !== d.id;
   currentDesign = d;
@@ -11607,7 +11395,6 @@ function closeDesignSheet() {
   }
   dsFullSeq++;
 }
-
 // Phase 115 (owner: Pinterest-style related designs under an opened
 // design): the sheet's "More like this" strip — the server's
 // similar_to ranking (prompt-word overlap, the same engine as the
@@ -11714,7 +11501,6 @@ $("ds-copy").onclick = async () => {
     recordDesignEvent(d, "copy-prompt");
   }
 };
-
 // Phase 110 (owner: the anchor download silently does nothing
 // in the Telegram WebView): use Telegram's native downloadFile
 // (WebApp 8.0+) — the client shows its own download popup and
@@ -11797,7 +11583,6 @@ $("ds-remove").onclick = async () => {
     loadDesigns(true);
   } catch (e) { setStatus("Could not remove the design."); }
 };
-
 // Phase 46: edit a posted design — prompt text and/or a
 // replacement image, from the detail sheet (admin only).
 let dsEditFile = null;
@@ -11844,7 +11629,6 @@ $("ds-edit-save").onclick = async () => {
   try { await attempt(); }
   catch (e) { showUploadError(st, e, attempt, "Could not save the changes."); }
 };
-
 $("design-pick").onclick = () => $("design-file").click();
 $("design-file").onchange = () => {
   designFile = $("design-file").files[0] || null;
@@ -11871,7 +11655,6 @@ const paintDesignCount = wireCharCount("design-prompt",
                                        "design-prompt-count");
 const paintDsEditCount = wireCharCount("ds-edit-prompt",
                                        "ds-edit-count");
-
 $("design-post").onclick = async () => {
   if (!designFile) {
     $("design-status").textContent = "Pick a design image first";
@@ -11909,8 +11692,7 @@ $("design-post").onclick = async () => {
   }
   btn.disabled = false;
 };
-
-// ------------------------------------------------------- Phase 19: dashboard
+// --- Phase 19: dashboard
 function relTime(iso) {
   if (!iso) return "never";
   const then = new Date(iso + (iso.endsWith("Z") ? "" : "Z")).getTime();
@@ -11945,7 +11727,6 @@ function barRows(box, rows, fmt) {
     box.appendChild(row);
   });
 }
-
 async function loadDashboard() {
   const tiles = $("dash-tiles");
   try {
@@ -11996,7 +11777,6 @@ async function loadDashboard() {
     paintAdminGrowth(d);
   } catch (e) { tiles.textContent = "Could not load the dashboard."; }
 }
-
 // Phase 224: the 7/30-day growth chart — one metric at a time
 // (new members / active / posts) over 7 or 30 days, from the
 // 30-day series /admin/dashboard now returns. Columns reuse the
@@ -12050,8 +11830,7 @@ function paintAdminGrowth(d) {
     box.appendChild(col);
   });
 }
-
-// ------------------------------------------------- Phase 44: earnings --
+// --- Phase 44: earnings --
 // The Earning Panel (owner's spec, structured after his reference
 // video — dark glass KPI cards, a column chart, ranked lists).
 // Impressions and points are real platform data; money figures
@@ -12059,7 +11838,6 @@ function paintAdminGrowth(d) {
 // actual ad revenue lives in the AdsGram partner panel.
 const fmtTk = n => "BDT " + Number(n || 0).toLocaleString(undefined,
   { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
 function earnRows(boxId, rows, valText) {
   const box = $(boxId);
   box.innerHTML = "";
@@ -12084,7 +11862,6 @@ function earnRows(boxId, rows, valText) {
     box.appendChild(row);
   });
 }
-
 async function loadEarnings() {
   try {
     const e = await api("/admin/earnings");
@@ -12131,7 +11908,6 @@ async function loadEarnings() {
     } catch (err) { /* the tips line keeps its dashes */ }
   } catch (err) { /* the panel keeps its dashes */ }
 }
-
 async function openUserDetail(telegramId) {
   const box = $("admin-user-detail");
   box.hidden = false;
@@ -12248,8 +12024,7 @@ async function openUserDetail(telegramId) {
     fitVerifiedNames(box);
   } catch (e) { box.innerHTML = '<p class="hint">Could not load details.</p>'; }
 }
-
-// --------------------------------------- Phase 121: Obsidian dial --
+// --- Phase 121: Obsidian dial --
 // The hero dial shows active members as an accent arc of total
 // members. syncObsDial() reads the two hero numbers (filled by
 // loadDashboard) and drives the SVG arc; it never throws — a
@@ -12264,7 +12039,6 @@ function syncObsDial() {
   arc.setAttribute("stroke-dasharray", "527.8");
   arc.setAttribute("stroke-dashoffset", (527.8 * (1 - ratio)).toFixed(1));
 }
-
 // Phase 121: the four quick-action buttons around the hero dial jump to
 // the matching Control Panel action. Guarded by dataset on
 // #view-admin so repeated loadAdmin() calls stay inert.
@@ -12286,7 +12060,6 @@ function wireObsQuickActions() {
   qa("obs-qa-backup", () => cpJumpTo("cp-sec-backup"));
   qa("obs-qa-refresh", () => loadAdmin());
 }
-
 async function loadAdminStats() {
   const box = $("admin-stats");
   box.innerHTML = "";
@@ -12320,7 +12093,6 @@ async function loadAdminStats() {
     syncObsDial();
   } catch (e) { box.textContent = "Could not load stats."; }
 }
-
 // Phase 224: the Attention strip — the three things that need
 // the admin, in one row at the top of the panel. Counts come from
 // /admin/stats (already fetched by loadAdminStats); tapping an
@@ -12358,8 +12130,7 @@ function paintAdminAttention(s) {
     box.appendChild(ok);
   }
 }
-
-// ------------------------------------------------- Phase 107: backup --
+// --- Phase 107: backup --
 // Admin-only full-site backup: download / send-to-Telegram /
 // restore-from-file. The file lives with the owner (phone or bot
 // chat); the server keeps no copy. Restore is destructive by
@@ -12490,7 +12261,6 @@ function wireBackupCard() {
     btn.disabled = false;
   };
 }
-
 // Phase 132: backup reminder — when was the last backup / restore?
 // Reads GET /admin/backup-status (derived from the audit log) and
 // shows it under the Backup card; warns in amber when no backup
@@ -12542,7 +12312,6 @@ async function loadBackupStatus() {
     el.textContent = "Last backup: unknown";
   }
 }
-
 // Phase 141: daily auto-backup — toggle + last auto-backup line
 // on the admin Backup card. Reads GET /admin/auto-backup.
 async function loadAutoBackup() {
@@ -12570,8 +12339,7 @@ async function loadAutoBackup() {
     };
   } catch (e) { line.textContent = "Auto-backup: unknown"; }
 }
-
-// ------------------------------------------- Phase 119: Control Panel --
+// --- Phase 119: Control Panel --
 // One home for everything admin: the section nav jumps to each part
 // of the panel (counts on the nav come from loadAdminStats), Site
 // Controls flips maintenance + the feed banner, the Audit Log shows
@@ -12584,7 +12352,6 @@ function wireControlPanel() {
     btn.onclick = () => cpJumpTo(btn.dataset.target);
   });
 }
-
 function wireCpButtons() {
   const mt = $("maint-toggle");
   if (mt && !mt.dataset.wired) {
@@ -12640,7 +12407,6 @@ function wireCpButtons() {
     hr.dataset.wired = "1"; hr.onclick = loadHealth;
   }
 }
-
 async function loadSiteControls() {
   const st = $("maint-status"), tg = $("maint-toggle");
   if (!st || !tg) return;
@@ -12665,7 +12431,6 @@ async function loadSiteControls() {
     } catch (e) { /* banner read is best-effort */ }
   }
 }
-
 async function toggleMaintenance() {
   const tg = $("maint-toggle"), st = $("maint-status");
   if (!tg) return;
@@ -12682,7 +12447,6 @@ async function toggleMaintenance() {
   } catch (e) { setStatus("Could not change maintenance."); }
   tg.disabled = false;
 }
-
 async function saveAnnouncement() {
   const box = $("announce-text"), st = $("announce-status");
   if (!box) return;
@@ -12697,14 +12461,12 @@ async function saveAnnouncement() {
     if (st) st.textContent = "Could not save the announcement.";
   }
 }
-
 async function clearAnnouncement() {
   const box = $("announce-text");
   if (box) box.value = "";
   saveAnnouncement();
 }
-
-// --------------------------------------- Phase 142: Audit Log filter -------
+// --- Phase 142: Audit Log filter -------
 // The Audit Log was a bare newest-50 list. It now filters by action,
 // actor (id or username) and date range, with paging (Show more).
 let auditFilter = { action: "", actor: "", from: "", to: "" };
@@ -12793,8 +12555,7 @@ function clearAuditFilters() {
   set("audit-from", ""); set("audit-to", "");
   loadAuditLog();
 }
-
-// ------------------------------------- Phase 131: broadcast history ------
+// --- Phase 131: broadcast history ------
 // The Broadcast section used to be fire-and-forget. Past broadcasts
 // now list here (newest first) with the target group and how many
 // of the targeted members actually got the DM.
@@ -12828,8 +12589,6 @@ async function loadBroadcasts() {
     });
   } catch (e) { box.textContent = "Could not load broadcast history."; }
 }
-
-
 // Phase 286: admin-controlled announcements (Notifications page).
 let annEditId = null;
 function annFillForm(a) {
@@ -12910,7 +12669,6 @@ async function loadAnnouncements() {
     });
   } catch (e) { box.textContent = "Could not load announcements."; }
 }
-
 let secKind = "";
 let secEntries = [];
 async function loadSecurityLog() {
@@ -12958,8 +12716,7 @@ function renderSecLog() {
     box.appendChild(row);
   });
 }
-
-// --------------------------------------- Phase 130: System Health --------
+// --- Phase 130: System Health ---
 // The Admin Panel had no in-app view of the platform's health — a
 // failed deploy was only visible in the Render dashboard. The new
 // System Health section shows the live version, commit, uptime,
@@ -12974,20 +12731,17 @@ function fmtUptime(sec) {
   if (h) return h + "h " + m + "m";
   return m + "m";
 }
-
 function fmtBytes(n) {
   if (n == null) return "—";
   if (n < 1024) return n + " B";
   if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
   return (n / 1048576).toFixed(1) + " MB";
 }
-
 // Phase 191 (pool leak): "checked out / size" for the DB pool.
 function poolText(p) {
   if (!p || p.size == null || p.checkedout == null) return "—";
   return p.checkedout + " / " + p.size + " checked out";
 }
-
 async function loadHealth() {
   const box = $("admin-health");
   if (!box) return;
@@ -13076,7 +12830,6 @@ async function loadHealth() {
     if (chk) chk.textContent = "Last checked: " + new Date().toLocaleString();
   } catch (e) { box.textContent = "Could not load system health."; }
 }
-
 // Phase 224: the DB meter on top of the panel — live size from
 // /admin/health against the 1 GB free tier, which expires
 // Dec 27, 2026 (Render free PostgreSQL). The bar is quiet
@@ -13113,7 +12866,6 @@ function paintAdminDbMeter(h) {
   wrap.append(line, track, note);
   box.appendChild(wrap);
 }
-
 async function loadAdminDesigns() {
   const box = $("admin-designs");
   if (!box) return;
@@ -13149,7 +12901,6 @@ async function loadAdminDesigns() {
     });
   } catch (e) { box.textContent = "Could not load designs."; }
 }
-
 // Phase 224: the Admin overview — this week's Top posts & Top
 // members, the pending scheduled-posts list, and the Top-designs
 // summary (distinct-member counts from Phase 223), from the one
@@ -13170,7 +12921,6 @@ async function loadAdminOverview() {
     });
   }
 }
-
 function adminRankRow(rank, title, sub) {
   const row = document.createElement("div");
   row.className = "admin-mini-row";
@@ -13189,7 +12939,6 @@ function adminRankRow(rank, title, sub) {
   row.append(r, info);
   return row;
 }
-
 function paintAdminTopPosts(posts) {
   const box = $("admin-top-posts");
   if (!box) return;
@@ -13211,7 +12960,6 @@ function paintAdminTopPosts(posts) {
     box.appendChild(row);
   });
 }
-
 function paintAdminTopMembers(members) {
   const box = $("admin-top-members");
   if (!box) return;
@@ -13231,7 +12979,6 @@ function paintAdminTopMembers(members) {
     box.appendChild(row);
   });
 }
-
 function paintAdminScheduled(rows) {
   const box = $("admin-scheduled");
   if (!box) return;
@@ -13250,7 +12997,6 @@ function paintAdminScheduled(rows) {
     box.appendChild(row);
   });
 }
-
 function paintAdminDesignTop(designs) {
   const box = $("admin-designs-top");
   if (!box) return;
@@ -13284,7 +13030,6 @@ function paintAdminDesignTop(designs) {
   });
   if (!any) box.innerHTML = '<p class="hint">No design stats yet.</p>';
 }
-
 async function loadAnnouncementBar() {
   const bar = $("announce-bar");
   if (!bar) return;
@@ -13294,7 +13039,6 @@ async function loadAnnouncementBar() {
     else bar.hidden = true;
   } catch (e) { bar.hidden = true; }
 }
-
 // Phase 164 (H1): authenticator gate for the Admin Panel. When a
 // TOTP secret is configured, the panel stays hidden until the admin
 // proves a fresh code; the server enforces the same rule on every
@@ -13425,7 +13169,6 @@ async function totpGateAdmin() {
   boxes[0].focus();
   return true;
 }
-
 function wireTotpCard(ts) {
   const view = $("view-admin");
   if (!view || $("totp-card")) return;
@@ -13442,8 +13185,7 @@ function wireTotpCard(ts) {
   card.append(title, st);
   view.prepend(card);
 }
-
-// ------------------------------------------- Phase 258: Services ----
+// --- Phase 258: Services ----
 // Sidebar Services page — book app/site testing, Play Store 14
 // testers, bug hunting, UI/UX feedback, or a promotion. Payment
 // is upfront, Stars or TON; the amount is fixed per service and
@@ -13455,7 +13197,6 @@ function wireTotpCard(ts) {
 let svcCatalog = null;
 let svcPicked = null;
 let svcPayMethod = "stars";
-
 async function loadServices() {
   const list = $("svc-list");
   const mine = $("svc-mine");
@@ -13482,7 +13223,6 @@ async function loadServices() {
     list.appendChild(p);
   }
 }
-
 // Phase 281: Price-First Minimal rows — one tappable row per service
 // (icon, name + blurb, price largest right, "Book →"); promotion is
 // the same builder as a quiet contact row (no price column).
@@ -13529,7 +13269,6 @@ function svcCard(key, s, tierKey) {
   }
   return row;
 }
-
 // Phase 281: promotion tiers live in the form; switching keeps typed text.
 function svcPriceLine(t) {
   return "Fixed price: " + t.stars + " Stars · " + t.ton +
@@ -13592,7 +13331,6 @@ function svcPick(key, tierKey, t) {
   form.hidden = false;
   form.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-
 function svcField(id, kind, ph) {
   let el;
   if (kind === "textarea") {
@@ -13607,13 +13345,11 @@ function svcField(id, kind, ph) {
   el.placeholder = ph;
   return el;
 }
-
 function svcSyncPayButtons() {
   const s = $("svc-pay-stars"), t = $("svc-pay-ton");
   if (s) s.classList.toggle("active", svcPayMethod === "stars");
   if (t) t.classList.toggle("active", svcPayMethod === "ton");
 }
-
 // Bound when the Services page opens (not at script load): the
 // Phase 164 slice extractors (165/166/194) run this block under a
 // stub DOM with no svc-* elements, so unguarded top-level bindings
@@ -13624,7 +13360,6 @@ function svcBindPayButtons() {
   if (pt) pt.onclick = () => { svcPayMethod = "ton"; svcSyncPayButtons(); };
   if (sb) sb.onclick = () => svcSubmitRequest();
 }
-
 async function svcSubmitRequest() {
   if (!svcPicked) { setStatus("Pick a service first."); return; }
   const details = {};
@@ -13651,7 +13386,6 @@ async function svcSubmitRequest() {
     if (btn) { btn.disabled = false; btn.textContent = "Book & pay"; }
   }
 }
-
 function svcShowPay(r) {
   const box = $("svc-pay-box");
   if (!box) return;
@@ -13705,7 +13439,6 @@ function svcShowPay(r) {
     box.append(note, addr, copy, hash, btn);
   }
 }
-
 async function svcSendInvoice(id, btn) {
   if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
   try {
@@ -13720,7 +13453,6 @@ async function svcSendInvoice(id, btn) {
     }
   }
 }
-
 async function svcPollPaid(id, n) {
   // ~2 minutes, then stop quietly — the request turns paid
   // whenever the payment lands, and My requests shows it.
@@ -13737,7 +13469,6 @@ async function svcPollPaid(id, n) {
   } catch (e) {}
   svcPollPaid(id, n + 1);
 }
-
 async function svcSubmitTon(id, btn) {
   const hash = (($("svc-ton-hash") || {}).value || "").trim();
   if (!hash) {
@@ -13760,7 +13491,6 @@ async function svcSubmitTon(id, btn) {
     }
   }
 }
-
 async function loadSvcMine() {
   const mine = $("svc-mine");
   const empty = $("svc-empty");
@@ -13776,7 +13506,6 @@ async function loadSvcMine() {
     r.requests.forEach(q => mine.appendChild(svcMineRow(q)));
   } catch (e) { if (empty) empty.hidden = false; }
 }
-
 function svcMineRow(q) {
   const row = document.createElement("div");
   row.className = "card svc-row";
@@ -13811,7 +13540,6 @@ function svcMineRow(q) {
   }
   return row;
 }
-
 function svcName(q) {
   const cat = svcCatalog && svcCatalog.services;
   if (cat && cat[q.service]) {
@@ -13823,7 +13551,6 @@ function svcName(q) {
   }
   return q.service;
 }
-
 // Phase 264: Admin Panel — Weekly Challenge completions (read-only).
 // The tick is granted automatically on claim (Phase 259 machinery);
 // this list only shows who completed, when, and what tick they won.
@@ -13887,7 +13614,6 @@ function chAdminRow(c) {
   rowEl.appendChild(info);
   return rowEl;
 }
-
 async function loadServicesAdmin() {
   const box = $("admin-services");
   if (!box) return;
@@ -13903,7 +13629,6 @@ async function loadServicesAdmin() {
     box.textContent = "Could not load service requests.";
   }
 }
-
 function svcAdminRow(q) {
   const rowEl = document.createElement("div");
   rowEl.className = "card admin-row";
@@ -13992,7 +13717,6 @@ function svcAdminRow(q) {
   }
   return rowEl;
 }
-
 function svcAdminName(q) {
   if (q.service === "promotion" && q.tier === "pinned7") {
     return "Promotion · Pinned 7-day";
@@ -14003,7 +13727,6 @@ function svcAdminName(q) {
     bug_hunt: "Bug hunting",
     uiux: "UI/UX feedback" }[q.service] || q.service;
 }
-
 async function svcDecide(id, action) {
   try {
     await api("/admin/services/" + id + "/decide",
@@ -14015,7 +13738,6 @@ async function svcDecide(id, action) {
     setStatus(e.message || "Could not decide that request.");
   }
 }
-
 async function svcTonVerify(id) {
   try {
     await api("/admin/services/" + id + "/ton-verify",
@@ -14026,7 +13748,6 @@ async function svcTonVerify(id) {
     setStatus(e.message || "Could not verify that payment.");
   }
 }
-
 async function svcAssign(id) {
   try {
     const ids = (($("svc-assign-ids-" + id) || {}).value || "")
@@ -14046,7 +13767,6 @@ async function svcAssign(id) {
     setStatus(e.message || "Could not assign testers.");
   }
 }
-
 async function svcPublish(id) {
   try {
     const pid = parseInt(
@@ -14062,7 +13782,6 @@ async function svcPublish(id) {
     setStatus(e.message || "Could not mark that promotion published.");
   }
 }
-
 // Phase 265: Admin Panel fold — every content section starts
 // collapsed; tapping its header toggles it. A section's data loader
 // runs on FIRST expand only, never on panel open (the old loadAdmin
@@ -14131,7 +13850,6 @@ function wireCpFold() {
     h.onclick = () => cpToggle(h.id);
   });
 }
-
 async function loadAdmin() {
   if (!me || !me.is_admin) return;
   if (!$("view-admin")) return; // Phase 271: detached -> no-op
@@ -14147,7 +13865,6 @@ async function loadAdmin() {
   wireBackupCard();
   wireObsQuickActions();
 }
-
 // Phase 127: admin payout queue — approve (set amount), reject,
 // and mark paid with the transaction reference.
 async function loadPayouts() {
@@ -14218,7 +13935,6 @@ async function loadPayouts() {
     });
   } catch (e) { box.textContent = "Could not load payout requests."; }
 }
-
 async function decidePayout(id, action) {
   try {
     const body = { action };
@@ -14233,7 +13949,6 @@ async function decidePayout(id, action) {
     loadPayouts();
   } catch (e) { setStatus(e.message || "Could not decide that payout."); }
 }
-
 async function markPayoutPaid(id) {
   try {
     const tx = (($("payout-tx-" + id) || {}).value || "").trim();
@@ -14244,7 +13959,6 @@ async function markPayoutPaid(id) {
     loadPayouts();
   } catch (e) { setStatus(e.message || "Could not mark the payout paid."); }
 }
-
 // Phase 127: crypto payout — wallet form, payout request and the
 // member's own requests, inside the Monetization card on Me.
 async function loadPayoutBox(card, mon) {
@@ -14328,7 +14042,6 @@ async function loadPayoutBox(card, mon) {
   }
   card.appendChild(box);
 }
-
 async function loadPayoutList() {
   const list = $("payout-my-list");
   if (!list) return;
@@ -14354,7 +14067,6 @@ async function loadPayoutList() {
     });
   } catch (e) { list.textContent = "Could not load payout requests."; }
 }
-
 async function loadAdminReports() {
   const box = $("admin-reports");
   box.innerHTML = "";
@@ -14397,19 +14109,16 @@ async function loadAdminReports() {
     });
   } catch (e) { box.textContent = "Could not load reports."; }
 }
-
-// --------------------------------------- Phase 129: Members browse ------
+// --- Phase 129: Members browse ------
 // The Members section was search-only. It now also browses: a sort
 // dropdown + All/Verified/Banned chips above the list, "All members"
 // with a Show more button (offset paging). Searching still shows
 // search results instead; clearing the search returns to browse.
 const adminBrowse = { sort: "points", filter: "all", nextOffset: 0,
                       loading: false };
-
 function adminBrowseOrder() {
   return adminBrowse.sort === "name" ? "asc" : "desc";
 }
-
 function adminMemberRow(u) {
   const row = document.createElement("div");
   row.className = "card admin-row";
@@ -14454,7 +14163,6 @@ function adminMemberRow(u) {
   fitVerifiedNamesSoon(row);
   return row;
 }
-
 async function loadAdminUsers(q) {
   const box = $("admin-users");
   box.innerHTML = "";
@@ -14467,7 +14175,6 @@ async function loadAdminUsers(q) {
     r.users.forEach(u => box.appendChild(adminMemberRow(u)));
   } catch (e) { box.textContent = "Could not load members."; }
 }
-
 async function loadAdminBrowse(reset) {
   if (adminBrowse.loading) return;
   if (!reset && adminBrowse.nextOffset == null) return;
@@ -14491,7 +14198,6 @@ async function loadAdminBrowse(reset) {
   }
   adminBrowse.loading = false;
 }
-
 function refreshAdminMembers() {
   const q = ($("admin-user-q").value || "").trim();
   const browse = $("admin-browse");
@@ -14505,7 +14211,6 @@ function refreshAdminMembers() {
     loadAdminBrowse(true);
   }
 }
-
 async function loadManaged() {
   const box = $("admin-managed");
   box.innerHTML = "";
@@ -14555,7 +14260,6 @@ async function loadManaged() {
     });
   } catch (e) { box.textContent = "Could not load managed users."; }
 }
-
 // Phase 21/23: act-as entry points share one helper pair, so every
 // door (Admin Panel button, drawer item, composer switch) behaves
 // identically — and every exit fully returns to the owner's own ID.
@@ -14569,12 +14273,10 @@ function stopActAs() {
   sessionStorage.removeItem("nx_actas_name");
   location.reload();
 }
-
 // The official system account (telegram id 1) — the owner posts and
 // manages the platform's own page by acting as it.
 $("official-actas").onclick = () =>
   startActAs(1, "Nexora Social (Official)");
-
 // Phase 24: the act-as banner's Admin Panel button — one tap from
 // any acting session back to the owner's own ID with the Admin
 // Panel open (the flag survives the act-as reload).
@@ -14588,7 +14290,6 @@ function maybeOpenAdmin() {
     if (me && me.is_admin) showView("admin");
   }
 }
-
 // Phase 24: edit the official account's public name/bio right from
 // its Admin Panel section (photo is changed by acting as it).
 async function prefillOfficial() {
@@ -14610,7 +14311,6 @@ $("off-save").onclick = async () => {
       "be empty).";
   }
 };
-
 // Phase 23: the composer shows who you are posting as. Admins get a
 // one-tap switch to the Official account; while acting as anyone,
 // the same row offers the way back to their own account.
@@ -14634,7 +14334,6 @@ $("composer-as-btn").onclick = () => {
   if (actAsId()) stopActAs();
   else startActAs(1, "Nexora Social (Official)");
 };
-
 $("mu-create").onclick = async () => {
   const name = $("mu-name").value.trim();
   if (!name) { $("mu-result").textContent = "Give the user a name first."; return; }
@@ -14655,7 +14354,6 @@ $("mu-create").onclick = async () => {
   } catch (e) { $("mu-result").textContent = "Could not create the user."; }
   btn.disabled = false;
 };
-
 async function loadVerifications() {
   const box = $("admin-verifications");
   box.innerHTML = "";
@@ -14700,7 +14398,6 @@ async function loadVerifications() {
     });
   } catch (e) { box.textContent = "Could not load applications."; }
 }
-
 async function decideVerification(id, approve) {
   try {
     await api("/admin/verifications/" + id + "/decide",
@@ -14710,8 +14407,7 @@ async function decideVerification(id, approve) {
     loadVerifications();
   } catch (e) { setStatus("Could not decide that application."); }
 }
-
-// ------------------------------------------------ Phase 24: full control --
+// --- Phase 24: full control --
 // Comment moderation plus the member-detail power tools (points,
 // verification, profile edit, full delete). Every action re-checks
 // admin rights on the server; these buttons are only a front end.
@@ -14756,7 +14452,6 @@ async function loadAdminComments() {
     });
   } catch (e) { box.textContent = "Could not load comments."; }
 }
-
 async function adjustPoints(tid, delta) {
   if (!delta) { setStatus("Enter a points amount first."); return; }
   try {
@@ -14766,7 +14461,6 @@ async function adjustPoints(tid, delta) {
     openUserDetail(tid);
   } catch (e) { setStatus("Could not adjust points."); }
 }
-
 async function toggleVerify(tid, verified) {
   try {
     await api("/admin/users/" + tid + "/verify",
@@ -14776,7 +14470,6 @@ async function toggleVerify(tid, verified) {
     refreshAdminMembers();
   } catch (e) { setStatus("Could not change verification."); }
 }
-
 async function saveMemberProfile(tid) {
   try {
     await api("/admin/users/" + tid + "/profile",
@@ -14788,7 +14481,6 @@ async function saveMemberProfile(tid) {
     refreshAdminMembers();
   } catch (e) { setStatus("Could not save (name cannot be empty)."); }
 }
-
 async function deleteMember(tid, name) {
   if (!confirm("DELETE " + name + " completely?\n\nTheir posts, " +
       "comments, likes, points and the account itself will be gone. " +
@@ -14802,8 +14494,7 @@ async function deleteMember(tid, name) {
     loadDashboard(); loadAdminStats();
   } catch (e) { setStatus("Could not delete that member."); }
 }
-
-// --------------------------------------- Phase 120: Verify by Username --
+// --- Phase 120: Verify by Username --
 // Control Panel section: the admin types a @username or a name,
 // sees the matching member card(s), and grants or removes the blue
 // tick on the spot. A grant/revoke that changes nothing is a no-op
@@ -14820,7 +14511,6 @@ function wireVbu() {
     if (e.key === "Enter") searchVbu();
   });
 }
-
 const VBU_TIMEOUT_MS = 30000;
 // Phase 259: duration options for a time-limited blue tick
 // (owner-decided Dec 7). The key is what the server takes; the
@@ -14876,7 +14566,6 @@ function vbuCard(u) {
   row.appendChild(btn);
   return row;
 }
-
 async function searchVbu(keepStatus) {
   const q = $("vbu-q"), box = $("vbu-result"), st = $("vbu-status");
   if (!q || !box) return;
@@ -14910,7 +14599,6 @@ async function searchVbu(keepStatus) {
   if (st && !keepStatus) st.textContent = "";
   users.forEach(u => box.appendChild(vbuCard(u)));
 }
-
 async function applyVbu(action, u, duration) {
   const st = $("vbu-status");
   if (!u) return;
@@ -14934,7 +14622,6 @@ async function applyVbu(action, u, duration) {
     searchVbu(true);
   } catch (e) { if (st) st.textContent = "Could not change verification."; }
 }
-
 function renderAdminPostRows(box, posts) {
   box.innerHTML = "";
   if (!posts.length) {
@@ -14996,8 +14683,7 @@ async function searchAdminContent() {
       ((r.total || 0) === 1 ? "" : "es") + " for \u201c" + q + "\u201d.";
   } catch (e) { box.textContent = "Could not search content."; }
 }
-
-// --------------------------------------- Phase 142: banned words -----------
+// --- Phase 142: banned words ---
 // Admin-managed word list. Posts and comments carrying a banned
 // word are refused server-side (case-insensitive substring);
 // DMs are private and are not checked.
@@ -15048,7 +14734,6 @@ async function addBannedWord() {
     if (st) st.textContent = "Could not ban that word (already banned?).";
   }
 }
-
 $("admin-user-go").onclick = () => refreshAdminMembers();
 $("admin-user-q").addEventListener("keydown", e => {
   if (e.key === "Enter") refreshAdminMembers();
@@ -15098,7 +14783,6 @@ $("admin-bc-send").onclick = async () => {
   } catch (e) { $("admin-bc-result").textContent = "Broadcast failed."; }
   $("admin-bc-send").disabled = false;
 };
-
 $("ann-save").onclick = async () => {
   const body = {
     title: $("ann-title").value.trim(),
@@ -15132,15 +14816,13 @@ $("ann-save").onclick = async () => {
   $("ann-save").disabled = false;
 };
 $("ann-cancel").onclick = () => annFillForm(null);
-
-// ------------------------------------------------------------------ ads --
+// --- ads --
 // Phase 298 (owner, Dec 14): AdsGram ad removed from the Videos page.
 // The SDK is no longer loaded and no interstitial fires on Videos.
 // adController stays null so the Tasks "Watch ad" button (showTaskAd
 // below) honestly reports ads unavailable while no provider is live
 // (Phase 180); /ads/shown stays 410 server-side.
 let adController = null;
-
 // Phase 113 (owner): the ad task's explicit "Watch ad" button. Unlike
 // the once-per-session auto ad above, this is user-initiated, so it
 // shows on demand; a completed show reports /ads/shown (awaited, so
@@ -15167,8 +14849,7 @@ async function showTaskAd(btn) {
   }
   loadTasks();
 }
-
-// ------------------------------------------- Phase 36: messages + stories --
+// --- Phase 36: messages + stories --
 // Owner: a Facebook-style messenger in the top corner (💬 in the
 // hero) — stories strip on top, conversation list, chat threads,
 // and a start-a-chat list of the people you follow.
@@ -15196,7 +14877,6 @@ async function refreshMsgBadge() {
   } catch (e) { /* badge just stays as-is */ }
 }
 $("hero-msg").onclick = () => showView("messages");
-
 function loadMessages() {
   // Phase 254: fresh list state on every open — filter back to All,
   // search cleared, the People sheet closed.
@@ -15214,7 +14894,6 @@ function loadMessages() {
   wireMsgList();
   loadMsgCover();
 }
-
 function personRow(u, subText, onClick) {
   const row = document.createElement("div");
   row.className = "card conv-row";
@@ -15239,7 +14918,6 @@ function personRow(u, subText, onClick) {
   fitVerifiedNamesSoon(row);
   return row;
 }
-
 async function loadConversations() {
   const box = $("conv-list");
   box.innerHTML = "";
@@ -15250,8 +14928,7 @@ async function loadConversations() {
     renderConversations();
   } catch (e) { box.textContent = "Could not load chats."; }
 }
-
-// --------------------------------------- Phase 254: Messages list redesign --
+// --- Phase 254: Messages list redesign --
 // The list follows the owner's Dec 6 screenshot (big header + unread
 // subtitle, search pill, All/Unread pills, chat rows) in Nexora's own
 // cream + sky-blue theme — no dark background, no green badge, no
@@ -15260,7 +14937,6 @@ async function loadConversations() {
 let msgConvs = [];
 let msgFilter = "all";
 let msgQuery = "";
-
 function wireMsgList() {
   const q = $("msg-search");
   if (q && !q.dataset.wired) {
@@ -15297,7 +14973,6 @@ function wireMsgList() {
     };
   }
 }
-
 // Phase 254: the hero shows the viewer's own cover photo when set;
 // otherwise it stays a plain theme surface. /auth carries no
 // cover_file_id, so the own profile is fetched (fails silently).
@@ -15322,7 +14997,6 @@ async function loadMsgCover() {
     }
   } catch (e) { /* plain theme surface on failure */ }
 }
-
 function updateMsgUnread() {
   const unread = msgConvs.filter(cv => cv.unread);
   const total = unread.reduce((n, cv) => n + (cv.unread || 0), 0);
@@ -15342,7 +15016,6 @@ function updateMsgUnread() {
     cnt.textContent = unread.length;
   }
 }
-
 function renderConversations() {
   const box = $("conv-list");
   if (!box) return;
@@ -15382,7 +15055,6 @@ function renderConversations() {
     box.appendChild(row);
   });
 }
-
 async function loadPeople() {
   const box = $("people-list");
   box.innerHTML = "";
@@ -15396,8 +15068,7 @@ async function loadPeople() {
       () => openChat(u.telegram_id))));
   } catch (e) { /* the section just stays empty */ }
 }
-
-// ------------------------------------------------------------- chat thread --
+// --- chat thread --
 let chatWith = null;
 // Phase 183 (audit L12): the oldest id on the loaded thread
 // page, or null when the whole history is loaded.
@@ -15501,8 +15172,6 @@ function buildChatBubble(m) {
       b.appendChild(t);
       return b;
 }
-
-
 async function loadThread(scroll) {
   if (!chatWith) return;
   try {
@@ -15635,8 +15304,6 @@ async function loadOlderThread() {
     setStatus("Could not load older messages.");
   }
 }
-
-
 let chatSending = false;
 async function sendChat() {
   const inp = $("chat-input");
@@ -15848,16 +15515,13 @@ async function sendVoiceNote(chunks, mime, secs) {
   catch (e) { showUploadError($("status"), e, attempt, "Voice message could not be sent."); }
 }
 $("chat-mic").onclick = toggleVoiceRec;
-
 $("chat-back").onclick = () => showView("messages");
-
-// ----------------------------------------------------------------- stories --
+// --- stories --
 let storyGroups = [];
 let storyPos = null;
 let storyTimer = null;
 let ownStoryGroup = null;
 let hlMode = false;  // Phase 172: replaying a highlight
-
 async function loadStories() {
   const strip = $("stories-strip");
   strip.innerHTML = "";
@@ -15912,7 +15576,6 @@ async function loadStories() {
     });
   } catch (e) { /* strip keeps just your own circle */ }
 }
-
 $("story-file").addEventListener("change", async () => {
   const f = $("story-file").files[0];
   $("story-file").value = "";
@@ -15935,7 +15598,6 @@ $("story-file").addEventListener("change", async () => {
   try { await attempt(); }
   catch (e) { showUploadError($("status"), e, attempt, "Story upload failed."); }
 });
-
 function stopStoryTimer() {
   if (storyTimer) { clearTimeout(storyTimer); storyTimer = null; }
 }
@@ -16046,7 +15708,6 @@ $("story-del").onclick = async () => {
   } catch (e) { setStatus("Could not delete the story."); }
   closeStory();
 };
-
 // Phase 139: who viewed a story — the owner only. The list
 // opens as a panel inside the story viewer (the reel sheet
 // sits below it, z-index 70 vs 90, so it cannot be reused).
@@ -16134,8 +15795,7 @@ $("story-reply-input").addEventListener("blur", () => {
   }
 });
 $("story-viewers-close").onclick = closeStoryViewers;
-
-// ---------- Phase 69: Nexa, the AI assistant ----------
+// ---------- Phase 69: Nexa, the AI assistant ---
 // She lives behind the sidebar: her chat opens only from her
 // sidebar card. Replies are TEXT ONLY (Phase 183: the voice
 // routes are gone) while her picture switches to the talking
@@ -16148,7 +15808,6 @@ function nexaPose(p) {
   const im = $("nexa-img");
   if (im) im.src = "nexa/" + p + ".webp";
 }
-
 // Phase 73 (owner): Nexa lives her own little life — when she
 // is not answering, she is always busy doing something, and the
 // stage rotates through her day. And the chat is ephemeral:
@@ -16167,7 +15826,6 @@ const NEXA_LIFE = [
 ];
 let nexaLifeIdx = 0;
 let nexaLifeTimer = null;
-
 function nexaLifeTick() {
   if (nexaBusy) return;
   const view = $("view-assistant");
@@ -16178,17 +15836,14 @@ function nexaLifeTick() {
   const st = $("nexa-status");
   if (st) st.textContent = step.label;
 }
-
 function nexaLifeStart() {
   if (nexaLifeTimer) return;
   nexaLifeTimer = setInterval(nexaLifeTick, 6000);
 }
-
 function nexaLifeStop() {
   if (nexaLifeTimer) clearInterval(nexaLifeTimer);
   nexaLifeTimer = null;
 }
-
 function nexaBubble(text, who) {
   const log = $("nexa-log");
   if (!log) return null;
@@ -16200,7 +15855,6 @@ function nexaBubble(text, who) {
   if (sc) sc.scrollTop = sc.scrollHeight;
   return b;
 }
-
 function openAssistant() {
   nexaLifeStart();
   nexaPose(nexaGreeted ? "idle" : "wave");
@@ -16212,12 +15866,10 @@ function openAssistant() {
     nexaHist.push({ role: "nexa", text: hello });
   }
 }
-
 function nexaStop() {
   nexaLifeStop();
   nexaBusy = false;
 }
-
 async function sendNexa(prefill) {
   const inp = $("nexa-input");
   const text = (prefill || (inp ? inp.value : "") || "").trim();
@@ -16270,7 +15922,6 @@ async function sendNexa(prefill) {
     nexaPose("idle");
   }
 }
-
 $("nexa-send").onclick = () => sendNexa();
 $("nexa-input").addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
@@ -16281,8 +15932,7 @@ $("nexa-input").addEventListener("keydown", (e) => {
 });
 document.querySelectorAll(".nexa-chip").forEach(c =>
   c.onclick = () => sendNexa(c.dataset.q));
-
-// ---------- Phase 70: no long-press menus anywhere ----------
+// ---------- Phase 70: no long-press menus anywhere ---
 // A long-press on anything (image, video, button, text) must
 // never pop the WebView's native menu — it shows the hosting
 // (Render) URL. Text fields keep their menu: paste must work.
@@ -16294,9 +15944,7 @@ document.addEventListener("contextmenu", (e) => {
 document.addEventListener("dragstart", (e) => {
   if (e.target && e.target.tagName === "IMG") e.preventDefault();
 }, true);
-
-
-// ---------- Phase 156: real 3D mascot + context-aware tips ----------
+// ---------- Phase 156: real 3D mascot + context-aware tips ---
 // Owner order Nov 20: the mascot is REAL 3D now, not an image, and its
 // tips follow the page you are on. The head is built from Three.js
 // primitives (vendored r149, no CDN): sky-blue fur, cream pom-pom,
@@ -16455,7 +16103,6 @@ document.addEventListener("click", (e) => {
   const w = $("mascot-wrap");
   if (w && !w.contains(e.target)) mascotHideTip();
 });
-
 // ---- The 3D head (Three.js r149, vendored, no CDN) ----
 // Phase 246 (owner: phone heats up): the mascot loop runs
 // ONLY while the floating button is on screen. CORRECTION: the
@@ -16608,7 +16255,6 @@ function mascotInit3D() {
 mascotInit3D();
 // Keep the loop in step with real visibility: tab hidden/shown.
 document.addEventListener("visibilitychange", mascotSync);
-
 // Phase 172: Story Highlights — named collections of the member's
 // own stories (active + expired) shown as circles under the bio.
 // A highlight replays its stories in the story viewer (hlMode:
@@ -16637,7 +16283,6 @@ function hlCircle(h) {
   item.onclick = () => openHighlight(h.id);
   return item;
 }
-
 async function loadHighlights(userId, box) {
   const row = document.createElement("div");
   row.className = "hl-row";
@@ -16664,7 +16309,6 @@ async function loadHighlights(userId, box) {
   }
   if (row.children.length) box.appendChild(row);
 }
-
 async function openHighlight(hid) {
   try {
     const r = await api("/highlights/" + hid);
@@ -16676,7 +16320,6 @@ async function openHighlight(hid) {
     openStory(0, 0);
   } catch (e) { setStatus("Could not open this highlight."); }
 }
-
 let hlPickerSel = new Set();
 async function openHighlightPicker() {
   closeHighlightPicker();

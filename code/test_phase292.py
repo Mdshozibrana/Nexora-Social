@@ -7,7 +7,7 @@ removed (routes 236 -> 235); CSP frame-src back to 'self' only.
 YOUTUBE_API_KEY env/config stays dormant, untouched. Cinema
 chrome, Explore/Following, rail, Stars tip, 288 watch timer and
 the designed empty state unchanged.
-1. Versions ?v=318, routes 236, backup 69, health 318, size
+1. Versions ?v=319, routes 236, backup 69, health 319, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: Shorts gone client+server, member path intact.
 3. Server behaviour: endpoint 404; member video feed answers;
@@ -90,16 +90,16 @@ BOB = H(702, "Bob")
 
 MEMBER = ALICE
 
-# --- 1. Version pins: ?v=318, routes 236, backup 69, health 318. --------
-assert HTML.count("?v=318") == 5, HTML.count("?v=318")
+# --- 1. Version pins: ?v=319, routes 236, backup 69, health 319. --------
+assert HTML.count("?v=319") == 5, HTML.count("?v=319")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=318") == 6, JS.count("?v=318")
+assert JS.count("?v=319") == 6, JS.count("?v=319")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=318"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=319"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=318" in HTML
-assert "style.css?v=318" in HTML
-assert _health_version() == 318, _health_version()
+assert "games.js?v=319" in HTML
+assert "style.css?v=319" in HTML
+assert _health_version() == 319, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 assert "/videos/youtube-shorts" not in paths, paths
@@ -110,7 +110,7 @@ assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=318, routes 236, backup 69, health 318, sprite 60, "
+print("1. version ?v=319, routes 236, backup 69, health 319, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: Shorts gone, member path intact. -------------------------
@@ -190,10 +190,10 @@ print("4b. node harness fails on pre-292 files OK (reproduction proven)")
 
 # --- 5. Served assets carry no Shorts. -------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=318") == 5, html.count("?v=318")
+assert html.count("?v=319") == 5, html.count("?v=319")
 assert ("?v=30" + "6") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=318") == 6, served_js.count("?v=318")
+assert served_js.count("?v=319") == 6, served_js.count("?v=319")
 assert ("?v=30" + "6") not in served_js
 assert "ytReelCard" not in served_js
 assert "youtube-nocookie" not in served_js
