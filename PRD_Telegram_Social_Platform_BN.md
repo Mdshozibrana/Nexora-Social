@@ -6998,3 +6998,7 @@ and success never unhid the canvas — smiley stayed forever.
 - Sidebar pill drag/restore clamped (gbClampY) clear of the
   header/composer and bottom nav.
 - Version ?v=309. Regression 296/296 (pending live numbers).
+Live verified: ?v=309 shell 5x, /health 200, regression 296/296,
+app.js 672,420 B (ceiling 680,000), games.js 298,693 B lazy,
+Three.js 152,685 B gzip at short idle for mascot, routes 236,
+backup 69, sprite 60, admin sections 25.
