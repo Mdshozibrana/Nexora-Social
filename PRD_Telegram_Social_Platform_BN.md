@@ -7155,3 +7155,8 @@ onboarding drip lists Highway Drive (5 games), AdsGram admin
 earn copy (no provider live), export copy lists actual contents,
 Nexa manual ad task paused. Neighbours spot-checked (mascot,
 sidebar, games registry, health). Regression 301/301, ?v=314.
+Live verification (Phase 314): shell 5x ?v=314 / 0x ?v=313,
+/health 200, served app.js/style.css/games.js/index.html MD5 ==
+repo, admin sections 25, sprite 60, routes 236, backup tables 69,
+app.js 675,890 B (headroom 4,110 B under 680,000), games.js
+298,673 B. Commits 1bdb739b + PRD live-numbers commit.
