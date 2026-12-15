@@ -7024,4 +7024,9 @@ antenna + cream pom-pom, big eyes, full body).
   drag/restore clamp keeps centre in lower zone (min 460 or
   h-150), never over header/composer.
 - ?v=310. Routes 236, backup 69, sprite 60, admin 25 unchanged.
-- Live numbers: PENDING
+- Live verified Dec 15: shell 5x ?v=310 / 0x ?v=309, /health 200,
+  served app.js/style.css/games.js/index.html MD5 == repo,
+  app.js 673,579 B (6,421 headroom), games.js 298,693 B,
+  regression 297/297 (284 full run + 13 BOT-pin suites re-passed
+  standalone after pin fix, disclosed; one runtime restart
+  resumed from .ok at 31/297). Commits 5dbdfe63 + PRD numbers.
