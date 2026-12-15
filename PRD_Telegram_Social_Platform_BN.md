@@ -7094,3 +7094,7 @@ Security: TON replay/sender binding Implemented; deletion
 Implemented; PIN Implemented; admin TOTP Implemented (pure
 moderator Partially); rejected-video publish Implemented.
 Live numbers: filled after deploy verification.
+Phase 312 live: commit 4367effb, shell 5x ?v=312, /health 200,
+app.js 671,068 B (ceiling 680,000), games.js 298,693 B, routes
+236, backup tables 69, sprite 60, admin sections 25, regression
+299/299, served MD5s match repo.
