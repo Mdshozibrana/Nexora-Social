@@ -75,27 +75,27 @@ CAROL = H(703, "Carol", "carol309")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=309") == 5, HTML.count("?v=309")
-assert ("?v=30" + "8") not in HTML
-assert JS.count("?v=309") == 6, JS.count("?v=309")
-assert ("?v=30" + "8") not in JS
-assert 'menu_url.rstrip("/") + "/?v=309"' in BOT
-assert ("/?v=30" + "8") not in BOT
-assert _health_version() == 309, _health_version()
+assert HTML.count("?v=310") == 5, HTML.count("?v=310")
+assert ("?v=30" + "9") not in HTML
+assert JS.count("?v=310") == 6, JS.count("?v=310")
+assert ("?v=30" + "9") not in JS
+assert 'menu_url.rstrip("/") + "/?v=310"' in BOT
+assert ("/?v=30" + "9") not in BOT
+assert _health_version() == 310, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=309, routes 236, backup 69, health 309 OK")
+print("1. version ?v=310, routes 236, backup 69, health 310 OK")
 
 # --- 2. Mascot restore wiring ---------------------------------------------
 assert '<script src="games.js' not in HTML
 assert '<script src="vendor/three' not in HTML
 for marker in ("function ensureThree()",
-               'loadVendor("vendor/three/three.min.js?v=309")',
-               'loadVendor("games.js?v=309")',
+               'loadVendor("vendor/three/three.min.js?v=310")',
+               'loadVendor("games.js?v=310")',
                "await ensureThree();",
                "requestIdleCallback(() => { ensureThree(); }, { timeout: 800 })",
                "idle(() => { ensureGamesAssets(); });",
@@ -103,7 +103,7 @@ for marker in ("function ensureThree()",
                "canvas.hidden = false;",
                "if (fallback) fallback.hidden = true;",
                "if (!window.WebGLRenderingContext) return showFallback();",
-               "full complete mascot", "Original colours", "CapsuleGeometry",
+               "whole body head-to-toe", "Original colours", "CapsuleGeometry",
                "body.add(torso)", "scene.add(body)",
                "function gbClampY(y, h)",
                "gbApplyPos(p.side, gbClampY(p.y, window.innerHeight))",
@@ -147,7 +147,7 @@ print("4b. node harness fails on pre-309 files OK")
 
 # --- 5. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=309") == 5
+assert html.count("?v=310") == 5
 assert '<script src="games.js' not in html
 served_js = c.get("/webapp/app.js").text
 assert "ensureThree" in served_js and "gbClampY" in served_js

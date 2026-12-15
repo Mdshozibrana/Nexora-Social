@@ -5363,3 +5363,21 @@ html[data-theme] .drv-drift-btn.on { background: #0E7490; color: #FFFFFF; }
   border-radius: 12px; }
 #mascot-canvas { border-radius: 12px; background: transparent; }
 #mascot-fallback { background: transparent; border-radius: 12px; }
+
+/* Phase 310 (owner: mascot bigger, like before; pill off composer).
+   Mascot 88x118 portrait frame (was 40x40), transparent, bottom-
+   right above nav, never edge-clipped. */
+#mascot-wrap { right: 8px; bottom: 82px; }
+#mascot-btn { width: 88px; height: 118px; overflow: visible; }
+#mascot-canvas { width: 88px; height: 118px; }
+#mascot-bubble { right: 96px; bottom: 10px; }
+.mascot-nexa-img { object-fit: contain; }
+body.chat-open #mascot-wrap { bottom: 150px; }
+/* Collapsed sidebar pill is a compact edge tab (logo + chevron);
+   rail rows live in the open panel. Default spot sits low, clear
+   of the Feed composer; drag clamp keeps it in the lower zone. */
+#glassbar { top: 68%; }
+#glassbar:not(.open) .gb-item,
+#glassbar:not(.open) .gb-sec,
+#glassbar:not(.open) .gb-foot { display: none; }
+#glassbar:not(.open) .gb-head { margin-bottom: 0; }

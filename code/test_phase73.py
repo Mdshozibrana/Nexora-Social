@@ -48,5 +48,5 @@ assert 'nexaHist.push({ role: "nexa", text: reply });' in JS
 print("ephemeral OK")
 
 HTML = open("webapp/index.html").read()
-assert "app.js?v=309" in HTML and "style.css?v=309" in HTML
+assert "app.js?v=310" in HTML and "style.css?v=310" in HTML
 print("PHASE 73 OK")

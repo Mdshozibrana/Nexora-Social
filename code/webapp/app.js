@@ -106,7 +106,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=309");
+    const ok = await loadVendor("vendor/three/three.min.js?v=310");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -118,7 +118,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=309");
+    const okGames = await loadVendor("games.js?v=310");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -682,8 +682,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=309"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=309")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=310"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=310")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -860,8 +860,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=309"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=309")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=310"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=310")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -10424,8 +10424,11 @@ $("gb-backdrop").onclick = closeSidebar;
 const gbBar = $("glassbar");
 let gbDrag = null, gbSuppressClick = false;
 function gbClampY(y, h) {
-  const lo = 170, hi = (h || 0) - 170;
-  if (hi <= lo) return Math.max(44, Math.min((h || 88) - 44, y));
+  // Phase 310 (owner screenshot): the pill covered the composer.
+  // Centre stays in the lower zone, clear of header + composer.
+  const hi = (h || 0) - 150;
+  const lo = Math.min(460, hi);
+  if (hi <= 120) return Math.max(70, hi);
   return Math.max(lo, Math.min(hi, y));
 }
 function gbApplyPos(side, y) {
@@ -16368,11 +16371,11 @@ function mascotInit3D() {
     const renderer = new THREE.WebGLRenderer({
       canvas: canvas, alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(80, 80, false);
+    renderer.setSize(176, 236, false);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 20);
-    camera.position.set(0, 0.15, 5.8);
-    camera.lookAt(0, 0.15, 0);
+    const camera = new THREE.PerspectiveCamera(38, 88 / 118, 0.1, 20);
+    camera.position.set(0, 0.28, 5.6);
+    camera.lookAt(0, 0.28, 0);
     scene.add(new THREE.AmbientLight(0xffffff, 1.0));
     const key = new THREE.DirectionalLight(0xffffff, 0.9);
     key.position.set(2, 3, 4);
@@ -16402,10 +16405,14 @@ function mascotInit3D() {
       head.add(tuft);
     });
     // Curved antenna + cream pom-pom on top.
+    // Phase 310 (owner reference: post #12 character): curly
+    // spiral antenna ending in the cream pom-pom.
     const antCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0.82, 0.05),
-      new THREE.Vector3(0.12, 1.18, 0.05),
-      new THREE.Vector3(0.42, 1.36, 0.05)
+      new THREE.Vector3(0.05, 1.12, 0.05),
+      new THREE.Vector3(0.34, 1.24, 0.05),
+      new THREE.Vector3(0.30, 1.44, 0.05),
+      new THREE.Vector3(0.52, 1.42, 0.05)
     ]);
     head.add(new THREE.Mesh(
       new THREE.TubeGeometry(antCurve, 12, 0.045, 8), fur));
@@ -16413,14 +16420,14 @@ function mascotInit3D() {
       new THREE.SphereGeometry(0.17, 16, 12),
       new THREE.MeshStandardMaterial({
         color: CREAM, roughness: 0.9, metalness: 0 }));
-    pom.position.set(0.42, 1.36, 0.05);
+    pom.position.set(0.56, 1.40, 0.05);
     head.add(pom);
     // Big black button eyes (+ tiny glints) and the stitched smile.
     const eyeMat = new THREE.MeshStandardMaterial({
       color: 0x1a1a1a, roughness: 0.35, metalness: 0 });
     [-0.36, 0.36].forEach(x => {
       const eye = new THREE.Mesh(
-        new THREE.SphereGeometry(0.13, 16, 12), eyeMat);
+        new THREE.SphereGeometry(0.155, 16, 12), eyeMat);
       eye.position.set(x, 0.15, 0.95);
       eye.scale.z = 0.6;
       head.add(eye);
@@ -16430,6 +16437,16 @@ function mascotInit3D() {
       glint.position.set(x - 0.04, 0.21, 1.0);
       head.add(glint);
     });
+    // Phase 310: rosy cheeks like the reference character.
+    const cheekMat = new THREE.MeshStandardMaterial({
+      color: 0x5FA8DC, roughness: 0.9, metalness: 0 });
+    [-0.55, 0.55].forEach(x => {
+      const cheek = new THREE.Mesh(
+        new THREE.SphereGeometry(0.14, 14, 10), cheekMat);
+      cheek.position.set(x, -0.18, 0.82);
+      cheek.scale.set(1, 0.75, 0.35);
+      head.add(cheek);
+    });
     const smile = new THREE.Mesh(
       new THREE.TorusGeometry(0.2, 0.032, 8, 20, Math.PI),
       new THREE.MeshStandardMaterial({
@@ -16437,9 +16454,9 @@ function mascotInit3D() {
     smile.position.set(0, -0.3, 0.96);
     smile.rotation.set(-0.15, 0, Math.PI);
     head.add(smile);
-    // Phase 309 (owner: full complete mascot, same size): the
-    // whole body — head, fluffy body, arms, legs, feet — framed
-    // head-to-toe inside the same 40 px floating button.
+    // Phase 309 full body; Phase 310 (owner: "সাইজ বড় করো"):
+    // whole body head-to-toe in a big 88x118 floating frame,
+    // clearly visible like the post #12 character.
     const body = new THREE.Group();
     head.scale.set(0.62, 0.62, 0.62);
     head.position.y = 0.92;
@@ -16459,15 +16476,25 @@ function mascotInit3D() {
     scarf.rotation.x = Math.PI / 2.15;
     scarf.position.y = 0.38;
     body.add(scarf);
+    // Phase 310: cream scarf tail hanging at the front.
+    const scarfTail = new THREE.Mesh(
+      new THREE.BoxGeometry(0.26, 0.55, 0.1),
+      scarf.material);
+    scarfTail.position.set(0.28, 0.02, 0.52);
+    scarfTail.rotation.z = 0.12;
+    body.add(scarfTail);
     [-1, 1].forEach(side => {
       const arm = new THREE.Mesh(
         new THREE.CapsuleGeometry(0.16, 0.5, 6, 12), hoodie);
-      arm.position.set(side * 0.68, 0.02, 0.05);
-      arm.rotation.z = side * 0.5;
+      // Phase 310: right arm raised in a wave, like post #12.
+      const wave = side > 0;
+      arm.position.set(side * 0.68, wave ? 0.34 : 0.02, 0.05);
+      arm.rotation.z = wave ? -2.35 : side * 0.5;
       body.add(arm);
       const hand = new THREE.Mesh(
         new THREE.SphereGeometry(0.15, 14, 10), fur);
-      hand.position.set(side * 0.92, -0.38, 0.08);
+      hand.position.set(wave ? 1.02 : side * 0.92,
+                        wave ? 0.72 : -0.38, 0.08);
       body.add(hand);
       const leg = new THREE.Mesh(
         new THREE.CapsuleGeometry(0.17, 0.34, 6, 12),
@@ -16475,10 +16502,9 @@ function mascotInit3D() {
           color: SKY, roughness: 0.9, metalness: 0 }));
       leg.position.set(side * 0.3, -0.95, 0.02);
       body.add(leg);
+      // Phase 310: fluffy blue feet like the reference.
       const shoe = new THREE.Mesh(
-        new THREE.SphereGeometry(0.2, 16, 12),
-        new THREE.MeshStandardMaterial({
-          color: CREAM, roughness: 0.8, metalness: 0 }));
+        new THREE.SphereGeometry(0.2, 16, 12), fur);
       shoe.scale.set(1, 0.55, 1.5);
       shoe.position.set(side * 0.3, -1.32, 0.14);
       body.add(shoe);

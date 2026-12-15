@@ -7002,3 +7002,26 @@ Live verified: ?v=309 shell 5x, /health 200, regression 296/296,
 app.js 672,420 B (ceiling 680,000), games.js 298,693 B lazy,
 Three.js 152,685 B gzip at short idle for mascot, routes 236,
 backup 69, sprite 60, admin sections 25.
+
+## Phase 310 — Mascot bigger + like before; pill off composer (Dec 15, 2026)
+
+Owner screenshot Dec 15 ~10:42 Dhaka: "সাইজ বড় করো আর আগেটার মতো
+হয়নি" — 309 full body inside the old 40x40 button rendered tiny;
+sidebar N pill still covered the Feed composer. Owner reference:
+post #12 blue fluffy character (sky-blue fur, cream scarf, curly
+antenna + cream pom-pom, big eyes, full body).
+
+- Mascot frame 40x40 -> 88x118 portrait, bottom-right above nav
+  (right 8px, bottom 82px), transparent background, full body
+  head-to-toe ~105px tall on screen (was ~34px). Canvas backing
+  176x236, camera aspect 88/118.
+- Reference look: curly spiral antenna, bigger eyes, rosy cheeks,
+  cream scarf tail, right arm raised waving, fluffy blue feet;
+  original sky-blue/cream colours kept. Behaviour unchanged
+  (tap tip, hidden in games, chat lift, visibility-gated loop).
+- Sidebar collapsed pill is now a compact edge tab (logo +
+  chevron; rail rows in open panel), default spot low (top 68%),
+  drag/restore clamp keeps centre in lower zone (min 460 or
+  h-150), never over header/composer.
+- ?v=310. Routes 236, backup 69, sprite 60, admin 25 unchanged.
+- Live numbers: PENDING

@@ -254,7 +254,7 @@ assert "museum" not in JS.lower() and "museum" not in HTML.lower()
 print("neighbours OK (Nearby toggle, Blood flows, no museum)")
 
 # 9. Version.
-assert HTML.count("?v=309") == 5, HTML.count("?v=309")
+assert HTML.count("?v=310") == 5, HTML.count("?v=310")
 assert "?v=15" + "2" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=309"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=310"' in BOT
 print("PHASE 153 OK")

@@ -363,9 +363,9 @@ with TestClient(app) as c:
 
     # 4. Served assets: glassy styles + version + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=309") == 5, html.count("?v=309")
+    assert html.count("?v=310") == 5, html.count("?v=310")
     assert "?v=19" + "3" not in html
-    assert "app.js?v=309" in html and "style.css?v=309" in html
+    assert "app.js?v=310" in html and "style.css?v=310" in html
     assert "qrcode" not in html, "no QR library must be referenced"
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
@@ -396,12 +396,12 @@ with TestClient(app) as c:
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 309, h
+    assert h["version"] == 310, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 69, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=309"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=309)")
+    assert 'menu_url.rstrip("/") + "/?v=310"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=310)")
 
 print("PHASE 194 OK")
