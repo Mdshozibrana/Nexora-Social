@@ -7248,3 +7248,8 @@ contrast >= 4.6 on both gradient ends, dim/accText >= 4.6.
 Worst text pair across all palettes 4.61. Default no-theme
 look unchanged (cream/sky; hero gradient noted, left as-is).
 Regression 305/305, ?v=318.
+Live verification (Phase 318): shell 5x ?v=318 / 0x ?v=317,
+/health 200, served app.js/style.css/games.js/index.html MD5 ==
+repo, admin sections 25, sprite 60, routes 236, backup tables 69,
+app.js 679,388 B (headroom 612 B under 680,000), games.js
+298,673 B, palettes 35. Commits b8c11afb + PRD live-numbers commit.
