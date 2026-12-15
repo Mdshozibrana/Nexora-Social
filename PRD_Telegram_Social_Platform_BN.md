@@ -7234,3 +7234,17 @@ Phase 317 live: commit 0c18f872, shell 5x ?v=317 / 0x ?v=316,
 /health 200, served MD5s match repo, regression 304/304,
 app.js 678,790 B (ceiling 680,000), routes 236, backup 69,
 sprite 60, admin 25.
+
+## Phase 318 — Soften theme colours (Dec 15, 2026)
+
+Owner: every theme colour too dark/intense, hurts the eyes.
+All 35 palettes (incl. Aurora Navy/Wine) softened: stops
+desaturated (HSL saturation x0.6, capped 0.50) and lightness
+compressed (L' = 0.22 + 0.72L) — darks lifted, whites calmed,
+hues/identities recognisable. deriveTheme gentler: lighter
+background wash, glow alpha 0.50/0.38 -> 0.26/0.18, shadows
+0.38/0.30 -> 0.20/0.14, accents desaturated, button text
+contrast >= 4.6 on both gradient ends, dim/accText >= 4.6.
+Worst text pair across all palettes 4.61. Default no-theme
+look unchanged (cream/sky; hero gradient noted, left as-is).
+Regression 305/305, ?v=318.

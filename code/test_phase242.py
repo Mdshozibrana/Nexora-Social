@@ -20,10 +20,10 @@ over 600; privacy note margin-top 10; empty padding
 8/2; map popup content radius 16 + padding 12/14 + heavy shadow;
 Street View head/note/credit paddings off-grid. New symbols
 ic-cube + ic-map — sprite 58 -> 60.
-1. Versions ?v=317, routes 236, backup 69, health 317, size ceiling.
+1. Versions ?v=318, routes 236, backup 69, health 318, size ceiling.
 2. Shell: Nearby title/mode button/note are line icons, sprite 60.
 3. Client JS: diagnostic notes plain, mode button innerHTML icons,
-   popup buttons icons or plain, route bar plain, vendor URLs ?v=317.
+   popup buttons icons or plain, route bar plain, vendor URLs ?v=318.
 4. CSS 242 block: no wash/pills/heavy weights, key rules; old
    Phase 78/80/147/149 rules byte-identical; story rings + me-pin
    wash kept by design.
@@ -126,21 +126,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=317, routes 236, backup 69, health 317. --------
-assert HTML.count("?v=317") == 5, HTML.count("?v=317")
+# --- 1. Version pins: ?v=318, routes 236, backup 69, health 318. --------
+assert HTML.count("?v=318") == 5, HTML.count("?v=318")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=317") == 6, JS.count("?v=317")
+assert JS.count("?v=318") == 6, JS.count("?v=318")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=317"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=318"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=317" in HTML
-assert "style.css?v=317" in HTML
-assert _health_version() == 317, _health_version()
+assert "games.js?v=318" in HTML
+assert "style.css?v=318" in HTML
+assert _health_version() == 318, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
-print("1. version ?v=317, routes 236, backup 69, health 317, size OK")
+print("1. version ?v=318, routes 236, backup 69, health 318, size OK")
 
 # --- 2. Shell: Nearby title/note are icons, sprite 60. ------
 assert '<h2 class="view-title"><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg> Nearby</h2>' in HTML
@@ -192,10 +192,10 @@ for _e in ("🧊", "🗺", "🧭", "🚶", "📷", "👤"):
     assert _e not in _js_nb, f"nearby emoji survives in the client: {_e}"
 # Vendor URLs ride the new version (4: Leaflet x2, Mapillary x2);
 # vendor loading itself is untouched (214).
-for _u in ("vendor/leaflet/leaflet.js?v=317",
-           "vendor/leaflet/leaflet.css?v=317",
-           "vendor/mapillary/mapillary.js?v=317",
-           "vendor/mapillary/mapillary.css?v=317"):
+for _u in ("vendor/leaflet/leaflet.js?v=318",
+           "vendor/leaflet/leaflet.css?v=318",
+           "vendor/mapillary/mapillary.js?v=318",
+           "vendor/mapillary/mapillary.css?v=318"):
     assert _u in JS, _u
 print("3. client notes plain, mode button + popups are icons OK")
 
@@ -321,7 +321,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Nearby strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=317") == 5, html.count("?v=317")
+assert html.count("?v=318") == 5, html.count("?v=318")
 assert ("?v=27" + "0") not in html
 assert '<use href="#ic-pin"/></svg> Nearby</h2>' in html
 assert '<use href="#ic-lock"/></svg> Your location is shared' in html
@@ -331,7 +331,7 @@ assert "ic-cube" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("      '\">' + icon(\"user\") + ' View profile</button>' +",
                '  bar.innerHTML = "Walking route to <b>" + nbEsc(q.name) + "</b>: " +',
-               "vendor/mapillary/mapillary.js?v=317"):
+               "vendor/mapillary/mapillary.js?v=318"):
     assert marker in served_js, marker
 for gone in ("'>👤 View profile</button>'",
              '  bar.innerHTML = "🚶 Walking route to <b>"',

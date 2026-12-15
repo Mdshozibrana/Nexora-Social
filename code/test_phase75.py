@@ -47,5 +47,5 @@ assert "members chat with you by text" in MAIN
 assert "spoken aloud" not in JS
 print("server voice routes gone OK")
 
-assert "app.js?v=317" in HTML and "style.css?v=317" in HTML
+assert "app.js?v=318" in HTML and "style.css?v=318" in HTML
 print("PHASE 75 OK")

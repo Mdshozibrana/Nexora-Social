@@ -112,7 +112,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=317");
+    const ok = await loadVendor("vendor/three/three.min.js?v=318");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -124,7 +124,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=317");
+    const okGames = await loadVendor("games.js?v=318");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -702,8 +702,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=317"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=317")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=318"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=318")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -880,8 +880,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=317"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=317")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=318"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=318")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -4479,59 +4479,59 @@ function searchTag(tag) {
 // THEME-ENGINE-BEGIN
 const THEME_PALETTES = [
   { id: "navy-mirage", name: "Navy Mirage",
-    stops: ["#141E30", "#35577D"] },
+    stops: ["#3D4B64", "#5B7795"] },
   { id: "emerald-depth", name: "Emerald Depth",
-    stops: ["#0F2027", "#28623A"] },
+    stops: ["#375460", "#4F8460"] },
   { id: "obsidian-plum", name: "Obsidian Plum",
-    stops: ["#2D1E2F", "#4E2A4F"] },
+    stops: ["#5C495F", "#755176"] },
   { id: "walnut-noir", name: "Walnut Noir",
-    stops: ["#2E1F1B", "#5E4B43"] },
+    stops: ["#5F4B46", "#7E6D67"] },
   { id: "crimson-velvet", name: "Crimson Velvet",
-    stops: ["#2C0F12", "#6B1E23"] },
+    stops: ["#64373B", "#8D464A"] },
   { id: "marple", name: "Marple",
-    stops: ["#CA2851", "#FF6766", "#FFB173", "#FFE3B3"] },
+    stops: ["#BC6279", "#DC9695", "#DEBA9C", "#EADABF"] },
   { id: "sunset", name: "Sunset",
-    stops: ["#EA6113", "#F88F22", "#FBB931", "#FFE3B3"] },
+    stops: ["#C9845D", "#CE9F6D", "#D2B477", "#EADABF"] },
   { id: "forest-mist", name: "Forest Mist",
-    stops: ["#051F20", "#0B2B26", "#163832", "#235347",
-            "#8EB69B", "#DAF1DE"] },
+    stops: ["#276264", "#31665E", "#3E6A62", "#4B7B6F",
+            "#A2B7A9", "#D4E6D7"] },
   { id: "berry-rose", name: "Berry Rose",
-    stops: ["#2A0F1E", "#5A1F3D", "#8E3560", "#C0628C",
-            "#E7A5BF", "#FAE3EC"] },
+    stops: ["#62374F", "#814764", "#A15C7D", "#B9889E",
+            "#DAB3C3", "#EFD8E1"] },
   { id: "terracotta", name: "Terracotta",
-    stops: ["#2B1410", "#5C2A1E", "#9C4A2F", "#D07A4F",
-            "#EBB68A", "#F8E6D0"] },
+    stops: ["#633E38", "#835146", "#AA6D59", "#C1947E",
+            "#DABCA3", "#ECDECD"] },
   { id: "copper-bordeaux", name: "Copper Bordeaux",
-    stops: ["#2B0A0F", "#5E1A22", "#8F2D35", "#C46A4A",
-            "#E8A988", "#FBE8DA"] },
+    stops: ["#672F38", "#854249", "#A2555B", "#B88B7A",
+            "#D8B4A2", "#EFDFD2"] },
   { id: "mustard-anthracite", name: "Mustard Anthracite",
-    stops: ["#181818", "#3A3935", "#75705F", "#C29A2E",
-            "#E8CF7F", "#FAF3D6"] },
+    stops: ["#494949", "#63625D", "#8C897D", "#B8A265",
+            "#D6C99C", "#EEE8D0"] },
   { id: "sage-cream", name: "Sage Cream",
-    stops: ["#A3B18A", "#F2E8CF"] },
+    stops: ["#ACB49F", "#E7DFCD"] },
   { id: "rose-olive", name: "Rose Olive",
-    stops: ["#C9A0A0", "#8A8F68"] },
+    stops: ["#C5AFAF", "#999B87"] },
   { id: "lavender-beige", name: "Lavender Beige",
-    stops: ["#A89BBE", "#D8C3A8"] },
+    stops: ["#B2ABBE", "#D0C4B4"] },
   // Phase 93: eight more from the owner's second batch
   // (uxintace combos, dopely wedding sets, aayudesigns103
   // pairs) — none duplicated the first fifteen.
   { id: "milk-plum", name: "Milk & Plum",
-    stops: ["#381932", "#FFF3E6"] },
+    stops: ["#694261", "#F3E7DB"] },
   { id: "night-kiwi", name: "Night & Kiwi",
-    stops: ["#222222", "#89E900"] },
+    stops: ["#515151", "#96C552"] },
   { id: "black-gold", name: "Black & Gold",
-    stops: ["#050505", "#2B2B2B", "#C9B27A", "#F7F1E6", "#FFFFFF"] },
+    stops: ["#3C3C3C", "#575757", "#C1B597", "#ECE6DB", "#F0F0F0"] },
   { id: "peach-bloom", name: "Peach Bloom",
-    stops: ["#FFB4A2", "#E5989B", "#FDE2D2", "#FFF8F0", "#5C4034"] },
+    stops: ["#E7BFB6", "#D7ABAD", "#EFDBCF", "#F5EBE0", "#7E655A"] },
   { id: "champagne-slate", name: "Champagne & Slate",
-    stops: ["#5A5D64", "#E7D28F"] },
+    stops: ["#797B80", "#D8CCA6"] },
   { id: "cocoa-cloud", name: "Cocoa & Cloud",
-    stops: ["#53332A", "#B8CDE3"] },
+    stops: ["#795A51", "#BFCCD9"] },
   { id: "meadow-violet", name: "Meadow & Violet",
-    stops: ["#5E397F", "#9FB354"] },
+    stops: ["#7C5E96", "#A5AF7F"] },
   { id: "winter-cherry", name: "Winter & Cherry",
-    stops: ["#C10015", "#93B4D7"] },
+    stops: ["#BC3F4C", "#A8BACD"] },
   // Phase 98: four more from the owner's third batch of Pinterest
   // screenshots — Natural Leaf sampled from the leaf board's flat
   // discs, Teal Ribbon sampled from the infographic bands, Modern
@@ -4539,13 +4539,13 @@ const THEME_PALETTES = [
   // the Rel-Pay brand sheet's printed hex labels (two cross-checked
   // by sampling). None duplicates the existing twenty-three.
   { id: "natural-leaf", name: "Natural Leaf",
-    stops: ["#1E4634", "#459566", "#84BB71", "#B19468", "#F5DC9A"] },
+    stops: ["#46725E", "#6CA182", "#9BB791", "#B0A18B", "#E3D4AD"] },
   { id: "teal-ribbon", name: "Teal Ribbon",
-    stops: ["#155F7A", "#49AEC0", "#FFEFCE", "#EA781E", "#131723"] },
+    stops: ["#3E8199", "#79ADB6", "#EFE4CE", "#CB9163", "#3E4559"] },
   { id: "modern-palette", name: "Modern Palette",
-    stops: ["#051A2D", "#A60E35", "#FEA24F", "#10BBC3", "#068187"] },
+    stops: ["#274C6E", "#B53C5B", "#D7AE88", "#47BCC2", "#359BA0"] },
   { id: "copper-pay", name: "Copper Pay",
-    stops: ["#100F0F", "#653615", "#B66120", "#FFFFFF"] },
+    stops: ["#454242", "#8B5D3D", "#B87E52", "#F0F0F0"] },
   // Phase 104: six more from the owner's fourth batch of
   // screenshots — Instagram colour posts by
   // illustrator.blog_artist (Nov 12), each a nature photo
@@ -4554,31 +4554,32 @@ const THEME_PALETTES = [
   // own fills (band order and hues match within JPEG
   // tolerance). None duplicates the existing twenty-seven.
   { id: "pink-hibiscus", name: "Pink Hibiscus",
-    stops: ["#8B004E", "#E91584", "#FF6BB1", "#FFB6D9",
-            "#FFE4F1", "#6B8E23", "#2D4D1E"] },
+    stops: ["#9F3571", "#C95E96", "#DD98B9", "#EAC1D5",
+            "#F2D9E6", "#87A34C", "#567846"] },
   { id: "blue-hibiscus", name: "Blue Hibiscus",
-    stops: ["#8B0022", "#E11D48", "#58B0E6", "#8ED4F7",
-            "#D4F0FF", "#4F8F2D", "#1B4D2E"] },
+    stops: ["#9F354F", "#C56278", "#85B4D0", "#A7CEE2",
+            "#D1E5F0", "#70A255", "#437957"] },
   { id: "ripe-mango", name: "Ripe Mango",
-    stops: ["#E30A17", "#F57C00", "#F4A261", "#F7D117",
-            "#A4C639", "#4E8F2D", "#1F4D1F"] },
+    stops: ["#C6555B", "#C89159", "#D9AE8D", "#CCBB66",
+            "#A6B770", "#6FA255", "#477747"] },
   { id: "red-rose", name: "Red Rose",
-    stops: ["#6B0013", "#A80D22", "#E1223B", "#2E5D2F",
-            "#4F8F3A", "#A7C957", "#D7E7B8"] },
+    stops: ["#8E2F40", "#B63D4D", "#C66572", "#558056",
+            "#70A160", "#ACBD82", "#D2DCBF"] },
   { id: "autumn-maple", name: "Autumn Maple",
-    stops: ["#8B0D0D", "#D71919", "#F04A20", "#F7931E",
-            "#FFD43B", "#8FB326", "#4E3F0C"] },
+    stops: ["#A63838", "#C45959", "#CD7C68", "#CDA06A",
+            "#D4C17E", "#9DB557", "#7F6E32"] },
   { id: "avocado", name: "Avocado",
-    stops: ["#0E2010", "#253C1B", "#3E5B2E", "#5B7F49",
-            "#83A56D", "#E5EDDE"] },
+    stops: ["#385A3B", "#506B44", "#637E55", "#79956C",
+            "#98A98C", "#DDE3D7"] },
   // Phase 316: two Aurora colour combos from the owner's
   // lockscreen reference (Dec 15) — navy/cream/sage and
-  // burgundy/grey. Deeper sage + rose tints added so the
-  // accent gradient keeps white button text >= 4.5:1.
+  // burgundy/grey. Phase 318: softened — every palette's
+  // stops desaturated/lightness-compressed (owner: colours
+  // too dark, hurt the eyes); hues/identities kept.
   { id: "aurora-navy", name: "Aurora Navy",
-    stops: ["#16324A", "#5F7267", "#3E7A5C", "#EDE8DF"] },
+    stops: ["#3D5D78", "#7D8A82", "#62927A", "#E3DFD8"] },
   { id: "aurora-wine", name: "Aurora Wine",
-    stops: ["#6E2B3A", "#6F6F6F", "#9A4A5E", "#EFE3E6"] },
+    stops: ["#8C525F", "#888888", "#A3727E", "#E5DBDD"] },
 ];
 const TH_WHITE = [255, 255, 255], TH_BLACK = [0, 0, 0];
 function thRgb(hex) {
@@ -4625,37 +4626,51 @@ function deriveTheme(stops) {
   for (let i = 0; i < 12 && thLum(card) < 0.72; i++)
     card = thMix(card, TH_WHITE, 0.12);
   const bgDeep = byLum.length > 2 ? byLum[byLum.length - 2] : dark;
-  const bg = thMix(card, bgDeep, byLum.length > 2 ? 0.18 : 0.12);
+  const bg = thMix(card, bgDeep, byLum.length > 2 ? 0.10 : 0.07);
   const input = thMix(card, TH_WHITE, 0.45);
   let ink = dark;
-  for (let i = 0; i < 16 && thContrast(ink, card) < 7; i++)
+  for (let i = 0; i < 16 && thContrast(ink, card) < 7.15; i++)
     ink = thMix(ink, TH_BLACK, 0.14);
   let dim = thMix(ink, card, 0.36);
-  for (let i = 0; i < 10 && thContrast(dim, card) < 4.2; i++)
+  for (let i = 0; i < 14 && thContrast(dim, card) < 4.6; i++)
     dim = thMix(dim, ink, 0.22);
   const faint = thMix(ink, card, 0.58);
   const bySat = [...rgbs].sort((a, b) => thSat(b) - thSat(a));
   let accDeep = bySat.find(c => thLum(c) <= 0.45) || thMix(bySat[0], TH_BLACK, 0.25);
   let accLight = bySat.find(c => c !== accDeep && thLum(c) > thLum(accDeep));
   if (!accLight) accLight = thMix(accDeep, TH_WHITE, 0.30);
+  const thGrey = c => { const g = (c[0] + c[1] + c[2]) / 3;
+    return [g, g, g]; };
+  accDeep = thMix(thMix(accDeep, thGrey(accDeep), 0.20),
+                  TH_WHITE, 0.12);
+  accLight = thMix(accLight, thGrey(accLight), 0.20);
   const accMid = thMix(accLight, accDeep, 0.5);
   const nearBlack = thRgb("#14090F");
-  const onAcc = thContrast(TH_WHITE, accMid) >= thContrast(nearBlack, accMid)
-    ? "#FFFFFF" : "#14090F";
+  const onWhite = thContrast(TH_WHITE, accMid) >=
+    thContrast(nearBlack, accMid);
+  const onAcc = onWhite ? "#FFFFFF" : "#14090F";
+  const onRgb = onWhite ? TH_WHITE : nearBlack;
+  const thFixAcc = c => {
+    for (let i = 0; i < 20 && thContrast(onRgb, c) < 4.6; i++)
+      c = thMix(c, onWhite ? TH_BLACK : TH_WHITE, 0.10);
+    return c;
+  };
+  accDeep = thFixAcc(accDeep);
+  accLight = thFixAcc(accLight);
   let accText = accDeep;
-  for (let i = 0; i < 12 && thContrast(accText, card) < 4.5; i++)
+  for (let i = 0; i < 14 && thContrast(accText, card) < 4.6; i++)
     accText = thMix(accText, TH_BLACK, 0.12);
   const tint = thMix(dark, accDeep, 0.3);
   return {
-    bg: thHex(bg), glow1: thRgba(accLight, 0.50),
-    glow2: thRgba(accDeep, 0.38),
+    bg: thHex(bg), glow1: thRgba(accLight, 0.26),
+    glow2: thRgba(accDeep, 0.18),
     card: thHex(card), cardA: thRgba(card, 0.92),
     input: thHex(input), line: thRgba(ink, 0.10),
     ink: thHex(ink), dim: thHex(dim), faint: thHex(faint),
     acc1: thHex(accLight), acc2: thHex(accDeep), onAcc,
-    accText: thHex(accText), chip: thHex(thMix(accLight, TH_WHITE, 0.78)),
-    tile: thHex(thMix(card, accDeep, 0.12)),
-    shadow: thRgba(tint, 0.38), shadowIn: thRgba(tint, 0.30),
+    accText: thHex(accText), chip: thHex(thMix(accLight, TH_WHITE, 0.84)),
+    tile: thHex(thMix(card, accDeep, 0.08)),
+    shadow: thRgba(tint, 0.20), shadowIn: thRgba(tint, 0.14),
   };
 }
 // THEME-ENGINE-END
