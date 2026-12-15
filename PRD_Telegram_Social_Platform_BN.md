@@ -7206,3 +7206,8 @@ ink on bg/chip/tile all >= 4.5 (phase316_proof.js). Palette
 count 33 -> 35; existing themes and the default unchanged;
 pick persists per account (localStorage + /me/theme).
 Regression 303/303, ?v=316.
+Live verification (Phase 316): shell 5x ?v=316 / 0x ?v=315,
+/health 200, served app.js/style.css/games.js/index.html MD5 ==
+repo, admin sections 25, sprite 60, routes 236, backup tables 69,
+app.js 678,790 B (headroom 1,210 B under 680,000), games.js
+298,673 B, palettes 35. Commits 69583279 + PRD live-numbers commit.
