@@ -7256,3 +7256,4 @@ app.js 679,388 B (headroom 612 B under 680,000), games.js
 
 ## Phase 319 — Inline TOTP where needed (?v=319)
 Owner stuck at Design Gallery admin verification with no code input. api() and apiFormProgress() now intercept the server 403 "Admin verification required", show an inline code + Verify card in place (wrong/expired/already-verified states), and on success retry the original action with entered text/file preserved. No Admin Panel detour; security unchanged (_require_totp). app.js diet (blank lines + decorative dashes, pinned anchors restored) keeps ceiling.
+Live verified: shell 5x ?v=319, /health 200, served MD5s match repo, regression 306/306, app.js 679,098 B (headroom 902), routes 236, backup 69, sprite 60, admin 25.
