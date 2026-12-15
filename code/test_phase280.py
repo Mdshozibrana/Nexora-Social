@@ -11,7 +11,7 @@ L3: X-Robots-Tag: noindex on every /webapp/ response (header-only).
 L4: ./test_phase196.db and ./code/tgsocial.db (test leftovers) deleted.
 
 Checks:
-- 1. Version pins: ?v=308, routes 236, backup 69, health 308,
+- 1. Version pins: ?v=309, routes 236, backup 69, health 309,
    app.js < 650,000 (bytes AND chars), sprite 60.
    ?v=272 was never shipped (Phase 272 was an audit with no deploy).
 - 2. L1/L2/L3 code markers + old behaviour gone (verbatim
@@ -118,19 +118,19 @@ STALE_ADMIN = {"X-Init-Data": make_init_data(
     {"id": 777, "first_name": "Admin"},
     auth_date=int(time.time()) - 301)}
 
-# --- 1. Version pins: ?v=308, routes 236, backup 69, health 308. --------
-assert HTML.count("?v=308") == 5, HTML.count("?v=308")
+# --- 1. Version pins: ?v=309, routes 236, backup 69, health 309. --------
+assert HTML.count("?v=309") == 5, HTML.count("?v=309")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=308") == 6, JS.count("?v=308")
+assert JS.count("?v=309") == 6, JS.count("?v=309")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=308"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=309"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=308" in HTML
-assert "style.css?v=308" in HTML
-assert _health_version() == 308, _health_version()
+assert "games.js?v=309" in HTML
+assert "style.css?v=309" in HTML
+assert _health_version() == 309, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 assert "/services" in paths
@@ -140,7 +140,7 @@ assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert len(JS.encode("utf-8")) < 680000, len(JS.encode("utf-8"))
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=308, routes 236, backup 69, health 308, sprite 60 OK")
+print("1. version ?v=309, routes 236, backup 69, health 309, sprite 60 OK")
 
 # --- 2a. L1 markers: allowlist helper + both application points. ---------
 assert "def _media_allowlist_ct(ct):" in MAIN
@@ -495,7 +495,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-280 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=308" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=309" in r.stdout, r.stdout
 assert "FAIL L1a. allowlist helper + application points" in r.stdout, r.stdout
 assert "FAIL L2a. setup returns otpauth_url only" in r.stdout, r.stdout
 assert "FAIL L3a. X-Robots-Tag noindex on /webapp/" in r.stdout, r.stdout
@@ -503,14 +503,14 @@ print("4b. node harness fails on pre-280 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=308") == 5, html.count("?v=308")
+assert html.count("?v=309") == 5, html.count("?v=309")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-tasks"' in html
 assert 'id="task-list"' in html
 assert 'id="challenge-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=308") == 6, served_js.count("?v=308")
+assert served_js.count("?v=309") == 6, served_js.count("?v=309")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "tjmPathPts" in served_js

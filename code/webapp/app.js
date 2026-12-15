@@ -69,6 +69,7 @@ const _vendorPromises = {};
 function loadVendor(src) {
   if (_vendorPromises[src]) return _vendorPromises[src];
   const p = new Promise((resolve) => {
+    if (!document.head) return resolve(false);
     const s = document.createElement("script");
     s.src = src;
     s.onload = () => resolve(true);
@@ -97,13 +98,27 @@ function loadVendorCSS(href) {
 // open, or quietly at idle after boot (whichever comes first),
 // so the Feed paints first and the mascot 3D still appears.
 let _gamesAssetsP = null;
+// Phase 309 (owner: mascot turned into a flat smiley): Three.js
+// loads promptly for the mascot alone — games.js stays lazy, so
+// most of the Phase 308 boot saving stands. The waiting state is
+// the static Nexa image, never the generic smiley.
+let _threeP = null;
+function ensureThree() {
+  if (_threeP) return _threeP;
+  _threeP = (async () => {
+    const ok = await loadVendor("vendor/three/three.min.js?v=309");
+    if (ok && !mascotTickFn
+        && typeof mascotInit3D === "function") mascotInit3D();
+    if (!ok) _threeP = null;  // allow a retry
+    return ok;
+  })();
+  return _threeP;
+}
 function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
-    const okThree = await loadVendor("vendor/three/three.min.js?v=308");
-    const okGames = await loadVendor("games.js?v=308");
-    if (okThree && !mascotTickFn
-        && typeof mascotInit3D === "function") mascotInit3D();
+    await ensureThree();
+    const okGames = await loadVendor("games.js?v=309");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -667,8 +682,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=308"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=308")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=309"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=309")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -845,8 +860,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=308"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=308")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=309"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=309")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -10147,6 +10162,10 @@ function bootOk() {
   // Games later is instant, without slowing first paint.
   const idle = window.requestIdleCallback
     || ((cb) => setTimeout(cb, 4000));
+  // Phase 309: Nexa first (short idle), games bundle after.
+  if (window.requestIdleCallback)
+    requestIdleCallback(() => { ensureThree(); }, { timeout: 800 });
+  else setTimeout(() => { ensureThree(); }, 800);
   idle(() => { ensureGamesAssets(); });
 }
 
@@ -10404,6 +10423,11 @@ $("gb-backdrop").onclick = closeSidebar;
 // same side. The spot persists in localStorage (nx_gb_pos).
 const gbBar = $("glassbar");
 let gbDrag = null, gbSuppressClick = false;
+function gbClampY(y, h) {
+  const lo = 170, hi = (h || 0) - 170;
+  if (hi <= lo) return Math.max(44, Math.min((h || 88) - 44, y));
+  return Math.max(lo, Math.min(hi, y));
+}
 function gbApplyPos(side, y) {
   gbBar.classList.toggle("gb-right", side === "right");
   gbBar.style.top = y + "px";
@@ -10413,8 +10437,7 @@ function gbRestorePos() {
     const p = JSON.parse(localStorage.getItem("nx_gb_pos") || "null");
     if (p && (p.side === "left" || p.side === "right") &&
         isFinite(p.y)) {
-      gbApplyPos(p.side, Math.max(44, Math.min(
-        window.innerHeight - 44, p.y)));
+      gbApplyPos(p.side, gbClampY(p.y, window.innerHeight));
     }
   } catch (e) {}
 }
@@ -10458,7 +10481,7 @@ function gbEndDrag(e) {
   }
   gbSuppressClick = true;
   const side = d.nx < window.innerWidth / 2 ? "left" : "right";
-  const y = Math.max(44, Math.min(window.innerHeight - 44, d.ny));
+  const y = gbClampY(d.ny, window.innerHeight);
   gbBar.style.left = "";
   gbBar.style.transform = "";
   gbApplyPos(side, y);
@@ -16337,16 +16360,19 @@ function mascotInit3D() {
     if (fallback) fallback.hidden = false;
   }
   try {
-    if (typeof THREE === "undefined" || !window.WebGLRenderingContext)
-      return showFallback();
+    // Phase 309: Three simply not loaded yet is a waiting state
+    // (static Nexa image shows) — only a genuine WebGL failure
+    // earns the fallback, and success must unhide the canvas.
+    if (typeof THREE === "undefined") return;
+    if (!window.WebGLRenderingContext) return showFallback();
     const renderer = new THREE.WebGLRenderer({
       canvas: canvas, alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(80, 80, false);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 20);
-    camera.position.set(0, 0.25, 4.2);
-    camera.lookAt(0, 0.25, 0);
+    camera.position.set(0, 0.15, 5.8);
+    camera.lookAt(0, 0.15, 0);
     scene.add(new THREE.AmbientLight(0xffffff, 1.0));
     const key = new THREE.DirectionalLight(0xffffff, 0.9);
     key.position.set(2, 3, 4);
@@ -16411,9 +16437,54 @@ function mascotInit3D() {
     smile.position.set(0, -0.3, 0.96);
     smile.rotation.set(-0.15, 0, Math.PI);
     head.add(smile);
-    head.scale.set(0.9, 0.9, 0.9);
-    head.position.y = -0.05;
-    scene.add(head);
+    // Phase 309 (owner: full complete mascot, same size): the
+    // whole body — head, fluffy body, arms, legs, feet — framed
+    // head-to-toe inside the same 40 px floating button.
+    const body = new THREE.Group();
+    head.scale.set(0.62, 0.62, 0.62);
+    head.position.y = 0.92;
+    body.add(head);
+    // Original colours (owner: as before) — sky-blue
+    // fluffy body, cream scarf like the source mascot.
+    const hoodie = fur;
+    const torso = new THREE.Mesh(
+      new THREE.SphereGeometry(0.62, 24, 18), hoodie);
+    torso.scale.set(1, 1.15, 0.82);
+    torso.position.y = -0.05;
+    body.add(torso);
+    const scarf = new THREE.Mesh(
+      new THREE.TorusGeometry(0.48, 0.16, 12, 24),
+      new THREE.MeshStandardMaterial({
+        color: CREAM, roughness: 0.95, metalness: 0 }));
+    scarf.rotation.x = Math.PI / 2.15;
+    scarf.position.y = 0.38;
+    body.add(scarf);
+    [-1, 1].forEach(side => {
+      const arm = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.16, 0.5, 6, 12), hoodie);
+      arm.position.set(side * 0.68, 0.02, 0.05);
+      arm.rotation.z = side * 0.5;
+      body.add(arm);
+      const hand = new THREE.Mesh(
+        new THREE.SphereGeometry(0.15, 14, 10), fur);
+      hand.position.set(side * 0.92, -0.38, 0.08);
+      body.add(hand);
+      const leg = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.17, 0.34, 6, 12),
+        new THREE.MeshStandardMaterial({
+          color: SKY, roughness: 0.9, metalness: 0 }));
+      leg.position.set(side * 0.3, -0.95, 0.02);
+      body.add(leg);
+      const shoe = new THREE.Mesh(
+        new THREE.SphereGeometry(0.2, 16, 12),
+        new THREE.MeshStandardMaterial({
+          color: CREAM, roughness: 0.8, metalness: 0 }));
+      shoe.scale.set(1, 0.55, 1.5);
+      shoe.position.set(side * 0.3, -1.32, 0.14);
+      body.add(shoe);
+    });
+    body.position.y = 0.08;
+    scene.add(body);
     // Gentle idle sway + bob. The loop only runs while the button
     // is on screen (mascotSync gates it); rAF already pauses in
     // background tabs, and document.hidden skips a stray frame.
@@ -16421,12 +16492,14 @@ function mascotInit3D() {
       mascotRAF = requestAnimationFrame(mascotTick);
       if (document.hidden) return;
       const s = t * 0.001;
-      head.rotation.y = Math.sin(s * 0.7) * 0.16;
+      body.rotation.y = Math.sin(s * 0.7) * 0.16;
       head.rotation.x = Math.sin(s * 0.5) * 0.05;
-      head.position.y = -0.05 + Math.sin(s * 1.4) * 0.05;
+      body.position.y = 0.08 + Math.sin(s * 1.4) * 0.05;
       renderer.render(scene, camera);
     }
     mascotTickFn = mascotTick;
+    canvas.hidden = false;
+    if (fallback) fallback.hidden = true;
     // Phase 246 (corrected): start only if the button is on
     // screen right now; mascotSync keeps it in step afterwards.
     mascotSync();

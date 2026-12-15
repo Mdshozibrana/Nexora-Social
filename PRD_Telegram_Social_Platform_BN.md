@@ -6978,3 +6978,23 @@ your profile; check loading speed and fix problems.
   telegram + app.js eager scripts. Commits a5768130 + this
   PRD numbers commit. Owner phone check pending: profile
   views section, faster first load, Games still opens.
+
+## Phase 309 — Mascot restore + sidebar overlap (2026-12-15)
+
+Owner screenshot: mascot showed as flat blue smiley; sidebar N
+card overlapped composer. Root cause: Phase 308 lazy Three meant
+mascotInit3D ran before THREE existed, showed the smiley fallback,
+and success never unhid the canvas — smiley stayed forever.
+
+- ensureThree(): Three.js loads promptly at short idle (800ms)
+  for the mascot alone; games.js stays lazy (most of 308 boot
+  saving stands). Waiting state is the static Nexa image, never
+  the generic smiley; fallback only on genuine WebGL failure;
+  success unhides canvas + hides fallback.
+- Full complete mascot body (head, fluffy body, arms, legs,
+  feet) framed head-to-toe in the SAME 40px floating button,
+  original colours (sky-blue fur, cream scarf/pom-pom), no
+  separate background — transparent, floats on the app UI.
+- Sidebar pill drag/restore clamped (gbClampY) clear of the
+  header/composer and bottom nav.
+- Version ?v=309. Regression 296/296 (pending live numbers).

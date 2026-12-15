@@ -5353,3 +5353,13 @@ html[data-theme] .drv-drift-btn.on { background: #0E7490; color: #FFFFFF; }
 .pv-section { margin: 12px 0; }
 .pv-head { font-weight: 600; font-size: 15px; margin: 4px 2px 8px; }
 .pv-head .ic { vertical-align: -3px; }
+
+/* Phase 309: mascot waiting/fallback state is Nexa herself. */
+.mascot-nexa-img { position: absolute; inset: 0; width: 100%;
+  height: 100%; object-fit: cover; border-radius: 12px; }
+/* Phase 309 (owner): no separate background behind the mascot —
+   Nexa floats directly on the app UI, fully transparent. */
+#mascot-btn { background: transparent; box-shadow: none;
+  border-radius: 12px; }
+#mascot-canvas { border-radius: 12px; background: transparent; }
+#mascot-fallback { background: transparent; border-radius: 12px; }
