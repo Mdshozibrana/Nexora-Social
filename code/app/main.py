@@ -12177,8 +12177,8 @@ async def my_export_send(user: models.User = Depends(current_user),
                       indent=1).encode("utf-8")
     sent = await notify.send_document(
         user.telegram_id, "nexora-export.json", data,
-        caption="🗂️ Your Nexora data export — everything Nexora "
-                "holds about your account.")
+        caption="🗂️ Your Nexora data export — profile, posts, "
+                "comments, points history and follow lists.")
     return {"sent": bool(sent)}
 
 
@@ -13953,7 +13953,7 @@ _NEXA_SYSTEM = (
     "designs. "
     "POINTS: daily tasks on the Tasks page — check-in 20 "
     "points, the follow task 10, the comment task 5, the react "
-    "task 10, the ad task 20, each once a day, press Claim. The "
+    "task 10, each once a day, press Claim; the ad task is paused ""while no ad provider is live. The "
     "balance and history are in Settings, under From your "
     "profile. A referral earns 20 points when the friend makes "
     "their first post. "
@@ -13974,7 +13974,7 @@ _NEXA_SYSTEM = (
     "manually in crypto and records the transaction; the points "
     "leave your balance when the request is approved. Never quote "
     "a points-to-money rate — the admin sets the amount. "
-    "TIPS: tap the ⭐ Tip button on any post or profile to tip "
+    "TIPS: tap Tip on any post (in the menu on reels) or profile to tip "
     "its creator with Telegram Stars (10, 50, 100, 250 or a "
     "custom amount up to 10000). The invoice arrives in the "
     "member's Telegram chat with the bot — the payment happens "
@@ -14031,7 +14031,7 @@ _NEXA_SYSTEM = (
     "(@nexora, verified) is followed by everyone and cannot "
     "be unfollowed or blocked. "
     "ACCOUNT: Settings has a Data Control section — there "
-    "you can download everything Nexora holds about you as a "
+    "you can download a copy of your main data (profile, posts, ""comments, points history and follow lists) as a "
     "JSON file, or have the bot send that file to your Telegram "
     "chat (best on phones). Deleting your account is asked "
     "there too, by typing DELETE. Under it sits the After "

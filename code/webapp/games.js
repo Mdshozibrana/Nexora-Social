@@ -1,7 +1,7 @@
 // Nexora Social — games (Phase 212 kept four; Phase 301 adds a
 // fifth — Archery, Forest Drive, Runner Rush, Island Plane
 // Landing, Highway Drive).
-// Pure client-side, no backend. The ten classic button-phone games
+// Pure client-side, no backend. The five games
 // (Snake, Tetris, Breakout, Memory, Pong, Space Invaders,
 // Minesweeper, Flappy, 2048, Pac-Man) were removed in Phase 212.
 const GameRegistry = [];

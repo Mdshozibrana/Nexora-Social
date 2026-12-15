@@ -10,7 +10,7 @@ HTML = open("webapp/index.html").read()
 for marker in ('property="og:title"',
                'property="og:description"',
                'property="og:image"',
-               "https://nexora-9pip.onrender.com/webapp/og-image.png",
+               "https://nexora-xfg0.onrender.com/webapp/og-image.png",
                'name="twitter:card" content="summary_large_image"',
                'name="description"'):
     assert marker in HTML, marker

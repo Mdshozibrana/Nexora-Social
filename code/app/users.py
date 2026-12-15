@@ -63,7 +63,8 @@ DRIP_TEXTS = (
     "React to the ones you like and save your favourites to find "
     "them again later.",
     "🎮 Games — Take a break and play. Follow the quest path and "
-    "try Archery, Forest Drive, Runner Rush, and Island Plane Landing.",
+    "try Archery, Forest Drive, Runner Rush, Island Plane Landing, "
+    "and Highway Drive.",
     "✅ Tasks — Do your daily tasks, earn points, and check in "
     "every day to keep your streak. Finish the Weekly Challenge "
     "to win a blue tick.",

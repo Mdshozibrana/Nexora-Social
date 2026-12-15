@@ -3,7 +3,7 @@
 string is English now; the member's own typed content, the Bengali
 input keywords Nexa matches on, the Bengali-digit normaliser, and
 comments/test quotes are untouched.
-1. Versions ?v=313, routes 236, backup 69, health 313, size ceiling.
+1. Versions ?v=314, routes 236, backup 69, health 314, size ceiling.
 2. No user-facing Bengali in app.js / index.html (comment-aware scan).
 3. No user-facing Bengali in main.py: the Nexa fallback holds Bengali
    only inside its has() input-match lists; elsewhere only comments,
@@ -100,21 +100,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=313, routes 236, backup 69, health 313. --------
-assert HTML.count("?v=313") == 5, HTML.count("?v=313")
+# --- 1. Version pins: ?v=314, routes 236, backup 69, health 314. --------
+assert HTML.count("?v=314") == 5, HTML.count("?v=314")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=313") == 6, JS.count("?v=313")
+assert JS.count("?v=314") == 6, JS.count("?v=314")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=313"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=314"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=313" in HTML
-assert "style.css?v=313" in HTML
-assert _health_version() == 313, _health_version()
+assert "games.js?v=314" in HTML
+assert "style.css?v=314" in HTML
+assert _health_version() == 314, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
-print("1. version ?v=313, routes 236, backup 69, health 313, size OK")
+print("1. version ?v=314, routes 236, backup 69, health 314, size OK")
 
 # --- 2. No user-facing Bengali in app.js / index.html. -------------------
 # A Bengali line is allowed only as a comment: a //-led line, or inside
@@ -220,7 +220,7 @@ assert "Tap “I'll donate” on a request" in JS
 assert '"BDT " + Number' in JS, "fmtTk must prefix BDT"
 assert '"BDT " + parseFloat' in JS, "rate-per-ad must prefix BDT"
 assert "Rate per 1,000 ads (BDT)" in HTML
-assert "The amounts are estimates" in HTML
+assert "No ad provider is live" in HTML
 assert "টাকার অঙ্কগুলো" not in HTML
 # The 236 upload strings stayed English.
 assert "Couldn't reach the server — tap to retry" in JS
@@ -263,10 +263,10 @@ print("8. harness OK (positive + negative control)")
 
 # --- 9. Served assets carry the English strings. --------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=313") == 5, html.count("?v=313")
+assert html.count("?v=314") == 5, html.count("?v=314")
 assert ("?v=27" + "0") not in html
 assert "Rate per 1,000 ads (BDT)" in html
-assert "The amounts are estimates" in html
+assert "No ad provider is live" in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("I'll donate",
                "Pay in the bot chat — the invoice came ",

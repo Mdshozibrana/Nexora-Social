@@ -7128,3 +7128,30 @@ app.js 672,849 B (ceiling 680,000, headroom 7,151), games.js
 sprite 60, admin sections 25, regression 300/300, served MD5s
 (app.js/style.css/games.js/index.html) match repo, CSP
 frame-src 'self' + Referrer-Policy/HSTS/nosniff/noindex present.
+
+## Phase 314 — Audit fixes 3: legal/copy truthfulness (15 Dec 2026)
+
+Owner-approved audit fix order, batch 3. Privacy Policy and Terms
+updated 15 December 2026: ipapi.co country lookup, 30s heartbeat
+activity, profile/post/story views, timezone, upload-failure
+diagnostics disclosed; "Nobody else receives your data" removed;
+map provider corrected to Leaflet/OpenStreetMap + Mapillary;
+screening copy corrected (videos/stories/DM photos checked when
+Gemini checker is on; Feed photos and Design posts not checked
+automatically); stories leave the story row after 24h and stay in
+account/highlights until deleted (claim corrected to behaviour —
+highlights replay originals); backups daily encrypted (was
+"weekly"). Terms gain section 6A: Services paid upfront, admin
+approve/reject, no automatic refund (rejected paid request ->
+message official account), timed vs earned blue ticks, Weekly
+tick-only prizes, 90-Day gift tick while ads not live, Stars tips
+to bot balance. 90-Day page shows no dollar amounts while
+ads_live is false (hero, today card, milestone labels, balance,
+gift picker, node status all gated; streak/gift copy instead).
+Stale copy fixed: meta/OG/Twitter "classic games" -> games, OG
+host nexora-9pip -> nexora-xfg0, Games hint five games, FAQ
+in-app upload + Tip location + Nexa location, mascot tips,
+onboarding drip lists Highway Drive (5 games), AdsGram admin
+earn copy (no provider live), export copy lists actual contents,
+Nexa manual ad task paused. Neighbours spot-checked (mascot,
+sidebar, games registry, health). Regression 301/301, ?v=314.
