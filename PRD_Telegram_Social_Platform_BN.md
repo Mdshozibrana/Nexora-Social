@@ -7268,3 +7268,9 @@ Mean saturation 0.321 (318) -> 0.426 (320); worst text
 contrast 4.60 across all palettes. Feature check: client
 wiring + server route/auth/smoke audit (details in report).
 Version ?v=320, regression 307.
+Live verified: shell 5x ?v=320 / 0x ?v=319, /health 200,
+served MD5s match repo, app.js 679,432 B, regression 307/307.
+Feature fixes: CSP watchdog hash, games Retry programmatic,
+mic/geo Permissions-Policy self, admin fold restore, feed
+retry-on-return, design error retry. Server check: no broken
+feature; client check: 6 items above fixed.
