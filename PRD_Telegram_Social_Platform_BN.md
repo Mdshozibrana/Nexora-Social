@@ -7190,3 +7190,19 @@ repo, admin sections 25, sprite 60, routes 236, backup tables 69,
 app.js 678,354 B (headroom 1,646 B under 680,000), games.js
 298,673 B. Boot deferred saving: games.js 84,969 B gzip no
 longer idle-preloaded. Commits 583e8b2b + PRD live-numbers commit.
+
+## Phase 316 — Two Aurora colour combos as themes (Dec 15, 2026)
+
+Owner-ordered from a lockscreen reference image: two new
+selectable themes in the existing Theme Colours system
+(colour combos only, no reference branding text/logo).
+Aurora Navy: deep navy #16324A + sage #5F7267 + deeper sage
+#3E7A5C + warm cream #EDE8DF. Aurora Wine: burgundy #6E2B3A
++ grey #6F6F6F + rose #9A4A5E + pale #EFE3E6. Deeper sage /
+rose tints keep the accent gradient's white button text
+>= 4.5:1 on both ends (navy 5.07/13.21, wine 5.97/10.15);
+ink/card 10.83 and 8.12, dim/card 4.96 and 4.82, accent-text,
+ink on bg/chip/tile all >= 4.5 (phase316_proof.js). Palette
+count 33 -> 35; existing themes and the default unchanged;
+pick persists per account (localStorage + /me/theme).
+Regression 303/303, ?v=316.

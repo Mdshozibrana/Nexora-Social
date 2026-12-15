@@ -61,13 +61,13 @@ for _i in range(_tp, len(JS)):
             break
 assert _end is not None
 ids = re.findall(r'\{ id: "([a-z0-9-]+)", name: ', JS[_tp:_end])
-assert len(ids) == 33, len(ids)
-assert len(set(ids)) == 33
+assert len(ids) == 35, len(ids)
+assert len(set(ids)) == 35
 # the new ids are valid theme saves (Phase 96 id rule)
 import re as _re2
 for pid in NEW:
     assert _re2.match(r"^[a-z0-9][a-z0-9-]{0,39}$", pid)
-assert "app.js?v=315" in HTML and "style.css?v=315" in HTML
+assert "app.js?v=316" in HTML and "style.css?v=316" in HTML
 print("static contract OK")
 
 def make_init_data(user):

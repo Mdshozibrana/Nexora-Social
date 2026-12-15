@@ -112,7 +112,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=315");
+    const ok = await loadVendor("vendor/three/three.min.js?v=316");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -124,7 +124,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=315");
+    const okGames = await loadVendor("games.js?v=316");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -702,8 +702,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=315"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=315")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=316"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=316")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -880,8 +880,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=315"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=315")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=316"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=316")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -4571,6 +4571,14 @@ const THEME_PALETTES = [
   { id: "avocado", name: "Avocado",
     stops: ["#0E2010", "#253C1B", "#3E5B2E", "#5B7F49",
             "#83A56D", "#E5EDDE"] },
+  // Phase 316: two Aurora colour combos from the owner's
+  // lockscreen reference (Dec 15) — navy/cream/sage and
+  // burgundy/grey. Deeper sage + rose tints added so the
+  // accent gradient keeps white button text >= 4.5:1.
+  { id: "aurora-navy", name: "Aurora Navy",
+    stops: ["#16324A", "#5F7267", "#3E7A5C", "#EDE8DF"] },
+  { id: "aurora-wine", name: "Aurora Wine",
+    stops: ["#6E2B3A", "#6F6F6F", "#9A4A5E", "#EFE3E6"] },
 ];
 const TH_WHITE = [255, 255, 255], TH_BLACK = [0, 0, 0];
 function thRgb(hex) {
@@ -16325,7 +16333,7 @@ const MASCOT_TIPS_BY_VIEW = {
   ],
   profile: [
     "Your level and badges live in Settings — open “My level”.",
-    "Change your look in Settings → Theme — 33 shades to pick from.",
+    "Change your look in Settings → Theme — 35 shades to pick from.",
     "Your QR code is in Settings → My QR — others can scan it to find you.",
   ],
   saved: [
@@ -16377,7 +16385,7 @@ const MASCOT_TIPS_BY_VIEW = {
     "Only posts with likes, comments or views in the last 7 days can trend.",
   ],
   settings: [
-    "Theme: pick one of 33 shades — the whole app follows it.",
+    "Theme: pick one of 35 shades — the whole app follows it.",
     "Notification prefs has 10 switches — likes, comments, follows, tips, messages, system, follow requests, blood, skills and mentions.",
     "Payout wallet: save a TON, Gram or USDT address, then request a payout in points.",
     "App PIN in Settings locks the app — every open asks for your 4-digit PIN.",
