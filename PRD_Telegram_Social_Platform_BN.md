@@ -7030,3 +7030,28 @@ antenna + cream pom-pom, big eyes, full body).
   regression 297/297 (284 full run + 13 BOT-pin suites re-passed
   standalone after pin fix, disclosed; one runtime restart
   resumed from .ok at 31/297). Commits 5dbdfe63 + PRD numbers.
+
+## Phase 311 — Sidebar free drag back + original mascot (Dec 15, 2026)
+
+Owner screenshot Dec 15 ~12:24 Dhaka: sidebar could not be
+dragged anywhere like before; add back the mascot that was
+there from the start.
+
+- Sidebar: free dragging restored anywhere on screen. The
+  Phase 309 centre clamp (170..h-170) and Phase 310 lower-zone
+  clamp + compact low tab are removed. Only screen-edge safety
+  remains (centre clamped 44..h-44, the original Phase 48
+  rule); snap to nearer edge on release; position persists in
+  nx_gb_pos.
+- Mascot: ORIGINAL pre-308 mascot restored from git history
+  (5f7555d3): 40x40 round floating button, right 12px bottom
+  86px, canvas 80x80, camera fov 38 aspect 1 at (0,0.25,4.2),
+  head scale 0.9 at y -0.05, sky-blue fur 0x8ED4F7, cream
+  pom-pom, button eyes 0.13, stitched smile, sway/bob. The
+  309/310 full-body rebuild is removed. Phase 309 loading fix
+  kept: Three loads promptly for the mascot, waiting state is
+  the Nexa image, success unhides canvas, fallback only on
+  genuine WebGL failure.
+- Version ?v=311. Routes 236, backup tables 69, sprite 60,
+  admin sections 25 — unchanged.
+- Live numbers: filled after deployment verification.

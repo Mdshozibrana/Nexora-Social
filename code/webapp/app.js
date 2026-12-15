@@ -106,7 +106,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=310");
+    const ok = await loadVendor("vendor/three/three.min.js?v=311");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -118,7 +118,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=310");
+    const okGames = await loadVendor("games.js?v=311");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -682,8 +682,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=310"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=310")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=311"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=311")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -860,8 +860,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=310"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=310")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=311"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=311")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -10424,12 +10424,10 @@ $("gb-backdrop").onclick = closeSidebar;
 const gbBar = $("glassbar");
 let gbDrag = null, gbSuppressClick = false;
 function gbClampY(y, h) {
-  // Phase 310 (owner screenshot): the pill covered the composer.
-  // Centre stays in the lower zone, clear of header + composer.
-  const hi = (h || 0) - 150;
-  const lo = Math.min(460, hi);
-  if (hi <= 120) return Math.max(70, hi);
-  return Math.max(lo, Math.min(hi, y));
+  // Phase 311 (owner: sidebar must drag anywhere like before):
+  // free drag restored — only screen-edge safety so the pill
+  // cannot be lost off-screen (original Phase 48 clamp).
+  return Math.max(44, Math.min((h || 88) - 44, y));
 }
 function gbApplyPos(side, y) {
   gbBar.classList.toggle("gb-right", side === "right");
@@ -16363,19 +16361,19 @@ function mascotInit3D() {
     if (fallback) fallback.hidden = false;
   }
   try {
-    // Phase 309: Three simply not loaded yet is a waiting state
-    // (static Nexa image shows) — only a genuine WebGL failure
-    // earns the fallback, and success must unhide the canvas.
+    // Phase 311: original mascot restored; Phase 309
+    // loading fix kept — Three not loaded yet is a waiting
+    // state, only genuine WebGL failure earns the fallback.
     if (typeof THREE === "undefined") return;
     if (!window.WebGLRenderingContext) return showFallback();
     const renderer = new THREE.WebGLRenderer({
       canvas: canvas, alpha: true, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(176, 236, false);
+    renderer.setSize(80, 80, false);
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, 88 / 118, 0.1, 20);
-    camera.position.set(0, 0.28, 5.6);
-    camera.lookAt(0, 0.28, 0);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 20);
+    camera.position.set(0, 0.25, 4.2);
+    camera.lookAt(0, 0.25, 0);
     scene.add(new THREE.AmbientLight(0xffffff, 1.0));
     const key = new THREE.DirectionalLight(0xffffff, 0.9);
     key.position.set(2, 3, 4);
@@ -16405,14 +16403,10 @@ function mascotInit3D() {
       head.add(tuft);
     });
     // Curved antenna + cream pom-pom on top.
-    // Phase 310 (owner reference: post #12 character): curly
-    // spiral antenna ending in the cream pom-pom.
     const antCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(0, 0.82, 0.05),
-      new THREE.Vector3(0.05, 1.12, 0.05),
-      new THREE.Vector3(0.34, 1.24, 0.05),
-      new THREE.Vector3(0.30, 1.44, 0.05),
-      new THREE.Vector3(0.52, 1.42, 0.05)
+      new THREE.Vector3(0.12, 1.18, 0.05),
+      new THREE.Vector3(0.42, 1.36, 0.05)
     ]);
     head.add(new THREE.Mesh(
       new THREE.TubeGeometry(antCurve, 12, 0.045, 8), fur));
@@ -16420,14 +16414,14 @@ function mascotInit3D() {
       new THREE.SphereGeometry(0.17, 16, 12),
       new THREE.MeshStandardMaterial({
         color: CREAM, roughness: 0.9, metalness: 0 }));
-    pom.position.set(0.56, 1.40, 0.05);
+    pom.position.set(0.42, 1.36, 0.05);
     head.add(pom);
     // Big black button eyes (+ tiny glints) and the stitched smile.
     const eyeMat = new THREE.MeshStandardMaterial({
       color: 0x1a1a1a, roughness: 0.35, metalness: 0 });
     [-0.36, 0.36].forEach(x => {
       const eye = new THREE.Mesh(
-        new THREE.SphereGeometry(0.155, 16, 12), eyeMat);
+        new THREE.SphereGeometry(0.13, 16, 12), eyeMat);
       eye.position.set(x, 0.15, 0.95);
       eye.scale.z = 0.6;
       head.add(eye);
@@ -16437,16 +16431,6 @@ function mascotInit3D() {
       glint.position.set(x - 0.04, 0.21, 1.0);
       head.add(glint);
     });
-    // Phase 310: rosy cheeks like the reference character.
-    const cheekMat = new THREE.MeshStandardMaterial({
-      color: 0x5FA8DC, roughness: 0.9, metalness: 0 });
-    [-0.55, 0.55].forEach(x => {
-      const cheek = new THREE.Mesh(
-        new THREE.SphereGeometry(0.14, 14, 10), cheekMat);
-      cheek.position.set(x, -0.18, 0.82);
-      cheek.scale.set(1, 0.75, 0.35);
-      head.add(cheek);
-    });
     const smile = new THREE.Mesh(
       new THREE.TorusGeometry(0.2, 0.032, 8, 20, Math.PI),
       new THREE.MeshStandardMaterial({
@@ -16454,63 +16438,9 @@ function mascotInit3D() {
     smile.position.set(0, -0.3, 0.96);
     smile.rotation.set(-0.15, 0, Math.PI);
     head.add(smile);
-    // Phase 309 full body; Phase 310 (owner: "সাইজ বড় করো"):
-    // whole body head-to-toe in a big 88x118 floating frame,
-    // clearly visible like the post #12 character.
-    const body = new THREE.Group();
-    head.scale.set(0.62, 0.62, 0.62);
-    head.position.y = 0.92;
-    body.add(head);
-    // Original colours (owner: as before) — sky-blue
-    // fluffy body, cream scarf like the source mascot.
-    const hoodie = fur;
-    const torso = new THREE.Mesh(
-      new THREE.SphereGeometry(0.62, 24, 18), hoodie);
-    torso.scale.set(1, 1.15, 0.82);
-    torso.position.y = -0.05;
-    body.add(torso);
-    const scarf = new THREE.Mesh(
-      new THREE.TorusGeometry(0.48, 0.16, 12, 24),
-      new THREE.MeshStandardMaterial({
-        color: CREAM, roughness: 0.95, metalness: 0 }));
-    scarf.rotation.x = Math.PI / 2.15;
-    scarf.position.y = 0.38;
-    body.add(scarf);
-    // Phase 310: cream scarf tail hanging at the front.
-    const scarfTail = new THREE.Mesh(
-      new THREE.BoxGeometry(0.26, 0.55, 0.1),
-      scarf.material);
-    scarfTail.position.set(0.28, 0.02, 0.52);
-    scarfTail.rotation.z = 0.12;
-    body.add(scarfTail);
-    [-1, 1].forEach(side => {
-      const arm = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.16, 0.5, 6, 12), hoodie);
-      // Phase 310: right arm raised in a wave, like post #12.
-      const wave = side > 0;
-      arm.position.set(side * 0.68, wave ? 0.34 : 0.02, 0.05);
-      arm.rotation.z = wave ? -2.35 : side * 0.5;
-      body.add(arm);
-      const hand = new THREE.Mesh(
-        new THREE.SphereGeometry(0.15, 14, 10), fur);
-      hand.position.set(wave ? 1.02 : side * 0.92,
-                        wave ? 0.72 : -0.38, 0.08);
-      body.add(hand);
-      const leg = new THREE.Mesh(
-        new THREE.CapsuleGeometry(0.17, 0.34, 6, 12),
-        new THREE.MeshStandardMaterial({
-          color: SKY, roughness: 0.9, metalness: 0 }));
-      leg.position.set(side * 0.3, -0.95, 0.02);
-      body.add(leg);
-      // Phase 310: fluffy blue feet like the reference.
-      const shoe = new THREE.Mesh(
-        new THREE.SphereGeometry(0.2, 16, 12), fur);
-      shoe.scale.set(1, 0.55, 1.5);
-      shoe.position.set(side * 0.3, -1.32, 0.14);
-      body.add(shoe);
-    });
-    body.position.y = 0.08;
-    scene.add(body);
+    head.scale.set(0.9, 0.9, 0.9);
+    head.position.y = -0.05;
+    scene.add(head);
     // Gentle idle sway + bob. The loop only runs while the button
     // is on screen (mascotSync gates it); rAF already pauses in
     // background tabs, and document.hidden skips a stray frame.
@@ -16518,14 +16448,14 @@ function mascotInit3D() {
       mascotRAF = requestAnimationFrame(mascotTick);
       if (document.hidden) return;
       const s = t * 0.001;
-      body.rotation.y = Math.sin(s * 0.7) * 0.16;
+      head.rotation.y = Math.sin(s * 0.7) * 0.16;
       head.rotation.x = Math.sin(s * 0.5) * 0.05;
-      body.position.y = 0.08 + Math.sin(s * 1.4) * 0.05;
+      head.position.y = -0.05 + Math.sin(s * 1.4) * 0.05;
       renderer.render(scene, camera);
     }
-    mascotTickFn = mascotTick;
     canvas.hidden = false;
     if (fallback) fallback.hidden = true;
+    mascotTickFn = mascotTick;
     // Phase 246 (corrected): start only if the button is on
     // screen right now; mascotSync keeps it in step afterwards.
     mascotSync();

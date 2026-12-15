@@ -109,7 +109,7 @@ seg = JS[JS.index("// ---------- Phase 156:"):]
 # 1. Markup: canvas + fallback, no image anywhere, Three.js vendored.
 assert 'id="mascot-wrap"' in HTML
 assert 'id="mascot-btn"' in HTML
-assert '<canvas id="mascot-canvas" width="176" height="236"' in HTML
+assert '<canvas id="mascot-canvas" width="80" height="80"' in HTML
 assert 'id="mascot-fallback"' in HTML
 assert '<div id="mascot-bubble" hidden>' in HTML
 assert 'id="mascot-tip"' in HTML and 'id="mascot-close"' in HTML
@@ -119,7 +119,7 @@ assert not os.path.exists("webapp/assets/mascot-head.webp")
 wrap = HTML[HTML.index('id="mascot-wrap"'):]
 wrap = wrap[:wrap.index("</div>\n</div>") + len("</div>\n</div>")]
 assert 'class="mascot-nexa-img"' in wrap  # Phase 309 waiting state
-assert "vendor/three/three.min.js?v=310" in HTML
+assert "vendor/three/three.min.js?v=311" in HTML
 three = open("webapp/vendor/three/three.min.js").read()
 assert len(three) > 500 * 1024, len(three)
 assert "WebGLRenderer" in three and "REVISION" in three
@@ -298,7 +298,7 @@ assert "museum" not in JS.lower() and "museum" not in HTML.lower()
 print("neighbours OK (Blood, Nearby, composer, glassbar, feed photos)")
 
 # 10. Version.
-assert HTML.count("?v=310") == 5, HTML.count("?v=310")
+assert HTML.count("?v=311") == 5, HTML.count("?v=311")
 assert "?v=15" + "5" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=310"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=311"' in BOT
 print("PHASE 156 OK")

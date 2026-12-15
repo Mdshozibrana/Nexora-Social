@@ -75,27 +75,27 @@ CAROL = H(703, "Carol", "carol310")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=310") == 5, HTML.count("?v=310")
-assert ("?v=30" + "9") not in HTML
-assert JS.count("?v=310") == 6, JS.count("?v=310")
-assert ("?v=30" + "9") not in JS
-assert 'menu_url.rstrip("/") + "/?v=310"' in BOT
-assert ("/?v=30" + "9") not in BOT
-assert _health_version() == 310, _health_version()
+assert HTML.count("?v=311") == 5, HTML.count("?v=311")
+assert ("?v=31" + "0") not in HTML
+assert JS.count("?v=311") == 6, JS.count("?v=311")
+assert ("?v=31" + "0") not in JS
+assert 'menu_url.rstrip("/") + "/?v=311"' in BOT
+assert ("/?v=31" + "0") not in BOT
+assert _health_version() == 311, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=310, routes 236, backup 69, health 310 OK")
+print("1. version ?v=311, routes 236, backup 69, health 311 OK")
 
 # --- 2. Mascot restore wiring ---------------------------------------------
 assert '<script src="games.js' not in HTML
 assert '<script src="vendor/three' not in HTML
 for marker in ("function ensureThree()",
-               'loadVendor("vendor/three/three.min.js?v=310")',
-               'loadVendor("games.js?v=310")',
+               'loadVendor("vendor/three/three.min.js?v=311")',
+               'loadVendor("games.js?v=311")',
                "await ensureThree();",
                "requestIdleCallback(() => { ensureThree(); }, { timeout: 800 })",
                "idle(() => { ensureGamesAssets(); });",
@@ -103,8 +103,7 @@ for marker in ("function ensureThree()",
                "canvas.hidden = false;",
                "if (fallback) fallback.hidden = true;",
                "if (!window.WebGLRenderingContext) return showFallback();",
-               "whole body head-to-toe", "Original colours", "CapsuleGeometry",
-               "body.add(torso)", "scene.add(body)",
+               "renderer.setSize(80, 80, false);", "scene.add(head)",
                "function gbClampY(y, h)",
                "gbApplyPos(p.side, gbClampY(p.y, window.innerHeight))",
                "const y = gbClampY(d.ny, window.innerHeight);"):
@@ -112,22 +111,10 @@ for marker in ("function ensureThree()",
 assert 'class="mascot-nexa-img" src="nexa/wave.webp"' in HTML
 assert 'id="mascot-fallback" hidden' not in HTML
 assert ".mascot-nexa-img" in CSS
-assert "#mascot-btn { background: transparent; box-shadow: none;" in CSS
-assert "#mascot-fallback { background: transparent;" in CSS
-# Phase 310: bigger 88x118 frame (owner overrode same-size).
-assert "#mascot-btn { width: 88px; height: 118px;" in CSS
-assert "#mascot-canvas { width: 88px; height: 118px; }" in CSS
-assert "#mascot-wrap { right: 8px; bottom: 82px; }" in CSS
-assert '<canvas id="mascot-canvas" width="176" height="236"' in HTML
-for marker in ("renderer.setSize(176, 236, false);",
-               "PerspectiveCamera(38, 88 / 118, 0.1, 20)",
-               "curly", "rosy cheeks", "scarf tail",
-               "right arm raised in a wave", "fluffy blue feet",
-               "const lo = Math.min(460, hi);"):
-    assert marker in JS, marker
-assert "#glassbar:not(.open) .gb-sec," in CSS
-assert "#glassbar { top: 68%; }" in CSS
-print("2. mascot 88x118 reference look, pill compact+low OK")
+# Phase 311 superseded 310: original mascot + free drag back.
+assert '<canvas id="mascot-canvas" width="80" height="80"' in HTML
+assert "return Math.max(44, Math.min((h || 88) - 44, y));" in JS
+print("2. mascot/pill superseded by 311 OK")
 
 # --- 3. Neighbours ---------------------------------------------------------
 assert GAMES.count("registerGame({") == 5
@@ -158,7 +145,7 @@ print("4b. node harness fails on pre-310 files OK")
 
 # --- 5. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=310") == 5
+assert html.count("?v=311") == 5
 assert '<script src="games.js' not in html
 served_js = c.get("/webapp/app.js").text
 assert "ensureThree" in served_js and "gbClampY" in served_js

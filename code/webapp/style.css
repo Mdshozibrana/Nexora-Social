@@ -5354,30 +5354,8 @@ html[data-theme] .drv-drift-btn.on { background: #0E7490; color: #FFFFFF; }
 .pv-head { font-weight: 600; font-size: 15px; margin: 4px 2px 8px; }
 .pv-head .ic { vertical-align: -3px; }
 
-/* Phase 309: mascot waiting/fallback state is Nexa herself. */
+/* Phase 311 (owner): original mascot + free-drag sidebar back.
+   Mascot is the original 40x40 round floating button (right
+   12px, bottom 86px base rules); waiting state shows Nexa. */
 .mascot-nexa-img { position: absolute; inset: 0; width: 100%;
-  height: 100%; object-fit: cover; border-radius: 12px; }
-/* Phase 309 (owner): no separate background behind the mascot —
-   Nexa floats directly on the app UI, fully transparent. */
-#mascot-btn { background: transparent; box-shadow: none;
-  border-radius: 12px; }
-#mascot-canvas { border-radius: 12px; background: transparent; }
-#mascot-fallback { background: transparent; border-radius: 12px; }
-
-/* Phase 310 (owner: mascot bigger, like before; pill off composer).
-   Mascot 88x118 portrait frame (was 40x40), transparent, bottom-
-   right above nav, never edge-clipped. */
-#mascot-wrap { right: 8px; bottom: 82px; }
-#mascot-btn { width: 88px; height: 118px; overflow: visible; }
-#mascot-canvas { width: 88px; height: 118px; }
-#mascot-bubble { right: 96px; bottom: 10px; }
-.mascot-nexa-img { object-fit: contain; }
-body.chat-open #mascot-wrap { bottom: 150px; }
-/* Collapsed sidebar pill is a compact edge tab (logo + chevron);
-   rail rows live in the open panel. Default spot sits low, clear
-   of the Feed composer; drag clamp keeps it in the lower zone. */
-#glassbar { top: 68%; }
-#glassbar:not(.open) .gb-item,
-#glassbar:not(.open) .gb-sec,
-#glassbar:not(.open) .gb-foot { display: none; }
-#glassbar:not(.open) .gb-head { margin-bottom: 0; }
+  height: 100%; object-fit: cover; }
