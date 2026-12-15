@@ -327,6 +327,7 @@ except DBAPIError as exc:
         raise
 
 app = FastAPI(title=settings.APP_NAME)
+_GZ_CACHE = {}  # Phase 315: static gzip memo
 
 
 @app.middleware("http")
@@ -352,11 +353,26 @@ async def webapp_no_cache(request, call_next):
         # indexed — noindex on every /webapp/ response. Header-only;
         # the shell bytes and the Telegram WebView boot are unchanged.
         response.headers["X-Robots-Tag"] = "noindex"
-        if path.endswith((".js", ".css")):
+        # Phase 315 (audit perf): only VERSIONED (?v=N) js/css may
+        # cache hard — an unversioned URL must revalidate, or a
+        # deploy could be masked for a week. Static images get a
+        # day (Nexa WebPs/og-image were no-cache before).
+        if path.endswith((".js", ".css")) and \
+                "v=" in request.url.query:
             response.headers["Cache-Control"] = \
-                "public, max-age=604800"
+                "public, max-age=604800, immutable"
+        elif path.endswith((".webp", ".png", ".jpg", ".jpeg",
+                            ".svg", ".ico")):
+            response.headers["Cache-Control"] = \
+                "public, max-age=86400"
         else:
             response.headers["Cache-Control"] = "no-cache"
+    elif response.headers.get("content-type", "").startswith(
+            "application/json") and \
+            "cache-control" not in response.headers:
+        # Phase 315: API JSON is per-member — never store it in a
+        # shared cache; revalidate every time.
+        response.headers["Cache-Control"] = "private, no-cache"
     if "gzip" in request.headers.get("accept-encoding", "") \
             and request.method in ("GET", "POST") \
             and response.status_code == 200 \
@@ -383,11 +399,32 @@ async def webapp_no_cache(request, call_next):
                        ("content-length", "content-encoding")}
             background = getattr(response, "background", None)
             if len(body) >= 1024:
-                import gzip as _gz
-                packed = _gz.compress(body, compresslevel=6)
+                # Phase 315: memoise gzip of static webapp bodies
+                # (keyed by path+length+hash) instead of recomputing
+                # app.js/style.css compression on every request.
+                packed = None
+                if path.startswith("/webapp"):
+                    import hashlib as _hl
+                    key = (path, len(body),
+                           _hl.md5(body).hexdigest())
+                    packed = _GZ_CACHE.get(key)
+                    if packed is None:
+                        import gzip as _gz
+                        packed = _gz.compress(body, compresslevel=6)
+                        if len(_GZ_CACHE) > 64:
+                            _GZ_CACHE.clear()
+                        _GZ_CACHE[key] = packed
+                else:
+                    import gzip as _gz
+                    packed = _gz.compress(body, compresslevel=6)
                 if len(packed) < len(body):
                     if "etag" in headers:
-                        headers["etag"] = headers["etag"] + "-gz"
+                        # Phase 315: keep the ETag a valid quoted
+                        # string ("abc-gz", not "abc"-gz).
+                        _et = headers["etag"]
+                        headers["etag"] = (_et[:-1] + '-gz"'
+                                           if _et.endswith('"')
+                                           else _et + "-gz")
                     headers["Content-Encoding"] = "gzip"
                     headers["Content-Length"] = str(len(packed))
                     headers["Vary"] = "Accept-Encoding"
@@ -1718,6 +1755,23 @@ def suggested_users(limit: int = 10, user: models.User = Depends(current_user),
     following_ids = {f.following_id for f in db.query(models.Follow)
                      .filter_by(follower_id=user.telegram_id).all()}
     rows = db.query(models.User).filter_by(is_banned=False).all()
+    # Phase 315 (audit perf): was 3 queries PER candidate over the
+    # whole user table — now follower/post counts and mutuals are
+    # three batched queries total. Ranking/reasons unchanged.
+    _fc = dict(db.query(models.Follow.following_id, func.count())
+               .group_by(models.Follow.following_id).all())
+    _pc = dict(db.query(models.Post.user_id, func.count())
+               .filter(models.Post.is_deleted == False,
+                       models.Post.type != "repost")
+               .group_by(models.Post.user_id).all())
+    _mutual = {}
+    if following_ids:
+        for fid, tid in db.query(
+                models.Follow.follower_id,
+                models.Follow.following_id).filter(
+                models.Follow.follower_id.in_(following_ids)).all():
+            _mutual.setdefault(tid, []).append(fid)
+    _names = {u.telegram_id: u.first_name for u in rows}
     out = []
     for cand in rows:
         if cand.telegram_id == user.telegram_id:
@@ -1728,21 +1782,13 @@ def suggested_users(limit: int = 10, user: models.User = Depends(current_user),
             continue
         if cand.telegram_id in muted:
             continue
-        followers = db.query(models.Follow).filter_by(
-            following_id=cand.telegram_id).count()
+        followers = _fc.get(cand.telegram_id, 0)
         if cand.telegram_id == OFFICIAL_ID:
             followers += OFFICIAL_FOLLOWER_BASE
-        posts = db.query(models.Post).filter_by(
-            user_id=cand.telegram_id, is_deleted=False).filter(models.Post.type != "repost").count()
-        mutual_ids = []
-        if following_ids:
-            mutual_ids = [f.follower_id for f in db.query(models.Follow)
-                          .filter_by(following_id=cand.telegram_id).all()
-                          if f.follower_id in following_ids]
-        mutual_name = ""
-        if mutual_ids:
-            mu = db.get(models.User, mutual_ids[0])
-            mutual_name = mu.first_name if mu else ""
+        posts = _pc.get(cand.telegram_id, 0)
+        mutual_ids = _mutual.get(cand.telegram_id, [])
+        mutual_name = _names.get(mutual_ids[0], "") \
+            if mutual_ids else ""
         if mutual_ids and mutual_name:
             reason = ("Followed by " + mutual_name
                       if len(mutual_ids) == 1 else
@@ -1819,8 +1865,13 @@ def _mention_list(db, p):
     """Phase 170: the @mentions on a post — username + id, for
     the tappable links the client renders in the caption."""
     out = []
-    for m in db.query(models.Mention).filter_by(post_id=p.id).all():
-        u = db.get(models.User, m.mentioned_id)
+    _ms = db.query(models.Mention).filter_by(post_id=p.id).all()
+    # Phase 315: one batched user lookup, not one per mention.
+    _us = {u.telegram_id: u for u in db.query(models.User).filter(
+        models.User.telegram_id.in_(
+            [m.mentioned_id for m in _ms] or [-1])).all()}
+    for m in _ms:
+        u = _us.get(m.mentioned_id)
         if u is not None and u.username:
             out.append({"telegram_id": u.telegram_id,
                         "username": u.username})
@@ -3162,7 +3213,8 @@ def _run_scheduled_sweep():
         rows = db.query(models.ScheduledPost).filter(
             models.ScheduledPost.status.in_(["pending", "publishing"]),
             models.ScheduledPost.scheduled_at <= now).order_by(
-            models.ScheduledPost.scheduled_at.asc()).all()
+            models.ScheduledPost.scheduled_at.asc()) \
+            .limit(100).all()  # Phase 315 bound
         for row in rows:
             _publish_scheduled_row(db, row)
 
@@ -3672,7 +3724,8 @@ def list_collections(post_id: int = 0,
     _enforce_rate("saved", f"u{user.telegram_id}")
     rows = db.query(models.SavedCollection).filter_by(
         user_id=user.telegram_id) \
-        .order_by(models.SavedCollection.id.desc()).all()
+        .order_by(models.SavedCollection.id.desc()) \
+        .limit(200).all()  # Phase 315 bound
     has_post = None
     if post_id:
         has_post = {r[0] for r in db.query(
@@ -5092,7 +5145,8 @@ def my_follow_requests(user: models.User = Depends(current_user),
     """Incoming pending follow requests, newest first."""
     rows = db.query(models.FollowRequest).filter_by(
         target_id=user.telegram_id, status="pending") \
-        .order_by(models.FollowRequest.id.desc()).all()
+        .order_by(models.FollowRequest.id.desc()) \
+        .limit(200).all()  # Phase 315 bound
     return {"follow_requests": [follow_request_dict(db, r) for r in rows]}
 
 
@@ -5235,7 +5289,7 @@ def my_hashtags(user: models.User = Depends(current_user),
     number of live original posts carrying it."""
     rows = db.query(models.HashtagFollow).filter_by(
         user_id=user.telegram_id).order_by(
-            models.HashtagFollow.id.desc()).all()
+            models.HashtagFollow.id.desc()).limit(200).all()
     out = []
     for f in rows:
         n = db.query(models.Post).filter_by(is_deleted=False).filter(
@@ -5506,7 +5560,8 @@ def list_blood_requests(group: str = "", status: str = "open",
         models.BloodRequest.status == st)
     if g is not None:
         q = q.filter(models.BloodRequest.blood_group == g)
-    rows = q.order_by(models.BloodRequest.id.desc()).all()
+    rows = q.order_by(models.BloodRequest.id.desc()) \
+        .limit(200).all()  # Phase 315 bound
     hidden = _block_related_ids(db, user.telegram_id)
     muted = _muted_ids(db, user.telegram_id)
     out = []
@@ -5655,7 +5710,7 @@ def _skill_members(db, viewer_id, q=None, kind=None, skill=None):
     hidden = _block_related_ids(db, viewer_id)
     muted = _muted_ids(db, viewer_id)
     rows = db.query(models.SkillEntry).order_by(
-        models.SkillEntry.id.desc()).all()
+        models.SkillEntry.id.desc()).limit(500).all()
     qlow = (q or "").strip().lower() or None
     slow = (skill or "").strip().lower() or None
     by_user = {}
@@ -11113,7 +11168,9 @@ def list_designs(cursor: int = 0, limit: int = 20, similar_to: int = 0,
             return (match, min(d.like_count or 0, 20), d.id)
 
         ranked = sorted(
-            (d for d in db.query(models.Design).all()
+            (d for d in db.query(models.Design)
+             .order_by(models.Design.id.desc())
+             .limit(1000).all()  # Phase 315 bound
              if d.id != seed.id), key=sim_key, reverse=True)
         rows = ranked[cursor:cursor + limit]
         next_cursor = cursor + limit \
@@ -11123,8 +11180,11 @@ def list_designs(cursor: int = 0, limit: int = 20, similar_to: int = 0,
             # Phase 116: a shuffled load pages by OFFSET over the
             # shuffled newest-first list — keyset paging cannot
             # shuffle, and the seed keeps one load stable.
-            ranked = sorted(db.query(models.Design).all(),
-                            key=lambda d: d.id, reverse=True)
+            ranked = sorted(
+                db.query(models.Design)
+                .order_by(models.Design.id.desc())
+                .limit(1000).all(),  # Phase 315 bound
+                key=lambda d: d.id, reverse=True)
             random.Random(shuffle).shuffle(ranked)
             rows = ranked[cursor:cursor + limit]
             next_cursor = cursor + limit \
@@ -13097,13 +13157,19 @@ def conversations(user: models.User = Depends(current_user),
     ).order_by(models.Message.id.desc()).limit(1000).all()
     convs = {}
     order = []
+    # Phase 315: batch the per-conversation user lookups.
+    _others = {(m.recipient_id if m.sender_id == me
+                else m.sender_id) for m in rows}
+    _users = {u.telegram_id: u for u in db.query(models.User)
+              .filter(models.User.telegram_id.in_(
+                  _others or [-1])).all()}
     for m in rows:
         other = m.recipient_id if m.sender_id == me else m.sender_id
         if other in hidden:
             continue
         c = convs.get(other)
         if c is None:
-            u = db.get(models.User, other)
+            u = _users.get(other)
             if u is None:
                 continue
             c = {"user": _brief_user(u), "last": _message_dict(m, me),
@@ -13117,6 +13183,7 @@ def conversations(user: models.User = Depends(current_user),
 
 @app.get("/messages/{uid}")
 def message_thread(uid: int, before_id: int = 0,
+                   after_id: int = 0,
                    user: models.User = Depends(current_user),
                    db: Session = Depends(get_db)):
     me = user.telegram_id
@@ -13135,6 +13202,40 @@ def message_thread(uid: int, before_id: int = 0,
             (models.Message.recipient_id == uid),
             (models.Message.sender_id == uid) &
             (models.Message.recipient_id == me)))
+    # Phase 315 (audit perf): delta poll — after_id returns only
+    # newer messages plus lightweight state (reactions/seen) for
+    # the last 50, instead of refetching/rebuilding 200 bubbles
+    # every 8 seconds.
+    if after_id:
+        rows = q.filter(models.Message.id > after_id).order_by(
+            models.Message.id.asc()).limit(200).all()
+        db.query(models.Message).filter_by(
+            sender_id=uid, recipient_id=me).filter(
+            models.Message.read_at.is_(None)).update(
+            {"read_at": datetime.utcnow()})
+        db.commit()
+        react = _thread_reactions(db, [m.id for m in rows], me)
+        previews = _story_previews(
+            db, [m.story_id for m in rows
+                 if m.story_id is not None])
+        tail = q.filter(models.Message.id <= after_id).order_by(
+            models.Message.id.desc()).limit(50).all()
+        treact = _thread_reactions(db, [m.id for m in tail], me)
+        updates = []
+        for m in tail:
+            r = treact.get(m.id) or {}
+            updates.append({
+                "id": m.id, "mine": m.sender_id == me,
+                "read": m.read_at is not None,
+                "created_at": m.created_at.isoformat()
+                if m.created_at else None,
+                "reactions": r.get("reactions", {}),
+                "my_reaction": r.get("my_reaction")})
+        return {"user": _brief_user(other),
+                "messages": [_message_dict(
+                    m, me, react.get(m.id), previews)
+                    for m in rows],
+                "updates": updates, "next_cursor": None}
     if before_id:
         q = q.filter(models.Message.id < before_id)
     rows = q.order_by(models.Message.id.desc()).limit(200).all()
@@ -13605,7 +13706,8 @@ def story_viewers(sid: int, user: models.User = Depends(current_user),
     if s.user_id != user.telegram_id:
         raise HTTPException(403, "Only the story owner sees viewers")
     rows = db.query(models.StoryView).filter_by(
-        story_id=sid).order_by(models.StoryView.id.desc()).all()
+        story_id=sid).order_by(models.StoryView.id.desc()) \
+        .limit(500).all()  # Phase 315 bound
     out = []
     for v in rows:
         u = db.get(models.User, v.viewer_id)
@@ -14309,7 +14411,7 @@ def nearby(user: models.User = Depends(current_user),
                     models.User.loc_at >= fresh,
                     models.User.telegram_id != user.telegram_id,
                     models.User.is_banned.is_(False))
-            .all())
+            .limit(500).all())  # Phase 315 bound
     i_follow = {f.following_id for f in db.query(models.Follow)
                 .filter_by(follower_id=user.telegram_id).all()}
     follows_me = {f.follower_id for f in db.query(models.Follow)

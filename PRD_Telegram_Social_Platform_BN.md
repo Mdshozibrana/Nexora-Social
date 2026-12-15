@@ -7160,3 +7160,27 @@ Live verification (Phase 314): shell 5x ?v=314 / 0x ?v=313,
 repo, admin sections 25, sprite 60, routes 236, backup tables 69,
 app.js 675,890 B (headroom 4,110 B under 680,000), games.js
 298,673 B. Commits 1bdb739b + PRD live-numbers commit.
+
+## Phase 315 — Audit fixes 4: performance (Dec 15, 2026)
+
+Owner-approved audit fix order, batch 4. Chat poll is now a
+delta: GET /messages/{uid}?after_id=N returns only newer
+messages plus lightweight reactions/seen state for the last 50;
+client appends new bubbles and patches the tail in place, and
+never polls while hidden or a voice note plays (was: refetch +
+rebuild 200 bubbles every 8s). Heartbeat skips while hidden
+(beats on foreground return). Boot: games.js (~85 KB gzip) no
+longer preloads at idle for everyone — loads on first Games
+open with hint/Retry; Three.js still loads promptly at short
+idle for the mascot (309/311 lessons kept). Cache: only
+versioned (?v=N) js/css cache hard (week + immutable),
+unversioned revalidates, static images a day, API JSON
+private/no-cache, ETag gzip suffix now valid quoted form,
+static gzip memoised. Bounds: blood requests 200, skill
+entries 500, follow requests 200, hashtag follows 200, story
+viewers 500, collections 200, nearby 500, designs ranking pool
+1000, scheduled sweep 100. N+1: suggested-users counts/mutuals
+batched (3 queries total, ranking unchanged), conversation
+user lookups and post mentions batched. No feature removed;
+neighbours spot-checked (mascot, sidebar, games, PIN, legal).
+Regression 302/302, ?v=315.

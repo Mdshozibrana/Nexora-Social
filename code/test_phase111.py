@@ -63,7 +63,7 @@ print("media token TTL 1 hour OK")
 gi = src.index('if path.startswith("/webapp"):')
 ci = src.index('Cache-Control', gi)
 assert "/media" not in src[gi:ci], src[gi:ci]
-assert src.count('response.headers["Cache-Control"]') == 2
+assert src.count('response.headers["Cache-Control"]') == 4  # Phase 315: +image/API branches
 print("middleware cannot override /media cache OK")
 
 with TestClient(app) as c:
@@ -83,8 +83,8 @@ with TestClient(app) as c:
     assert "#app-scroll.sheet-open" in css, "Phase 108 lock gone"
     print("Phase 108/109/110 markers OK")
 
-    for asset in ("style.css?v=314", "app.js?v=314", "games.js?v=314"):
+    for asset in ("style.css?v=315", "app.js?v=315", "games.js?v=315"):
         assert asset in html, asset
-    print("asset version ?v=314 OK")
+    print("asset version ?v=315 OK")
 
 print("PHASE 111 OK")

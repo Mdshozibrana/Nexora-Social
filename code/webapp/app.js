@@ -112,7 +112,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=314");
+    const ok = await loadVendor("vendor/three/three.min.js?v=315");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -124,7 +124,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=314");
+    const okGames = await loadVendor("games.js?v=315");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -702,8 +702,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=314"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=314")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=315"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=315")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -880,8 +880,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=314"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=314")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=315"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=315")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9356,6 +9356,9 @@ function shareQrLink(link) {
 let heartbeatTimer = null;
 let mediaTimer = null;
 function sendHeartbeat() {
+  // Phase 315: no beats while hidden (the visibility handler
+  // beats immediately on return to foreground).
+  if (document.hidden) return;
   api("/me/heartbeat", { method: "POST" }).catch(() => {});
 }
 function startHeartbeat() {
@@ -10212,15 +10215,13 @@ function bootOk() {
   // Phase 146: a deep link (start param) wins; otherwise a
   // reload re-opens the profile the member was viewing.
   if (!routeStartParam()) restoreProfile();
-  // Phase 308: preload the games bundle at idle so opening
-  // Games later is instant, without slowing first paint.
-  const idle = window.requestIdleCallback
-    || ((cb) => setTimeout(cb, 4000));
-  // Phase 309: Nexa first (short idle), games bundle after.
+  // Phase 309: Nexa first (short idle) so the mascot appears.
   if (window.requestIdleCallback)
     requestIdleCallback(() => { ensureThree(); }, { timeout: 800 });
   else setTimeout(() => { ensureThree(); }, 800);
-  idle(() => { ensureGamesAssets(); });
+  // Phase 315 (audit perf): games.js no longer preloads at idle
+  // for everyone — it loads on first Games open (hint + Retry),
+  // saving ~85 KB gzip for members who never open Games.
 }
 
 function bootFailed(err) {
@@ -15380,6 +15381,7 @@ let chatWith = null;
 let threadCursor = null;
 let voicePlaying = null; // Phase 173: the audio now playing
 let chatTimer = null;
+let chatLastId = 0; // Phase 315: delta-poll cursor
 function stopChatPoll() {
   if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
 }
@@ -15390,7 +15392,9 @@ async function openChat(uid) {
   await loadThread(true);
   stopChatPoll();
   chatTimer = setInterval(() => {
-    if (chatWith === uid && !voicePlaying) loadThread(false);
+    // Phase 315: delta poll, and never while hidden/playing.
+    if (chatWith === uid && !voicePlaying && !document.hidden)
+      pollThread();
   }, 8000);
 }
 // Phase 183 (audit L12): one chat bubble, shared by the
@@ -15398,6 +15402,7 @@ async function openChat(uid) {
 function buildChatBubble(m) {
       const b = document.createElement("div");
       b.className = "bubble " + (m.mine ? "mine" : "theirs");
+      b.dataset.mid = m.id; // Phase 315: delta updates find it
       if (m.media_file_id && m.media_type === "voice") {
         b.appendChild(voiceBubble(m));
       } else if (m.media_file_id) {
@@ -15508,12 +15513,71 @@ async function loadThread(scroll) {
     }
     $("chat-empty").hidden = r.messages.length > 0;
     r.messages.forEach(m => box.appendChild(buildChatBubble(m)));
+    chatLastId = r.messages.length
+      ? r.messages[r.messages.length - 1].id : 0;
     refreshMsgBadge();
     if (scroll) {
       const sc = $("app-scroll");
       if (sc) sc.scrollTop = sc.scrollHeight;
     }
   } catch (e) { setStatus("Could not load the chat."); }
+}
+// Phase 315 (audit perf): delta poll — append only new bubbles
+// and patch reactions/seen on the tail in place; no 200-bubble
+// refetch/rebuild every 8 s. Falls back to a full load if the
+// cursor is unknown.
+async function pollThread() {
+  if (!chatWith) return;
+  if (!chatLastId) return loadThread(false);
+  const uid = chatWith;
+  try {
+    const r = await api("/messages/" + uid +
+      "?after_id=" + chatLastId);
+    if (chatWith !== uid) return;
+    const box = $("chat-thread");
+    (r.messages || []).forEach(m => {
+      if (!box.querySelector('[data-mid="' + m.id + '"]'))
+        box.appendChild(buildChatBubble(m));
+      if (m.id > chatLastId) chatLastId = m.id;
+    });
+    if ((r.messages || []).length) {
+      $("chat-empty").hidden = true;
+      const sc = $("app-scroll");
+      if (sc && sc.scrollHeight - sc.scrollTop -
+          sc.clientHeight < 240)
+        sc.scrollTop = sc.scrollHeight;
+      refreshMsgBadge();
+    }
+    (r.updates || []).forEach(u => {
+      const b = box.querySelector('[data-mid="' + u.id + '"]');
+      if (!b) return;
+      const t = b.querySelector(".bubble-time");
+      if (t) t.textContent = relTime(u.created_at) +
+        (u.mine && u.read ? " \u00b7 seen" : "");
+      let rx = b.querySelector(".bubble-reactions");
+      const counts = u.reactions || {};
+      if (!Object.keys(counts).length) {
+        if (rx) rx.remove();
+        return;
+      }
+      if (!rx) {
+        rx = document.createElement("div");
+        rx.className = "bubble-reactions";
+        b.insertBefore(rx, b.querySelector(".react-picker"));
+      }
+      rx.innerHTML = "";
+      Object.keys(counts).forEach(em => {
+        if (!counts[em]) return;
+        const chip = document.createElement("button");
+        chip.className = "react-chip" +
+          (u.my_reaction === em ? " mine" : "");
+        chip.textContent = em + " " + counts[em];
+        chip.onclick = e => { e.stopPropagation();
+          reactToMessage(u.id, em); };
+        rx.appendChild(chip);
+      });
+    });
+  } catch (e) { /* next poll retries; thread stays as-is */ }
 }
 // Phase 183 (audit L12): load the next older page (before_id
 // = the oldest id on screen) and prepend it, keeping the

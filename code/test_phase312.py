@@ -51,11 +51,11 @@ for h in (MEMBER, VICTIM, OTHER, ADMIN, MOD):
     assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=314") == 5
+assert HTML.count("?v=315") == 5
 assert ("?v=31" + "1") not in HTML
-assert JS.count("?v=314") == 6, JS.count("?v=314")
-assert 'menu_url.rstrip("/") + "/?v=314"' in BOT
-assert _health_version() == 314
+assert JS.count("?v=315") == 6, JS.count("?v=315")
+assert 'menu_url.rstrip("/") + "/?v=315"' in BOT
+assert _health_version() == 315
 assert len({r.path for r in app.routes}) == 236
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000
