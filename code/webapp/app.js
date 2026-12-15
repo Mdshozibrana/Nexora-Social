@@ -106,7 +106,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=311");
+    const ok = await loadVendor("vendor/three/three.min.js?v=312");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -118,7 +118,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=311");
+    const okGames = await loadVendor("games.js?v=312");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -164,6 +164,7 @@ async function api(path, options = {}) {
       ...rest,
       ...(ctrl ? { signal: ctrl.signal } : {}),
       headers: { "X-Init-Data": initData, "Content-Type": "application/json",
+                 ...(pinToken ? { "X-Pin-Token": pinToken } : {}),
                  ...(actAsId() ? { "X-Act-As": actAsId() } : {}),
                  ...(options.headers || {}) },
     });
@@ -266,6 +267,7 @@ function apiFormProgress(path, form, onProgress, uploadId) {
       try {
         const res = await fetch(path, { method: "POST",
           headers: { "X-Init-Data": initData,
+                     ...(pinToken ? { "X-Pin-Token": pinToken } : {}),
                      ...(actAsId() ? { "X-Act-As": actAsId() } : {}),
                      ...(uploadId ? { "X-Upload-Id": uploadId } : {}) },
           body: form, signal: ctrl.signal });
@@ -285,6 +287,7 @@ function apiFormProgress(path, form, onProgress, uploadId) {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", path);
     xhr.setRequestHeader("X-Init-Data", initData);
+    if (pinToken) xhr.setRequestHeader("X-Pin-Token", pinToken);
     if (actAsId()) xhr.setRequestHeader("X-Act-As", actAsId());
     if (uploadId) xhr.setRequestHeader("X-Upload-Id", uploadId);
     xhr.upload.onprogress = e => {
@@ -682,8 +685,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=311"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=311")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=312"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=312")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -860,8 +863,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=311"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=311")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=312"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=312")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12302,6 +12305,7 @@ function wireBackupCard() {
       // arrives as bytes, not JSON, so api() cannot parse it.
       const res = await fetch("/admin/backup", { headers: {
         "X-Init-Data": initData,
+        ...(pinToken ? { "X-Pin-Token": pinToken } : {}),
         ...(actAsId() ? { "X-Act-As": actAsId() } : {}) } });
       if (!res.ok) throw new Error("API " + res.status);
       const ct = res.headers.get("content-type") || "";
@@ -13599,7 +13603,9 @@ function svcShowPay(r) {
     const note = document.createElement("p");
     note.className = "hint";
     note.textContent = "Send exactly " + r.amount_ton + " TON to "
-      + "Nexora's wallet, then paste the transaction hash below.";
+      + "Nexora's wallet with the comment " + (r.ton_memo || "")
+      + " — the comment ties the payment to this request — then "
+      + "paste the transaction hash below.";
     const addr = document.createElement("div");
     addr.className = "svc-wallet";
     addr.textContent = wallet;

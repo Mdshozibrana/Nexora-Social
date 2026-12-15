@@ -276,6 +276,30 @@ def _migrate():
     # fields on portfolios (see the Portfolio model).
     pf_cols = {c["name"]
                for c in inspect(engine).get_columns("portfolios")}
+    # Phase 312: TON sender binding column + one-payment-one-
+    # request unique index on the (normalized) tx hash. The index
+    # creation is best-effort: pre-312 duplicate hashes in an old
+    # database must not stop the boot — the app-level uniqueness
+    # check in the ton-tx endpoints is the primary guard.
+    svc_cols = {c["name"]
+                for c in inspect(engine).get_columns("service_requests")}
+    with engine.begin() as conn:
+        if "ton_sender" not in svc_cols:
+            conn.execute(text(
+                "ALTER TABLE service_requests ADD COLUMN "
+                "ton_sender VARCHAR(128)"))
+    try:
+        with engine.begin() as conn:
+            conn.execute(text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS "
+                "uq_service_requests_ton_tx_hash "
+                "ON service_requests (ton_tx_hash) "
+                "WHERE ton_tx_hash IS NOT NULL"))
+    except Exception:
+        sec_log.warning(
+            "Phase 312: unique TON hash index not created "
+            "(duplicate hashes already present?) — app-level "
+            "uniqueness check still applies")
     pf_wanted = {"card_design": "VARCHAR(32)",
                  "card_phone": "VARCHAR(64)",
                  "card_email": "VARCHAR(128)",
@@ -1132,7 +1156,7 @@ class ThemeIn(BaseModel):
     picks: dict = Field(default_factory=dict)
 
 
-def _resolve_act_as(db, real_user, x_act_as):
+def _resolve_act_as(db, real_user, x_act_as, mutating=False):
     """Phase 20: the owner can operate a MANAGED account (one he
     created in the Admin Panel) as if he were that member. Hard rules:
     only admins may act as anyone, and the target must be a managed
@@ -1141,6 +1165,13 @@ def _resolve_act_as(db, real_user, x_act_as):
         return real_user
     if real_user.telegram_id not in settings.ADMIN_IDS:
         raise HTTPException(403, "Only the admin can act as a managed user")
+    # Phase 312 (audit #4): acting as Official/managed is an admin
+    # power — mutating requests under act-as need the same TOTP
+    # verification as the Admin Panel. Reads stay open so a
+    # persisted act-as session can never lock the owner out of
+    # the app; he verifies in the Admin Panel, then posts.
+    if mutating:
+        _require_totp(real_user.telegram_id)
     try:
         target_id = int(x_act_as)
     except (TypeError, ValueError):
@@ -1158,8 +1189,10 @@ def _resolve_act_as(db, real_user, x_act_as):
     return target
 
 
-def current_user(x_init_data: str = Header(default=""),
+def current_user(request: Request = None,
+                 x_init_data: str = Header(default=""),
                  x_act_as: str = Header(default=""),
+                 x_pin_token: str = Header(default=""),
                  db: Session = Depends(get_db)):
     tg_user = validate_init_data(x_init_data, settings.BOT_TOKEN)
     if not tg_user:
@@ -1186,8 +1219,22 @@ def current_user(x_init_data: str = Header(default=""),
     if user.last_seen_at is None or (now - user.last_seen_at).total_seconds() >= 60:
         user.last_seen_at = now
         db.commit()
+    # Phase 312 (audit #3): the app PIN is enforced on the server
+    # for every authenticated request, not only at /auth — a
+    # direct API call with initData alone no longer bypasses it.
+    # The PIN endpoints themselves stay reachable (unlock/status/
+    # forgot self-guard with the PIN or fresh Telegram identity).
+    _path = request.url.path if request is not None else ""
+    if getattr(user, "pin_hash", None) \
+            and not _path.startswith("/me/pin/"):
+        if _pin_token_ok(x_pin_token, user.pin_hash) \
+                != user.telegram_id:
+            raise HTTPException(
+                403, "PIN required — unlock the app first")
     real_id = user.telegram_id
-    user = _resolve_act_as(db, user, x_act_as)
+    _mutating = request is not None and request.method in (
+        "POST", "PUT", "PATCH", "DELETE")
+    user = _resolve_act_as(db, user, x_act_as, mutating=_mutating)
     # Phase 186: act-as changes the effective identity — the RLS
     # context follows the RESOLVED user (an admin behind an act-as
     # session keeps no admin bypass while acting as a member;
@@ -8731,6 +8778,18 @@ def _totp_mark_verified(user_id: int):
         _TOTP_VERIFIED[user_id] = time.time() + _TOTP_SESSION_SECONDS
 
 
+def _require_totp(user_id: int):
+    """Phase 312 (audit #4): one TOTP gate for every admin power
+    — Admin Panel, act-as writes, design upload/edit/delete,
+    admin story/highlight delete, and admin use of moderator
+    routes. No-op when no secret is configured (dev/tests)."""
+    if getattr(settings, "ADMIN_TOTP_SECRET", ""):
+        if not _totp_verified(user_id):
+            raise HTTPException(
+                403, "Admin verification required — enter the code "
+                     "from your authenticator app")
+
+
 def _admin_check(user: models.User):
     if user.telegram_id not in settings.ADMIN_IDS:
         sec_log.warning("admin route denied for user %s",
@@ -8748,11 +8807,7 @@ def admin_user(user: models.User = Depends(current_user),
     _admin_check(user)
     # Phase 164 (H1): when an authenticator secret is configured,
     # admin calls need a verified TOTP code for this session.
-    if getattr(settings, "ADMIN_TOTP_SECRET", ""):
-        if not _totp_verified(user.telegram_id):
-            raise HTTPException(
-                403, "Admin verification required — enter the code "
-                     "from your authenticator app")
+    _require_totp(user.telegram_id)
     if request is not None:
         _require_admin_fresh(request, x_init_data)
     return user
@@ -8785,6 +8840,12 @@ def moderator_user(user: models.User = Depends(current_user),
                            actor_id=user.telegram_id,
                            detail="Moderator route denied")
         raise HTTPException(403, "Moderators only")
+    # Phase 312 (audit #4): an ADMIN using a moderator route gets
+    # no TOTP bypass — the same gate as admin_user. Pure
+    # moderators have no authenticator secret in this system, so
+    # they keep freshness-only (documented Partially Implemented).
+    if user.telegram_id in settings.ADMIN_IDS:
+        _require_totp(user.telegram_id)
     if request is not None:
         _require_admin_fresh(request, x_init_data)
     return user
@@ -8886,6 +8947,8 @@ def _service_dict(r, user=None):
         "amount_ton": r.amount_ton,
         "status": r.status,
         "ton_tx_hash": r.ton_tx_hash,
+        "ton_memo": _ton_memo(r.id),
+        "ton_sender": getattr(r, "ton_sender", None),
         "ton_verified_by": r.ton_verified_by,
         "tester_pay": r.tester_pay,
         "tester_duration_days": r.tester_duration_days,
@@ -9005,25 +9068,47 @@ def _ton_hash_b64(tx_hash):
     return h
 
 
-async def _verify_ton_tx(tx_hash, expected_ton):
-    """Read-only check against the public TON API: does a
-    transaction with this hash exist, sent TO Nexora's wallet,
-    for at least the expected amount? True = verified, False =
-    looked up and not found, None = the lookup itself failed
-    (network) — the admin then checks TONScan by hand."""
+def _ton_memo(req_id):
+    """Phase 312: the payment comment that binds a TON transfer
+    to exactly one service request."""
+    return f"nexora-svc-{req_id}"
+
+
+def _ton_hash_used(db, tx_hash, exclude_req_id):
+    """Phase 312 (audit #1): one payment, one request — True when
+    another service request already carries this tx hash (either
+    hex or base64 spelling)."""
     h64 = _ton_hash_b64(tx_hash)
     if h64 is None:
         return False
+    rows = db.query(models.ServiceRequest).filter(
+        models.ServiceRequest.id != exclude_req_id,
+        models.ServiceRequest.ton_tx_hash.isnot(None)).all()
+    return any(_ton_hash_b64(r.ton_tx_hash) == h64 for r in rows)
+
+
+async def _verify_ton_tx(tx_hash, expected_ton, req_id=None):
+    """Read-only check against the public TON API: does a
+    transaction with this hash exist, sent TO Nexora's wallet,
+    for at least the expected amount, carrying this request's
+    memo comment (Phase 312 sender/request binding)?
+    Returns (verdict, sender): verdict True = verified,
+    False = looked up and not found / not bound, None = the
+    lookup itself failed (network) — the admin then checks
+    TONScan by hand. Sender is the source address when seen."""
+    h64 = _ton_hash_b64(tx_hash)
+    if h64 is None:
+        return False, None
     try:
         async with httpx.AsyncClient(timeout=10) as cl:
             r = await cl.get(
                 "https://toncenter.com/api/v2/getTransactions",
                 params={"address": NEXORA_TON_WALLET, "limit": 20})
             if r.status_code != 200:
-                return None
+                return None, None
             txs = r.json().get("result") or []
     except Exception:
-        return None
+        return None, None
     want = int(expected_ton * TON_NANOS)
     for tx in txs:
         tid = (tx.get("transaction_id") or {}).get("hash") or ""
@@ -9032,12 +9117,18 @@ async def _verify_ton_tx(tx_hash, expected_ton):
         msg = tx.get("in_msg") or {}
         if (msg.get("destination") or "") != NEXORA_TON_WALLET:
             continue
+        sender = (msg.get("source") or "") or None
+        # Phase 312: the transfer must carry this request's memo,
+        # so somebody else's payment can never be claimed here.
+        if req_id is not None and _ton_memo(req_id) not in (
+                msg.get("message") or ""):
+            return False, sender
         try:
             value = int(msg.get("value") or 0)
         except (TypeError, ValueError):
             continue
-        return value >= want
-    return False
+        return value >= want, sender
+    return False, None
 
 
 class ServiceTonTxIn(BaseModel):
@@ -9062,16 +9153,25 @@ async def service_ton_tx(req_id: int, body: ServiceTonTxIn,
     if not tx_hash or len(tx_hash) > 256:
         raise HTTPException(
             400, "Paste the TON transaction hash first")
-    req.ton_tx_hash = tx_hash
-    ok = await _verify_ton_tx(tx_hash, req.amount_ton)
+    # Phase 312 (audit #1): replay guard — a hash already used by
+    # another request can never pay for this one.
+    if _ton_hash_used(db, tx_hash, req.id):
+        raise HTTPException(
+            400, "This transaction was already used for another "
+                 "request")
+    req.ton_tx_hash = _ton_hash_b64(tx_hash) or tx_hash
+    ok, sender = await _verify_ton_tx(tx_hash, req.amount_ton, req.id)
+    if sender:
+        req.ton_sender = sender[:128]
     if ok is True:
         req.status = "paid"
         req.ton_verified_by = "server"
         note = None
     elif ok is False:
         req.status = "tx_unverified"
-        note = ("Transaction not found — check the hash, or wait a "
-                "minute and try again.")
+        note = ("Transaction not found, or its comment does "
+                f"not say {_ton_memo(req.id)} — check the hash "
+                "and comment, or wait a minute and try again.")
     else:
         req.status = "tx_unverified"
         note = ("Could not check the transaction right now — the "
@@ -9200,9 +9300,19 @@ def admin_ton_verify(req_id: int, body: ServiceTonVerifyIn,
             400, "This request is already paid or closed")
     h = (body.tx_hash or "").strip()
     if h:
-        req.ton_tx_hash = h
+        # Phase 312: even the admin path cannot reuse a hash that
+        # already paid for another request.
+        if _ton_hash_used(db, h, req.id):
+            raise HTTPException(
+                400, "This transaction was already used for "
+                     "another request")
+        req.ton_tx_hash = _ton_hash_b64(h) or h
     if not req.ton_tx_hash:
         raise HTTPException(400, "No transaction hash to verify")
+    if _ton_hash_used(db, req.ton_tx_hash, req.id):
+        raise HTTPException(
+            400, "This transaction was already used for another "
+                 "request")
     req.status = "paid"
     req.ton_verified_by = "admin"
     db.commit()
@@ -10606,82 +10716,161 @@ async def admin_verification_decide(
 # ---------------------------------------------------------------------------
 
 def _wipe_member(db, target):
-    """Delete every trace of a member: their posts (with all likes,
-    comments, saves, shares, reports and notifications on them),
-    their engagement on other posts (denormalized counters repaired
-    first), follows, referrals, points, claims, activity and the
-    user row itself."""
+    """Phase 312 (audit #2): delete EVERY trace of a member.
+
+    The old wipe covered 29 of 67 user-FK columns; on Postgres
+    (FKs enforced, no ondelete anywhere) deleting an active
+    member failed with an FK violation, and where it succeeded
+    it left orphans. This version repairs denormalized counters,
+    deletes children before parents in FK-safe order, then runs
+    a metadata sweep over every table with a foreign key to
+    users.telegram_id — so a future table cannot silently drift
+    out of the wipe again. Financial rows (tips, payouts,
+    services, challenge ledger) are deleted with the account,
+    as the legal deletion promise requires. Admin audit /
+    security logs are retained (they are the platform's security
+    record; their plain-int actor/target ids no longer resolve).
+    Caller commits."""
     tid = target.telegram_id
     post_ids = [p.id for p in
                 db.query(models.Post).filter_by(user_id=tid).all()]
+    # Other members' reposts of the member's posts go too (they
+    # reference the deleted originals); expand until stable.
+    while post_ids:
+        more = [p.id for p in db.query(models.Post).filter(
+            models.Post.repost_of_id.in_(post_ids)).all()
+            if p.id not in post_ids]
+        if not more:
+            break
+        post_ids += more
+    story_ids = [s.id for s in
+                 db.query(models.Story).filter_by(user_id=tid).all()]
+    comment_ids = [c.id for c in db.query(models.Comment).filter(
+        or_(models.Comment.user_id == tid,
+            models.Comment.post_id.in_(post_ids or [-1]))).all()]
+    poll_ids = [p.id for p in db.query(models.Poll).filter(
+        models.Poll.post_id.in_(post_ids or [-1])).all()]
+    message_ids = [m.id for m in db.query(models.Message).filter(
+        or_(models.Message.sender_id == tid,
+            models.Message.recipient_id == tid)).all()]
+
+    # Counter repair for engagement on other members' content.
+    for like in db.query(models.Like).filter_by(user_id=tid).all():
+        if like.post_id not in post_ids:
+            post = db.get(models.Post, like.post_id)
+            if post is not None and post.like_count > 0:
+                post.like_count -= 1
+    for cm in db.query(models.Comment).filter_by(user_id=tid).all():
+        if cm.post_id not in post_ids:
+            post = db.get(models.Post, cm.post_id)
+            if post is not None and post.comment_count > 0:
+                post.comment_count -= 1
+    for dl in db.query(models.DesignLike).filter_by(
+            user_id=tid).all():
+        design = db.get(models.Design, dl.design_id)
+        if design is not None and design.like_count > 0:
+            design.like_count -= 1
+    for rp in db.query(models.Post).filter_by(user_id=tid).filter(
+            models.Post.repost_of_id.isnot(None)).all():
+        if rp.repost_of_id not in post_ids:
+            orig = db.get(models.Post, rp.repost_of_id)
+            if orig is not None and (orig.repost_count or 0) > 0:
+                orig.repost_count -= 1
+
+    def _del(model, *conds):
+        db.query(model).filter(*conds).delete(
+            synchronize_session=False)
+
+    # Leaves on the member's posts/comments/polls/messages/stories.
     if post_ids:
+        for model in (models.Mention, models.CommentLike):
+            pass  # handled below by comment/post sets
+        _del(models.Mention,
+             or_(models.Mention.post_id.in_(post_ids),
+                 models.Mention.comment_id.in_(comment_ids or [-1]),
+                 models.Mention.mentioned_id == tid))
+        _del(models.CommentLike,
+             or_(models.CommentLike.comment_id.in_(
+                     comment_ids or [-1]),
+                 models.CommentLike.user_id == tid))
+        _del(models.PollVote,
+             or_(models.PollVote.poll_id.in_(poll_ids or [-1]),
+                 models.PollVote.user_id == tid))
+        _del(models.PollOption,
+             models.PollOption.poll_id.in_(poll_ids or [-1]))
+        _del(models.Poll, models.Poll.id.in_(poll_ids or [-1]))
+        _del(models.PostMedia,
+             models.PostMedia.post_id.in_(post_ids))
+        _del(models.SavedCollectionPost,
+             models.SavedCollectionPost.post_id.in_(post_ids))
+        _del(models.ChallengeWatchEvent,
+             or_(models.ChallengeWatchEvent.post_id.in_(post_ids),
+                 models.ChallengeWatchEvent.user_id == tid))
+        _del(models.Tip,
+             or_(models.Tip.post_id.in_(post_ids),
+                 models.Tip.from_user_id == tid,
+                 models.Tip.to_user_id == tid))
         for model in (models.Like, models.Comment, models.SavedPost,
                       models.PostShare, models.Report,
                       models.Notification, models.PostView):
-            db.query(model).filter(model.post_id.in_(post_ids)) \
-                .delete(synchronize_session=False)
-        db.query(models.Post).filter(models.Post.id.in_(post_ids)) \
-            .delete(synchronize_session=False)
-    for like in db.query(models.Like).filter_by(user_id=tid).all():
-        post = db.get(models.Post, like.post_id)
-        if post is not None and post.like_count > 0:
-            post.like_count -= 1
-    db.query(models.Like).filter_by(user_id=tid) \
-        .delete(synchronize_session=False)
-    for cm in db.query(models.Comment).filter_by(user_id=tid).all():
-        post = db.get(models.Post, cm.post_id)
-        if post is not None and post.comment_count > 0:
-            post.comment_count -= 1
-    db.query(models.Comment).filter_by(user_id=tid) \
-        .delete(synchronize_session=False)
-    db.query(models.Follow).filter(or_(
-        models.Follow.follower_id == tid,
-        models.Follow.following_id == tid)) \
-        .delete(synchronize_session=False)
-    db.query(models.UserBlock).filter(or_(
-        models.UserBlock.blocker_id == tid,
-        models.UserBlock.blocked_id == tid)) \
-        .delete(synchronize_session=False)
-    db.query(models.Referral).filter(or_(
-        models.Referral.referrer_id == tid,
-        models.Referral.new_user_id == tid)) \
-        .delete(synchronize_session=False)
-    db.query(models.User).filter_by(referrer_id=tid) \
-        .update({"referrer_id": None}, synchronize_session=False)
-    db.query(models.Report).filter_by(reporter_id=tid) \
-        .delete(synchronize_session=False)
-    db.query(models.Notification).filter(or_(
-        models.Notification.user_id == tid,
-        models.Notification.actor_id == tid)) \
-        .delete(synchronize_session=False)
-    db.query(models.PostShare).filter(or_(
-        models.PostShare.from_user_id == tid,
-        models.PostShare.to_user_id == tid)) \
-        .delete(synchronize_session=False)
-    for model in (models.PointsLedger, models.NotificationLog,
-                  models.SavedPost, models.DailyClaim,
-                  models.UserActivity, models.AdEvent,
-                  models.VerificationRequest, models.DesignLike,
-                  models.PostView, models.DesignView):
-        db.query(model).filter_by(user_id=tid) \
-            .delete(synchronize_session=False)
-    # Phase 36: messages both ways, their stories (+ views on
-    # them), and their views of other members' stories.
-    db.query(models.Message).filter(or_(
-        models.Message.sender_id == tid,
-        models.Message.recipient_id == tid)) \
-        .delete(synchronize_session=False)
-    story_ids = [s.id for s in
-                 db.query(models.Story).filter_by(user_id=tid).all()]
+            _del(model, model.post_id.in_(post_ids))
+        # Plain-int references to the deleted posts: nullify.
+        db.query(models.ScheduledPost).filter(
+            models.ScheduledPost.posted_post_id.in_(post_ids)) \
+            .update({"posted_post_id": None},
+                    synchronize_session=False)
+        db.query(models.ServiceRequest).filter(
+            models.ServiceRequest.published_post_id.in_(post_ids)) \
+            .update({"published_post_id": None},
+                    synchronize_session=False)
+        _del(models.Post, models.Post.id.in_(post_ids))
+    else:
+        _del(models.Mention, models.Mention.mentioned_id == tid)
+        _del(models.CommentLike, models.CommentLike.user_id == tid)
+        _del(models.PollVote, models.PollVote.user_id == tid)
+        _del(models.Tip, or_(models.Tip.from_user_id == tid,
+                             models.Tip.to_user_id == tid))
+    _del(models.MessageReaction,
+         or_(models.MessageReaction.message_id.in_(
+                 message_ids or [-1]),
+             models.MessageReaction.user_id == tid))
+    _del(models.Message, or_(models.Message.sender_id == tid,
+                             models.Message.recipient_id == tid))
     if story_ids:
-        db.query(models.StoryView) \
-            .filter(models.StoryView.story_id.in_(story_ids)) \
-            .delete(synchronize_session=False)
-        db.query(models.Story) \
-            .filter(models.Story.id.in_(story_ids)) \
-            .delete(synchronize_session=False)
-    db.query(models.StoryView).filter_by(viewer_id=tid) \
-        .delete(synchronize_session=False)
+        _del(models.HighlightStory,
+             models.HighlightStory.story_id.in_(story_ids))
+        _del(models.StoryView,
+             models.StoryView.story_id.in_(story_ids))
+        db.query(models.Message).filter(
+            models.Message.story_id.in_(story_ids)) \
+            .update({"story_id": None}, synchronize_session=False)
+    # Plain-int decided_by / created_by pointing at the member.
+    for model in (models.VerificationRequest, models.PayoutRequest,
+                  models.ServiceRequest):
+        db.query(model).filter_by(decided_by=tid).update(
+            {"decided_by": None}, synchronize_session=False)
+    db.query(models.Announcement).filter_by(created_by=tid).update(
+        {"created_by": None}, synchronize_session=False)
+    db.query(models.User).filter_by(referrer_id=tid).update(
+        {"referrer_id": None}, synchronize_session=False)
+    _del(models.Notification, models.Notification.actor_id == tid)
+
+    # Metadata sweep: every remaining row in any table whose FK
+    # points at users.telegram_id, children before parents
+    # (reversed dependency order), a few passes for self-refs.
+    from sqlalchemy import or_ as _or
+    for _pass in range(3):
+        for table in reversed(models.Base.metadata.sorted_tables):
+            if table.name == "users":
+                continue
+            conds = []
+            for col in table.columns:
+                for fk in col.foreign_keys:
+                    if fk.column.table.name == "users" \
+                            and fk.column.name == "telegram_id":
+                        conds.append(col == tid)
+            if conds:
+                db.execute(table.delete().where(_or(*conds)))
     db.delete(target)
 
 
@@ -11021,9 +11210,11 @@ def list_designs(cursor: int = 0, limit: int = 20, similar_to: int = 0,
 
 
 @app.post("/designs/upload")
-async def upload_design(prompt: str = Form(""),
+async def upload_design(request: Request,
+                        prompt: str = Form(""),
                         file: UploadFile = File(...),
                         x_upload_id: str = Header(default=""),
+                        x_init_data: str = Header(default=""),
                         user: models.User = Depends(current_user),
                         db: Session = Depends(get_db)):
     hit = _dedupe_get(user.telegram_id, x_upload_id)
@@ -11040,6 +11231,15 @@ async def upload_design(prompt: str = Form(""),
             or real_id != user.telegram_id:
         raise HTTPException(
             403, "Designs can be posted only from the admin account")
+    # Phase 312 (audit #4/#5): TOTP + freshness like the Admin
+    # Panel, and classify BEFORE the upload helper — a video
+    # must be refused before the helper schedules its background
+    # job that would post it to the feed.
+    _require_totp(user.telegram_id)
+    _require_admin_fresh(request, x_init_data)
+    if tgupload.classify(file.content_type or "",
+                         file.filename or "") != "photo":
+        raise HTTPException(400, "Designs must be images only")
     _enforce_rate("upload", f"u{user.telegram_id}")
     _tok = _upload_screen.set(False)
     try:
@@ -11061,9 +11261,11 @@ async def upload_design(prompt: str = Form(""),
 
 @app.post("/designs/{design_id}/edit")
 async def edit_design(design_id: int,
+                      request: Request,
                       prompt: str = Form(None),
                       file: UploadFile = File(None),
                       x_upload_id: Optional[str] = Header(None),
+                      x_init_data: str = Header(default=""),
                       user: models.User = Depends(current_user),
                       db: Session = Depends(get_db)):
     """Phase 46 (owner: designs must be editable as needed).
@@ -11078,6 +11280,13 @@ async def edit_design(design_id: int,
             or real_id != user.telegram_id:
         raise HTTPException(
             403, "Designs can be edited only from the admin account")
+    # Phase 312 (audit #4/#5): TOTP + freshness; classify a
+    # replacement file before the upload helper (see upload).
+    _require_totp(user.telegram_id)
+    _require_admin_fresh(request, x_init_data)
+    if file is not None and tgupload.classify(
+            file.content_type or "", file.filename or "") != "photo":
+        raise HTTPException(400, "Designs must be images only")
     design = db.get(models.Design, design_id)
     if design is None:
         raise HTTPException(404, "Design not found")
@@ -11272,6 +11481,8 @@ def my_design_shared(user: models.User = Depends(current_user),
 
 @app.delete("/designs/{design_id}")
 def delete_design(design_id: int,
+                  request: Request,
+                  x_init_data: str = Header(default=""),
                   user: models.User = Depends(current_user),
                   db: Session = Depends(get_db)):
     # Phase 184 (audit L19): delete uses the same admin-own rule
@@ -11283,6 +11494,9 @@ def delete_design(design_id: int,
             or real_id != user.telegram_id:
         raise HTTPException(
             403, "Designs can be removed only from the admin account")
+    # Phase 312 (audit #4): TOTP + freshness like the Admin Panel.
+    _require_totp(user.telegram_id)
+    _require_admin_fresh(request, x_init_data)
     design = db.get(models.Design, design_id)
     if design is None:
         raise HTTPException(404, "Design not found")
@@ -13244,6 +13458,12 @@ async def upload_story(request: Request,
     hit = _dedupe_get(user.telegram_id, x_upload_id)
     if hit:
         return JSONResponse(status_code=hit[0], content=hit[1])
+    # Phase 312 (audit #5): classify BEFORE the upload helper —
+    # a video refused after the helper would already have its
+    # background job scheduled and would post to the feed.
+    if tgupload.classify(file.content_type or "",
+                         file.filename or "") != "photo":
+        raise HTTPException(400, "Stories must be photos")
     _enforce_rate("upload", f"u{user.telegram_id}")
     kind, file_id = await _telegram_upload_or_400(user, file)
     if kind != "photo":
@@ -13348,7 +13568,9 @@ def view_story(sid: int, user: models.User = Depends(current_user),
 
 
 @app.delete("/stories/{sid}")
-def delete_story(sid: int, user: models.User = Depends(current_user),
+def delete_story(sid: int, request: Request,
+                 x_init_data: str = Header(default=""),
+                 user: models.User = Depends(current_user),
                  db: Session = Depends(get_db)):
     s = db.get(models.Story, sid)
     if s is None:
@@ -13358,6 +13580,11 @@ def delete_story(sid: int, user: models.User = Depends(current_user),
         and real_id == user.telegram_id
     if s.user_id != user.telegram_id and not admin_own:
         raise HTTPException(403, "Not your story")
+    if s.user_id != user.telegram_id:
+        # Phase 312 (audit #4): admin deleting another member's
+        # story needs TOTP + freshness.
+        _require_totp(user.telegram_id)
+        _require_admin_fresh(request, x_init_data)
     db.query(models.StoryView).filter_by(story_id=sid).delete()
     # Phase 172: a deleted story leaves every highlight it was in.
     db.query(models.HighlightStory).filter_by(story_id=sid).delete()
@@ -13582,7 +13809,9 @@ def rename_highlight(hid: int, body: HighlightIn,
 
 
 @app.delete("/highlights/{hid}")
-def delete_highlight(hid: int, user: models.User = Depends(current_user),
+def delete_highlight(hid: int, request: Request,
+                     x_init_data: str = Header(default=""),
+                     user: models.User = Depends(current_user),
                      db: Session = Depends(get_db)):
     _enforce_rate("highlights", f"u{user.telegram_id}")
     h = db.get(models.StoryHighlight, hid)
@@ -13593,6 +13822,11 @@ def delete_highlight(hid: int, user: models.User = Depends(current_user),
         and real_id == user.telegram_id
     if h.user_id != user.telegram_id and not admin_own:
         raise HTTPException(403, "Not your highlight")
+    if h.user_id != user.telegram_id:
+        # Phase 312 (audit #4): admin deleting another member's
+        # highlight needs TOTP + freshness.
+        _require_totp(user.telegram_id)
+        _require_admin_fresh(request, x_init_data)
     db.query(models.HighlightStory).filter_by(
         highlight_id=h.id).delete()
     db.delete(h)

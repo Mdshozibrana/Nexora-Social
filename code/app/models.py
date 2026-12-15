@@ -876,6 +876,9 @@ class ServiceRequest(Base):
     # awaiting_payment | paid | tx_unverified | approved |
     # rejected | published
     ton_tx_hash = Column(String(256), nullable=True)
+    # Phase 312: sender address of the verified TON payment
+    # (binding evidence; the memo binds it to this request).
+    ton_sender = Column(String(128), nullable=True)
     ton_verified_by = Column(String(16), nullable=True)
     # server | admin — who confirmed the TON payment
     telegram_payment_charge_id = Column(String(128), nullable=True,

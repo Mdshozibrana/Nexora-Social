@@ -27,7 +27,7 @@ CONFIRMED MODEL (owner, Dec 7):
   hand. Payment landing never approves — the admin decides
   separately. Refund on reject: NOT decided by the owner (open
   point — rejected requests simply stay rejected).
-1. Versions ?v=311, routes 236, backup 69, health 311, size
+1. Versions ?v=312, routes 236, backup 69, health 312, size
    ceiling, sprite 60.
 2. Server + client markers (catalog, 10 routes, Services page,
    Admin Panel section, attention strip).
@@ -130,7 +130,7 @@ WALLET = "UQB9biwIr_ihR9sdiFO7RigtJToPumCAyoNTzZjrEfGofWOo"
 HEX_HASH = "ab" * 32  # 64 hex chars — the form a payer pastes.
 B64_HASH = base64.b64encode(bytes.fromhex(HEX_HASH)).decode()
 TON_CALLS = []
-TON_MODE = {"mode": "ok"}
+TON_MODE = {"mode": "ok", "memo": "", "hash": HEX_HASH}  # Phase 312 memo binding
 
 
 class FakeTonResp:
@@ -165,8 +165,11 @@ class FakeTonClient:
         if TON_MODE["mode"] == "absent":
             return FakeTonResp(200, {"result": []})
         value = 50 * 10 ** 9 if TON_MODE["mode"] == "ok" else 10 ** 9
-        tx = {"transaction_id": {"hash": B64_HASH},
-              "in_msg": {"destination": WALLET, "value": str(value)}}
+        tx = {"transaction_id": {"hash": base64.b64encode(
+                  bytes.fromhex(TON_MODE["hash"])).decode()},
+              "in_msg": {"destination": WALLET, "value": str(value),
+                         "source": "UQsender258",
+                         "message": TON_MODE["memo"]}}
         return FakeTonResp(200, {"result": [tx]})
 
 
@@ -191,16 +194,16 @@ class FakeQuery:
         self.answers.append((ok, error_message))
 
 
-# --- 1. Version pins: ?v=311, routes 236, backup 69, health 311. --------
-assert HTML.count("?v=311") == 5, HTML.count("?v=311")
+# --- 1. Version pins: ?v=312, routes 236, backup 69, health 312. --------
+assert HTML.count("?v=312") == 5, HTML.count("?v=312")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=311") == 6, JS.count("?v=311")
+assert JS.count("?v=312") == 6, JS.count("?v=312")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=311"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=312"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=311" in HTML
-assert "style.css?v=311" in HTML
-assert _health_version() == 311, _health_version()
+assert "games.js?v=312" in HTML
+assert "style.css?v=312" in HTML
+assert _health_version() == 312, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 236, len(paths)
 for p in ("/services", "/services/request",
@@ -216,7 +219,7 @@ assert "service_requests" in [t[0] for t in _BACKUP_TABLES], \
     [t[0] for t in _BACKUP_TABLES]
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=311, routes 236, backup 69, health 311, sprite 60 OK")
+print("1. version ?v=312, routes 236, backup 69, health 312, sprite 60 OK")
 
 # --- 2. Server + client markers. ------------------------------------------
 for bit in ("class ServiceRequest(Base):",
@@ -438,21 +441,23 @@ with TestClient(app) as tc:
     assert r.status_code == 200, r.text
     r4 = r.json()
     TON_MODE["mode"] = "ok"
+    TON_MODE["memo"] = r4["ton_memo"]; TON_MODE["hash"] = HEX_HASH
     TON_CALLS.clear()
     rr = tc.post(f"/services/{r4['id']}/ton-tx", headers=MEMBER,
                  json={"tx_hash": HEX_HASH})
     assert rr.status_code == 200, rr.text
     assert rr.json()["status"] == "paid", rr.json()
     assert rr.json()["ton_verified_by"] == "server", rr.json()
-    assert rr.json()["ton_tx_hash"] == HEX_HASH, rr.json()
+    assert rr.json()["ton_tx_hash"] == B64_HASH, rr.json()  # Phase 312 normalized
     assert len(TON_CALLS) == 1, TON_CALLS
     url, params = TON_CALLS[0]
     assert url == "https://toncenter.com/api/v2/getTransactions", url
     assert params["address"] == WALLET and params["limit"] == 20, params
+    TON_MODE["memo"] = r3["ton_memo"]; TON_MODE["hash"] = "cd" * 32
     # r3 (Play Store testers, TON) pays the same way — the admin
     # flow below approves it and assigns its testers.
     rr = tc.post(f"/services/{r3['id']}/ton-tx", headers=MEMBER,
-                 json={"tx_hash": HEX_HASH})
+                 json={"tx_hash": "cd" * 32})
     assert rr.status_code == 200, rr.text
     assert rr.json()["status"] == "paid", rr.json()
     assert rr.json()["ton_verified_by"] == "server", rr.json()
@@ -470,26 +475,28 @@ with TestClient(app) as tc:
                       "details": {"url": "https://example.com/site"}})
     r5 = r.json()
     TON_MODE["mode"] = "under"
+    TON_MODE["memo"] = r5["ton_memo"]; TON_MODE["hash"] = "ef" * 32
     rr = tc.post(f"/services/{r5['id']}/ton-tx", headers=MEMBER,
-                 json={"tx_hash": HEX_HASH})
+                 json={"tx_hash": "ef" * 32})
     assert rr.status_code == 200, rr.text
     assert rr.json()["status"] == "tx_unverified", rr.json()
     assert "not found" in rr.json()["ton_note"], rr.json()
     TON_MODE["mode"] = "ok"
     rr = tc.post(f"/services/{r5['id']}/ton-tx", headers=MEMBER,
-                 json={"tx_hash": HEX_HASH})
+                 json={"tx_hash": "ef" * 32})
     assert rr.json()["status"] == "paid", rr.json()
     r = tc.post("/services/request", headers=MEMBER,
                 json={"service": "uiux", "pay_method": "ton",
                       "details": {"url": "https://example.com/site"}})
     r8 = r.json()
     TON_MODE["mode"] = "absent"
+    TON_MODE["memo"] = r8["ton_memo"]; TON_MODE["hash"] = "12" * 32
     rr = tc.post(f"/services/{r8['id']}/ton-tx", headers=MEMBER,
-                 json={"tx_hash": HEX_HASH})
+                 json={"tx_hash": "12" * 32})
     assert rr.json()["status"] == "tx_unverified", rr.json()
     TON_MODE["mode"] = "error"
     rr = tc.post(f"/services/{r8['id']}/ton-tx", headers=MEMBER,
-                 json={"tx_hash": HEX_HASH})
+                 json={"tx_hash": "12" * 32})
     assert rr.json()["status"] == "tx_unverified", rr.json()
     assert "admin will check" in rr.json()["ton_note"], rr.json()
     TON_MODE["mode"] = "ok"
@@ -617,18 +624,18 @@ assert r.returncode != 0, "harness must FAIL on pre-258 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL B1. Services page renders the catalog" in r.stdout, r.stdout
 assert "FAIL I1. 258 markers in JS" in r.stdout, r.stdout
-assert "FAIL J1. shell 5x ?v=311, 0x ?v=310" in r.stdout, r.stdout
+assert "FAIL J1. shell 5x ?v=312, 0x ?v=311" in r.stdout, r.stdout
 print("4b. node harness fails on pre-258 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=311") == 5, html.count("?v=311")
+assert html.count("?v=312") == 5, html.count("?v=312")
 assert ("?v=27" + "0") not in html
 assert 'id="view-services"' in html
 assert 'data-go="services"' in html
 assert 'id="admin-services"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=311") == 6, served_js.count("?v=311")
+assert served_js.count("?v=312") == 6, served_js.count("?v=312")
 assert ("?v=27" + "0") not in served_js
 assert "function loadServices()" in served_js
 assert "loadServicesAdmin" in served_js

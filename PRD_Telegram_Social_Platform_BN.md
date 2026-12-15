@@ -7062,3 +7062,35 @@ there from the start.
   (9,306 B headroom under 680,000), games.js 298,693 B,
   style.css 335,530 B. Full regression 298/298 (one runtime
   restart at 143/298, resumed from .ok, sources unchanged).
+
+## Phase 312 — Audit fixes 1: money + account integrity (Dec 15, 2026)
+
+Owner-approved audit fix order (app_audit_2026-12-15.md), first
+batch. ?v=312, regression 299.
+
+1. TON payment replay closed: a Services TON transfer must carry
+   the request memo comment (nexora-svc-<id>, shown in the pay
+   box), the sender address is recorded (ton_sender), hashes are
+   stored normalized, and one hash can pay for exactly one
+   request — member and admin verify paths both refuse reuse
+   (unique index best-effort at boot, app-level check primary).
+2. Account deletion complete: _wipe_member deletes children
+   before parents in FK-safe order, repairs counters, nullifies
+   plain-int references, then metadata-sweeps every table with
+   an FK to users.telegram_id (future tables included).
+   Financial rows delete with the account; admin audit/security
+   logs retained as the platform security record.
+3. App PIN enforced server-side on every authenticated request
+   (X-Pin-Token header from api/upload/backup paths); PIN
+   endpoints self-guard and stay reachable for unlock.
+4. TOTP gate unified (_require_totp): act-as writes, design
+   upload/edit/delete, admin story/highlight delete, and admin
+   use of moderator routes. Act-as reads stay open (no lockout).
+   Pure moderators keep freshness-only — Partially Implemented.
+5. Rejected story/design videos: classify before the upload
+   helper, so no background video job is scheduled on a 400.
+
+Security: TON replay/sender binding Implemented; deletion
+Implemented; PIN Implemented; admin TOTP Implemented (pure
+moderator Partially); rejected-video publish Implemented.
+Live numbers: filled after deploy verification.
