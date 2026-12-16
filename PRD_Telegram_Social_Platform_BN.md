@@ -7329,3 +7329,12 @@ before — restore it.
 - Preserved: 3-part Aurora structure, search, 25 sections,
   TOTP inline, fold restore, mascot, bottom nav.
 - Version ?v=322. Regression 309/309. Live numbers below.
+Live verified Dec 16, 2026: commit be60d74a, shell 5x ?v=322,
+/health 200, old service 503, served index/app/style/games
+MD5 == repo, admin sections 25, CSP frame-src 'self' +
+HSTS/Referrer/nosniff/noindex present. Sizes: app.js
+679,886 B (114 B headroom), style.css 342,135 B, games.js
+298,673 B. Routes 236, backup 69 unchanged. Regression:
+first full pass 308/309 (283 radius slice), 30px sidebar
+radius re-pinned in 283/285/286 proofs+tests, re-passed,
+DONE 309/309.
