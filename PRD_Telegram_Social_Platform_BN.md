@@ -7338,3 +7338,25 @@ HSTS/Referrer/nosniff/noindex present. Sizes: app.js
 first full pass 308/309 (283 radius slice), 30px sidebar
 radius re-pinned in 283/285/286 proofs+tests, re-passed,
 DONE 309/309.
+
+## Phase 323 — Feed notice banner, admin-only (Dec 16, 2026)
+
+Owner screenshot: long horizontal notice banner in the strip
+above the Feed composer, composer slightly smaller; admin
+posts it from Admin Panel only. Preview shown first, owner
+approved "হ্যাঁ, এভাবেই ফাইনাল করো" before deploy.
+
+- Feed: long notice strip between header and composer
+  (title, text, optional image, dismiss per banner version;
+  no banner = strip collapses, composer normal; banner on =
+  composer compact). Whole banner tappable when admin set a
+  link; link hidden, never shown as text; https only;
+  dismiss ✕ separate, does not trigger link.
+- Admin Panel Site Controls: Feed notice banner editor
+  (title, text, hidden link, image upload, on/off, clear).
+  Admin-only + TOTP inline; members cannot write (403).
+- Server: AppSetting keys (no new table; backup stays 69),
+  new route POST /admin/banner-image (routes 236 -> 237),
+  banner image public via /media visibility, screened upload.
+- Theme-blended colours, no stark white.
+- Version ?v=323. Regression 310/310. Live numbers below.

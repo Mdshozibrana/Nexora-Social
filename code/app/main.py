@@ -1080,6 +1080,10 @@ def _media_visible(db, viewer_id: int, file_id: str) -> bool:
         image_file_id=file_id).first()
     if design is not None:
         return True  # designs are the public official gallery
+    # Phase 323: the admin notice-banner image is public on Feed.
+    nb = db.get(models.AppSetting, "nb_img")
+    if nb is not None and nb.value and nb.value == file_id:
+        return True
     owner = db.query(models.User).filter(
         (models.User.photo_file_id == file_id)
         | (models.User.cover_file_id == file_id)).first()
@@ -11968,35 +11972,83 @@ def admin_maintenance_set(body: MaintenanceIn,
 
 class AnnouncementIn(BaseModel):
     text: str = Field(default="", max_length=256)
+    title: str = Field(default="", max_length=80)
+    link: str = Field(default="", max_length=256)
+    on: bool = True
+
+
+def _nb_get(db, key):
+    row = db.get(models.AppSetting, key)
+    return (row.value if row is not None else "") or ""
+
+
+def _nb_set(db, key, value):
+    row = db.get(models.AppSetting, key)
+    if row is None:
+        row = models.AppSetting(key=key, value="")
+        db.add(row)
+    row.value = value
+
+
+def _banner_dict(db):
+    text = _nb_get(db, "announcement")
+    on = _nb_get(db, "nb_on") != "0"
+    return {"text": text if on else "", "title": _nb_get(db, "nb_title"),
+            "link": _nb_get(db, "nb_link"), "image": _nb_get(db, "nb_img"),
+            "on": on, "version": _nb_get(db, "nb_ver") or "0"}
 
 
 @app.get("/announcement")
 def public_announcement(db: Session = Depends(get_db)):
-    """Control Panel → Site controls: the app-wide banner text the
-    admin set, or "" when none. Public — the client reads it at
-    boot and shows the banner on the feed."""
-    row = db.get(models.AppSetting, "announcement")
-    return {"text": (row.value if row is not None else "") or ""}
+    """Phase 323 notice banner: admin-set title/text/image/link
+    shown in the long strip above the Feed composer. Public read;
+    only admin_user (TOTP) can write it below."""
+    return _banner_dict(db)
 
 
 @app.post("/admin/announcement")
 def admin_announcement_set(body: AnnouncementIn,
                            admin: models.User = Depends(admin_user),
                            db: Session = Depends(get_db)):
-    """Set (or clear, with empty text) the app-wide announcement
-    banner. Shown on every member's feed until cleared."""
+    """Set/clear the Feed notice banner (admin only)."""
     _enforce_rate("admin_mutation", f"a{admin.telegram_id}")
     text = (body.text or "").strip()
-    row = db.get(models.AppSetting, "announcement")
-    if row is None:
-        row = models.AppSetting(key="announcement", value="")
-        db.add(row)
-    row.value = text
+    title = (body.title or "").strip()
+    link = (body.link or "").strip()
+    if link and not link.startswith("https://"):
+        raise HTTPException(400, "Banner link must start with https://")
+    _nb_set(db, "announcement", text)
+    _nb_set(db, "nb_title", title)
+    _nb_set(db, "nb_link", link)
+    _nb_set(db, "nb_on", "1" if body.on else "0")
+    if not text and not title:
+        _nb_set(db, "nb_img", "")
+    # New version on every save: dismissed members see the new one.
+    _nb_set(db, "nb_ver", str(int(datetime.utcnow().timestamp())))
     _audit(db, admin,
            "announcement_set" if text else "announcement_cleared",
-           detail=text[:200])
+           detail=(title + " " + text)[:200])
     db.commit()
-    return {"text": text}
+    return _banner_dict(db)
+
+
+@app.post("/admin/banner-image")
+async def admin_banner_image(file: UploadFile = File(...),
+                             admin: models.User = Depends(admin_user),
+                             db: Session = Depends(get_db)):
+    """Phase 323: banner image upload (admin only, screened)."""
+    if tgupload.classify(file.content_type or "",
+                         file.filename or "") != "photo":
+        raise HTTPException(400, "Banner image must be an image")
+    _enforce_rate("upload", f"u{admin.telegram_id}")
+    kind, file_id = await _telegram_upload_or_400(admin, file, "")
+    if kind != "photo":
+        raise HTTPException(400, "Banner image must be an image")
+    _nb_set(db, "nb_img", file_id)
+    _nb_set(db, "nb_ver", str(int(datetime.utcnow().timestamp())))
+    _audit(db, admin, "banner_image_set")
+    db.commit()
+    return _banner_dict(db)
 
 
 # ---------------------------------------------------------------------------

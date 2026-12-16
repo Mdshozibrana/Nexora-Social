@@ -5487,3 +5487,22 @@ html[data-theme] #view-admin.aurora-admin .aur-search,
 #view-admin.aurora-admin .aur-p2 .cp-body { background: var(--aurc2); }
 #glassbar:not(.open) { width: 52px; padding: 8px 6px;
   border-radius: 30px; }
+
+/* Phase 323: Feed notice banner + compact composer. */
+#view-feed .announce-bar { display: flex; align-items: center; gap: 12px;
+  margin: 10px 0 8px; padding: 10px 12px; border-radius: 12px;
+  background: var(--t-chip, #EAF3F8); color: var(--ink, #3A2E33);
+  border: 1px solid var(--t-line, rgba(58,46,51,.12)); }
+#view-feed .announce-bar[hidden] { display: none; }
+#view-feed .announce-bar.nb-link { cursor: pointer; }
+.nb-img { width: 72px; height: 48px; object-fit: cover;
+  border-radius: 12px; flex: none; }
+.nb-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.nb-tx b { font-size: 15px; font-weight: 600; }
+.nb-tx span { font-size: 13px; font-weight: 500; }
+html[data-theme] #view-feed .announce-bar .nb-x { flex: none;
+  width: 44px; height: 44px; border-radius: 12px; font-size: 15px;
+  background: var(--t-card, #FFFBFC); color: var(--ink, #3A2E33); }
+#view-feed .composer.composer-compact { padding: 8px; gap: 6px;
+  margin-top: 0; }
+#view-feed .composer.composer-compact textarea { min-height: 38px; }

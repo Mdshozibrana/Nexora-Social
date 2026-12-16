@@ -93,7 +93,7 @@ CP_TARGETS = ("cp-sec-overview", "cp-sec-site", "cp-sec-backup",
 
 def test_obsidian_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=322") == 5, html.count("?v=322")
+    assert html.count("?v=323") == 5, html.count("?v=323")
     assert "?v=120" not in html
     # Phase 232: the eyebrow, greeting, accent span and subtitle are
     # gone — the hero title is plain "Admin panel" and the dial
@@ -194,14 +194,14 @@ def test_admin_endpoints_still_work():
     r = c.post("/admin/maintenance", json={"on": False}, headers=HA)
     assert r.status_code == 200 and r.json()["maintenance"] is False, r.text
     # Announcement banner (Phase 119 behaviour): set, read, clear.
-    assert c.get("/announcement").json() == {"text": ""}
+    assert c.get("/announcement").json()["text"] == ""
     r = c.post("/admin/announcement", json={"text": "Obsidian night"},
                headers=HA)
     assert r.status_code == 200, r.text
-    assert c.get("/announcement").json() == {"text": "Obsidian night"}
+    assert c.get("/announcement").json()["text"] == "Obsidian night"
     r = c.post("/admin/announcement", json={"text": ""}, headers=HA)
     assert r.status_code == 200, r.text
-    assert c.get("/announcement").json() == {"text": ""}
+    assert c.get("/announcement").json()["text"] == ""
     # Full backup (Phase 107 behaviour): format + all tables —
     # 33 since Phase 123 added drafts, comment_likes, polls,
     # poll_options and poll_votes to the 28.

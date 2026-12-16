@@ -62,7 +62,7 @@ HB = H(882, "Bob")
 
 def test_client_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=322") == 5, html.count("?v=322")
+    assert html.count("?v=323") == 5, html.count("?v=323")
     assert "?v=118" not in html
     for marker in ("cp-nav", "cp-sec-overview", "cp-sec-site",
                    "cp-sec-backup", "cp-sec-earnings", "cp-sec-reports",
@@ -86,7 +86,7 @@ def test_client_markers():
     # Phase 118 markers intact — repost + comment replies untouched.
     assert "repost-banner" in js and "Replying to" in js
     assert "comment-replies" in css or "comment-reply-btn" in css
-    print("client markers OK (?v=322, nav, site controls, audit, designs)")
+    print("client markers OK (?v=323, nav, site controls, audit, designs)")
 
 
 def test_stats_gains_counts():
@@ -161,23 +161,23 @@ def test_maintenance_toggle():
 
 def test_announcement_banner():
     c = TestClient(app)
-    assert c.get("/announcement").json() == {"text": ""}
+    assert c.get("/announcement").json()["text"] == ""
     r = c.post("/admin/announcement", json={"text": "hi"}, headers=HB)
     assert r.status_code == 403, r.status_code
     r = c.post("/admin/announcement", json={"text": "  "}, headers=HA)
-    assert r.status_code == 200 and r.json() == {"text": ""}
+    assert r.status_code == 200 and r.json()["text"] == ""
     r = c.post("/admin/announcement",
                json={"text": "New feature Friday!"},
                headers=HA)
     assert r.status_code == 200, r.text
-    assert r.json() == {"text": "New feature Friday!"}
-    assert c.get("/announcement").json() == {"text": "New feature Friday!"}
+    assert r.json()["text"] == "New feature Friday!"
+    assert c.get("/announcement").json()["text"] == "New feature Friday!"
     actions = [e["action"] for e in
                c.get("/admin/audit-log", headers=HA).json()["entries"]]
     assert "announcement_set" in actions, actions
     r = c.post("/admin/announcement", json={"text": ""}, headers=HA)
-    assert r.status_code == 200 and r.json() == {"text": ""}
-    assert c.get("/announcement").json() == {"text": ""}
+    assert r.status_code == 200 and r.json()["text"] == ""
+    assert c.get("/announcement").json()["text"] == ""
     r = c.post("/admin/announcement",
                json={"text": "x" * 257}, headers=HA)
     assert r.status_code == 422, r.status_code

@@ -1,7 +1,4 @@
 // Nexora Mini App — feed, posting, likes, comments, profiles, follow,
-// search, referrals and points, all against the FastAPI backend.
-// Login is the Telegram initData sent with every request (see /auth).
-// Phase 188: telegram-web-app.js is external - no-op stub fallback.
 const tg = (window.Telegram && window.Telegram.WebApp) || {
   ready() {}, expand() {}, initData: "", initDataUnsafe: {},
   BackButton: null, LocationManager: null,
@@ -74,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=322");
+    const ok = await loadVendor("vendor/three/three.min.js?v=323");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -86,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=322");
+    const okGames = await loadVendor("games.js?v=323");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -162,9 +159,6 @@ async function apiOnce(path, options = {}) {
   return res.json();
 }
 // Phase 319: inline TOTP — wherever the server asks for admin
-// verification (design post/edit/delete, act-as, moderator as
-// admin), ask in place and retry the original action; entered
-// text/file stay untouched. Security unchanged (_require_totp).
 let totpWait = null;
 const isTotpErr = e => e && e.status === 403 &&
 /Admin verification/.test(e.message || "");
@@ -226,13 +220,6 @@ function apiFormProgress(p, f, cb, id) {
 return withTotp(() => apiFormProgressOnce(p, f, cb, id));
 }
 // Phase 19: uploads of real phone videos can take a while on mobile
-// data, and a frozen "Uploading…" made members give up. XHR reports
-// real progress; onProgress(percent|null) - null once the file is
-// with the server and it is converting/processing.
-// Phase 236: upload failures are classified, never blamed on the
-// member's internet. kind "session" = 401 (stale 1-hour initData);
-// kind "network" = request died before the server answered;
-// kind "server" = server answered with an error, detail is truth.
 function uploadErr(msg, kind, status) {
   const e = new Error(msg);
   e.kind = kind;
@@ -254,9 +241,6 @@ function uploadDiagEntry(path, err, file) {
     init_data_age: initDataAgeSec() };
 }
 // Phase 236: upload-failure diagnostics — the server never sees a
-// network-level death, so the client reports it. Fire-and-forget;
-// if the network is down the entry waits in a small local queue
-// (max 5) and goes out on the next boot / successful upload.
 function queueUploadFailure(entry) {
   try {
     const q = JSON.parse(localStorage.getItem("nx_upload_failures") || "[]");
@@ -348,9 +332,6 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
   });
 }
 // Phase 236: one shared failure surface for every upload site.
-// Network failures render a working Retry button (fresh XHR, same
-// upload id so the server dedupes); session failures show the
-// sign-in overlay; server errors show the server's own detail.
 function showUploadError(el, err, retry, fallbackMsg) {
   if (!el) return;
   if (err && err.status === 401) {
@@ -414,10 +395,6 @@ async function shrinkForUpload(file) {
 }
 function setStatus(msg) { $("status").textContent = msg || ""; }
 // Phase 215 (owner): micro-interactions — one shared
-// async-button state (loading spinner / success flash /
-// error shake) and one pop-on-flip helper for Follow /
-// Repost. Classes only; labels, API calls and outcomes
-// are the caller's, unchanged.
 function setBtnState(btn, state) {
   if (!btn) return;
   btn.classList.remove("is-loading", "is-success", "is-error");
@@ -439,12 +416,6 @@ function popOnce(el) {
 }
 // ---
 // Phase 30 (owner report): a video kept playing after being
-// scrolled past and after switching to another page. One lifecycle
-// now governs every <video> (capture-phase "play" listener): only
-// one plays at a time; feed/profile videos pause when scrolled out
-// of the shell (feedVidObserver); every view switch (showView) and
-// hiding the app pause everything. Reels keep their own observer
-// for autoplay; this layer only ever pauses, so the two never fight.
 function pauseAllVideos(except) {
   document.querySelectorAll("video").forEach(v => {
     if (v !== except && !v.paused) v.pause();
@@ -460,9 +431,6 @@ const feedVidObserver = new IntersectionObserver(entries => {
   entries.forEach(en => { if (!en.isIntersecting) en.target.pause(); });
 }, { root: document.getElementById("app-scroll"), threshold: 0.2 });
 // Phase 31 (owner request): UNIQUE view counting. The client fires
-// one view event per item per session (Set-guarded); the server
-// dedupes per member forever, so the 👁 counts are real people,
-// not replays. onViews receives the server's fresh total.
 const viewedItems = new Set();
 function markViewed(kind, id, onViews) {
   const key = kind + ":" + id;
@@ -473,10 +441,6 @@ function markViewed(kind, id, onViews) {
     .catch(() => {});
 }
 // Phase 271: #view-admin leaves the DOM when it is not current — a node
-// not in the document cannot paint, so its headers can never ghost
-// behind any page. Only admin detaches (Videos/Games must stay).
-// Listeners, cpFoldWired and fold state survive remove(); appendChild
-// restores the exact spot (last child of #app-scroll).
 let detachedAdmin = null;
 function adminDetach() {
   const v = $("view-admin");
@@ -594,13 +558,6 @@ function showView(name, viaBack) {
 }
 // ---------- Phase 77: the back button stays inside the app ----
 // Telegram routes the Android back button to the app ONLY while
-// the app shows Telegram's own BackButton; with it hidden, back
-// closes the Mini App from any screen (owner: "বটে ব্যাক করলে
-// বের হয়ে আসে কেনো?"). So: back first closes whatever is open
-// (design popup, a sheet, the design sheet, the sidebar), then
-// walks back through the view history, and the button hides
-// only on the home screen — Feed, nothing open, empty history —
-// where leaving the app is the expected behaviour.
 let viewStack = [];
 let currentView = "feed";
 function anyOverlayOpen() {
@@ -632,19 +589,11 @@ function onAppBack() {
 if (tg.BackButton) tg.BackButton.onClick(onAppBack);
 // ---------- Phase 78: Nearby — live map of members around you --
 // Opt-in only: nothing is sent or shown until the member turns
-// sharing on. While the view is open, the app refreshes its own
-// fix and the people list every 20 s; leaving the view stops the
-// timers (and a closed Mini App cannot be tracked anyway).
 let nbMap = null, nbMeMarker = null, nbMarkers = {}, nbRouteLine = null;
 let nbTimer = null, nbPos = null, nbSharing = false, nbTarget = null;
 let nbGen = 0;  // Phase 313: Nearby open/leave generation guard
 let nbLastSent = 0, nbLastLat = null, nbLastLon = null;
 // Phase 246 (owner: phone heats up): the Nearby map is flat 2D
-// only — Leaflet (vendored) over OpenStreetMap tiles, no API key
-// anywhere. The MapLibre 3D map from Phase 147 is removed
-// entirely: no 3D attempt, no 3D/2D switch, no 3D diagnostic.
-// The map never goes blank: if Leaflet fails to load, the view
-// says so honestly and asks the member to reopen Nearby.
 let nbInitPromise = null; // in-flight map initialisation
 function nbClosePopups() {
   if (nbMap) nbMap.closePopup();
@@ -701,8 +650,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=322"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=322")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=323"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=323")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -715,17 +664,7 @@ function nbEnsureMap() {
 }
 // Phase 149 (owner): Nearby Street View via Mapillary (free).
 // Tapping Street View in a member popup opens a full-screen viewer
-// for the nearest Mapillary photo to that point. MapillaryJS v4.1.2
-// is vendored (webapp/vendor/mapillary/) - no CDN at runtime; the
-// free read-only CLIENT token arrives via /auth as
-// me.mapillary_client_token (empty = not set up yet). MapillaryJS
-// needs WebGL - when the viewer cannot start, the nearest photo is
-// shown as a plain image instead. Never fails silently: no token ->
-// "not set up yet", no photo -> "no photo here yet", viewer fails ->
-// static photo + one honest line. Attribution (CC BY-SA 4.0):
 // "Mapillary contributors" + creator/date + "View on Mapillary".
-// Phase 182: lookup budget 9 s total; 401/403 from a bad token
-// shows an honest "couldn't load" line; fetches abort on timeout.
 const NB_SV_GRAPH = "https://graph.mapillary.com/images";
 const NB_SV_FIELDS = "id,computed_geometry,thumb_1024_url,thumb_512_url,captured_at,creator,is_pano";
 let nbSVViewer = null;
@@ -765,16 +704,6 @@ function nbFetchTimeout(url, ms) {
     .finally(() => clearTimeout(timer));
 }
 // Phase 182 (audit M21/L18): the lookup has ONE overall
-// budget (NB_SV_LOOKUP_BUDGET_MS) — a radius attempt first
-// (at most NB_SV_ATTEMPT_MS), then a bbox attempt only with
-// whatever budget is left, so the no-imagery answer lands
-// in ~9 s instead of ~16 s (two 8 s attempts). Returns the
-// nearest image, null when the API answered OK with no
-// imagery, {auth: true} on HTTP 401/403 (a bad/revoked
-// token is a setup problem, not an empty map), or
-// {error: true} when the lookup itself failed (timeout /
-// network / other HTTP error). The 10 s viewer race in
-// nbSVOpen is unchanged.
 async function nbSVLookup(lat, lon) {
   // Lookup budget lives HERE (not at module scope) so the
   // Phase 149 node harness, which extracts this function
@@ -868,8 +797,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=322"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=322")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=323"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=323")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12333,6 +12262,15 @@ function wireCpButtons() {
   if (ac && !ac.dataset.wired) {
     ac.dataset.wired = "1"; ac.onclick = clearAnnouncement;
   }
+  const ai = $("announce-img");
+  if (ai && !ai.dataset.wired) {
+    ai.dataset.wired = "1";
+    ai.onclick = () => { const f = $("announce-file"); if (f) f.click(); };
+    const f = $("announce-file");
+    if (f) f.onchange = () => { if ($("announce-img-name"))
+      $("announce-img-name").textContent =
+        f.files[0] ? f.files[0].name : ""; };
+  }
   const ar = $("audit-refresh");
   if (ar && !ar.dataset.wired) {
     ar.dataset.wired = "1"; ar.onclick = loadAuditLog;
@@ -12395,6 +12333,11 @@ async function loadSiteControls() {
     try {
       const a = await api("/announcement");
       ann.value = a.text || "";
+      if ($("announce-title")) $("announce-title").value = a.title || "";
+      if ($("announce-link")) $("announce-link").value = a.link || "";
+      if ($("announce-on")) $("announce-on").checked = a.on !== false;
+      if ($("announce-img-name")) $("announce-img-name").textContent =
+        a.image ? "Image set" : "";
       ann.dataset.filled = "1";
     } catch (e) { /* banner read is best-effort */ }
   }
@@ -12419,19 +12362,30 @@ async function saveAnnouncement() {
   const box = $("announce-text"), st = $("announce-status");
   if (!box) return;
   try {
+    const f = $("announce-file");
+    if (f && f.files && f.files[0]) {
+      const fd = new FormData(); fd.append("file", f.files[0]);
+      await apiFormProgress("/admin/banner-image", fd);
+      f.value = "";
+    }
     const r = await api("/admin/announcement", { method: "POST",
-      body: JSON.stringify({ text: box.value }) });
+      body: JSON.stringify({ text: box.value,
+        title: ($("announce-title") || {}).value || "",
+        link: ($("announce-link") || {}).value || "",
+        on: !$("announce-on") || $("announce-on").checked }) });
     if (st) st.textContent = r.text
-      ? "Announcement is live on every feed ✓"
-      : "Announcement cleared.";
+      ? "Notice banner is live on Feed ✓" : "Notice banner cleared.";
+    try { localStorage.removeItem("nx_nb_seen"); } catch (e) {}
     loadAnnouncementBar();
   } catch (e) {
-    if (st) st.textContent = "Could not save the announcement.";
+    if (st) st.textContent = "Could not save the notice banner.";
   }
 }
 async function clearAnnouncement() {
   const box = $("announce-text");
   if (box) box.value = "";
+  if ($("announce-title")) $("announce-title").value = "";
+  if ($("announce-link")) $("announce-link").value = "";
   saveAnnouncement();
 }
 // --- Phase 142: Audit Log filter -------
@@ -13001,11 +12955,32 @@ function paintAdminDesignTop(designs) {
 async function loadAnnouncementBar() {
   const bar = $("announce-bar");
   if (!bar) return;
+  const comp = document.querySelector("#view-feed .composer");
+  const show = v => { bar.hidden = !v;
+    if (comp) comp.classList.toggle("composer-compact", v); };
   try {
     const a = await api("/announcement");
-    if (a.text) { bar.textContent = "📣 " + a.text; bar.hidden = false; }
-    else bar.hidden = true;
-  } catch (e) { bar.hidden = true; }
+    let seen = ""; try { seen = localStorage.getItem("nx_nb_seen") || ""; } catch (e) {}
+    if (!a.text && !a.title || seen === String(a.version)) { show(false); return; }
+    bar.innerHTML = "";
+    if (a.image) { const im = document.createElement("img");
+      im.className = "nb-img"; im.alt = "";
+      im.src = "/media/" + encodeURIComponent(a.image); bar.append(im); }
+    const tx = document.createElement("div"); tx.className = "nb-tx";
+    const b = document.createElement("b");
+    b.textContent = a.title || "Notice"; tx.append(b);
+    const s = document.createElement("span"); s.textContent = a.text; tx.append(s);
+    bar.append(tx);
+    const x = document.createElement("button"); x.type = "button";
+    x.className = "nb-x"; x.textContent = "✕";
+    x.setAttribute("aria-label", "Dismiss notice");
+    x.onclick = ev => { ev.stopPropagation(); show(false);
+      try { localStorage.setItem("nx_nb_seen", String(a.version)); } catch (e) {} };
+    bar.append(x);
+    bar.onclick = a.link ? () => window.open(a.link, "_blank") : null;
+    bar.classList.toggle("nb-link", !!a.link);
+    show(true);
+  } catch (e) { show(false); }
 }
 // Phase 164 (H1): authenticator gate for the Admin Panel. When a
 // TOTP secret is configured, the panel stays hidden until the admin
