@@ -7360,3 +7360,9 @@ approved "হ্যাঁ, এভাবেই ফাইনাল করো" befo
   banner image public via /media visibility, screened upload.
 - Theme-blended colours, no stark white.
 - Version ?v=323. Regression 310/310. Live numbers below.
+Live verified Dec 16, 2026: shell 5x ?v=323, /health 200,
+/announcement returns banner dict, served MD5s == repo,
+admin sections 25, old service 503, CSP frame-src 'self' +
+HSTS/Referrer/nosniff/noindex. app.js 677,800 B (2,200 B
+headroom), style.css 343,172 B, games.js 298,673 B.
+Routes 237, backup 69, sprite 60, admin 25.
