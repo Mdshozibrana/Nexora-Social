@@ -7397,3 +7397,7 @@ handlers take no argument. Banner-on checkbox row fixed
 (global input width stretched it full width): inline
 flex row, 20px checkbox. ?v=325, regression 312/312,
 app.js 678,080 B.
+Live verified Dec 16, 2026: shell 5x ?v=325, /health 200,
+served index/app/style/games MD5 == repo, admin sections 25,
+old service 503, CSP frame-src 'self' + HSTS/Referrer/nosniff/
+noindex present. Commits 0ac44fc4 + this PRD commit.
