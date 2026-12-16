@@ -632,10 +632,10 @@ finally:
     shutil.rmtree(scratch, ignore_errors=True)
 
 # --- version, routes, backup ----------------------------------------------
-assert HTML.count("?v=324") == 5, HTML.count("?v=324")
+assert HTML.count("?v=325") == 5, HTML.count("?v=325")
 assert "?v=18" + "3" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=324" in BOT and "/?v=18" + "3" not in BOT
+assert "/?v=325" in BOT and "/?v=18" + "3" not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 237, len(paths)
 assert "/users/{telegram_id}/followers" in paths
@@ -647,7 +647,7 @@ assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 69, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 r = c.get("/admin/health", headers=ADMIN)
-assert r.json()["version"] == 324, r.json()
+assert r.json()["version"] == 325, r.json()
 print("version + routes 183 + backup 52 OK")
 
 print("PHASE 184 OK")

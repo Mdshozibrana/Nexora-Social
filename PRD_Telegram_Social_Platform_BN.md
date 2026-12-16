@@ -7381,3 +7381,19 @@ regression 311/311, app.js 678,059 B.
 Live-verified Dec 16, 2026: shell 5x ?v=324, /health 200,
 served MD5s match repo, regression 311/311, commits
 1f3390ae + this PRD commit.
+
+## Phase 325 — Banner Show button bug fix (Dec 16, 2026)
+
+Owner screenshot: pressing Show announcement said
+"Notice banner cleared" and the image never went live.
+Root cause: `as.onclick = saveAnnouncement` passed the
+click MouseEvent as the clearImg argument (truthy), so
+every Show cleared the image. Fixed to
+`() => saveAnnouncement(false)`. Audit of the same
+event-as-arg bug class found one more:
+`go.onclick = searchVbu` passed the event as keepStatus;
+fixed to `() => searchVbu()`. All other bare onclick
+handlers take no argument. Banner-on checkbox row fixed
+(global input width stretched it full width): inline
+flex row, 20px checkbox. ?v=325, regression 312/312,
+app.js 678,080 B.
