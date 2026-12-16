@@ -7311,3 +7311,21 @@ games.js 298,673 B. Routes 236, backup 69 unchanged.
 Regression: first full pass 298/308 (10 dash-anchor/radius
 slice pins), anchors restored exact + Aurora radii re-pinned
 in 283/285/286, all 10 re-passed standalone, DONE 308/308.
+
+## Phase 322 — Admin cards blend + sidebar restore (Dec 16, 2026)
+
+Owner after 321: white cards did not match, blend colours,
+make cards beautiful/understandable, sidebar thicker than
+before — restore it.
+
+- Admin cards/search/pill/bodies: no stark white; soft
+  tinted clay blended with panel per theme (Aurora Navy
+  sage-cream tints, Aurora Wine rose/grey tints, derived
+  default), readable ink, contrast worst 8.90 in proof.
+- Cards clearer: 2-column grid, 46px icon chip, 15.5px
+  title, short subtitle on every section, Dashboard bigger.
+- Sidebar collapsed pill slim again: width 52px, padding
+  8px 6px, radius 30px; free drag anywhere preserved.
+- Preserved: 3-part Aurora structure, search, 25 sections,
+  TOTP inline, fold restore, mascot, bottom nav.
+- Version ?v=322. Regression 309/309. Live numbers below.

@@ -5454,3 +5454,36 @@ html[data-theme] #view-admin.aurora-admin .aur-search { background: #FFFFFF;
   box-shadow: 0 7px 0 rgba(30, 25, 20, .20); }
 #view-admin.aurora-admin .aur-p2 .cp-body { margin-top: 14px; }
 #view-admin.aurora-admin .cp-body[hidden] { display: none; }
+
+/* Phase 322: admin cards blend with panels (no stark white),
+   bigger/clearer; sidebar slim pill restored. */
+#view-admin.aurora-admin { --aurc2: #E4EBDD; --aurc3: #DCE8DF;
+  --aurink: #22303E; }
+#view-admin.aurora-admin[data-aur="navy"] { --aurc2: #DFE7D8;
+  --aurc3: #D8E4D6; --aurink: #1E3448; }
+#view-admin.aurora-admin[data-aur="wine"] { --aurc2: #D9D2D4;
+  --aurc3: #E6D3D8; --aurink: #4A2430; }
+html[data-theme] #view-admin.aurora-admin .aur-search,
+#view-admin.aurora-admin .aur-search { background: var(--aurc3);
+  color: var(--aurink); }
+#view-admin.aurora-admin .aur-pill { background: var(--aurc3); }
+#view-admin.aurora-admin .aur-p2 h3.admin-sec {
+  background: var(--aurc2); color: var(--aurink);
+  font-size: 22px; padding: 22px 18px; }
+#view-admin.aurora-admin .aur-grid {
+  grid-template-columns: repeat(2, 1fr); gap: 14px; }
+#view-admin.aurora-admin .aur-grid h3.admin-sec {
+  background: var(--aurc3); color: var(--aurink);
+  font-size: 15.5px; line-height: 1.3; min-height: 118px;
+  padding: 16px 14px; gap: 9px; }
+#view-admin.aurora-admin .aur-ic { width: 46px; height: 46px;
+  background: var(--aur1); }
+#view-admin.aurora-admin .aur-ic .ic { width: 24px; height: 24px; }
+#view-admin.aurora-admin .aur-p2 .aur-ic { width: 56px; height: 56px; }
+#view-admin.aurora-admin .aur-sub { display: block; font-size: 12.5px;
+  font-weight: 400; line-height: 1.35; opacity: .78; }
+#view-admin.aurora-admin .cp-body { background: var(--aurc3);
+  color: var(--aurink); }
+#view-admin.aurora-admin .aur-p2 .cp-body { background: var(--aurc2); }
+#glassbar:not(.open) { width: 52px; padding: 8px 6px;
+  border-radius: 30px; }
