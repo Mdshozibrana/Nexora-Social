@@ -11975,6 +11975,7 @@ class AnnouncementIn(BaseModel):
     title: str = Field(default="", max_length=80)
     link: str = Field(default="", max_length=256)
     on: bool = True
+    clear_image: bool = False
 
 
 def _nb_get(db, key):
@@ -12021,12 +12022,15 @@ def admin_announcement_set(body: AnnouncementIn,
     _nb_set(db, "nb_title", title)
     _nb_set(db, "nb_link", link)
     _nb_set(db, "nb_on", "1" if body.on else "0")
-    if not text and not title:
+    # Phase 324: image-only banner is valid; only an explicit
+    # clear removes the image, empty title/text no longer does.
+    if body.clear_image:
         _nb_set(db, "nb_img", "")
     # New version on every save: dismissed members see the new one.
     _nb_set(db, "nb_ver", str(int(datetime.utcnow().timestamp())))
     _audit(db, admin,
-           "announcement_set" if text else "announcement_cleared",
+           "announcement_set" if (text or title or _nb_get(db, "nb_img"))
+           else "announcement_cleared",
            detail=(title + " " + text)[:200])
     db.commit()
     return _banner_dict(db)

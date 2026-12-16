@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=323");
+    const ok = await loadVendor("vendor/three/three.min.js?v=324");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=323");
+    const okGames = await loadVendor("games.js?v=324");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -650,8 +650,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=323"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=323")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=324"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=324")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -797,8 +797,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=323"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=323")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=324"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=324")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12358,7 +12358,7 @@ async function toggleMaintenance() {
   } catch (e) { setStatus("Could not change maintenance."); }
   tg.disabled = false;
 }
-async function saveAnnouncement() {
+async function saveAnnouncement(clearImg) {
   const box = $("announce-text"), st = $("announce-status");
   if (!box) return;
   try {
@@ -12372,8 +12372,9 @@ async function saveAnnouncement() {
       body: JSON.stringify({ text: box.value,
         title: ($("announce-title") || {}).value || "",
         link: ($("announce-link") || {}).value || "",
-        on: !$("announce-on") || $("announce-on").checked }) });
-    if (st) st.textContent = r.text
+        on: !$("announce-on") || $("announce-on").checked,
+        clear_image: !!clearImg }) });
+    if (st) st.textContent = (r.text || r.title || r.image)
       ? "Notice banner is live on Feed ✓" : "Notice banner cleared.";
     try { localStorage.removeItem("nx_nb_seen"); } catch (e) {}
     loadAnnouncementBar();
@@ -12386,7 +12387,7 @@ async function clearAnnouncement() {
   if (box) box.value = "";
   if ($("announce-title")) $("announce-title").value = "";
   if ($("announce-link")) $("announce-link").value = "";
-  saveAnnouncement();
+  saveAnnouncement(true);
 }
 // --- Phase 142: Audit Log filter -------
 // The Audit Log was a bare newest-50 list. It now filters by action,
@@ -12961,16 +12962,21 @@ async function loadAnnouncementBar() {
   try {
     const a = await api("/announcement");
     let seen = ""; try { seen = localStorage.getItem("nx_nb_seen") || ""; } catch (e) {}
-    if (!a.text && !a.title || seen === String(a.version)) { show(false); return; }
+    if ((!a.text && !a.title && !a.image) || a.on === false
+        || seen === String(a.version)) { show(false); return; }
     bar.innerHTML = "";
+    const only = !!a.image && !a.text && !a.title;
+    bar.classList.toggle("nb-only", only);
     if (a.image) { const im = document.createElement("img");
-      im.className = "nb-img"; im.alt = "";
+      im.className = only ? "nb-img-full" : "nb-img"; im.alt = "";
       im.src = "/media/" + encodeURIComponent(a.image); bar.append(im); }
-    const tx = document.createElement("div"); tx.className = "nb-tx";
-    const b = document.createElement("b");
-    b.textContent = a.title || "Notice"; tx.append(b);
-    const s = document.createElement("span"); s.textContent = a.text; tx.append(s);
-    bar.append(tx);
+    if (!only) {
+      const tx = document.createElement("div"); tx.className = "nb-tx";
+      const b = document.createElement("b");
+      b.textContent = a.title || "Notice"; tx.append(b);
+      const s = document.createElement("span"); s.textContent = a.text; tx.append(s);
+      bar.append(tx);
+    }
     const x = document.createElement("button"); x.type = "button";
     x.className = "nb-x"; x.textContent = "✕";
     x.setAttribute("aria-label", "Dismiss notice");

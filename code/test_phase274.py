@@ -17,7 +17,7 @@ included the panel's own rendered label lines). The 273 overlay is
 KEPT for phone verification; detach, TOTP gate, fold, sidebar and all
 features are untouched.
 
-- 1. Versions ?v=323, routes 236, backup 69, health 323, size
+- 1. Versions ?v=324, routes 236, backup 69, health 324, size
    ceiling stays 640,000 (app.js ~635,500 B on disk), sprite 60.
    ?v=272 was never shipped (Phase 272 was an audit with no deploy).
 - 2. Nesting proof (parse the shell: 1x #view-admin, 24/24 h3 inside
@@ -118,19 +118,19 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=323, routes 236, backup 69, health 323. --------
-assert HTML.count("?v=323") == 5, HTML.count("?v=323")
+# --- 1. Version pins: ?v=324, routes 236, backup 69, health 324. --------
+assert HTML.count("?v=324") == 5, HTML.count("?v=324")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=323") == 6, JS.count("?v=323")
+assert JS.count("?v=324") == 6, JS.count("?v=324")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=323"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=324"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=323" in HTML
-assert "style.css?v=323" in HTML
-assert _health_version() == 323, _health_version()
+assert "games.js?v=324" in HTML
+assert "style.css?v=324" in HTML
+assert _health_version() == 324, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert "/services" in paths
@@ -139,7 +139,7 @@ assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=323, routes 236, backup 69, health 323, sprite 60 OK")
+print("1. version ?v=324, routes 236, backup 69, health 324, sprite 60 OK")
 
 # --- 2. Diagnostics overlay markers (read-only, temporary). --------------
 # --- 2a. Nesting proof: the root cause, verified by PARSING. --------
@@ -335,7 +335,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-274 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=323, 0x ?v=322" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=324, 0x ?v=323" in r.stdout, r.stdout
 assert "FAIL D0. diag markers (collect/render/open/close/tap + Settings row + CSS + 274 subtraction)" in r.stdout, r.stdout
 assert "FAIL N1b. all 25 h3.admin-sec inside #view-admin inside #app-scroll" in r.stdout, r.stdout
 assert "FAIL N2a. refresh on feed keeps every label at 0 (panel text excluded)" in r.stdout, r.stdout
@@ -343,14 +343,14 @@ print("4b. node harness fails on pre-274 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=323") == 5, html.count("?v=323")
+assert html.count("?v=324") == 5, html.count("?v=324")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'class="admin-ghost-guard"' in html
 assert 'inert aria-hidden="true" hidden' in html
 assert 'id="view-admin"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=323") == 6, served_js.count("?v=323")
+assert served_js.count("?v=324") == 6, served_js.count("?v=324")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "function diagCollect() {" in served_js

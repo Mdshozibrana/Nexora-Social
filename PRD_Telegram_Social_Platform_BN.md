@@ -7366,3 +7366,15 @@ admin sections 25, old service 503, CSP frame-src 'self' +
 HSTS/Referrer/nosniff/noindex. app.js 677,800 B (2,200 B
 headroom), style.css 343,172 B, games.js 298,673 B.
 Routes 237, backup 69, sprite 60, admin 25.
+
+## Phase 324 — Image-only banner (Dec 16, 2026)
+
+Owner: banner with image only, no text. Admin can save
+the Feed notice banner with title/text empty: the image
+is no longer cleared, and the strip shows the image at
+full long-banner width (cover crop, max-height 180px)
+with no title/text rows. Hidden-link tap and dismiss
+per version still work; explicit Clear removes the image
+(clear_image). Text and text+image banners unchanged.
+Editor copy states image-only is fine. ?v=324,
+regression 311/311, app.js 678,059 B.

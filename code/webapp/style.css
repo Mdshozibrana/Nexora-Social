@@ -5506,3 +5506,11 @@ html[data-theme] #view-feed .announce-bar .nb-x { flex: none;
 #view-feed .composer.composer-compact { padding: 8px; gap: 6px;
   margin-top: 0; }
 #view-feed .composer.composer-compact textarea { min-height: 38px; }
+
+/* Phase 324: image-only banner fills the long strip. */
+#view-feed .announce-bar.nb-only { padding: 0; overflow: hidden;
+  position: relative; }
+.nb-img-full { width: 100%; height: auto; max-height: 180px;
+  object-fit: cover; display: block; border-radius: 12px; }
+html[data-theme] #view-feed .announce-bar.nb-only .nb-x {
+  position: absolute; top: 8px; right: 8px; }

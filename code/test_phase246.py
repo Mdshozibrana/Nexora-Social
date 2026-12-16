@@ -38,12 +38,12 @@ from the CSP. Kept: Leaflet flat map, markers, story circles,
 MapLibre popup/mode-button rules stay); worker-src blob: kept;
 webapp/vendor/maplibre/ files deleted in Phase 249.
 
-1. Versions ?v=323, routes 236, backup 69, health 323, size ceiling,
+1. Versions ?v=324, routes 236, backup 69, health 324, size ceiling,
    sprite 60 (ic-cube removed — one symbol gone).
 2. Client JS: mascot gating (start/stop, wiring, no boot start,
    look identical) + flat map only (3D strings gone, flat map
    intact, English-only).
-3. Live probes: /health 200 + /webapp/ 200 with ?v=323 x5.
+3. Live probes: /health 200 + /webapp/ 200 with ?v=324 x5.
 4. Node harness: positive + negative control.
 5. Served assets carry the markers.
 UNCHANGED (guarded here): the mascot's idle sway/bob/render when
@@ -124,22 +124,22 @@ ALICE = H(111, "Alice")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=323, routes 236, backup 69, health 323. --------
-assert HTML.count("?v=323") == 5, HTML.count("?v=323")
+# --- 1. Version pins: ?v=324, routes 236, backup 69, health 324. --------
+assert HTML.count("?v=324") == 5, HTML.count("?v=324")
 assert ("?v=24" + "5") not in HTML
-assert JS.count("?v=323") == 6, JS.count("?v=323")
+assert JS.count("?v=324") == 6, JS.count("?v=324")
 assert ("?v=24" + "5") not in JS
-assert 'menu_url.rstrip("/") + "/?v=323"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=324"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=323" in HTML
-assert "style.css?v=323" in HTML
-assert _health_version() == 323, _health_version()
+assert "games.js?v=324" in HTML
+assert "style.css?v=324" in HTML
+assert _health_version() == 324, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=323, routes 236, backup 69, health 323, sprite 60 OK")
+print("1. version ?v=324, routes 236, backup 69, health 324, sprite 60 OK")
 
 # --- 2. Client JS: mascot gating + flat map only. ----------------------
 # Mascot: the Start/Stop pair, the rAF id + tick fn, the guards.
@@ -209,8 +209,8 @@ assert "nbMeMarker.bindPopup(" in JS
 assert "When other members open Nexora within 500 metres of you" in JS
 assert "data-nb-streetview" in JS
 assert '"nb-story"' in JS
-assert "vendor/leaflet/leaflet.js?v=323" in JS
-assert "vendor/mapillary/mapillary.js?v=323" in JS
+assert "vendor/leaflet/leaflet.js?v=324" in JS
+assert "vendor/mapillary/mapillary.js?v=324" in JS
 # Search-on-Enter (Phase 63) untouched.
 assert '$("search-input").addEventListener("keydown"' in JS
 # English-only: the new 246 mascot comment block carries no Bengali.
@@ -224,7 +224,7 @@ r = c.get("/health")
 assert r.status_code == 200, r.status_code
 assert r.json()["ok"] is True, r.text
 html_live = c.get("/webapp/").text
-assert html_live.count("?v=323") == 5, html_live.count("?v=323")
+assert html_live.count("?v=324") == 5, html_live.count("?v=324")
 assert ("?v=24" + "5") not in html_live
 print("3. live /health + /webapp/ OK")
 
@@ -270,7 +270,7 @@ print("4b. node harness fails on pre-246 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=323") == 5, html.count("?v=323")
+assert html.count("?v=324") == 5, html.count("?v=324")
 assert ("?v=24" + "5") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function mascotStart() {",
@@ -282,7 +282,7 @@ for marker in ("function mascotStart() {",
                'L.map("nearby-map", { zoomControl: false });',
                "function nbInit2D() {",
                "data-nb-streetview",
-               "vendor/mapillary/mapillary.js?v=323"):
+               "vendor/mapillary/mapillary.js?v=324"):
     assert marker in served_js, marker
 for gone in ("maplibre",
              "nbEngine",
