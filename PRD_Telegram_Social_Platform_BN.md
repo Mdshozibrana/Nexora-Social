@@ -7378,3 +7378,6 @@ per version still work; explicit Clear removes the image
 (clear_image). Text and text+image banners unchanged.
 Editor copy states image-only is fine. ?v=324,
 regression 311/311, app.js 678,059 B.
+Live-verified Dec 16, 2026: shell 5x ?v=324, /health 200,
+served MD5s match repo, regression 311/311, commits
+1f3390ae + this PRD commit.
