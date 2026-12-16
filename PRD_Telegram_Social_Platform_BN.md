@@ -7302,3 +7302,12 @@ SAME, whole panel in 3 parts, BOTH colourways by theme
 - app.js diet: decorative dash comments shortened (slice
   anchors restored exact) + long early comments trimmed.
 - Version ?v=321. Regression 308/308. Live numbers below.
+Live verified Dec 16, 2026: commit 1bff431d, shell 5x ?v=321,
+/health 200, old service 503, served index/app/style/games
+MD5 == repo, admin sections 25, sprite 60, CSP frame-src
+'self' + HSTS/Referrer/nosniff/noindex present. Sizes:
+app.js 679,648 B (352 B headroom), style.css 340,501 B,
+games.js 298,673 B. Routes 236, backup 69 unchanged.
+Regression: first full pass 298/308 (10 dash-anchor/radius
+slice pins), anchors restored exact + Aurora radii re-pinned
+in 283/285/286, all 10 re-passed standalone, DONE 308/308.
