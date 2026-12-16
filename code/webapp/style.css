@@ -5378,3 +5378,79 @@ html[data-theme] .sv-close, .sv-close { width: 44px; height: 44px; }
 .bottom-nav button { min-height: 52px; }
 .hint { opacity: .85; }
 
+
+/* Phase 321: Aurora 3-part Admin Panel. Layered panels with a
+   big rounded bottom-left corner; colours by theme (exact
+   Aurora Navy/Wine, derived otherwise). Solid fills only,
+   weights <=600 (232 EOF-slice lesson). */
+#view-admin.aurora-admin { --aur1: var(--t-acc2, #0B3C8C);
+  --aur2: var(--t-card, #FFF6E9); --aur3: #5B7A68;
+  padding: 0 0 18px; }
+#view-admin.aurora-admin[data-aur="navy"] { --aur1: #2A4861;
+  --aur2: #E8E4DC; --aur3: #477A61; }
+#view-admin.aurora-admin[data-aur="wine"] { --aur1: #7D3E4C;
+  --aur2: #8A8A8A; --aur3: #7D3E4C; }
+html[data-theme] #view-admin.aurora-admin .aur-p,
+#view-admin.aurora-admin .aur-p { margin: 0 -14px; padding: 18px 16px 26px;
+  border-radius: 0 0 12px 48px;
+  box-shadow: 0 14px 24px rgba(30, 25, 20, .28); position: relative; }
+#view-admin.aurora-admin .aur-p1 { background: var(--aur1);
+  color: #FFFFFF; z-index: 3; }
+#view-admin.aurora-admin .aur-p2 { background: var(--aur2);
+  color: var(--ink); z-index: 2; margin-top: -14px; padding-top: 30px; }
+#view-admin.aurora-admin .aur-p3 { background: var(--aur3);
+  color: #FFFFFF; z-index: 1; margin-top: -14px; padding-top: 30px;
+  border-radius: 0 0 28px 48px; }
+#view-admin.aurora-admin .aur-lab { font-size: 13px; font-weight: 600;
+  letter-spacing: 2px; margin: 2px 2px 12px; }
+#view-admin.aurora-admin .aur-p2 .aur-lab { color: var(--aur1); }
+#view-admin.aurora-admin .admin-hero { background: transparent;
+  color: #FFFFFF; box-shadow: none; border: none; padding: 0; }
+#view-admin.aurora-admin .obs-greet { color: #FFFFFF; font-size: 24px;
+  font-weight: 600; }
+#view-admin.aurora-admin .aur-pill { background: #FFFFFF; color: var(--aur1);
+  border-radius: 12px; padding: 5px 12px; font-size: 13px;
+  font-weight: 600; margin-left: auto; }
+#view-admin.aurora-admin .aur-search { width: 100%; box-sizing: border-box;
+  margin: 14px 0 4px; padding: 13px 16px; border: none;
+  border-radius: 12px; background: #FFFFFF; color: #22303E;
+  font-size: 15px; box-shadow: 0 6px 0 rgba(0, 0, 0, .18); }
+html[data-theme] #view-admin.aurora-admin .aur-search { background: #FFFFFF;
+  color: #22303E; }
+#view-admin.aurora-admin .cp-nav { display: none; }
+#view-admin.aurora-admin .hint { color: inherit; opacity: .85; }
+#view-admin.aurora-admin .aur-p2 h3.admin-sec {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  box-sizing: border-box; margin: 0; padding: 20px 18px;
+  background: #FFFFFF; color: var(--aur1); font-size: 21px;
+  font-weight: 600; border-radius: 12px; cursor: pointer;
+  box-shadow: 0 7px 0 rgba(30, 25, 20, .20),
+    0 14px 22px rgba(30, 25, 20, .18); }
+#view-admin.aurora-admin .aur-grid { display: grid;
+  grid-template-columns: repeat(3, 1fr); gap: 12px; }
+#view-admin.aurora-admin .aur-grid h3.admin-sec {
+  display: flex; flex-direction: column; align-items: flex-start;
+  gap: 8px; margin: 0; padding: 14px 12px; min-height: 92px;
+  box-sizing: border-box; background: #FFFFFF; color: #22303E;
+  font-size: 13.5px; font-weight: 600; line-height: 1.25;
+  border-radius: 12px; cursor: pointer;
+  box-shadow: 0 6px 0 rgba(30, 25, 20, .22),
+    0 12px 18px rgba(30, 25, 20, .16); }
+#view-admin.aurora-admin .aur-ic { display: inline-flex;
+  align-items: center; justify-content: center; width: 38px;
+  height: 38px; border-radius: 12px; background: var(--aur1);
+  color: #FFFFFF; flex: none; }
+#view-admin.aurora-admin .aur-p2 .aur-ic { width: 52px; height: 52px; }
+#view-admin.aurora-admin .aur-ic .ic { width: 20px; height: 20px; }
+#view-admin.aurora-admin h3.admin-sec .cp-chev { margin-left: auto;
+  opacity: .55; }
+#view-admin.aurora-admin .aur-grid h3.admin-sec .cp-chev {
+  margin-left: 0; }
+#view-admin.aurora-admin h3.admin-sec.cp-open {
+  outline: 3px solid var(--aur1); outline-offset: -3px; }
+#view-admin.aurora-admin .cp-body { grid-column: 1 / -1;
+  background: #FFFFFF; color: #22303E; border-radius: 12px;
+  padding: 14px; margin-top: 4px;
+  box-shadow: 0 7px 0 rgba(30, 25, 20, .20); }
+#view-admin.aurora-admin .aur-p2 .cp-body { margin-top: 14px; }
+#view-admin.aurora-admin .cp-body[hidden] { display: none; }

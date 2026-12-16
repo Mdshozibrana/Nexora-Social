@@ -1,14 +1,7 @@
 // Nexora Mini App — feed, posting, likes, comments, profiles, follow,
 // search, referrals and points, all against the FastAPI backend.
 // Login is the Telegram initData sent with every request (see /auth).
-// Phase 188: telegram-web-app.js is external - when it fails to load,
-// window.Telegram is undefined and the old `window.Telegram.WebApp`
-// dereference killed the whole script (blank page). Fall back to a
-// no-op stub so the app always reaches the entry screen, where
-// bootFailed explains the failure and offers a working RETRY.
-// Normal Telegram opens are untouched - tg is the real WebApp
-// object there, and every guarded tg.* use below already tolerates
-// the stub's nulls/undefineds.
+// Phase 188: telegram-web-app.js is external - no-op stub fallback.
 const tg = (window.Telegram && window.Telegram.WebApp) || {
   ready() {}, expand() {}, initData: "", initDataUnsafe: {},
   BackButton: null, LocationManager: null,
@@ -25,22 +18,9 @@ const initData = tg.initData || "";
 let pinToken = "";
 try { pinToken = sessionStorage.getItem("nx_pin_token") || ""; } catch (e) { pinToken = ""; }
 let me = null;
-// Phase 28: /media requires the short-lived signed token issued by
-// /auth — <img>/<video> tags cannot send the login header, so the
-// capability rides in the nx_mt cookie /auth sets (Path=/media,
-// Secure, HttpOnly, SameSite=Lax) and expires (see mediaUrl).
-// Phase 164: the token is user-bound and lives 1 hour — the app
-// refreshes it while open (refreshMediaToken) so long sessions
-// keep their images.
-// Phase 229 (audit #19): the token used to ride in the URL
-// and landed in Render access logs — it never appears
-// in a URL now; tag loads ride the cookie (Phase 293: the
-// write-only token variable is gone — no client code
-// sends an X-Media-Token header). Phase 249: the one-deploy
-// server-side fallback is gone — a token in the URL is ignored.
-// Phase 229: unique cache-buster per media rebuild — the URL no
-// longer changes when the token refreshes, and re-assigning an
-// identical src may be a no-op in the browser.
+// Phase 28/164/229/249/293: /media token rides the nx_mt cookie
+// only (user-bound, 1 hour, refreshed while open); never in a URL.
+// Phase 229: unique cache-buster per media rebuild.
 let mediaBust = 0;
 function mediaUrl(id, opts) {
   let u = "/media/" + encodeURIComponent(id || "");
@@ -52,17 +32,8 @@ function mediaUrl(id, opts) {
   if (opts && opts.bust) u += (u.includes("?") ? "&" : "?") + "b=" + (++mediaBust);
   return u;
 }
-// Phase 214 (owner: make the bot smooth and fast): the heavy map
-// libraries — Mapillary (1,092 KB) and Leaflet (148 KB) — no
-// longer load on every boot. They are fetched on demand, once,
-// the first time the member opens Nearby (map) or Street View,
-// and the existing guards (typeof L, nbSVCanInteractive) already
-// cover a failed load by falling back to the flat map / a static
-// photo. Three.js stays eager (the library loads at boot), but
-// the mascot render loop only runs while the floating mascot
-// button is on screen (Phase 246, corrected). A loader never
-// rejects — it resolves false on
-// error so callers keep their fallback path.
+// Phase 214: heavy map libraries load on demand, once; a loader
+// never rejects — it resolves false so callers keep their fallback.
 const _vendorPromises = {};
 function loadVendor(src) {
   if (_vendorPromises[src]) return _vendorPromises[src];
@@ -96,21 +67,14 @@ function loadVendorCSS(href) {
   _vendorPromises[href] = p;
   return p;
 }
-// Phase 308 (owner: check loading speed): Three.js (608 KB) +
-// games.js (299 KB) no longer load at boot — together they were
-// ~40% of the boot download. They load once, on first Games
-// open, or quietly at idle after boot (whichever comes first),
-// so the Feed paints first and the mascot 3D still appears.
+// Phase 308: Three.js + games.js load lazily, not at boot.
 let _gamesAssetsP = null;
-// Phase 309 (owner: mascot turned into a flat smiley): Three.js
-// loads promptly for the mascot alone — games.js stays lazy, so
-// most of the Phase 308 boot saving stands. The waiting state is
-// the static Nexa image, never the generic smiley.
+// Phase 309: Three.js loads promptly for the mascot alone.
 let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=320");
+    const ok = await loadVendor("vendor/three/three.min.js?v=321");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -122,7 +86,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=320");
+    const okGames = await loadVendor("games.js?v=321");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -737,8 +701,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=320"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=320")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=321"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=321")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -904,8 +868,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=320"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=320")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=321"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=321")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -4697,6 +4661,7 @@ function applyUserTheme() {
   } else {
     TH_ACC_VARS.forEach(v => st.removeProperty(v));
   }
+  try { auroraAdminTheme(); } catch (e) {}
 }
 applyUserTheme();
 // The picker card that lives in the Me section (own profile).
@@ -13854,9 +13819,58 @@ function wireCpFold() {
     h.onclick = () => cpToggle(h.id);
   });
 }
+// Phase 321: Aurora 3-part Admin Panel (owner Dec 16): Part 1
+// name+search, Part 2 Dashboard big card, Part 3 small cards.
+function auroraAdminTheme(){const r=$("view-admin");if(!r)return;
+const p=Object.values(themeState.picks||{});
+r.dataset.aur=p.includes("aurora-wine")?"wine":
+p.includes("aurora-navy")?"navy":"";}
+function auroraAdmin(){const r=$("view-admin");
+if(!r||r.dataset.aur321)return;
+r.dataset.aur321="1";r.classList.add("aurora-admin");
+const mk=(c,t)=>{const d=document.createElement("div");d.className=c;
+if(t){const h=document.createElement("div");h.className="aur-lab";
+h.textContent=t;d.appendChild(h);}return d;};
+const p1=mk("aur-p aur-p1"),p2=mk("aur-p aur-p2","DASHBOARD"),
+p3=mk("aur-p aur-p3","ALL SECTIONS"),grid=mk("aur-grid"),
+search=document.createElement("input"),icons={},
+heads=[...document.querySelectorAll("h3.admin-sec")];
+search.className="aur-search";search.type="search";
+search.placeholder="Search sections\u2026";
+search.setAttribute("aria-label","Search admin sections");
+document.querySelectorAll("#cp-nav button").forEach(b=>{
+const u=b.querySelector("use");
+if(u)icons[b.dataset.target]=(u.getAttribute("href")||"").slice(4);});
+heads.forEach(h=>{const sp=document.createElement("span");
+sp.className="aur-ic";sp.innerHTML=icon(icons[h.id]||"star");
+h.prepend(sp);});
+const pill=document.createElement("span"),oh=r.querySelector(".obs-head");
+pill.className="aur-pill";pill.textContent="\u2713 Admin";
+if(oh)oh.appendChild(pill);
+r.prepend(p3);r.prepend(p2);r.prepend(p1);
+const mv=(q,...es)=>es.forEach(e=>{if(e){e.remove();q.append(e);}});
+mv(p1,$("cp-sec-overview"),search);
+["cp-sec-db","admin-attention"].forEach(id=>mv(p1,$(id)));
+const hint=r.querySelector(":scope > p.hint");
+mv(p1,hint);
+mv(p2,$("cp-sec-dash"),cpBody("cp-sec-dash"));
+heads.filter(h=>h.id!=="cp-sec-dash").forEach(h=>
+mv(grid,h,cpBody(h.id)));
+p3.appendChild(grid);
+search.oninput=()=>{const q=search.value.trim().toLowerCase();
+let any=false;
+heads.forEach(h=>{const hit=!q||
+h.textContent.toLowerCase().includes(q),b=cpBody(h.id);
+h.style.display=hit?"":"none";
+if(b)b.style.display=hit?"":"none";
+if(hit&&h.id!=="cp-sec-dash")any=true;});
+p2.style.display=(!q||"dashboard".includes(q))?"":"none";
+p3.style.display=any?"":"none";};
+auroraAdminTheme();}
 async function loadAdmin() {
   if (!me || !me.is_admin) return;
   if (!$("view-admin")) return; // Phase 271: detached -> no-op
+  auroraAdmin(); // Phase 321: build 3-part layout on page open
   if (await totpGateAdmin()) return;
   // Phase 265: panel chrome only — the single /admin/stats call
   // feeds the hero, nav badges, attention strip, dial and DB meter.

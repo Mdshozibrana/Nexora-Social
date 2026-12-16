@@ -7274,3 +7274,31 @@ Feature fixes: CSP watchdog hash, games Retry programmatic,
 mic/geo Permissions-Policy self, admin fold restore, feed
 retry-on-return, design error retry. Server check: no broken
 feature; client check: 6 items above fixed.
+
+## Phase 321 — Admin Panel Aurora 3-part redesign (Dec 16, 2026)
+
+Owner picked K Clay cards with the Aurora reference design
+SAME, whole panel in 3 parts, BOTH colourways by theme
+(mockups K3/K4 in nexora_designs/admin_redesign_dec16).
+
+- Part 1 (top layered panel): Admin Panel name, Admin pill,
+  search bar (filters sections), hero stats, DB meter,
+  needs-attention strip.
+- Part 2 (middle panel): Dashboard only, big clay card;
+  tapping expands its body in place (loader unchanged).
+- Part 3 (bottom panel): all other 24 sections as small
+  3-column clay cards with icon chips; tapping expands the
+  section body full-width in the grid (fold/load preserved).
+- Layered panels with big rounded bottom-left corner and
+  layer shadow — the panels ARE the layout.
+- Colours by theme: Aurora Navy theme navy/cream/sage
+  (sage darkened to #477A61 for label contrast 4.97);
+  Aurora Wine theme wine/grey/wine; other themes derive
+  panel colours from theme variables; default bot navy/cream.
+- Preserved: TOTP gate + inline verify (319), fold state
+  restore (320), all 25 sections + loaders, mascot/sidebar/
+  bottom nav neighbours untouched. cp-nav chips hidden
+  (search + cards replace them; wiring kept in DOM).
+- app.js diet: decorative dash comments shortened (slice
+  anchors restored exact) + long early comments trimmed.
+- Version ?v=321. Regression 308/308. Live numbers below.
