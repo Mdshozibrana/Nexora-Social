@@ -7421,3 +7421,13 @@ the banner for all; hidden link, image-only and
 text+image banners, and the Show/Clear controls
 (Phase 325 event-as-arg fix) are unchanged. ?v=326,
 app.js 678,171 B.
+Live verified Dec 17, 2026: shell 5x ?v=326, 0x ?v=325,
+/health 200, /announcement image-only banner on,
+served index/app/style/games MD5 == repo, admin
+sections 25, sprite 60, old service 503, CSP
+frame-src 'self' + HSTS/Referrer/nosniff/noindex
+present. Regression 313/313 (resumed from 280 after a
+runtime restart, sources unchanged). Commits f4624719
++ this PRD commit. Sizes: app.js 678,171 B (1,829 B
+headroom), style.css 343,903 B, games.js 298,673 B,
+index.html 80,432 B. Routes 237, backup 69.
