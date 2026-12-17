@@ -7401,3 +7401,23 @@ Live verified Dec 16, 2026: shell 5x ?v=325, /health 200,
 served index/app/style/games MD5 == repo, admin sections 25,
 old service 503, CSP frame-src 'self' + HSTS/Referrer/nosniff/
 noindex present. Commits 0ac44fc4 + this PRD commit.
+
+## Phase 326 — Banner dismiss is session-only (Dec 17, 2026)
+
+Owner: dismissing the Feed notice banner with the close
+button hides it only for that session; reopening the
+bot/app shows the banner again, for everyone including
+who dismissed it. Previously the dismiss persisted per
+banner version in localStorage (nx_nb_seen), so a member
+who closed it never saw that banner again. Now the
+dismiss is an in-memory flag (nbDismissed, keyed by
+banner version): same session stays hidden, a fresh
+open shows it again, and a new banner version shows
+even in the dismissing session. The legacy nx_nb_seen
+key is removed on load and on admin save, so members
+who dismissed before see the banner again. One member's
+dismiss never affects others. Clear/off still removes
+the banner for all; hidden link, image-only and
+text+image banners, and the Show/Clear controls
+(Phase 325 event-as-arg fix) are unchanged. ?v=326,
+app.js 678,171 B.

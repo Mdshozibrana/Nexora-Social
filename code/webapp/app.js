@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=325");
+    const ok = await loadVendor("vendor/three/three.min.js?v=326");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=325");
+    const okGames = await loadVendor("games.js?v=326");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -650,8 +650,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=325"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=325")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=326"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=326")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -797,8 +797,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=325"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=325")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=326"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=326")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12376,6 +12376,7 @@ async function saveAnnouncement(clearImg) {
         clear_image: !!clearImg }) });
     if (st) st.textContent = (r.text || r.title || r.image)
       ? "Notice banner is live on Feed ✓" : "Notice banner cleared.";
+    nbDismissed = "";
     try { localStorage.removeItem("nx_nb_seen"); } catch (e) {}
     loadAnnouncementBar();
   } catch (e) {
@@ -12953,6 +12954,9 @@ function paintAdminDesignTop(designs) {
   });
   if (!any) box.innerHTML = '<p class="hint">No design stats yet.</p>';
 }
+// Phase 326: dismiss lasts this session only (in-memory);
+// reopening the bot/app shows the banner again.
+let nbDismissed = "";
 async function loadAnnouncementBar() {
   const bar = $("announce-bar");
   if (!bar) return;
@@ -12961,9 +12965,9 @@ async function loadAnnouncementBar() {
     if (comp) comp.classList.toggle("composer-compact", v); };
   try {
     const a = await api("/announcement");
-    let seen = ""; try { seen = localStorage.getItem("nx_nb_seen") || ""; } catch (e) {}
+    try { localStorage.removeItem("nx_nb_seen"); } catch (e) {}
     if ((!a.text && !a.title && !a.image) || a.on === false
-        || seen === String(a.version)) { show(false); return; }
+        || nbDismissed === String(a.version)) { show(false); return; }
     bar.innerHTML = "";
     const only = !!a.image && !a.text && !a.title;
     bar.classList.toggle("nb-only", only);
@@ -12981,7 +12985,7 @@ async function loadAnnouncementBar() {
     x.className = "nb-x"; x.textContent = "✕";
     x.setAttribute("aria-label", "Dismiss notice");
     x.onclick = ev => { ev.stopPropagation(); show(false);
-      try { localStorage.setItem("nx_nb_seen", String(a.version)); } catch (e) {} };
+      nbDismissed = String(a.version); };
     bar.append(x);
     bar.onclick = a.link ? () => window.open(a.link, "_blank") : null;
     bar.classList.toggle("nb-link", !!a.link);

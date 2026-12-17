@@ -8,7 +8,7 @@ weight 700 + padding 3 9; teach/learn chips dead pastel tints;
 connect padding 7; settings-skill-row padding 10; h2 default bold
 on the Skills title; skillChip teach/learn emoji prefixes; kind
 filter Teach/Learn emoji labels.
-1. Versions ?v=325, routes 236, backup 69, health 325, size ceiling.
+1. Versions ?v=326, routes 236, backup 69, health 326, size ceiling.
 2. Shell: Skills title/Directory keep the handshake, Matches is
    an icon, sprite 60 (no new symbols).
 3. Client JS: skill chips + kind filters are icons, handshake kept.
@@ -105,21 +105,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=325, routes 236, backup 69, health 325. --------
-assert HTML.count("?v=325") == 5, HTML.count("?v=325")
+# --- 1. Version pins: ?v=326, routes 236, backup 69, health 326. --------
+assert HTML.count("?v=326") == 5, HTML.count("?v=326")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=325") == 6, JS.count("?v=325")
+assert JS.count("?v=326") == 6, JS.count("?v=326")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=325"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=326"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=325" in HTML
-assert "style.css?v=325" in HTML
-assert _health_version() == 325, _health_version()
+assert "games.js?v=326" in HTML
+assert "style.css?v=326" in HTML
+assert _health_version() == 326, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
-print("1. version ?v=325, routes 236, backup 69, health 325, size OK")
+print("1. version ?v=326, routes 236, backup 69, health 326, size OK")
 
 # --- 2. Shell: Skills title/Directory keep the handshake, Matches is an icon. --
 assert '<h2 class="view-title">🤝 Skills</h2>' in HTML
@@ -260,7 +260,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Skills strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=325") == 5, html.count("?v=325")
+assert html.count("?v=326") == 5, html.count("?v=326")
 assert ("?v=27" + "0") not in html
 assert '<h2 class="view-title">🤝 Skills</h2>' in html
 assert "✨ Matches for me" not in html
