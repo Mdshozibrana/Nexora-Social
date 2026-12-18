@@ -7461,3 +7461,17 @@ banners show, Show/Clear arrow bindings (Phase 325).
 app.js 679,071 B under the 680,000 ceiling (comment
 diet disclosed, ceiling not re-based). ?v=327.
 Regression and live numbers filled in after deploy.
+Live verified Dec 18, 2026: shell 5x ?v=327, 0x ?v=326,
+/health 200, /announcement returns banners with the
+Welcome image as banner 1 (on), served index/app/style/
+games MD5 == repo, admin sections 25, sprite 60, old
+service 503, CSP frame-src 'self' + HSTS/Referrer/
+nosniff/noindex present. Regression 314/314 (full run
+resumed from 234 after a runtime restart, sources
+unchanged; 119/121 stale-pin re-pins passed in the
+resumed run; 260/263/293 rerun standalone green after
+restoring a dieted comment phrase and renaming the
+carousel dot class off the dead nb-dot name). Commits
+c0368a1c + this PRD commit. Sizes: app.js 679,071 B
+(929 B headroom), style.css 345,295 B, games.js
+298,673 B, index.html 79,941 B. Routes 237, backup 69.
