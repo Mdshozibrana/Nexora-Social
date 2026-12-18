@@ -189,19 +189,19 @@ assert "#reel-sheet .sheet-row { padding: 12px 8px; font-size: 15px; }" in CSS, 
 print("2. Phase 222 CSS block OK")
 
 # --- 4. Version pins + routes + backup + health + sprite. --------------
-assert HTML.count("?v=327") == 5, HTML.count("?v=327")
+assert HTML.count("?v=328") == 5, HTML.count("?v=328")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=327" in HTML and "games.js?v=327" in HTML
-assert "style.css?v=327" in HTML
-assert JS.count("?v=327") == 6, JS.count("?v=327")
+assert "app.js?v=328" in HTML and "games.js?v=328" in HTML
+assert "style.css?v=328" in HTML
+assert JS.count("?v=328") == 6, JS.count("?v=328")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=327"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=328"' in BOT
 assert ("/?v=22" + "1") not in BOT
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 327, _health_version()
+assert _health_version() == 328, _health_version()
 print("3. version pins + routes + backup + health + sprite OK")
 
 # --- 5. app.js parses + the Node harness proves the Me screen. ---------

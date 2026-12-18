@@ -7475,3 +7475,32 @@ carousel dot class off the dead nb-dot name). Commits
 c0368a1c + this PRD commit. Sizes: app.js 679,071 B
 (929 B headroom), style.css 345,295 B, games.js
 298,673 B, index.html 79,941 B. Routes 237, backup 69.
+
+## Phase 328 — Admin verification Verify no response (Dec 18, 2026)
+
+Owner screenshot: entering Official (Acting as Nexora
+Social), the Admin verification card appeared, the
+correct code was entered, and Verify gave no response.
+Root cause: while acting as Official, every request
+carried the X-Act-As header, so POST /admin/totp/verify
+itself hit the act-as mutating TOTP gate in current_user
+before the code was ever checked (and admin routes
+resolved to the Official account, not the admin) — a
+correct code could never verify from inside an act-as
+session. Fix is client-side only: admin calls (/admin/*)
+now act as the real admin and omit X-Act-As (apiOnce,
+upload XHR + fetch retry, and the backup download
+fetch); act-as writes still carry it and retry after
+verification. Server step-up is unchanged — ADMIN_IDS,
+TOTP and freshness checks all stay, and a member still
+cannot verify or save. The inline card also now shows
+Checking progress on the button, cannot double-submit,
+disables input/buttons while checking, is time-bounded
+(15 s), and says so for a wrong/expired code and for a
+no-response, instead of a silent hang; withTotp retries
+the original action and can ask once more if the server
+still demands verification. This covers act-as Official,
+Admin Panel, and Design/banner saves. Neighbours
+preserved. app.js 679,897 B under the 680,000 ceiling
+(comment diet disclosed, ceiling not re-based). ?v=328.
+Regression and live numbers filled in after deploy.

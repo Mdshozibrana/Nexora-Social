@@ -116,20 +116,20 @@ def mk_habit(headers, name):
     return r.json()
 
 
-# --- 1. Version pins: ?v=327, routes 236, backup 69, health 327. --------
-assert HTML.count("?v=327") == 5, HTML.count("?v=327")
+# --- 1. Version pins: ?v=328, routes 236, backup 69, health 328. --------
+assert HTML.count("?v=328") == 5, HTML.count("?v=328")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=327") == 6, JS.count("?v=327")
+assert JS.count("?v=328") == 6, JS.count("?v=328")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=327"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=328"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=327" in HTML
-assert "style.css?v=327" in HTML
-assert _health_version() == 327, _health_version()
+assert "games.js?v=328" in HTML
+assert "style.css?v=328" in HTML
+assert _health_version() == 328, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("1. version ?v=327, routes 236, backup 69, health 327 OK")
+print("1. version ?v=328, routes 236, backup 69, health 328 OK")
 
 # --- 2. Shell: Focus Cards header (Phase 278 supersedes the A-frame). ------
 HSEC = HTML[HTML.index('<section id="view-habits"'):HTML.index(
@@ -294,7 +294,7 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the feature. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=327") == 5, html.count("?v=327")
+assert html.count("?v=328") == 5, html.count("?v=328")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function renderHabits(d, popId)",

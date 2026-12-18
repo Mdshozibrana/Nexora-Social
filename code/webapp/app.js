@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=327");
+    const ok = await loadVendor("vendor/three/three.min.js?v=328");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=327");
+    const okGames = await loadVendor("games.js?v=328");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -122,6 +122,10 @@ const $ = id => document.getElementById(id);
 // carries the act-as header and the server resolves the caller to
 // that managed member (admins only, managed targets only).
 function actAsId() { return sessionStorage.getItem("nx_actas") || ""; }
+// Phase 328: admin calls act as the real admin, never
+// under act-as (verify must not gate itself).
+const actAsHdr = p => actAsId() && !String(p).startsWith("/admin/")
+  ? { "X-Act-As": actAsId() } : {};
 async function apiOnce(path, options = {}) {
   // Phase 183 (audit M17): opt-in client timeout — pass
   // timeoutMs and the request aborts instead of hanging.
@@ -137,7 +141,7 @@ async function apiOnce(path, options = {}) {
       ...(ctrl ? { signal: ctrl.signal } : {}),
       headers: { "X-Init-Data": initData, "Content-Type": "application/json",
                  ...(pinToken ? { "X-Pin-Token": pinToken } : {}),
-                 ...(actAsId() ? { "X-Act-As": actAsId() } : {}),
+                 ...actAsHdr(path),
                  ...(options.headers || {}) },
     });
   } finally {
@@ -159,6 +163,9 @@ async function apiOnce(path, options = {}) {
   return res.json();
 }
 // Phase 319: inline TOTP — wherever the server asks for admin
+// verification, ask in place and retry the original action.
+// Phase 328: Verify progress, no double-submit, wrong/
+// expired + no-response messages, time-bounded call.
 let totpWait = null;
 const isTotpErr = e => e && e.status === 403 &&
 /Admin verification/.test(e.message || "");
@@ -182,37 +189,50 @@ document.body.appendChild(d);
 const inp = d.querySelector("input");
 const msg = d.querySelector('[role="status"]');
 const btns = d.querySelectorAll("button");
+let busy = false;
 const end = v => { d.remove(); totpWait = null; done(v); };
 apiOnce("/admin/totp/status")
 .then(s => { if (s && s.verified) end(true); })
 .catch(() => {});
-btns[1].onclick = () => end(false);
+btns[1].onclick = () => { if (!busy) end(false); };
 btns[0].onclick = async () => {
+if (busy) return;
 const code = inp.value.replace(/\D/g, "");
 if (code.length !== 6) {
 msg.textContent = "Enter the 6-digit code."; return;
 }
-btns[0].disabled = true; msg.textContent = "Checking…";
+busy = true;
+btns[0].disabled = true; btns[1].disabled = true;
+inp.disabled = true; btns[0].textContent = "Checking…";
+msg.textContent = "Checking…";
 try {
 await apiOnce("/admin/totp/verify", { method: "POST",
-body: JSON.stringify({ code }) });
+timeoutMs: 15000, body: JSON.stringify({ code }) });
 msg.textContent = "Verified"; end(true);
 } catch (e) {
-btns[0].disabled = false;
-msg.textContent = e.message || "Wrong code — try again.";
+busy = false;
+btns[0].disabled = false; btns[1].disabled = false;
+inp.disabled = false; btns[0].textContent = "Verify";
+msg.textContent = /Wrong code/.test(e.message || "")
+? "Wrong code — may be expired; enter the current code."
+: (e.name === "AbortError" || !e.status)
+? "No response — check connection, tap Verify again."
+: (e.message || "Could not verify — try again.");
 inp.select();
 }
 };
-inp.onkeydown = e => { if (e.key === "Enter") btns[0].onclick(); };
+inp.onkeydown = e => { if (e.key === "Enter") btns[0].click(); };
 inp.focus();
 });
 return totpWait;
 }
 async function withTotp(fn) {
+for (let attempt = 0; ; attempt++) {
 try { return await fn(); }
 catch (e) {
-if (isTotpErr(e) && await totpInline()) return fn();
+if (!isTotpErr(e) || attempt >= 1 || !(await totpInline()))
 throw e;
+}
 }
 }
 async function api(p, o) { return withTotp(() => apiOnce(p, o)); }
@@ -290,7 +310,7 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
         const res = await fetch(path, { method: "POST",
           headers: { "X-Init-Data": initData,
                      ...(pinToken ? { "X-Pin-Token": pinToken } : {}),
-                     ...(actAsId() ? { "X-Act-As": actAsId() } : {}),
+                     ...actAsHdr(path),
                      ...(uploadId ? { "X-Upload-Id": uploadId } : {}) },
           body: form, signal: ctrl.signal });
         let j = null;
@@ -310,7 +330,8 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
     xhr.open("POST", path);
     xhr.setRequestHeader("X-Init-Data", initData);
     if (pinToken) xhr.setRequestHeader("X-Pin-Token", pinToken);
-    if (actAsId()) xhr.setRequestHeader("X-Act-As", actAsId());
+    if (actAsHdr(path)["X-Act-As"])
+      xhr.setRequestHeader("X-Act-As", actAsId());
     if (uploadId) xhr.setRequestHeader("X-Upload-Id", uploadId);
     xhr.upload.onprogress = e => {
       if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100));
@@ -650,8 +671,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=327"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=327")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=328"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=328")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -797,8 +818,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=327"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=327")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=328"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=328")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12004,7 +12025,7 @@ function wireBackupCard() {
       const res = await fetch("/admin/backup", { headers: {
         "X-Init-Data": initData,
         ...(pinToken ? { "X-Pin-Token": pinToken } : {}),
-        ...(actAsId() ? { "X-Act-As": actAsId() } : {}) } });
+        ...actAsHdr("/admin/backup") } });
       if (!res.ok) throw new Error("API " + res.status);
       const ct = res.headers.get("content-type") || "";
       const today = new Date().toISOString().slice(0, 10);
