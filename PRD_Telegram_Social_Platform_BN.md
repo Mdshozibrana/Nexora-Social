@@ -7666,3 +7666,9 @@ Strip height now follows 1600x600 ratio at phone width
 fills edge to edge uncropped, no letterbox. Dots/✕ overlay,
 3s carousel, swipe, session-only dismiss, hidden links
 preserved. ?v=333, regression 320/320.
+Live verified: shell 5x ?v=333, /health 200, served MD5s == repo,
+5 banners on, regression 320/320, app.js 679,918 B.
+Note: live outage Dec 18 ~23:03-23:20 Dhaka (health/webapp
+timeouts, then 502 during deploy) recovered on its own —
+Render free-instance restart/spin-up, not app code; 332 was
+live before and after with no code change in between.
