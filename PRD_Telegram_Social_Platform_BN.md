@@ -7543,3 +7543,16 @@ TOTP, freshness-or-recent-code, member denied.
 Neighbours preserved. app.js under the 680,000
 ceiling (comment diet disclosed). ?v=329.
 Regression and live numbers filled in after deploy.
+Live verified Dec 18, 2026: shell 5x ?v=329, 0x ?v=328,
+/health 200, /announcement Welcome banner 1 on, served
+index/app/style/games MD5 == repo, admin sections 25,
+old service 503, CSP frame-src 'self' + HSTS/Referrer/
+nosniff/noindex present. Regression 316/316 (full run
+311 + 165/166/181/280/287 rerun standalone green after
+disclosed re-pins: stale setup/backup recent-TOTP
+behaviour, screening opt-out count 5; runtime restart
+interrupted first run at 47, resumed from .ok).
+Commits ea87d671 + this PRD commit. Sizes: app.js
+679,946 B (54 B headroom), style.css 345,393 B,
+games.js 298,673 B, index.html 79,941 B. Routes 237,
+backup 69, sprite 60, admin 25.
