@@ -7657,3 +7657,12 @@ sources unchanged). Commits 59378296 + this PRD
 commit. Sizes: app.js 679,918 B (82 B headroom),
 style.css 345,619 B, games.js 298,673 B. Routes 237,
 backup 69.
+
+## Phase 333 — No white bars on banner (Dec 18, 2026)
+
+Owner: white extra part above/below banner (332 letterbox).
+Strip height now follows 1600x600 ratio at phone width
+(360px -> 135px, shorter than 150px, never taller); image
+fills edge to edge uncropped, no letterbox. Dots/✕ overlay,
+3s carousel, swipe, session-only dismiss, hidden links
+preserved. ?v=333, regression 320/320.

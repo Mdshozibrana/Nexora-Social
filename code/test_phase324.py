@@ -41,13 +41,13 @@ assert r.status_code == 200, r.text
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 
 # 1 version pins
-assert HTML.count("?v=332") == 5
+assert HTML.count("?v=333") == 5
 # 1 version pins
-assert HTML.count("?v=332") == 5
+assert HTML.count("?v=333") == 5
 assert ("?v=32" + "1") not in HTML
-assert JS.count("?v=332") == 6, JS.count("?v=332")
-assert 'menu_url.rstrip("/") + "/?v=332"' in BOT
-assert _health_version() == 332
+assert JS.count("?v=333") == 6, JS.count("?v=333")
+assert 'menu_url.rstrip("/") + "/?v=333"' in BOT
+assert _health_version() == 333
 assert len({r.path for r in app.routes}) == 237
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000
@@ -68,7 +68,7 @@ for marker in ("loadAnnouncementBar();", "nbDismissed",
 assert "s.textContent = a.link" not in JS
 assert "b.textContent = a.link" not in JS
 blk = CSS[CSS.index("Phase 324"):]
-assert "object-fit: contain" in blk and "#FFFFFF" not in blk  # 332: cover cropped sides
+assert "aspect-ratio: 8 / 3" in blk and "#FFFFFF" not in blk  # 333: edge-to-edge no bars
 assert "html[data-theme]" in blk
 print("2. banner wiring OK")
 
@@ -132,6 +132,6 @@ for marker in ("mascotInit3D", "glassbar", "loadFeed",
                "composer-post", "totpInline"):
     assert marker in JS, marker
 r = c.get("/health")
-assert r.status_code == 200 and _health_version() == 332
+assert r.status_code == 200 and _health_version() == 333
 print("5. neighbours OK")
 print("PHASE 324 OK")

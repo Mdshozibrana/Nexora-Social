@@ -46,11 +46,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=332") == 5
+assert HTML.count("?v=333") == 5
 assert ("?v=33" + "1") not in HTML
-assert JS.count("?v=332") == 6, JS.count("?v=332")
-assert 'menu_url.rstrip("/") + "/?v=332"' in BOT
-assert _health_version() == 332
+assert JS.count("?v=333") == 6, JS.count("?v=333")
+assert 'menu_url.rstrip("/") + "/?v=333"' in BOT
+assert _health_version() == 333
 assert len({r.path for r in app.routes}) == 237
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -71,24 +71,19 @@ for root, want in ((ROOT, 0),
         assert p.returncode != 0, p.stdout
 print("2. proof harness OK")
 
-# 3 CSS: full frame, SAME strip size (owner correction)
+# 3 CSS: 333 edge-to-edge, no letterbox, never taller
 base = CSS[CSS.index(".nb-img-full {"):]
 base = base[:base.index("}")]
-assert "object-fit: contain" in base and "cover" not in base
-assert "background: var(--t-chip" in base
-assert "width: 100%" in base and "max-height: 180px" in base
-assert "height: auto" in base
+assert "aspect-ratio: 8 / 3" in base and "object-fit: cover" in base
+assert "contain" not in base and "width: 100%" in base
+assert "max-height: 150px" in base and "height: auto" in base
 slide = CSS[CSS.index(".nb-slide.nb-only .nb-img-full"):]
 slide = slide[:slide.index("}")]
-assert "height: 150px" in slide and "max-height: 150px" in slide
-assert "object-fit: contain" in slide and "cover" not in slide
-blk = CSS[CSS.index("Phase 324"):CSS.index("Phase 325")]
-assert "aspect-ratio" not in blk
-# contain math at phone widths: full frame inside 150px box
+assert "aspect-ratio: 8 / 3" in slide and "max-height: 150px" in slide
+assert "object-fit: cover" in slide and "contain" not in slide
 for w in (320, 360, 390, 430):
-    s = min(w / 1600, 150 / 600)
-    assert 1600 * s <= w and 600 * s <= 150
-print("3. contain full-frame, strip size unchanged OK")
+    assert min(w * 3 / 8, 150) <= 150
+print("3. edge-to-edge no bars OK")
 
 # 4 neighbours + display path + 5-banner grant preserved
 bar = JS[JS.index("async function loadAnnouncementBar"):

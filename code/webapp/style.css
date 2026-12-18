@@ -5507,14 +5507,13 @@ html[data-theme] #view-feed .announce-bar .nb-x { flex: none;
   margin-top: 0; }
 #view-feed .composer.composer-compact textarea { min-height: 38px; }
 
-/* Phase 324/332: image-only banner in the long strip.
-   332: cover cropped sides at phone width; contain fits
-   the FULL frame in the SAME box (owner: no size change),
-   letterbox blended with the strip background. */
+/* Phase 324/333: image-only banner fills strip edge to
+   edge, no letterbox bars; height follows 1600x600 ratio
+   (shorter than before, never taller). */
 #view-feed .announce-bar.nb-only { padding: 0; overflow: hidden;
   position: relative; }
-.nb-img-full { width: 100%; height: auto; max-height: 180px;
-  object-fit: contain; background: var(--t-chip, #EAF3F8);
+.nb-img-full { width: 100%; height: auto; aspect-ratio: 8 / 3;
+  max-height: 150px; object-fit: cover;
   display: block; border-radius: 12px; }
 html[data-theme] #view-feed .announce-bar.nb-only .nb-x {
   position: absolute; top: 8px; right: 8px; }
@@ -5537,8 +5536,8 @@ html[data-theme] #view-admin .bc-card .nb-on-row input,
   gap: 12px; padding: 10px 12px; min-height: 68px;
   box-sizing: border-box; }
 .nb-slide.nb-only { padding: 0; }
-.nb-slide.nb-only .nb-img-full { height: 150px; max-height: 150px;
-  object-fit: contain; border-radius: 12px; }
+.nb-slide.nb-only .nb-img-full { height: auto; max-height: 150px;
+  aspect-ratio: 8 / 3; object-fit: cover; border-radius: 12px; }
 html[data-theme] #view-feed .announce-bar.nb-multi .nb-x {
   position: absolute; top: 8px; right: 8px; z-index: 2; }
 .nb-pips { position: absolute; left: 0; right: 0; bottom: 8px;
