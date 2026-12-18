@@ -7504,3 +7504,14 @@ Admin Panel, and Design/banner saves. Neighbours
 preserved. app.js 679,897 B under the 680,000 ceiling
 (comment diet disclosed, ceiling not re-based). ?v=328.
 Regression and live numbers filled in after deploy.
+Live verified Dec 18, 2026: shell 5x ?v=328, 0x ?v=327,
+/health 200, /announcement Welcome banner 1 on, served
+index/app/style/games MD5 == repo, admin sections 25,
+sprite 60, old service 503, CSP frame-src 'self' +
+HSTS/Referrer/nosniff/noindex present. Regression
+315/315 (full run 314 + test233 rerun standalone green
+after removing a check-mark label the unslop suite pins
+absent). Commits fc033382 + this PRD commit. Sizes:
+app.js 679,897 B (103 B headroom), style.css 345,295 B,
+games.js 298,673 B, index.html 79,941 B. Routes 237,
+backup 69.
