@@ -61,7 +61,7 @@ HB = H(882, "Bob")
 FROZEN_IDS = (
     "ah-members", "ah-active", "ah-posts", "ah-reports", "ah-designs",
     "ah-verifs", "cp-nav", "cp-count-reports", "cp-count-members",
-    "cp-count-verifs", "maint-toggle", "maint-status", "announce-text",
+    "cp-count-verifs", "maint-toggle", "maint-status", "announce-slots",
     "announce-save", "announce-clear", "announce-status",
     "backup-download", "backup-send", "backup-file", "backup-pick",
     "backup-confirm", "backup-restore", "backup-status",
@@ -93,7 +93,7 @@ CP_TARGETS = ("cp-sec-overview", "cp-sec-site", "cp-sec-backup",
 
 def test_obsidian_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=326") == 5, html.count("?v=326")
+    assert html.count("?v=327") == 5, html.count("?v=327")
     assert "?v=120" not in html
     # Phase 232: the eyebrow, greeting, accent span and subtitle are
     # gone — the hero title is plain "Admin panel" and the dial
@@ -133,7 +133,7 @@ def test_obsidian_markers():
     for marker in ("syncObsDial", "wireObsQuickActions",
                    '("obs-dial-arc")', "obs-qa-maint", "obs-qa-announce",
                    "obs-qa-backup", "obs-qa-refresh",
-                   "maint-toggle", "announce-text", "loadAdmin()"):
+                   "maint-toggle", "announce-slots", "loadAdmin()"):
         assert marker in js, marker
     # The dial math: ratio guards divide-by-zero, clamps 0..1.
     assert "527.8" in js

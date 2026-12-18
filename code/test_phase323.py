@@ -41,13 +41,13 @@ assert r.status_code == 200, r.text
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 
 # 1 version pins
-assert HTML.count("?v=326") == 5
+assert HTML.count("?v=327") == 5
 # 1 version pins
-assert HTML.count("?v=326") == 5
+assert HTML.count("?v=327") == 5
 assert ("?v=32" + "1") not in HTML
-assert JS.count("?v=326") == 6, JS.count("?v=326")
-assert 'menu_url.rstrip("/") + "/?v=326"' in BOT
-assert _health_version() == 326
+assert JS.count("?v=327") == 6, JS.count("?v=327")
+assert 'menu_url.rstrip("/") + "/?v=327"' in BOT
+assert _health_version() == 327
 assert len({r.path for r in app.routes}) == 237
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000
@@ -57,8 +57,8 @@ print("1. version/routes/backup/ceiling OK")
 
 # 2 banner wiring: strip above composer, boot call, editor fields
 assert HTML.index('id="announce-bar"') < HTML.index('class="composer card"')
-for marker in ("announce-title", "announce-link", "announce-file",
-               "announce-on", "Feed notice banner"):
+for marker in ("announce-slots", "announce-on",
+               "Feed notice banner"):
     assert marker in HTML, marker
 for marker in ("loadAnnouncementBar();", "nbDismissed",
                "composer-compact", "/admin/banner-image",
@@ -118,6 +118,6 @@ for marker in ("mascotInit3D", "glassbar", "loadFeed",
                "composer-post", "totpInline"):
     assert marker in JS, marker
 r = c.get("/health")
-assert r.status_code == 200 and _health_version() == 326
+assert r.status_code == 200 and _health_version() == 327
 print("5. neighbours OK")
 print("PHASE 323 OK")

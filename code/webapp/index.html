@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-xfg0.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=326">
-<link rel="preload" as="script" href="app.js?v=326">
+<link rel="stylesheet" href="style.css?v=327">
+<link rel="preload" as="script" href="app.js?v=327">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -648,15 +648,11 @@
     <button id="maint-toggle" type="button" class="wide">Switch maintenance ON</button>
     <p class="hint">While ON, the app answers “down for maintenance” to everyone (the app shell and /health stay up). You can always switch it back off from here.</p>
     <div class="admin-title">Feed notice banner</div>
-    <p class="hint">Long notice banner above the post box on every member's Feed. Only you can post it. Image only works too — leave title and text empty and just add an image.</p>
-    <input id="announce-title" type="text" maxlength="80" placeholder="Banner title (optional)">
-    <textarea id="announce-text" rows="2" maxlength="256" placeholder="Notice text (optional — image only is fine)…"></textarea>
-    <input id="announce-link" type="url" maxlength="256" placeholder="Link when tapped (optional, https://…)">
-    <div class="composer-row"><button id="announce-img" type="button" class="tool-btn">Add banner image</button><span id="announce-img-name" class="hint"></span></div>
-    <input type="file" id="announce-file" accept="image/*" hidden>
-    <label class="hint nb-on-row"><input id="announce-on" type="checkbox" checked> Banner on</label>
-    <button id="announce-save" type="button" class="wide">Show announcement</button>
-    <button id="announce-clear" type="button" class="wide">Clear announcement</button>
+    <p class="hint">Up to 5 banners above the post box on every member's Feed — with 2 or more they slide automatically every second. Only you can post them. Image only works too — leave title and text empty and just add an image.</p>
+    <div id="announce-slots"></div>
+    <label class="hint nb-on-row"><input id="announce-on" type="checkbox" checked> Banners on</label>
+    <button id="announce-save" type="button" class="wide">Show banners</button>
+    <button id="announce-clear" type="button" class="wide">Clear all banners</button>
     <p class="hint" id="announce-status"></p>
   </div>
 
@@ -1231,8 +1227,8 @@ window.__nxBootWatchdog = setTimeout(function () {
 }, 60000);
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=326"></script>
-<!-- Phase 308: vendor/three/three.min.js?v=326 + games.js?v=326
+<script src="app.js?v=327"></script>
+<!-- Phase 308: vendor/three/three.min.js?v=327 + games.js?v=327
      load lazily on first Games open (or idle preload) via
      ensureGamesAssets() in app.js - not eager script tags. -->
 </body>

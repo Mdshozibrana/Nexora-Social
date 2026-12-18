@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=326");
+    const ok = await loadVendor("vendor/three/three.min.js?v=327");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=326");
+    const okGames = await loadVendor("games.js?v=327");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -650,8 +650,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=326"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=326")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=327"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=327")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -797,8 +797,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=326"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=326")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=327"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=327")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2610,11 +2610,6 @@ async function loadSuggestedInto(slot) {
 }
 // Phase 252 (owner, confirmed Dec 6): after a successful follow /
 // follow-request in the Suggested card, the followed person's card
-// slides away to the left and the next suggested user comes
-// forward, so the owner can follow one after another without
-// scrolling by hand. A failed follow leaves the card in place;
-// following the last person removes the whole card (same as the
-// X dismiss).
 const SUGGEST_LEAVE_MS = 220;
 function suggestAdvance(scroll, person) {
   const next = person.nextElementSibling;
@@ -3063,14 +3058,6 @@ function reelCard(p) {
 }
 // ------------------------------------------------------- options sheet ---
 // Phase 299: SHEET SCROLL LOCK (owner recording Dec 14: the post
-// ⋮ sheet was open while the Feed kept scrolling behind it).
-// Every bottom sheet shares #reel-sheet-wrap (post/reel ⋮, tip,
-// save-to-collection, share picker, insights, editor), so open
-// and close go through these two helpers, reusing the Phase 108
-// #app-scroll.sheet-open lock (overflow hidden on the shell).
-// The background scroll position is saved on open and restored
-// exactly on close — no jump. The lock is only released when
-// the design sheet is not holding it too.
 let sheetScrollTop = null;
 function showReelSheet() {
   const sc = $("app-scroll");
@@ -3821,11 +3808,6 @@ async function openFollowList(userId, kind) {
 }
 // ---------------------------------------------------------------- saved ---
 // Phase 285: Saved Minimal Tiles (owner pick Dec 11). The home is
-// small square collection tiles (real cover, name, "N items") four
-// across, a dashed "+ New" tile, then "Recently saved" — one row of
-// four real thumbnails, newest first, tap opens the post. Tapping
-// All saved / a collection opens the existing post-card list below
-// (rename/delete/load-more/save/unsave/move untouched).
 let savedCollectionOpen = null; // null = tiles home, "all" = All saved list, else collection id
 let savedCursor = null; // Phase 184 (audit L3): Saved "Load more" cursor
 let sharedCursor = null; // Phase 184 (audit L3): Shared "Load more" cursor
@@ -4708,11 +4690,6 @@ function dataCard() {
 }
 // --- Phase 101: After Rain Effect (Me view) ---
 // Owner (Nov 8): "Bot এ Me তে After Rain Effect এড করো" - droplets
-// resting on glass, gathering and growing, now and then one slides
-// down leaving a fading trail, under a soft post-rain mist. Purely
-// local, per-account (nx_rain_<telegram_id>, Phase 96/97 pattern),
-// OFF by default; canvas runs only while the Me view is on screen,
-// pointer-events off, prefers-reduced-motion keeps it still.
 let rainRAF = null;
 let rainDrops = [];
 let rainDpr = 1;
@@ -6958,12 +6935,6 @@ function settingsVersion() {
 }
 // Phase 273: temporary diagnostics overlay — prints LIVE-DOM facts on
 // screen so the owner can read what the phone actually renders (V271
-// confirmed live on his phone Dec 10 ~14:42, ghost still there — the
-// stale-build explanation is dead). Read-only: it never mutates the
-// page except rendering the overlay itself. Obviously temporary and
-// removable in a later phase. Default OFF — opens only from the
-// Settings -> Diagnostics row. Bottom-docked so the ghost area stays
-// visible above it; tap-to-identify works on the visible page.
 const DIAG_LABELS = ["Site Backup", "Payout requests", "Recent posts",
   "Recent comments", "Dashboard", "Earnings", "Members"];
 let diagEl = null;
@@ -8453,12 +8424,8 @@ async function loadTasks() {
   }
 }
 // --------------------------------------- Phase 260: Weekly Challenge ----
-// At the bottom of the Tasks page: 7 daily tasks + 1 weekly task.
-// Everyone who finishes ALL tasks wins a blue tick (1st: 3 months,
-// 2nd: 2 months, everyone else: 1 month). Rank is completion order.
-// The week is Monday 00:00 -> Sunday 23:59 in the member's own
-// timezone. Progress is counted server-side; the client only renders
-// it and reports 20s video watches (member reels only).
+// At the bottom of the Tasks page: 7 daily tasks + 1 weekly task
+// client reports 20s video watches (member reels only).
 let chTab = "week";
 let chState = null;
 const chWatched = new Set();
@@ -8623,14 +8590,6 @@ async function loadChallenge() {
 }
 // --- Phase 269: 90-day check-in challenge ----
 // Sidebar section: check in every day for 90 days. Each check-in
-// shows 2-3 rewarded ads; the day's USD reward credits only when
-// every shown ad completes — never on check-in alone, never while
-// no ad provider is live (CHALLENGE90_ADS_LIVE is False server-side
-// until a network approves rewarded ads in writing). Day 1 $0.003,
-// +$0.001/day, Day 90 $0.092, 90-day total $4.275. Miss a day and
-// the cycle restarts at Day 1. After 90 days it repeats from Day 1.
-// Payout only after a full cycle, in TON. Completing a cycle also
-// unlocks a gift, picked by the member: $2 or a 3-month blue tick.
 let c90State = null;
 let c90SelNode = null;
 function c90Money(milli) {
@@ -9076,10 +9035,6 @@ async function loadMyQrInto(boxId) {
 async function downloadQr(btn, qrUrl) {
   // Phase 284: Download exports the FULL profile card (avatar + name
   // + QR + NEXORA SOCIAL branding) as one image, not the bare QR.
-  // The card URL carries the same ?qt= token as /me/qr, and the card
-  // is always a PNG, so no HEAD probe is needed (the old HEAD would
-  // have rendered the whole card just to check the content type).
-  // QR284_CARD: the card URL is derived from the QR URL by path.
   if (/Downloading/.test(btn.textContent)) return; // double-tap guard
   btn.innerHTML = icon("download") + " Downloading…";
   try {
@@ -11951,7 +11906,7 @@ function wireObsQuickActions() {
   });
   qa("obs-qa-announce", () => {
     cpJumpTo("cp-sec-site");
-    const a = $("announce-text");
+    const a = document.querySelector("#announce-slots .nb-slot-title");
     if (a) a.focus();
   });
   qa("obs-qa-backup", () => cpJumpTo("cp-sec-backup"));
@@ -12260,16 +12215,7 @@ function wireCpButtons() {
   }
   const ac = $("announce-clear");
   if (ac && !ac.dataset.wired) {
-    ac.dataset.wired = "1"; ac.onclick = clearAnnouncement;
-  }
-  const ai = $("announce-img");
-  if (ai && !ai.dataset.wired) {
-    ai.dataset.wired = "1";
-    ai.onclick = () => { const f = $("announce-file"); if (f) f.click(); };
-    const f = $("announce-file");
-    if (f) f.onchange = () => { if ($("announce-img-name"))
-      $("announce-img-name").textContent =
-        f.files[0] ? f.files[0].name : ""; };
+    ac.dataset.wired = "1"; ac.onclick = () => saveAnnouncement(true);
   }
   const ar = $("audit-refresh");
   if (ar && !ar.dataset.wired) {
@@ -12328,16 +12274,16 @@ async function loadSiteControls() {
     tg.disabled = !!m.env_locked;
     tg.dataset.maintOn = m.maintenance ? "1" : "0";
   } catch (e) { st.textContent = "Could not load maintenance state."; }
-  const ann = $("announce-text");
+  const ann = $("announce-slots");
   if (ann && !ann.dataset.filled) {
     try {
       const a = await api("/announcement");
-      ann.value = a.text || "";
-      if ($("announce-title")) $("announce-title").value = a.title || "";
-      if ($("announce-link")) $("announce-link").value = a.link || "";
+      nbSlots = (a.banners && a.banners.length) ? a.banners
+        : (a.text || a.title || a.image)
+          ? [{ title: a.title || "", text: a.text || "",
+               link: a.link || "", image: a.image || "" }] : [];
       if ($("announce-on")) $("announce-on").checked = a.on !== false;
-      if ($("announce-img-name")) $("announce-img-name").textContent =
-        a.image ? "Image set" : "";
+      renderBannerSlots();
       ann.dataset.filled = "1";
     } catch (e) { /* banner read is best-effort */ }
   }
@@ -12358,37 +12304,96 @@ async function toggleMaintenance() {
   } catch (e) { setStatus("Could not change maintenance."); }
   tg.disabled = false;
 }
-async function saveAnnouncement(clearImg) {
-  const box = $("announce-text"), st = $("announce-status");
-  if (!box) return;
-  try {
-    const f = $("announce-file");
-    if (f && f.files && f.files[0]) {
-      const fd = new FormData(); fd.append("file", f.files[0]);
-      await apiFormProgress("/admin/banner-image", fd);
-      f.value = "";
+// Phase 327: banner slot editor — 5 slots, add/replace/remove.
+let nbSlots = [];
+function collectBannerSlots() {
+  const box = $("announce-slots"); if (!box) return nbSlots;
+  const out = [];
+  box.querySelectorAll(".nb-slot[data-filled]").forEach((card, i) => {
+    const v = c => { const el = card.querySelector("." + c);
+      return el ? el.value : ""; };
+    out.push({ title: v("nb-slot-title"), text: v("nb-slot-text"),
+      link: v("nb-slot-link"), image: (nbSlots[i] || {}).image || "" });
+  });
+  return out;
+}
+function renderBannerSlots() {
+  const box = $("announce-slots"); if (!box) return;
+  box.innerHTML = "";
+  const mk = (tag, cls, text) => { const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text != null) el.textContent = text; return el; };
+  for (let i = 0; i < 5; i++) {
+    const card = mk("div", "nb-slot");
+    if (i >= nbSlots.length) {
+      card.append(mk("div", "nb-slot-head", "Banner " + (i + 1) + " — empty"));
+      const add = mk("button", "tool-btn nb-slot-add", "Add banner");
+      add.type = "button";
+      add.onclick = () => { nbSlots = collectBannerSlots();
+        nbSlots.push({ title: "", text: "", link: "", image: "" });
+        renderBannerSlots(); };
+      card.append(add); box.append(card); continue;
     }
-    const r = await api("/admin/announcement", { method: "POST",
-      body: JSON.stringify({ text: box.value,
-        title: ($("announce-title") || {}).value || "",
-        link: ($("announce-link") || {}).value || "",
-        on: !$("announce-on") || $("announce-on").checked,
-        clear_image: !!clearImg }) });
-    if (st) st.textContent = (r.text || r.title || r.image)
-      ? "Notice banner is live on Feed ✓" : "Notice banner cleared.";
+    card.dataset.filled = "1";
+    const b = nbSlots[i], head = mk("div", "nb-slot-head", "Banner " + (i + 1));
+    const rm = mk("button", "tool-btn nb-slot-rm", "Remove"); rm.type = "button";
+    rm.onclick = () => { nbSlots = collectBannerSlots();
+      nbSlots.splice(i, 1); renderBannerSlots(); };
+    head.append(rm); card.append(head);
+    const inp = (tag, cls, max, val, ph) => { const el = mk(tag, cls);
+      el.maxLength = max; el.value = val || ""; el.placeholder = ph;
+      card.append(el); return el; };
+    inp("input", "nb-slot-title", 80, b.title, "Banner title (optional)").type = "text";
+    inp("textarea", "nb-slot-text", 256, b.text,
+      "Notice text (optional — image only is fine)…").rows = 2;
+    inp("input", "nb-slot-link", 256, b.link,
+      "Link when tapped (optional, https://…)").type = "url";
+    const row = mk("div", "composer-row");
+    const imgBtn = mk("button", "tool-btn",
+      b.image ? "Replace banner image" : "Add banner image");
+    imgBtn.type = "button";
+    const file = mk("input"); file.type = "file";
+    file.accept = "image/*"; file.hidden = true;
+    imgBtn.onclick = () => file.click();
+    file.onchange = () => { if (file.files && file.files[0])
+      uploadBannerImage(i, file.files[0]); };
+    row.append(imgBtn, mk("span", "hint", b.image ? "Image set" : ""), file);
+    card.append(row); box.append(card);
+  }
+}
+function postBanners(banners) {
+  return api("/admin/announcement", { method: "POST",
+    body: JSON.stringify({ banners,
+      on: !$("announce-on") || $("announce-on").checked,
+      clear_image: !banners.length }) });
+}
+async function uploadBannerImage(slot, file) {
+  const st = $("announce-status");
+  try {
+    nbSlots = collectBannerSlots();
+    await postBanners(nbSlots);  // save texts first, then image
+    const fd = new FormData(); fd.append("file", file);
+    fd.append("slot", String(slot));
+    const r = await apiFormProgress("/admin/banner-image", fd);
+    nbSlots = r.banners || nbSlots; renderBannerSlots();
+    if (st) st.textContent = "Banner " + (slot + 1) + " image is live ✓";
+    nbDismissed = ""; loadAnnouncementBar();
+  } catch (e) { if (st) st.textContent = "Could not upload the banner image."; }
+}
+async function saveAnnouncement(clearAll) {
+  const st = $("announce-status");
+  try {
+    const r = await postBanners(clearAll ? [] : collectBannerSlots());
+    nbSlots = r.banners || []; renderBannerSlots();
+    if (st) st.textContent = nbSlots.length
+      ? nbSlots.length + (nbSlots.length > 1
+          ? " banners are live on Feed ✓" : " banner is live on Feed ✓")
+      : "Banners cleared.";
     nbDismissed = "";
     try { localStorage.removeItem("nx_nb_seen"); } catch (e) {}
     loadAnnouncementBar();
-  } catch (e) {
-    if (st) st.textContent = "Could not save the notice banner.";
-  }
-}
-async function clearAnnouncement() {
-  const box = $("announce-text");
-  if (box) box.value = "";
-  if ($("announce-title")) $("announce-title").value = "";
-  if ($("announce-link")) $("announce-link").value = "";
-  saveAnnouncement(true);
+  } catch (e) { if (st) st.textContent =
+    "Could not save — check each link starts with https://"; }
 }
 // --- Phase 142: Audit Log filter -------
 // The Audit Log was a bare newest-50 list. It now filters by action,
@@ -12955,41 +12960,104 @@ function paintAdminDesignTop(designs) {
   if (!any) box.innerHTML = '<p class="hint">No design stats yet.</p>';
 }
 // Phase 326: dismiss lasts this session only (in-memory);
-// reopening the bot/app shows the banner again.
+// reopening the bot/app shows the banner again. Phase 327:
+// 2-5 banners = carousel auto-sliding every 1 second (current
+// left, next from right, loops), dots + swipe, pause on
+// touch/hold, hidden tab, or Feed not visible.
 let nbDismissed = "";
 async function loadAnnouncementBar() {
-  const bar = $("announce-bar");
-  if (!bar) return;
+  const bar = $("announce-bar"); if (!bar) return;
   const comp = document.querySelector("#view-feed .composer");
   const show = v => { bar.hidden = !v;
     if (comp) comp.classList.toggle("composer-compact", v); };
+  const stop = () => { if (bar._nbT) { clearInterval(bar._nbT);
+    bar._nbT = null; } };
+  stop();
   try {
     const a = await api("/announcement");
     try { localStorage.removeItem("nx_nb_seen"); } catch (e) {}
-    if ((!a.text && !a.title && !a.image) || a.on === false
+    let list = Array.isArray(a.banners) ? a.banners.filter(b => b
+      && (b.text || b.title || b.image)) : [];
+    if (!list.length && !(!a.text && !a.title && !a.image)) list = [a];
+    if (!list.length || a.on === false
         || nbDismissed === String(a.version)) { show(false); return; }
     bar.innerHTML = "";
-    const only = !!a.image && !a.text && !a.title;
-    bar.classList.toggle("nb-only", only);
-    if (a.image) { const im = document.createElement("img");
-      im.className = only ? "nb-img-full" : "nb-img"; im.alt = "";
-      im.src = "/media/" + encodeURIComponent(a.image); bar.append(im); }
-    if (!only) {
-      const tx = document.createElement("div"); tx.className = "nb-tx";
-      const b = document.createElement("b");
-      b.textContent = a.title || "Notice"; tx.append(b);
-      const s = document.createElement("span"); s.textContent = a.text; tx.append(s);
-      bar.append(tx);
+    const fill = (parent, b) => {
+      const only = !!b.image && !b.text && !b.title;
+      if (b.image) { const im = document.createElement("img");
+        im.className = only ? "nb-img-full" : "nb-img"; im.alt = "";
+        im.src = "/media/" + encodeURIComponent(b.image); parent.append(im); }
+      if (!only) {
+        const tx = document.createElement("div"); tx.className = "nb-tx";
+        const t = document.createElement("b");
+        t.textContent = b.title || "Notice"; tx.append(t);
+        const s = document.createElement("span");
+        s.textContent = b.text; tx.append(s); parent.append(tx);
+      }
+      return only;
+    };
+    let idx = 0, paused = false, track = null; const dots = [];
+    const paint = () => {
+      if (track) track.style.transform = "translateX(" + (-idx * 100) + "%)";
+      dots.forEach((d, i) => d.classList.toggle("on", i === idx % list.length));
+      bar.classList.toggle("nb-link", !!list[idx % list.length].link);
+    };
+    if (list.length === 1) {
+      bar.classList.toggle("nb-multi", false);
+      bar.classList.toggle("nb-only", fill(bar, list[0]));
+    } else {
+      bar.classList.toggle("nb-only", false);
+      bar.classList.toggle("nb-multi", true);
+      track = document.createElement("div"); track.className = "nb-track";
+      list.concat([list[0]]).forEach(b => {  // clone = seamless loop
+        const slide = document.createElement("div");
+        slide.className = "nb-slide";
+        if (fill(slide, b)) slide.classList.toggle("nb-only", true);
+        track.append(slide);
+      });
+      bar.append(track);
+      const dotRow = document.createElement("div"); dotRow.className = "nb-pips";
+      list.forEach((b, i) => {
+        const d = document.createElement("button"); d.type = "button";
+        d.className = "nb-pip"; d.setAttribute("aria-label", "Banner " + (i + 1));
+        d.onclick = ev => { ev.stopPropagation(); idx = i; paint(); };
+        dots.push(d); dotRow.append(d);
+      });
+      bar.append(dotRow);
+      bar._nbT = setInterval(() => {
+        if (paused || bar.hidden || document.hidden
+            || (bar.isConnected && bar.offsetParent === null)) return;
+        idx++; paint();
+        if (idx === list.length) setTimeout(() => {
+          if (!track) return;
+          track.style.transition = "none"; idx = 0; paint();
+          requestAnimationFrame(() => { if (track) track.style.transition = ""; });
+        }, 460);
+      }, 1000);
+      let touchX = null;
+      bar.ontouchstart = ev => { paused = true;
+        touchX = ev.touches && ev.touches[0] ? ev.touches[0].clientX : null; };
+      bar.ontouchend = ev => { paused = false;
+        const endX = ev.changedTouches && ev.changedTouches[0]
+          ? ev.changedTouches[0].clientX : null;
+        if (touchX != null && endX != null && Math.abs(endX - touchX) > 40) {
+          idx = (idx + (endX < touchX ? 1 : -1) + list.length) % list.length;
+          paint();
+        }
+        touchX = null; };
+      bar.onpointerdown = () => { paused = true; };
+      bar.onpointerup = bar.onpointercancel =
+        bar.onpointerleave = () => { paused = false; };
     }
     const x = document.createElement("button"); x.type = "button";
     x.className = "nb-x"; x.textContent = "✕";
     x.setAttribute("aria-label", "Dismiss notice");
-    x.onclick = ev => { ev.stopPropagation(); show(false);
+    x.onclick = ev => { ev.stopPropagation(); stop(); show(false);
       nbDismissed = String(a.version); };
     bar.append(x);
-    bar.onclick = a.link ? () => window.open(a.link, "_blank") : null;
-    bar.classList.toggle("nb-link", !!a.link);
-    show(true);
+    bar.onclick = () => { const a = list[idx % list.length];
+      if (a && a.link) window.open(a.link, "_blank"); };
+    paint(); show(true);
   } catch (e) { show(false); }
 }
 // Phase 164 (H1): authenticator gate for the Admin Panel. When a
@@ -13141,13 +13209,6 @@ function wireTotpCard(ts) {
 }
 // --- Phase 258: Services ----
 // Sidebar Services page — book app/site testing, Play Store 14
-// testers, bug hunting, UI/UX feedback, or a promotion. Payment
-// is upfront, Stars or TON; the amount is fixed per service and
-// shown, never typed by the buyer. Stars: the app asks the bot
-// to send an XTR invoice into the buyer's bot chat (Phase 133
-// rail); the request turns paid only once the payment lands.
-// TON: the buyer sends the exact amount to Nexora's wallet and
-// pastes the tx hash; the server checks it, or the admin does.
 let svcCatalog = null;
 let svcPicked = null;
 let svcPayMethod = "stars";
@@ -13738,11 +13799,6 @@ async function svcPublish(id) {
 }
 // Phase 265: Admin Panel fold — every content section starts
 // collapsed; tapping its header toggles it. A section's data loader
-// runs on FIRST expand only, never on panel open (the old loadAdmin
-// fired ~28 loaders at once and the slow free server timed them
-// out). Jump-menu taps, the attention strip and the hero quick
-// actions expand the target section first, then scroll to it — a
-// jump to a still-collapsed section is a dead link.
 const CP_FOLD_LOADERS = {
   "cp-sec-site": [loadSiteControls],
   "cp-sec-backup": [loadBackupStatus, loadAutoBackup],
@@ -14498,11 +14554,6 @@ async function deleteMember(tid, name) {
 }
 // --- Phase 120: Verify by Username --
 // Control Panel section: the admin types a @username or a name,
-// sees the matching member card(s), and grants or removes the blue
-// tick on the spot. A grant/revoke that changes nothing is a no-op
-// on the server. Phase 253: the search carries a 30 s timeout (the
-// old call had none, so a slow server left "Searching…" stuck) and
-// matches display names too, not just @username.
 function wireVbu() {
   const go = $("vbu-go");
   if (!go || go.dataset.wired) return;
@@ -16107,16 +16158,6 @@ document.addEventListener("click", (e) => {
 });
 // ---- The 3D head (Three.js r149, vendored, no CDN) ----
 // Phase 246 (owner: phone heats up): the mascot loop runs
-// ONLY while the floating button is on screen. CORRECTION: the
-// first 246 build gated the loop on the sidebar — wrong, the
-// mascot is a fixed floating button on EVERY view, not inside
-// the sidebar, so that build left the button blank/frozen.
-// mascotSync() below starts/stops the loop on real visibility:
-// document.hidden, body.game-open (the wrap is display:none in
-// games), or the wrap itself not displayed. At boot the loop
-// starts only if the button is visible. (Before 246: mascotTick
-// re-registered itself at boot and rendered 60fps for the whole
-// session whenever document.hidden was false.)
 let mascotRAF = null;    // rAF id while the mascot loop runs
 let mascotTickFn = null; // set by mascotInit3D when WebGL is ready
 function mascotStart() {

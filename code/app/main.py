@@ -11970,12 +11970,22 @@ def admin_maintenance_set(body: MaintenanceIn,
             "env_locked": settings.MAINTENANCE_MODE == "1"}
 
 
+class BannerItemIn(BaseModel):
+    title: str = Field(default="", max_length=80)
+    text: str = Field(default="", max_length=256)
+    link: str = Field(default="", max_length=256)
+    image: str = Field(default="", max_length=256)
+
+
 class AnnouncementIn(BaseModel):
     text: str = Field(default="", max_length=256)
     title: str = Field(default="", max_length=80)
     link: str = Field(default="", max_length=256)
     on: bool = True
     clear_image: bool = False
+    # Phase 327: when present (even empty), this is the full
+    # banner list (max 5); absent = legacy single-banner save.
+    banners: Optional[list] = None
 
 
 def _nb_get(db, key):
@@ -11991,19 +12001,72 @@ def _nb_set(db, key, value):
     row.value = value
 
 
+def _nb_clean(b):
+    return {"title": (b.get("title") or "").strip()[:80],
+            "text": (b.get("text") or "").strip()[:256],
+            "link": (b.get("link") or "").strip()[:256],
+            "image": (b.get("image") or "").strip()[:256]}
+
+
+def _nb_banners(db):
+    """Phase 327 banner list. Falls back to the legacy single
+    banner keys, so the live Welcome banner is banner 1."""
+    raw = _nb_get(db, "nb_banners")
+    if raw:
+        try:
+            items = json.loads(raw)
+        except ValueError:
+            items = []
+        out = [_nb_clean(b) for b in items if isinstance(b, dict)]
+        out = [b for b in out
+               if b["title"] or b["text"] or b["image"]][:5]
+        # Legacy nb_img stays authoritative for banner 1's image
+        # (pre-327 upload path wrote only that key).
+        img = _nb_get(db, "nb_img")
+        if img and (not out or out[0]["image"] != img):
+            if out:
+                out[0]["image"] = img
+            else:
+                out = [_nb_clean({"image": img})]
+        return out
+    legacy = _nb_clean({"title": _nb_get(db, "nb_title"),
+                        "text": _nb_get(db, "announcement"),
+                        "link": _nb_get(db, "nb_link"),
+                        "image": _nb_get(db, "nb_img")})
+    return [legacy] if (legacy["title"] or legacy["text"]
+                        or legacy["image"]) else []
+
+
+def _nb_store(db, banners):
+    banners = [_nb_clean(b) for b in banners]
+    banners = [b for b in banners
+               if b["title"] or b["text"] or b["image"]][:5]
+    _nb_set(db, "nb_banners", json.dumps(banners))
+    first = banners[0] if banners else _nb_clean({})
+    _nb_set(db, "announcement", first["text"])
+    _nb_set(db, "nb_title", first["title"])
+    _nb_set(db, "nb_link", first["link"])
+    _nb_set(db, "nb_img", first["image"])
+    return banners
+
+
 def _banner_dict(db):
-    text = _nb_get(db, "announcement")
+    banners = _nb_banners(db)
     on = _nb_get(db, "nb_on") != "0"
-    return {"text": text if on else "", "title": _nb_get(db, "nb_title"),
-            "link": _nb_get(db, "nb_link"), "image": _nb_get(db, "nb_img"),
-            "on": on, "version": _nb_get(db, "nb_ver") or "0"}
+    first = banners[0] if banners else _nb_clean({})
+    return {"text": first["text"] if on else "",
+            "title": first["title"], "link": first["link"],
+            "image": first["image"], "on": on,
+            "banners": banners,
+            "version": _nb_get(db, "nb_ver") or "0"}
 
 
 @app.get("/announcement")
 def public_announcement(db: Session = Depends(get_db)):
-    """Phase 323 notice banner: admin-set title/text/image/link
-    shown in the long strip above the Feed composer. Public read;
-    only admin_user (TOTP) can write it below."""
+    """Phase 323/327 notice banners: up to 5 admin-set
+    title/text/image/link banners in the strip above the Feed
+    composer (carousel when 2+). Public read; only admin_user
+    (TOTP) can write below."""
     return _banner_dict(db)
 
 
@@ -12011,46 +12074,70 @@ def public_announcement(db: Session = Depends(get_db)):
 def admin_announcement_set(body: AnnouncementIn,
                            admin: models.User = Depends(admin_user),
                            db: Session = Depends(get_db)):
-    """Set/clear the Feed notice banner (admin only)."""
+    """Set/clear the Feed notice banners (admin only)."""
     _enforce_rate("admin_mutation", f"a{admin.telegram_id}")
-    text = (body.text or "").strip()
-    title = (body.title or "").strip()
-    link = (body.link or "").strip()
-    if link and not link.startswith("https://"):
-        raise HTTPException(400, "Banner link must start with https://")
-    _nb_set(db, "announcement", text)
-    _nb_set(db, "nb_title", title)
-    _nb_set(db, "nb_link", link)
+    if body.banners is not None:
+        if len(body.banners) > 5:
+            raise HTTPException(400, "At most 5 banners")
+        items = []
+        for b in body.banners:
+            if not isinstance(b, dict):
+                raise HTTPException(400, "Bad banner")
+            item = _nb_clean(b)
+            if item["link"] and not item["link"].startswith("https://"):
+                raise HTTPException(
+                    400, "Banner link must start with https://")
+            items.append(item)
+        banners = _nb_store(db, items)
+    else:
+        text = (body.text or "").strip()
+        title = (body.title or "").strip()
+        link = (body.link or "").strip()
+        if link and not link.startswith("https://"):
+            raise HTTPException(400, "Banner link must start with https://")
+        banners = _nb_banners(db)
+        first = banners[0] if banners else _nb_clean({})
+        # Phase 324: image-only banner is valid; only an explicit
+        # clear removes the image, empty title/text no longer does.
+        image = "" if body.clear_image else first["image"]
+        first = {"title": title, "text": text, "link": link,
+                 "image": image}
+        rest = banners[1:] if banners else []
+        banners = _nb_store(db, [first] + rest)
     _nb_set(db, "nb_on", "1" if body.on else "0")
-    # Phase 324: image-only banner is valid; only an explicit
-    # clear removes the image, empty title/text no longer does.
-    if body.clear_image:
-        _nb_set(db, "nb_img", "")
     # New version on every save: dismissed members see the new one.
     _nb_set(db, "nb_ver", str(int(datetime.utcnow().timestamp())))
     _audit(db, admin,
-           "announcement_set" if (text or title or _nb_get(db, "nb_img"))
-           else "announcement_cleared",
-           detail=(title + " " + text)[:200])
+           "announcement_set" if banners else "announcement_cleared",
+           detail=(banners[0]["title"] + " "
+                   + banners[0]["text"])[:200] if banners else "")
     db.commit()
     return _banner_dict(db)
 
 
 @app.post("/admin/banner-image")
 async def admin_banner_image(file: UploadFile = File(...),
+                             slot: int = Form(0),
                              admin: models.User = Depends(admin_user),
                              db: Session = Depends(get_db)):
-    """Phase 323: banner image upload (admin only, screened)."""
+    """Phase 323/327: banner image upload (admin only, screened).
+    slot picks which of the 5 banners gets the image."""
     if tgupload.classify(file.content_type or "",
                          file.filename or "") != "photo":
         raise HTTPException(400, "Banner image must be an image")
+    if not 0 <= slot <= 4:
+        raise HTTPException(400, "Banner slot must be 1 to 5")
     _enforce_rate("upload", f"u{admin.telegram_id}")
     kind, file_id = await _telegram_upload_or_400(admin, file, "")
     if kind != "photo":
         raise HTTPException(400, "Banner image must be an image")
-    _nb_set(db, "nb_img", file_id)
+    banners = _nb_banners(db)
+    while len(banners) <= slot:
+        banners.append(_nb_clean({}))
+    banners[slot]["image"] = file_id
+    _nb_store(db, banners)
     _nb_set(db, "nb_ver", str(int(datetime.utcnow().timestamp())))
-    _audit(db, admin, "banner_image_set")
+    _audit(db, admin, "banner_image_set", detail="slot %d" % (slot + 1))
     db.commit()
     return _banner_dict(db)
 

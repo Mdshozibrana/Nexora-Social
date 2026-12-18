@@ -7431,3 +7431,33 @@ runtime restart, sources unchanged). Commits f4624719
 + this PRD commit. Sizes: app.js 678,171 B (1,829 B
 headroom), style.css 343,903 B, games.js 298,673 B,
 index.html 80,432 B. Routes 237, backup 69.
+
+## Phase 327 — Banner carousel up to 5, auto-slide 1s (Dec 18, 2026)
+
+Owner approved the carousel preview and ordered it built.
+The Feed notice banner is now up to 5 banners (image each,
+optional title/text, optional hidden https link each),
+stored as JSON in AppSetting nb_banners (no new table,
+backup stays 69); the existing live Welcome banner
+migrates as banner 1 and the legacy keys stay synced to
+banner 1, so old saves keep working. With 2 or more
+banners the strip is a carousel: auto-slides every
+1 second (current moves left, next enters from right,
+smooth transform, seamless loop via a clone of slide 1),
+dots indicator, swipe and dot tap work, and it pauses
+on touch/hold, when the tab is hidden, and when Feed is
+not visible, resuming after. A single banner keeps the
+exact previous look (no slide, no dots). Tapping a
+banner opens that banner's hidden link. The close
+button dismiss is session-only (Phase 326): reopening
+shows the banners again and one member's dismiss never
+affects others. Admin editor (Site Controls) lists the
+5 slots with add/replace/remove per slot, banners on/off
+and clear all; writes stay admin+TOTP only, members get
+403, links must be https, image uploads stay screened
+and now take a slot. Neighbours preserved: original
+mascot, slim free-drag sidebar, compact composer while
+banners show, Show/Clear arrow bindings (Phase 325).
+app.js 679,071 B under the 680,000 ceiling (comment
+diet disclosed, ceiling not re-based). ?v=327.
+Regression and live numbers filled in after deploy.

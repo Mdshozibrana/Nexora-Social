@@ -70,7 +70,7 @@ assert "Rain Effect card" in MAIN
 print("nexa manual OK")
 
 # --- asset version -------------------------------------------------------
-assert "app.js?v=326" in HTML and "style.css?v=326" in HTML
+assert "app.js?v=327" in HTML and "style.css?v=327" in HTML
 print("asset version OK")
 
 print("PHASE 101 OK")
