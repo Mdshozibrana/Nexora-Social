@@ -7577,3 +7577,13 @@ Neighbours preserved (carousel, session-only dismiss,
 mascot, slim free-drag sidebar). app.js under the
 680,000 ceiling. ?v=330.
 Regression and live numbers filled in after deploy.
+Live verified Dec 18, 2026: shell 5x ?v=330, 0x ?v=329,
+/health 200, /announcement Welcome banner 1 on, served
+index/app/style/games MD5 == repo, admin sections 25,
+old service 503, CSP frame-src 'self' + HSTS/Referrer/
+nosniff/noindex present. Regression 317/317 (runtime
+restart interrupted first run at 101, resumed from .ok,
+sources unchanged). Commits 8039e68b + this PRD commit.
+Sizes: app.js 679,957 B (43 B headroom), style.css
+345,393 B, games.js 298,673 B. Routes 237, backup 69,
+sprite 60, admin 25.
