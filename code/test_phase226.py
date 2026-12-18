@@ -163,21 +163,21 @@ DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 with TestClient(app) as c:
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=331") == 5, html.count("?v=331")
+    assert html.count("?v=332") == 5, html.count("?v=332")
     assert ("?v=22" + "5") not in html
-    assert "app.js?v=331" in html and "games.js?v=331" in html
-    assert "style.css?v=331" in html
+    assert "app.js?v=332" in html and "games.js?v=332" in html
+    assert "style.css?v=332" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=331") == 6, js.count("?v=331")
+    assert js.count("?v=332") == 6, js.count("?v=332")
     assert ("?v=22" + "5") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=331"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=332"' in BOT
     assert ("/?v=22" + "5") not in BOT
     assert html.count('<symbol id="ic-') == 60, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 237, len(paths)
     assert len(main_mod._BACKUP_TABLES) == 69, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 331, main_mod._health_version()
+    assert main_mod._health_version() == 332, main_mod._health_version()
     print("version pins + routes + backup + health + sprite OK")
 
     # --- app.js parses + the Node harness proves the theme ---

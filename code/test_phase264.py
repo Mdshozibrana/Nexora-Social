@@ -33,7 +33,7 @@ suite + harness that pinned 615,000. Documented in the PRD addendum.
 This is Phase 264 (version follows build order). Bot Referral is
 now Phase 265 (brief phase265_brief.md, still blocked).
 
-- 1. Versions ?v=331, routes 236, backup 69, health 331, ceiling
+- 1. Versions ?v=332, routes 236, backup 69, health 332, ceiling
    680000, sprite 60.
 - 2. Markers (route + gate + rank order + limit 100; section after
    Services; loader wired into loadAdmin; no write endpoint; no
@@ -133,16 +133,16 @@ AYESHA = H(601, "Ayesha", "ayesha")
 BILAL = H(602, "Bilal", "bilal")
 CHANDNI = H(603, "Chandni", "chandni")
 
-# --- 1. Version pins: ?v=331, routes 236, backup 69, health 331. --------
-assert HTML.count("?v=331") == 5, HTML.count("?v=331")
+# --- 1. Version pins: ?v=332, routes 236, backup 69, health 332. --------
+assert HTML.count("?v=332") == 5, HTML.count("?v=332")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=331") == 6, JS.count("?v=331")
+assert JS.count("?v=332") == 6, JS.count("?v=332")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=331"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=332"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=331" in HTML
-assert "style.css?v=331" in HTML
-assert _health_version() == 331, _health_version()
+assert "games.js?v=332" in HTML
+assert "style.css?v=332" in HTML
+assert _health_version() == 332, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert "/admin/challenge/completions" in paths
@@ -150,7 +150,7 @@ assert "/me/challenge" in paths
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=331, routes 236, backup 69, health 331, "
+print("1. version ?v=332, routes 236, backup 69, health 332, "
       "ceiling 680000, sprite 60 OK")
 
 # --- 2. Markers. -----------------------------------------------------------
@@ -276,7 +276,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-264 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=331, 0x ?v=330" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=332, 0x ?v=331" in r.stdout, r.stdout
 assert "FAIL A0. loadAdminChallenge exists" in r.stdout, r.stdout
 assert "FAIL C1a. default week fetches /admin/challenge/completions (no week param)" in r.stdout, r.stdout
 assert "FAIL D2. server route is admin-gated, rank-ordered, capped at 100" in r.stdout, r.stdout
@@ -284,12 +284,12 @@ print("4b. node harness fails on pre-264 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=331") == 5, html.count("?v=331")
+assert html.count("?v=332") == 5, html.count("?v=332")
 assert ("?v=27" + "0") not in html
 assert 'id="admin-challenge"' in html
 assert 'id="cp-sec-challenge"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=331") == 6, served_js.count("?v=331")
+assert served_js.count("?v=332") == 6, served_js.count("?v=332")
 assert ("?v=27" + "0") not in served_js
 assert "loadAdminChallenge" in served_js
 assert "No completions this week yet." in served_js

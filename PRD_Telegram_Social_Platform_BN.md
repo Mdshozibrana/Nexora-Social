@@ -7620,3 +7620,29 @@ Referrer/nosniff/noindex present. Regression
 Commits c6627a30 + this PRD commit. Sizes: app.js
 679,918 B (82 B headroom), style.css 345,393 B,
 games.js 298,673 B. Routes 237, backup 69.
+
+## Phase 332 — Banner image cropped on Feed (Dec 18, 2026)
+
+Owner Dec 18 20:57 Dhaka screenshot: Portfolio banner
+loads but left text cut off (SHOW->HOW,
+Portfolio->ortfolio), dots show 5th active. Root cause:
+.nb-img-full object-fit:cover in the fixed 150px
+carousel box; at ~360px phone width strip ratio 2.4 vs
+image 1600x600=2.667, so cover cropped left/right.
+Single banner max-height 180px could crop wider screens
+too. Owner correction 20:58: do NOT enlarge the strip,
+keep the original size exactly. Fix (CSS only):
+object-fit:contain fits the FULL frame inside the SAME
+box (carousel height 150px unchanged, single max-height
+180px unchanged, no aspect-ratio resize), letterbox
+background var(--t-chip) blended with the strip. At
+360px the full image shows 360x135 inside the unchanged
+150px strip. Text+image and text-only banners unchanged;
+carousel 3s, swipe, dots, session-only dismiss, hidden
+links unchanged. Neighbours preserved (original mascot,
+slim 52px free-drag sidebar, compact composer, admin 25
+sections, sprite 60, routes 237, backup 69). app.js
+679,918 B unchanged, 82 B under the 680,000 ceiling.
+?v=332. Stale cover pins re-pinned in test_phase324 and
+phase324_proof (disclosed).
+Regression and live numbers filled in after deploy.

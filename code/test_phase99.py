@@ -71,7 +71,7 @@ assert "attachLongPress(el, () => showDesignPop(d, el));" in JS
 assert "openDesignSheet(designPressed || d); designPressed = null; };" in JS
 # 44px touch target
 assert ".design-like { min-height: 44px;" in CSS
-assert "app.js?v=331" in HTML and "style.css?v=331" in HTML
+assert "app.js?v=332" in HTML and "style.css?v=332" in HTML
 print("static contract OK")
 
 def make_init_data(user):
