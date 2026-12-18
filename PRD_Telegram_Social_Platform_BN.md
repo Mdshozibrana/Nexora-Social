@@ -7609,3 +7609,14 @@ sections, sprite 60, routes 237, backup 69). app.js
 679,918 B, 82 B under the 680,000 ceiling (comment
 diet disclosed, no re-base). ?v=331.
 Regression and live numbers filled in after deploy.
+Live verified Dec 18: shell 5x ?v=331 0x ?v=330
+(5 fetches), /health 200, /announcement 5 banners
+all with images on=true, served index/app/style/
+games MD5 == repo, admin sections 25, sprite 60,
+old service 503, CSP frame-src 'self' + HSTS/
+Referrer/nosniff/noindex present. Regression
+318/318 (runtime restart interrupted first run at
+281, resumed from .ok, sources unchanged).
+Commits c6627a30 + this PRD commit. Sizes: app.js
+679,918 B (82 B headroom), style.css 345,393 B,
+games.js 298,673 B. Routes 237, backup 69.
