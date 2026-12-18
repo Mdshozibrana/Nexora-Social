@@ -310,6 +310,20 @@ def _migrate():
             if name not in pf_cols:
                 conn.execute(text(
                     f"ALTER TABLE portfolios ADD COLUMN {name} {ddl}"))
+    # Phase 330: app_settings.value was VARCHAR(256); the
+    # nb_banners JSON passes that at banner 2 (270 chars) and
+    # Postgres raised StringDataRightTruncation -> generic
+    # 500 on every slot upload past the first. SQLite ignores
+    # VARCHAR length, so suites never saw it. Widen to TEXT
+    # (Postgres-legal; no-op once TEXT / on SQLite).
+    if engine.dialect.name == "postgresql":
+        _as_cols = {c["name"]: c for c in
+                    inspect(engine).get_columns("app_settings")}
+        if getattr(_as_cols["value"]["type"], "length", None):
+            with engine.begin() as conn:
+                conn.execute(text(
+                    "ALTER TABLE app_settings "
+                    "ALTER COLUMN value TYPE TEXT"))
 
 
 # Phase 186 (RLS H4): same rule as create_all above — under the
@@ -535,9 +549,14 @@ async def unhandled_error(request, exc):
     log_security_event(None, "server_error", detail=
                        f"{request.method} {request.url.path} "
                        f"({type(exc).__name__})")
+    # Phase 330: admin paths name the exception type so the
+    # owner sees a specific reason, not only the generic line.
+    _what = (" (" + type(exc).__name__ + ")"
+             if request.url.path.startswith("/admin/") else "")
     return JSONResponse(status_code=500,
-                        content={"detail": "Something went wrong — "
-                                           "please try again"})
+                        content={"detail": "Something went wrong"
+                                           + _what
+                                           + " — please try again"})
 
 
 def _client_ip(request) -> str:

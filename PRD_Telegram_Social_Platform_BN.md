@@ -7556,3 +7556,24 @@ Commits ea87d671 + this PRD commit. Sizes: app.js
 679,946 B (54 B headroom), style.css 345,393 B,
 games.js 298,673 B, index.html 79,941 B. Routes 237,
 backup 69, sprite 60, admin 25.
+
+## Phase 330 — Banner upload still 500 (Dec 18, 2026)
+
+Owner screenshot after 329: "Something went wrong —
+please try again" (generic 500), slots 3-5 empty,
+live still 1 banner; checkbox row fixed. Real root
+cause found: app_settings.value was VARCHAR(256) and
+the nb_banners JSON is 270 chars at 2 image banners
+(~700 at 5), so Postgres raised truncation on every
+slot upload past the first and the unhandled-error
+handler answered the generic 500. SQLite ignores
+VARCHAR length, so all suites stayed green. Fix:
+AppSetting.value is TEXT in the model and _migrate
+widens the existing Postgres column (ALTER COLUMN
+value TYPE TEXT, dialect-guarded, idempotent).
+Admin-path 500s now name the exception type and
+banner upload/save errors show message + status code.
+Neighbours preserved (carousel, session-only dismiss,
+mascot, slim free-drag sidebar). app.js under the
+680,000 ceiling. ?v=330.
+Regression and live numbers filled in after deploy.

@@ -488,7 +488,9 @@ class AppSetting(Base):
     (Phase 44: the ad-earnings rate behind the Earning Panel)."""
     __tablename__ = "app_settings"
     key = Column(String(64), primary_key=True)
-    value = Column(String(256), default="")
+    # Phase 330: TEXT, not VARCHAR(256) — the nb_banners JSON
+    # (5 banners) is ~700 chars; Postgres 500d on banner 2.
+    value = Column(Text, default="")
 
 
 class Notification(Base):

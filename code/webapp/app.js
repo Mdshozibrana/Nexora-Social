@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=329");
+    const ok = await loadVendor("vendor/three/three.min.js?v=330");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=329");
+    const okGames = await loadVendor("games.js?v=330");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -671,8 +671,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=329"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=329")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=330"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=330")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -818,8 +818,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=329"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=329")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=330"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=330")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12388,6 +12388,8 @@ function postBanners(banners) {
       on: !$("announce-on") || $("announce-on").checked,
       clear_image: !banners.length }) });
 }
+const nbErr = e => ((e && e.message) || "Banner failed.") +
+  (e && e.status ? " (" + e.status + ")" : "");
 async function uploadBannerImage(slot, file) {
   const st = $("announce-status");
   try {
@@ -12399,8 +12401,7 @@ async function uploadBannerImage(slot, file) {
     nbSlots = r.banners || nbSlots; renderBannerSlots();
     if (st) st.textContent = "Banner " + (slot + 1) + " image is live ✓";
     nbDismissed = ""; loadAnnouncementBar();
-  } catch (e) { if (st) st.textContent =
-    (e && e.message) || "Could not upload the banner image."; }
+  } catch (e) { if (st) st.textContent = nbErr(e); }
 }
 async function saveAnnouncement(clearAll) {
   const st = $("announce-status");
@@ -12414,8 +12415,7 @@ async function saveAnnouncement(clearAll) {
     nbDismissed = "";
     try { localStorage.removeItem("nx_nb_seen"); } catch (e) {}
     loadAnnouncementBar();
-  } catch (e) { if (st) st.textContent =
-    (e && e.message) || "Could not save the banners."; }
+  } catch (e) { if (st) st.textContent = nbErr(e); }
 }
 // --- Phase 142: Audit Log filter -------
 // The Audit Log was a bare newest-50 list. It now filters by action,
