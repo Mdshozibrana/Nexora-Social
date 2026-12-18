@@ -8818,28 +8818,42 @@ def my_announcement_read(ann_id: int,
 ADMIN_STEP_UP_SECONDS = 300
 
 
-def _require_admin_fresh(request, x_init_data: str, force=False):
-    """Raise 401 when a sensitive admin request rides on stale
-    initData. The client surfaces the detail and the admin reopens
-    the app for a fresh initData. `force` covers secret-revealing
-    GETs (the TOTP setup endpoint) where the method alone does not
-    convey the sensitivity."""
+def _require_admin_fresh(request, x_init_data: str, force=False,
+                         user_id=None):
+    """Raise when a sensitive admin request rides on stale
+    initData. Phase 329: a TOTP code verified in the last
+    30 minutes is fresh proof too (the owner adding banners
+    past the 5-minute mark was locked out with no way to
+    answer); stale without one asks for the code inline
+    (403) when a secret is configured, else 401 reopen.
+    `force` covers secret-revealing GETs (TOTP setup)."""
     method = getattr(request, "method", "GET") or "GET"
     if not force and method not in ("POST", "PUT", "PATCH", "DELETE"):
         return
     auth_date = init_data_auth_date(x_init_data)
-    if auth_date is None or int(time.time()) - auth_date > ADMIN_STEP_UP_SECONDS:
+    if auth_date is not None \
+            and int(time.time()) - auth_date <= ADMIN_STEP_UP_SECONDS:
+        return
+    if user_id is not None and _totp_recent(user_id):
+        return
+    if user_id in settings.ADMIN_IDS and getattr(
+            settings, "ADMIN_TOTP_SECRET", ""):
         raise HTTPException(
-            401, "Admin session is older than 5 minutes — please close "
-                 "and reopen the app, then try again")
+            403, "Admin verification required — enter the code "
+                 "from your authenticator app")
+    raise HTTPException(
+        401, "Admin session is older than 5 minutes — please close "
+             "and reopen the app, then try again")
 
 
 # Phase 164 (H1): per-admin TOTP verification flags — in-memory,
 # 12 hours per verified code. Single instance only (same assumption
 # as the rate limiter); a restart simply asks for the code again.
 _TOTP_VERIFIED = {}
+_TOTP_VERIFIED_AT = {}
 _TOTP_VERIFIED_LOCK = threading.Lock()
 _TOTP_SESSION_SECONDS = 12 * 3600
+_TOTP_FRESH_SECONDS = 30 * 60  # Phase 329 step-up window
 
 
 def _totp_verified(user_id: int) -> bool:
@@ -8848,9 +8862,16 @@ def _totp_verified(user_id: int) -> bool:
     return bool(until and until > time.time())
 
 
+def _totp_recent(user_id: int) -> bool:
+    with _TOTP_VERIFIED_LOCK:
+        at = _TOTP_VERIFIED_AT.get(user_id)
+    return bool(at and time.time() - at <= _TOTP_FRESH_SECONDS)
+
+
 def _totp_mark_verified(user_id: int):
     with _TOTP_VERIFIED_LOCK:
         _TOTP_VERIFIED[user_id] = time.time() + _TOTP_SESSION_SECONDS
+        _TOTP_VERIFIED_AT[user_id] = time.time()
 
 
 def _require_totp(user_id: int):
@@ -8884,7 +8905,8 @@ def admin_user(user: models.User = Depends(current_user),
     # admin calls need a verified TOTP code for this session.
     _require_totp(user.telegram_id)
     if request is not None:
-        _require_admin_fresh(request, x_init_data)
+        _require_admin_fresh(request, x_init_data,
+                             user_id=user.telegram_id)
     return user
 
 
@@ -8895,8 +8917,13 @@ def admin_user_bootstrap(user: models.User = Depends(current_user),
     the TOTP status/setup/verify endpoints themselves, so the owner
     can never lock himself out of enrolling."""
     _admin_check(user)
-    if request is not None:
-        _require_admin_fresh(request, x_init_data)
+    # Phase 329: the verify POST itself is exempt from
+    # freshness — the code IS the fresh proof, and a stale
+    # session must be able to answer the inline prompt.
+    path = getattr(getattr(request, "url", None), "path", "")
+    if request is not None and not path.endswith("/admin/totp/verify"):
+        _require_admin_fresh(request, x_init_data,
+                             user_id=user.telegram_id)
     return user
 
 
@@ -8922,7 +8949,8 @@ def moderator_user(user: models.User = Depends(current_user),
     if user.telegram_id in settings.ADMIN_IDS:
         _require_totp(user.telegram_id)
     if request is not None:
-        _require_admin_fresh(request, x_init_data)
+        _require_admin_fresh(request, x_init_data,
+                             user_id=user.telegram_id)
     return user
 
 
@@ -9470,7 +9498,8 @@ def admin_totp_status(admin: models.User = Depends(admin_user_bootstrap)):
     and is this admin verified for the session?"""
     configured = bool(getattr(settings, "ADMIN_TOTP_SECRET", ""))
     return {"configured": configured,
-            "verified": _totp_verified(admin.telegram_id) if configured else True}
+            "verified": _totp_verified(admin.telegram_id) if configured else True,
+            "fresh": _totp_recent(admin.telegram_id) if configured else True}
 
 
 @app.get("/admin/totp/setup")
@@ -9487,7 +9516,8 @@ def admin_totp_setup(request: Request,
         raise HTTPException(
             400, "Authenticator verification is not set up — set "
                  "ADMIN_TOTP_SECRET in Render first")
-    _require_admin_fresh(request, x_init_data, force=True)
+    _require_admin_fresh(request, x_init_data, force=True,
+                         user_id=admin.telegram_id)
     import pyotp
     uri = pyotp.TOTP(secret).provisioning_uri(
         name="Nexora Admin", issuer_name="Nexora Social")
@@ -11316,7 +11346,7 @@ async def upload_design(request: Request,
     # must be refused before the helper schedules its background
     # job that would post it to the feed.
     _require_totp(user.telegram_id)
-    _require_admin_fresh(request, x_init_data)
+    _require_admin_fresh(request, x_init_data, user_id=user.telegram_id)
     if tgupload.classify(file.content_type or "",
                          file.filename or "") != "photo":
         raise HTTPException(400, "Designs must be images only")
@@ -11363,7 +11393,7 @@ async def edit_design(design_id: int,
     # Phase 312 (audit #4/#5): TOTP + freshness; classify a
     # replacement file before the upload helper (see upload).
     _require_totp(user.telegram_id)
-    _require_admin_fresh(request, x_init_data)
+    _require_admin_fresh(request, x_init_data, user_id=user.telegram_id)
     if file is not None and tgupload.classify(
             file.content_type or "", file.filename or "") != "photo":
         raise HTTPException(400, "Designs must be images only")
@@ -11576,7 +11606,7 @@ def delete_design(design_id: int,
             403, "Designs can be removed only from the admin account")
     # Phase 312 (audit #4): TOTP + freshness like the Admin Panel.
     _require_totp(user.telegram_id)
-    _require_admin_fresh(request, x_init_data)
+    _require_admin_fresh(request, x_init_data, user_id=user.telegram_id)
     design = db.get(models.Design, design_id)
     if design is None:
         raise HTTPException(404, "Design not found")
@@ -12128,7 +12158,11 @@ async def admin_banner_image(file: UploadFile = File(...),
     if not 0 <= slot <= 4:
         raise HTTPException(400, "Banner slot must be 1 to 5")
     _enforce_rate("upload", f"u{admin.telegram_id}")
-    kind, file_id = await _telegram_upload_or_400(admin, file, "")
+    _tok = _upload_screen.set(False)
+    try:
+        kind, file_id = await _telegram_upload_or_400(admin, file, "")
+    finally:
+        _upload_screen.reset(_tok)
     if kind != "photo":
         raise HTTPException(400, "Banner image must be an image")
     banners = _nb_banners(db)
@@ -12778,7 +12812,8 @@ def admin_backup(request: Request,
     step-up, like the TOTP setup GET — the 24 h window alone is not
     enough for the whole database. Other admin GETs stay on the
     24 h window (documented residual)."""
-    _require_admin_fresh(request, x_init_data, force=True)
+    _require_admin_fresh(request, x_init_data, force=True,
+                         user_id=admin.telegram_id)
     _enforce_rate("backup", f"a{admin.telegram_id}")
     payload = _backup_payload(db)
     total = sum(len(v) for v in payload["tables"].values())
@@ -13850,7 +13885,8 @@ def delete_story(sid: int, request: Request,
         # Phase 312 (audit #4): admin deleting another member's
         # story needs TOTP + freshness.
         _require_totp(user.telegram_id)
-        _require_admin_fresh(request, x_init_data)
+        _require_admin_fresh(request, x_init_data,
+                             user_id=user.telegram_id)
     db.query(models.StoryView).filter_by(story_id=sid).delete()
     # Phase 172: a deleted story leaves every highlight it was in.
     db.query(models.HighlightStory).filter_by(story_id=sid).delete()
@@ -14093,7 +14129,8 @@ def delete_highlight(hid: int, request: Request,
         # Phase 312 (audit #4): admin deleting another member's
         # highlight needs TOTP + freshness.
         _require_totp(user.telegram_id)
-        _require_admin_fresh(request, x_init_data)
+        _require_admin_fresh(request, x_init_data,
+                             user_id=user.telegram_id)
     db.query(models.HighlightStory).filter_by(
         highlight_id=h.id).delete()
     db.delete(h)

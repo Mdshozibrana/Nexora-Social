@@ -7515,3 +7515,31 @@ absent). Commits fc033382 + this PRD commit. Sizes:
 app.js 679,897 B (103 B headroom), style.css 345,295 B,
 games.js 298,673 B, index.html 79,941 B. Routes 237,
 backup 69.
+
+## Phase 329 — Banner slot upload fails (Dec 18, 2026)
+
+Owner screenshots: Banner 3/4/5 empty, "Could not
+upload the banner image", then "Could not save — check
+each link starts with https://" though links were
+empty; live still 1 banner; Banners-on checkbox row
+stretched with label cut off. Root cause: mutating
+admin calls need initData younger than 5 minutes
+(Phase 164 step-up); adding banners past that mark
+401ed, and the client hid the real reason. Fix: a
+TOTP code verified within 30 minutes is fresh proof
+for the step-up; a stale session without one gets the
+inline code prompt (403) instead of a dead end; the
+verify endpoint itself accepts stale initData (the
+code is the proof, rate-limited); status reports
+freshness so the prompt is not auto-answered by an old
+verification. Banner upload/save now show the server's
+real reason, never blame https unless the server said
+so; FormData is rebuilt per TOTP retry and the
+progress callback is optional; admin banner image is
+screening-exempt like Design (admin-only trusted
+upload). Checkbox row selector now beats the bc-card
+input width rule. Security unchanged: ADMIN_IDS,
+TOTP, freshness-or-recent-code, member denied.
+Neighbours preserved. app.js under the 680,000
+ceiling (comment diet disclosed). ?v=329.
+Regression and live numbers filled in after deploy.

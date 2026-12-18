@@ -11,7 +11,7 @@ L3: X-Robots-Tag: noindex on every /webapp/ response (header-only).
 L4: ./test_phase196.db and ./code/tgsocial.db (test leftovers) deleted.
 
 Checks:
-- 1. Version pins: ?v=328, routes 236, backup 69, health 328,
+- 1. Version pins: ?v=329, routes 236, backup 69, health 329,
    app.js < 650,000 (bytes AND chars), sprite 60.
    ?v=272 was never shipped (Phase 272 was an audit with no deploy).
 - 2. L1/L2/L3 code markers + old behaviour gone (verbatim
@@ -118,19 +118,19 @@ STALE_ADMIN = {"X-Init-Data": make_init_data(
     {"id": 777, "first_name": "Admin"},
     auth_date=int(time.time()) - 301)}
 
-# --- 1. Version pins: ?v=328, routes 236, backup 69, health 328. --------
-assert HTML.count("?v=328") == 5, HTML.count("?v=328")
+# --- 1. Version pins: ?v=329, routes 236, backup 69, health 329. --------
+assert HTML.count("?v=329") == 5, HTML.count("?v=329")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=328") == 6, JS.count("?v=328")
+assert JS.count("?v=329") == 6, JS.count("?v=329")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=328"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=329"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=328" in HTML
-assert "style.css?v=328" in HTML
-assert _health_version() == 328, _health_version()
+assert "games.js?v=329" in HTML
+assert "style.css?v=329" in HTML
+assert _health_version() == 329, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert "/services" in paths
@@ -140,7 +140,7 @@ assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert len(JS.encode("utf-8")) < 680000, len(JS.encode("utf-8"))
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=328, routes 236, backup 69, health 328, sprite 60 OK")
+print("1. version ?v=329, routes 236, backup 69, health 329, sprite 60 OK")
 
 # --- 2a. L1 markers: allowlist helper + both application points. ---------
 assert "def _media_allowlist_ct(ct):" in MAIN
@@ -405,7 +405,7 @@ with TestClient(app) as tc:
 
     # --- 3c. L2: setup returns otpauth_url only, never the secret. -------
     r = tc.get("/admin/totp/status", headers=ADMIN)
-    assert r.json() == {"configured": False, "verified": True}, r.json()
+    assert r.json() == {"configured": False, "verified": True, "fresh": True}, r.json()
     r = tc.get("/admin/totp/setup", headers=ADMIN)
     assert r.status_code == 400, r.text
     secret = pyotp.random_base32()
@@ -413,13 +413,13 @@ with TestClient(app) as tc:
     settings.ADMIN_TOTP_SECRET = secret
     try:
         r = tc.get("/admin/totp/status", headers=ADMIN)
-        assert r.json() == {"configured": True, "verified": False}, r.json()
+        assert r.json() == {"configured": True, "verified": False, "fresh": False}, r.json()
         r = tc.get("/admin/totp/setup", headers=ADMIN)
         assert r.status_code == 200, r.text
         assert "secret" not in r.json(), r.json()
         assert r.json()["otpauth_url"].startswith("otpauth://totp/"), r.json()
         r = tc.get("/admin/totp/setup", headers=STALE_ADMIN)
-        assert r.status_code == 401, r.status_code
+        assert r.status_code == 403, r.status_code  # Phase 329: inline prompt
         real = pyotp.TOTP(secret).now()
         wrong = "000000" if real != "000000" else "111111"
         r = tc.post("/admin/totp/verify", headers=ADMIN, json={"code": wrong})
@@ -427,7 +427,7 @@ with TestClient(app) as tc:
         r = tc.post("/admin/totp/verify", headers=ADMIN, json={"code": real})
         assert r.status_code == 200 and r.json()["verified"] is True, r.text
         r = tc.get("/admin/totp/status", headers=ADMIN)
-        assert r.json() == {"configured": True, "verified": True}, r.json()
+        assert r.json() == {"configured": True, "verified": True, "fresh": True}, r.json()
         r = tc.get("/admin/health", headers=ADMIN)
         assert r.status_code == 200, r.text
     finally:
@@ -495,7 +495,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-280 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=328" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=329" in r.stdout, r.stdout
 assert "FAIL L1a. allowlist helper + application points" in r.stdout, r.stdout
 assert "FAIL L2a. setup returns otpauth_url only" in r.stdout, r.stdout
 assert "FAIL L3a. X-Robots-Tag noindex on /webapp/" in r.stdout, r.stdout
@@ -503,14 +503,14 @@ print("4b. node harness fails on pre-280 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=328") == 5, html.count("?v=328")
+assert html.count("?v=329") == 5, html.count("?v=329")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-tasks"' in html
 assert 'id="task-list"' in html
 assert 'id="challenge-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=328") == 6, served_js.count("?v=328")
+assert served_js.count("?v=329") == 6, served_js.count("?v=329")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "tjmPathPts" in served_js

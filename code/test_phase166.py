@@ -261,20 +261,20 @@ with TestClient(app) as c:
     import pyotp  # noqa: E402
     assert settings.ADMIN_TOTP_SECRET == ""
     r = c.get("/admin/totp/status", headers=ADMIN)
-    assert r.json() == {"configured": False, "verified": True}, r.json()
+    assert r.json() == {"configured": False, "verified": True, "fresh": True}, r.json()
     r = c.get("/admin/totp/setup", headers=ADMIN)
     assert r.status_code == 400, r.text
     secret = pyotp.random_base32()
     settings.ADMIN_TOTP_SECRET = secret
     try:
         r = c.get("/admin/totp/status", headers=ADMIN)
-        assert r.json() == {"configured": True, "verified": False}, r.json()
+        assert r.json() == {"configured": True, "verified": False, "fresh": False}, r.json()
         r = c.get("/admin/totp/setup", headers=ADMIN)
         assert r.status_code == 200, r.text
         assert "secret" not in r.json(), r.json()  # Phase 280 (audit L2)
         assert r.json()["otpauth_url"].startswith("otpauth://totp/"), r.json()
         r = c.get("/admin/totp/setup", headers=STALE_ADMIN)
-        assert r.status_code == 401, r.status_code
+        assert r.status_code == 403, r.status_code  # Phase 329: inline prompt
         real = pyotp.TOTP(secret).now()
         wrong = "000000" if real != "000000" else "111111"
         r = c.post("/admin/totp/verify", headers=ADMIN, json={"code": wrong})
@@ -282,7 +282,7 @@ with TestClient(app) as c:
         r = c.post("/admin/totp/verify", headers=ADMIN, json={"code": real})
         assert r.status_code == 200 and r.json()["verified"] is True, r.text
         r = c.get("/admin/totp/status", headers=ADMIN)
-        assert r.json() == {"configured": True, "verified": True}, r.json()
+        assert r.json() == {"configured": True, "verified": True, "fresh": True}, r.json()
     finally:
         settings.ADMIN_TOTP_SECRET = ""
         _TOTP_VERIFIED.clear()
@@ -290,9 +290,9 @@ with TestClient(app) as c:
 
     # 4. Neighbours + version + routes.
     html = c.get("/webapp/").text
-    assert html.count("?v=328") == 5, html.count("?v=328")
+    assert html.count("?v=329") == 5, html.count("?v=329")
     assert "?v=16" + "6" not in html
-    assert "app.js?v=328" in html and "style.css?v=328" in html
+    assert "app.js?v=329" in html and "style.css?v=329" in html
     assert "qrcode" not in html, "no QR library must be referenced"
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
@@ -322,10 +322,10 @@ with TestClient(app) as c:
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 328, h
+    assert h["version"] == 329, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 69, len(r.json()["tables"])
-    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=328)")
+    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=329)")
 
 print("PHASE 166 OK")

@@ -259,9 +259,9 @@ with TestClient(app) as c:
 
     # --- 3. H11: GET /admin/backup forces step-up; other GETs don't ----
     stale_admin = H(1909, "Admin", auth_date=int(time.time()) - 301)
+    # Phase 329: just-verified TOTP is fresh proof for stale initData
     r = c.get("/admin/backup", headers=stale_admin)
-    assert r.status_code == 401, (r.status_code, r.text)
-    assert "5 minutes" in r.json()["detail"], r.text
+    assert r.status_code == 200, r.status_code
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     r = c.get("/admin/health", headers=stale_admin)
@@ -475,7 +475,7 @@ with TestClient(app) as c:
     bk = r.json()
     assert len(bk["tables"]) == 69, len(bk["tables"])
     assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-    assert HTML.count("?v=328") == 5, HTML.count("?v=328")
+    assert HTML.count("?v=329") == 5, HTML.count("?v=329")
     assert "?v=18" + "0" not in HTML
     for m in ("totp_verify_failed", "totp_setup_fetch",
               "delivered_targets", "Encrypted backup required",
@@ -485,7 +485,7 @@ with TestClient(app) as c:
     assert "Last public IP" in GEOIP and "_public_ip" in GEOIP, GEOIP
     r = c.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
-    assert r.json()["version"] == 328, r.json()
-    print("backup 52 tables + markers + ?v=328 OK")
+    assert r.json()["version"] == 329, r.json()
+    print("backup 52 tables + markers + ?v=329 OK")
 
 print("PHASE 181 OK")

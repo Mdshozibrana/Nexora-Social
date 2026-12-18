@@ -42,11 +42,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=328") == 5
+assert HTML.count("?v=329") == 5
 assert ("?v=31" + "7") not in HTML
-assert JS.count("?v=328") == 6, JS.count("?v=328")
-assert 'menu_url.rstrip("/") + "/?v=328"' in BOT
-assert _health_version() == 328
+assert JS.count("?v=329") == 6, JS.count("?v=329")
+assert 'menu_url.rstrip("/") + "/?v=329"' in BOT
+assert _health_version() == 329
 assert len({r.path for r in app.routes}) == 237
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -58,7 +58,7 @@ print("1. version/routes/backup/ceiling OK")
 for m in ("Phase 319: inline TOTP", "function totpInline()",
           "async function withTotp(fn)",
           "return withTotp(() => apiOnce(p, o))",
-          "return withTotp(() => apiFormProgressOnce(p, f, cb, id))",
+          "return withTotp(() => apiFormProgressOnce(p, mk(), cb",
           'apiFormProgress("/designs/upload"',
           "Your work stays here", "Wrong code",
           '"/admin/totp/verify"', '"/admin/totp/status"'):
@@ -88,7 +88,7 @@ r = c.post("/designs/upload", headers=ADMIN, files=vid, data={"prompt": "x"})
 assert r.status_code == 403, r.text
 assert "Admin verification required" in r.text, r.text
 r = c.get("/admin/totp/status", headers=ADMIN)
-assert r.json() == {"configured": True, "verified": False}, r.text
+assert r.json() == {"configured": True, "verified": False, "fresh": False}, r.text
 r = c.post("/admin/totp/verify", headers=ADMIN, json={"code": "000000"})
 assert r.status_code == 400 and "Wrong code" in r.text, r.text
 import pyotp

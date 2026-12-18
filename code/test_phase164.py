@@ -427,13 +427,13 @@ with TestClient(app) as c:
     import pyotp  # noqa: E402
     assert settings.ADMIN_TOTP_SECRET == ""
     r = c.get("/admin/totp/status", headers=ADMIN)
-    assert r.json() == {"configured": False, "verified": True}, r.json()
+    assert r.json() == {"configured": False, "verified": True, "fresh": True}, r.json()
     r = c.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
     secret = pyotp.random_base32()
     settings.ADMIN_TOTP_SECRET = secret
     r = c.get("/admin/totp/status", headers=ADMIN)
-    assert r.json() == {"configured": True, "verified": False}, r.json()
+    assert r.json() == {"configured": True, "verified": False, "fresh": False}, r.json()
     r = c.get("/admin/health", headers=ADMIN)
     assert r.status_code == 403, r.status_code
     assert "Admin verification required" in r.json()["detail"], r.text
@@ -449,8 +449,9 @@ with TestClient(app) as c:
     assert r.status_code == 200, r.text
     assert "secret" not in r.json(), r.json()  # Phase 280 (audit L2)
     assert r.json()["otpauth_url"].startswith("otpauth://totp/"), r.json()
+    # Phase 329: recent TOTP is fresh proof for stale initData
     r = c.get("/admin/totp/setup", headers=stale_admin)
-    assert r.status_code == 401, r.status_code
+    assert r.status_code == 200, r.status_code
     _TOTP_VERIFIED[999] = time.time() - 1
     r = c.get("/admin/health", headers=ADMIN)
     assert r.status_code == 403, r.status_code
@@ -481,9 +482,9 @@ with TestClient(app) as c:
 
     # --- neighbours + version + routes ---
     html = c.get("/webapp/").text
-    assert html.count("?v=328") == 5, html.count("?v=328")
+    assert html.count("?v=329") == 5, html.count("?v=329")
     assert "?v=16" + "3" not in html
-    assert "app.js?v=328" in html and "style.css?v=328" in html
+    assert "app.js?v=329" in html and "style.css?v=329" in html
     js = c.get("/webapp/app.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
                    "refreshMediaToken", "bloodDistance", "photo_file_id",
@@ -502,7 +503,7 @@ with TestClient(app) as c:
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 328, h
-    print("neighbours + version + routes OK (166 routes, ?v=328)")
+    assert h["version"] == 329, h
+    print("neighbours + version + routes OK (166 routes, ?v=329)")
 
 print("PHASE 164 OK")

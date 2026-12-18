@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=328");
+    const ok = await loadVendor("vendor/three/three.min.js?v=329");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=328");
+    const okGames = await loadVendor("games.js?v=329");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -122,8 +122,7 @@ const $ = id => document.getElementById(id);
 // carries the act-as header and the server resolves the caller to
 // that managed member (admins only, managed targets only).
 function actAsId() { return sessionStorage.getItem("nx_actas") || ""; }
-// Phase 328: admin calls act as the real admin, never
-// under act-as (verify must not gate itself).
+// Phase 328: admin calls act as the real admin.
 const actAsHdr = p => actAsId() && !String(p).startsWith("/admin/")
   ? { "X-Act-As": actAsId() } : {};
 async function apiOnce(path, options = {}) {
@@ -192,7 +191,7 @@ const btns = d.querySelectorAll("button");
 let busy = false;
 const end = v => { d.remove(); totpWait = null; done(v); };
 apiOnce("/admin/totp/status")
-.then(s => { if (s && s.verified) end(true); })
+.then(s => { if (s && s.fresh) end(true); })
 .catch(() => {});
 btns[1].onclick = () => { if (!busy) end(false); };
 btns[0].onclick = async () => {
@@ -237,7 +236,8 @@ throw e;
 }
 async function api(p, o) { return withTotp(() => apiOnce(p, o)); }
 function apiFormProgress(p, f, cb, id) {
-return withTotp(() => apiFormProgressOnce(p, f, cb, id));
+const mk = typeof f === "function" ? f : () => f;
+return withTotp(() => apiFormProgressOnce(p, mk(), cb || (() => {}), id));
 }
 // Phase 19: uploads of real phone videos can take a while on mobile
 function uploadErr(msg, kind, status) {
@@ -671,8 +671,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=328"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=328")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=329"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=329")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -818,8 +818,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=328"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=328")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=329"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=329")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12393,13 +12393,14 @@ async function uploadBannerImage(slot, file) {
   try {
     nbSlots = collectBannerSlots();
     await postBanners(nbSlots);  // save texts first, then image
-    const fd = new FormData(); fd.append("file", file);
-    fd.append("slot", String(slot));
-    const r = await apiFormProgress("/admin/banner-image", fd);
+    const r = await apiFormProgress("/admin/banner-image", () => {
+      const fd = new FormData(); fd.append("file", file);
+      fd.append("slot", String(slot)); return fd; });
     nbSlots = r.banners || nbSlots; renderBannerSlots();
     if (st) st.textContent = "Banner " + (slot + 1) + " image is live ✓";
     nbDismissed = ""; loadAnnouncementBar();
-  } catch (e) { if (st) st.textContent = "Could not upload the banner image."; }
+  } catch (e) { if (st) st.textContent =
+    (e && e.message) || "Could not upload the banner image."; }
 }
 async function saveAnnouncement(clearAll) {
   const st = $("announce-status");
@@ -12414,7 +12415,7 @@ async function saveAnnouncement(clearAll) {
     try { localStorage.removeItem("nx_nb_seen"); } catch (e) {}
     loadAnnouncementBar();
   } catch (e) { if (st) st.textContent =
-    "Could not save — check each link starts with https://"; }
+    (e && e.message) || "Could not save the banners."; }
 }
 // --- Phase 142: Audit Log filter -------
 // The Audit Log was a bare newest-50 list. It now filters by action,

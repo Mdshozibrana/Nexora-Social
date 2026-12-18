@@ -5519,9 +5519,11 @@ html[data-theme] #view-feed .announce-bar.nb-only .nb-x {
    width stretched it full width in the editor). */
 .nb-on-row { display: flex; align-items: center; gap: 8px;
   margin: 10px 2px; font-size: 13px; font-weight: 500; }
-html[data-theme] .nb-on-row input, .nb-on-row input {
+html[data-theme] #view-admin .bc-card .nb-on-row input,
+#view-admin .bc-card .nb-on-row input {
   width: 20px; height: 20px; flex: none; padding: 0;
-  border-radius: 12px; }
+  margin: 0; border-radius: 12px; }
+.nb-on-row { width: auto; max-width: 100%; }
 
 /* Phase 327: banner carousel (2-5) + slot editor. */
 #view-feed .announce-bar.nb-multi { display: block; padding: 0;
