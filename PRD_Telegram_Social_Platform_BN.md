@@ -7587,3 +7587,25 @@ sources unchanged). Commits 8039e68b + this PRD commit.
 Sizes: app.js 679,957 B (43 B headroom), style.css
 345,393 B, games.js 298,673 B. Routes 237, backup 69,
 sprite 60, admin 25.
+
+## Phase 331 — Carousel banners 2-5 blank + 3s slide (Dec 18, 2026)
+
+Owner Dec 18 18:15 Dhaka: first carousel banner loads,
+other 4 don't; slide too fast, make it 3 seconds. Live
+/announcement already had all 5 banners with images.
+Root cause: _media_visible granted only the legacy
+nb_img key (banner 1, Phase 323); banners 2-5 images
+live only in the nb_banners JSON, so /media answered
+404 for them and slides 2-5 were blank — client retry
+cannot fix a server grant 404. Fix: _media_visible
+grants any current banner image from _nb_banners (a
+removed banner loses the grant; unknown files still
+fail closed). Client: auto-slide 1000ms -> exactly
+3000ms, slides eager-load; swipe, dots, pause on
+hold/hidden, session-only dismiss and hidden links
+unchanged. Neighbours preserved (original mascot,
+slim free-drag sidebar, compact composer, admin 25
+sections, sprite 60, routes 237, backup 69). app.js
+679,918 B, 82 B under the 680,000 ceiling (comment
+diet disclosed, no re-base). ?v=331.
+Regression and live numbers filled in after deploy.

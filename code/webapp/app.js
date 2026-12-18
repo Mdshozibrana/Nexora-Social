@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=330");
+    const ok = await loadVendor("vendor/three/three.min.js?v=331");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=330");
+    const okGames = await loadVendor("games.js?v=331");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -671,8 +671,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=330"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=330")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=331"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=331")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -818,8 +818,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=330"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=330")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=331"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=331")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -12981,11 +12981,10 @@ function paintAdminDesignTop(designs) {
   });
   if (!any) box.innerHTML = '<p class="hint">No design stats yet.</p>';
 }
-// Phase 326: dismiss lasts this session only (in-memory);
-// reopening the bot/app shows the banner again. Phase 327:
-// 2-5 banners = carousel auto-sliding every 1 second (current
-// left, next from right, loops), dots + swipe, pause on
-// touch/hold, hidden tab, or Feed not visible.
+// Phase 326: session-only dismiss; reopening shows it again.
+// Phase 327/331: 2-5 banners = carousel, 3s auto-slide
+// (left, next from right, loops), dots + swipe, pause on
+// hold, hidden tab, or Feed not visible.
 let nbDismissed = "";
 async function loadAnnouncementBar() {
   const bar = $("announce-bar"); if (!bar) return;
@@ -13008,6 +13007,7 @@ async function loadAnnouncementBar() {
       const only = !!b.image && !b.text && !b.title;
       if (b.image) { const im = document.createElement("img");
         im.className = only ? "nb-img-full" : "nb-img"; im.alt = "";
+        im.loading = "eager";
         im.src = "/media/" + encodeURIComponent(b.image); parent.append(im); }
       if (!only) {
         const tx = document.createElement("div"); tx.className = "nb-tx";
@@ -13055,7 +13055,7 @@ async function loadAnnouncementBar() {
           track.style.transition = "none"; idx = 0; paint();
           requestAnimationFrame(() => { if (track) track.style.transition = ""; });
         }, 460);
-      }, 1000);
+      }, 3000);
       let touchX = null;
       bar.ontouchstart = ev => { paused = true;
         touchX = ev.touches && ev.touches[0] ? ev.touches[0].clientX : null; };

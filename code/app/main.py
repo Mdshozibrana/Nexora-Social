@@ -1099,9 +1099,11 @@ def _media_visible(db, viewer_id: int, file_id: str) -> bool:
         image_file_id=file_id).first()
     if design is not None:
         return True  # designs are the public official gallery
-    # Phase 323: the admin notice-banner image is public on Feed.
-    nb = db.get(models.AppSetting, "nb_img")
-    if nb is not None and nb.value and nb.value == file_id:
+    # Phase 323/331: notice-banner images are public on Feed.
+    # 323 granted only legacy nb_img (banner 1); banners 2-5
+    # live only in nb_banners JSON, so /media 404d them and
+    # carousel slides 2-5 were blank. Grant every banner.
+    if any(b["image"] == file_id for b in _nb_banners(db)):
         return True
     owner = db.query(models.User).filter(
         (models.User.photo_file_id == file_id)
