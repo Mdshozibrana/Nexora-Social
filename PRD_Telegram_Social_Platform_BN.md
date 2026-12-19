@@ -7731,7 +7731,16 @@ TOTP re-enrolment recovery path), retained museum_items
 backup table, intentional CSS cascade layers, narration
 comments. Security/backup untouched; routes 237,
 backup 69. main.py -1,202 B, style.css -192 B, app.js
-679,822 B unchanged. ?v=335. Regression and live
-numbers filled in after deploy. Standing owner rule:
+679,822 B unchanged. ?v=335, regression 322/322
+(full run; a runtime restart killed it at 140/322 and
+it resumed from .ok markers, sources unchanged).
+Live verified Dec 19: shell 5x ?v=335 0x ?v=334,
+/health 200, served index/app/style/games MD5 == repo,
+CSP/HSTS/Referrer/nosniff/noindex present, old service
+(nexora-9pip) 503, neighbours intact on live files
+(banner 3s, mascot, sidebar 52px, strip 8/3 max 150px,
+comment sheet, post times). Commits 07824643 + this
+PRD commit. Sizes: app.js 679,822 B, style.css
+348,000 B, games.js 298,673 B. Routes 237, backup 69. Standing owner rule:
 fresh full code zip delivered with this phase
 (nexora-social-v335.zip) and after every future phase.
