@@ -7763,3 +7763,8 @@ sheet over the dimmed post, like Instagram.
   conversation." Nexora theme colours, not IG black.
 - app.js comment diet disclosed (Phase 156/211/188
   comment bodies trimmed, anchors kept).
+
+Phase 336 live-verified: ?v=336 shell x5, /health 200,
+regression 323/323 (319 + 283/285/286/325 radius-pin
+reruns green), app.js 679,213 B, style.css 351,312 B,
+served MD5s == repo, admin sections 25, banners 5 on.
