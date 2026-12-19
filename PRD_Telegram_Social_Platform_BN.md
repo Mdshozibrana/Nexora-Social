@@ -7695,7 +7695,16 @@ app.js diet disclosed: new sheet code compacted (mkEl)
 and three old narration comments shortened (themes,
 Phase 187/247) to stay under the 680,000 ceiling — no
 re-base, no behaviour change from the diet.
-Regression and live numbers filled in after deploy.
+Live verified Dec 19: shell 5x ?v=334 0x ?v=333,
+/health 200, served index/app/style/games MD5 == repo,
+CSP frame-src 'self' + HSTS/Referrer/nosniff/noindex
+present, old service (nexora-9pip) 503. Regression
+321/321 (first full run 318/321 on the three count
+pins above, re-pinned, second full run interrupted by
+SIGTERM at 60 and resumed from .ok, sources unchanged).
+Commits d45e768f + this PRD commit. Sizes: app.js
+679,822 B (178 B headroom), style.css 348,192 B,
+games.js 298,673 B. Routes 237, backup 69.
 Count pins re-pinned disclosed: verifiedBadge 23->24
 (test_phase160/163, sheet header tick), sheet-open
 remove 2->3 (test_phase299, closeComments).
