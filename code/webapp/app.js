@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=333");
+    const ok = await loadVendor("vendor/three/three.min.js?v=334");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=333");
+    const okGames = await loadVendor("games.js?v=334");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -580,10 +580,12 @@ function showView(name, viaBack) {
 // ---------- Phase 77: the back button stays inside the app ----
 // Telegram routes the Android back button to the app ONLY while
 let viewStack = [];
+let cmtSheetEl = null;  // Phase 334 comment sheet
 let currentView = "feed";
 function anyOverlayOpen() {
   const pop = $("design-pop");
-  return !$("reel-sheet-wrap").hidden
+  return !!cmtSheetEl
+    || !$("reel-sheet-wrap").hidden
     || !$("design-sheet-wrap").hidden
     || !$("photo-viewer").hidden
     || (pop && !pop.hidden)
@@ -599,6 +601,7 @@ function onAppBack() {
   const pop = $("design-pop");
   if (!$("photo-viewer").hidden) closePhotoViewer();
   else if (pop && !pop.hidden) hideDesignPop();
+  else if (cmtSheetEl) closeComments();
   else if (!$("reel-sheet-wrap").hidden) closeReelMenu();
   else if (!$("design-sheet-wrap").hidden) closeDesignSheet();
   else if ($("glassbar").classList.contains("open")) closeSidebar();
@@ -671,8 +674,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=333"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=333")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=334"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=334")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -818,8 +821,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=333"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=333")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=334"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=334")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1520,6 +1523,135 @@ function albumFrame(p) {
   paint();
   return frame;
 }
+// Phase 334 (owner): every post shows when it was posted —
+// relative recent, absolute older, viewer's timezone (server
+// sends naive UTC). postCard backs Feed/profile/saved/search/
+// shared/trending; reelCard mirrors it; both use postSub.
+function postTime(iso, full) {
+  if (!iso) return "";
+  const d = new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso + "Z");
+  if (isNaN(d)) return "";
+  const abs = d.toLocaleDateString(undefined,
+    { day: "numeric", month: "short", year: "numeric" }) + " \u00b7 " +
+    d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  if (full) return abs;
+  const s = Math.max(0, (Date.now() - d) / 1000);
+  return s < 60 ? "just now" : s < 3600 ? Math.floor(s / 60) + "m ago"
+    : s < 86400 ? Math.floor(s / 3600) + "h ago"
+    : s < 604800 ? Math.floor(s / 86400) + "d ago" : abs;
+}
+function postSub(p) {
+  const who = p.author_username ? "@" + p.author_username : "";
+  const when = p.created_at ? postTime(p.created_at) : "";
+  return who && when ? who + " \u00b7 " + when : who || when;
+}
+// Phase 334: comments open full-screen, Instagram-like —
+// post header, scrolling comments, composer pinned bottom.
+// One sheet for posts + reels; likes/replies via commentRow.
+function closeComments() {
+  if (cmtSheetEl) { cmtSheetEl.remove(); cmtSheetEl = null; }
+  const sc = $("app-scroll");
+  if (sc && $("reel-sheet-wrap").hidden &&
+      $("design-sheet-wrap").hidden)
+    sc.classList.remove("sheet-open");
+  updateBackButton();
+}
+async function openComments(p, onCount) {
+  closeComments();
+  const wrap = mkEl("div", "cmt-sheet");
+  cmtSheetEl = wrap;
+  const head = mkEl("div", "cmt-head");
+  const back = mkEl("button", "cmt-back");
+  back.title = "Back";
+  back.innerHTML = icon("chev-l");
+  back.onclick = () => closeComments();
+  const title = mkEl("span", "cmt-title", "Comments");
+  const count = mkEl("span", "cmt-count", p.comment_count || 0);
+  head.append(back, title, count);
+  const post = mkEl("button", "cmt-post");
+  const who = mkEl("span", "post-who");
+  const nm = mkEl("span", "post-name vname");
+  const nmText = mkEl("span", "vname-text", p.author_name);
+  nm.appendChild(nmText);
+  if (p.author_verified) nm.appendChild(verifiedBadge());
+  const sub = mkEl("span", "post-sub", postSub(p));
+  sub.title = postTime(p.created_at, true);
+  who.append(nm, sub);
+  if (p.caption) {
+    const cap = mkEl("span", "cmt-caption");
+    renderRichText(cap, p.caption, p.mentions);
+    who.appendChild(cap);
+  }
+  post.append(avatarEl(p.author_name, p.author_id, false,
+    p.author_photo), who);
+  post.onclick = () => { closeComments(); openProfile(p.author_id); };
+  const list = mkEl("div", "cmt-list");
+  const hint = mkEl("p", "hint cmt-empty", "Loading comments\u2026");
+  list.appendChild(hint);
+  let replyTarget = null;
+  const replyChip = mkEl("div", "reply-chip"); replyChip.hidden = true;
+  const paintReplyChip = () => {
+    replyChip.hidden = !replyTarget;
+    if (replyTarget) replyChip.textContent =
+      "Replying to " + replyTarget.author_name + "  \u2715";
+  };
+  replyChip.onclick = () => { replyTarget = null; paintReplyChip(); };
+  const form = mkEl("div", "comment-form");
+  const input = document.createElement("input");
+  input.type = "text"; input.placeholder = "Write a comment\u2026";
+  input.maxLength = 500;
+  attachMentionAutocomplete(input);
+  const send = mkEl("button", null, "Send");
+  form.append(input, send);
+  const onReply = (cm) => { replyTarget = cm; paintReplyChip(); input.focus(); };
+  wrap.append(head, post, list, replyChip, form);
+  document.body.appendChild(wrap);
+  $("app-scroll").classList.add("sheet-open");
+  updateBackButton();
+  fitVerifiedNamesSoon(wrap);
+  const load = async () => {
+    try {
+      const data = await api("/posts/" + p.id + "/comments");
+      list.innerHTML = "";
+      if (!data.comments.length) {
+        const none = mkEl("p", "hint cmt-empty",
+          "No comments yet. Be the first.");
+        list.appendChild(none);
+      }
+      data.comments.forEach(cm => list.appendChild(commentRow(cm, onReply)));
+    } catch (e) {
+      hint.textContent = "Could not load comments. Tap to retry.";
+      hint.onclick = () => { hint.onclick = null; load(); };
+      if (!hint.isConnected) list.appendChild(hint);
+    }
+  };
+  load();
+  const doSend = async () => {
+    const text = input.value.trim();
+    if (!text) return;
+    const body = { text };
+    if (replyTarget) body.parent_id = replyTarget.id;
+    try {
+      const cm = await api("/posts/" + p.id + "/comments", {
+        method: "POST", body: JSON.stringify(body) });
+      const none = list.querySelector(".cmt-empty");
+      if (none) none.remove();
+      const parentRow = replyTarget && list.querySelector(
+        '[data-comment-id="' + replyTarget.id + '"]');
+      (parentRow && parentRow._repliesBox || list)
+        .appendChild(commentRow(cm, onReply));
+      input.value = "";
+      replyTarget = null;
+      paintReplyChip();
+      p.comment_count = (p.comment_count || 0) + 1;
+      count.textContent = p.comment_count;
+      if (onCount) onCount(p.comment_count);
+      list.scrollTop = list.scrollHeight;
+    } catch (e) { setStatus("Could not send the comment."); }
+  };
+  send.onclick = doSend;
+  input.addEventListener("keydown", e => { if (e.key === "Enter") doSend(); });
+}
 function postCard(p) {
   const el = document.createElement("article");
   el.className = "post";
@@ -1536,7 +1668,8 @@ function postCard(p) {
   if (p.author_verified) nm.appendChild(verifiedBadge());
   const sub = document.createElement("span");
   sub.className = "post-sub";
-  sub.textContent = p.author_username ? "@" + p.author_username : "";
+  sub.textContent = postSub(p);
+  sub.title = postTime(p.created_at, true);
   who.append(nm, sub);
   head.append(avatarEl(p.author_name, p.author_id, false, p.author_photo), who);
   head.onclick = () => openProfile(p.author_id);
@@ -1678,73 +1811,9 @@ function postCard(p) {
   menuBtn.onclick = () => openReelMenu(p, el);
   actions.appendChild(menuBtn);
   el.appendChild(actions);
-  const cBox = document.createElement("div");
-  cBox.className = "comments";
-  cBox.hidden = true;
-  const cList = document.createElement("div");
-  // Phase 118: replying to a comment — tap Reply under it,
-  // the chip shows who you answer, Send posts it nested.
-  let replyTarget = null;
-  const replyChip = document.createElement("div");
-  replyChip.className = "reply-chip";
-  replyChip.hidden = true;
-  const paintReplyChip = () => {
-    if (replyTarget) {
-      replyChip.hidden = false;
-      replyChip.textContent = "Replying to " + replyTarget.author_name + "  ✕";
-    } else replyChip.hidden = true;
-  };
-  replyChip.onclick = () => { replyTarget = null; paintReplyChip(); };
-  const cForm = document.createElement("div");
-  cForm.className = "comment-form";
-  const cInput = document.createElement("input");
-  cInput.type = "text";
-  cInput.placeholder = "Write a comment…";
-  cInput.maxLength = 500;
-  attachMentionAutocomplete(cInput);
-  const cSend = document.createElement("button");
-  cSend.textContent = "Send";
-  cForm.append(cInput, cSend);
-  const onReply = (cm) => {
-    replyTarget = cm;
-    paintReplyChip();
-    cInput.focus();
-  };
-  cBox.append(replyChip, cList, cForm);
-  el.appendChild(cBox);
-  let commentsLoaded = false;
-  cBtn.onclick = async () => {
-    cBox.hidden = !cBox.hidden;
-    if (!cBox.hidden && !commentsLoaded) {
-      commentsLoaded = true;
-      try {
-        const data = await api("/posts/" + p.id + "/comments");
-        data.comments.forEach(cm => cList.appendChild(commentRow(cm, onReply)));
-      } catch (e) { setStatus("Could not load comments."); }
-    }
-  };
-  cSend.onclick = async () => {
-    const text = cInput.value.trim();
-    if (!text) return;
-    const body = { text };
-    if (replyTarget) body.parent_id = replyTarget.id;
-    try {
-      const cm = await api("/posts/" + p.id + "/comments", {
-        method: "POST", body: JSON.stringify(body) });
-      if (replyTarget) {
-        const parentRow = cList.querySelector(
-          '[data-comment-id="' + replyTarget.id + '"]');
-        if (parentRow && parentRow._repliesBox)
-          parentRow._repliesBox.appendChild(commentRow(cm, onReply));
-        else cList.appendChild(commentRow(cm, onReply));
-      } else cList.appendChild(commentRow(cm, onReply));
-      cInput.value = "";
-      replyTarget = null;
-      paintReplyChip();
-      p.comment_count += 1;
-      cBtn.innerHTML = icon("message-circle") + " " + p.comment_count;
-    } catch (e) { setStatus("Could not send the comment."); }
-  };
+  cBtn.onclick = () => openComments(p, n => {
+    cBtn.innerHTML = icon("message-circle") + " " + n;
+  });
   fitVerifiedNamesSoon(el);
   return el;
 }
@@ -1765,6 +1834,14 @@ function commentRow(cm, onReply) {
   const cmText = document.createElement("span");
   renderRichText(cmText, cm.text, cm.mentions);
   row.appendChild(cmText);
+  // Phase 334: comment time.
+  if (cm.created_at) {
+    const ct = document.createElement("span");
+    ct.className = "comment-time";
+    ct.textContent = " \u00b7 " + postTime(cm.created_at);
+    ct.title = postTime(cm.created_at, true);
+    row.appendChild(ct);
+  }
   // Phase 118: answer a comment directly — the reply nests
   // under it instead of starting a new top-level comment.
   if (onReply) {
@@ -2893,7 +2970,8 @@ function reelCard(p) {
   who.className = "post-who";
   const sub = document.createElement("span");
   sub.className = "post-sub";
-  sub.textContent = p.author_username ? "@" + p.author_username : "";
+  sub.textContent = postSub(p);
+  sub.title = postTime(p.created_at, true);
   who.append(nm, sub);
   author.append(avatarEl(p.author_name, p.author_id, false, p.author_photo), who);
   author.onclick = () => openProfile(p.author_id);
@@ -3007,73 +3085,9 @@ function reelCard(p) {
   rail.push(vWrap, mWrap);
   side.append(...rail);
   el.appendChild(side);
-  const cBox = document.createElement("div");
-  cBox.className = "comments";
-  cBox.hidden = true;
-  const cList = document.createElement("div");
-  // Phase 118: replying to a comment — tap Reply under it,
-  // the chip shows who you answer, Send posts it nested.
-  let replyTarget = null;
-  const replyChip = document.createElement("div");
-  replyChip.className = "reply-chip";
-  replyChip.hidden = true;
-  const paintReplyChip = () => {
-    if (replyTarget) {
-      replyChip.hidden = false;
-      replyChip.textContent = "Replying to " + replyTarget.author_name + "  ✕";
-    } else replyChip.hidden = true;
-  };
-  replyChip.onclick = () => { replyTarget = null; paintReplyChip(); };
-  const cForm = document.createElement("div");
-  cForm.className = "comment-form";
-  const cInput = document.createElement("input");
-  cInput.type = "text";
-  cInput.placeholder = "Write a comment…";
-  cInput.maxLength = 500;
-  attachMentionAutocomplete(cInput);
-  const cSend = document.createElement("button");
-  cSend.textContent = "Send";
-  cForm.append(cInput, cSend);
-  const onReply = (cm) => {
-    replyTarget = cm;
-    paintReplyChip();
-    cInput.focus();
-  };
-  cBox.append(replyChip, cList, cForm);
-  el.appendChild(cBox);
-  let commentsLoaded = false;
-  cBtn.onclick = async () => {
-    cBox.hidden = !cBox.hidden;
-    if (!cBox.hidden && !commentsLoaded) {
-      commentsLoaded = true;
-      try {
-        const data = await api("/posts/" + p.id + "/comments");
-        data.comments.forEach(cm => cList.appendChild(commentRow(cm, onReply)));
-      } catch (e) { setStatus("Could not load comments."); }
-    }
-  };
-  cSend.onclick = async () => {
-    const text = cInput.value.trim();
-    if (!text) return;
-    const body = { text };
-    if (replyTarget) body.parent_id = replyTarget.id;
-    try {
-      const cm = await api("/posts/" + p.id + "/comments", {
-        method: "POST", body: JSON.stringify(body) });
-      if (replyTarget) {
-        const parentRow = cList.querySelector(
-          '[data-comment-id="' + replyTarget.id + '"]');
-        if (parentRow && parentRow._repliesBox)
-          parentRow._repliesBox.appendChild(commentRow(cm, onReply));
-        else cList.appendChild(commentRow(cm, onReply));
-      } else cList.appendChild(commentRow(cm, onReply));
-      cInput.value = "";
-      replyTarget = null;
-      paintReplyChip();
-      p.comment_count += 1;
-      cCount.textContent = p.comment_count;
-    } catch (e) { setStatus("Could not send the comment."); }
-  };
+  cBtn.onclick = () => openComments(p, n => {
+    cCount.textContent = n;
+  });
   fitVerifiedNamesSoon(el);
   return el;
 }
@@ -4268,17 +4282,9 @@ function searchTag(tag) {
   runSearch("#" + tag);
 }
 // --- themes -----
-// Phase 90 (owner): every member picks colour shades in the
-// Me section and the whole site takes those colours. One
-// shade can dress everything, or shades can be assigned per
-// zone (background / cards / accent) so different places
-// wear different colours. The palettes are the owner's own
-// screenshots (uiux.build / byo.ch colour posts, Nov 5).
-// Text can never blend into the background: the derivation
-// below darkens the ink until its WCAG contrast against the
-// card colour clears 7:1, dim text clears 4.2:1, and button
-// text picks whichever of white / near-black reads better
-// on the accent gradient.
+// Phase 90 (owner): members pick colour shades (one for all,
+// or per zone); palettes from the owner's screenshots. Ink is
+// darkened until WCAG contrast vs card clears 7:1 (dim 4.2:1).
 // THEME-ENGINE-BEGIN
 const THEME_PALETTES = [
   { id: "navy-mirage", name: "Navy Mirage",
@@ -7531,18 +7537,9 @@ async function loadSettings() {
       settingsConsentAt = null;
     }
     if (seq !== settingsLoadSeq) return;
-    // Phase 187: sections are built exactly as before, but each is
-    // registered under a hub key instead of staying stacked — the
-    // hub renders at the end of this function and a row tap moves
-    // the registered node into the detail view (DOM moves keep
-    // listeners and input state). Builders that look their target
-    // up by id (loadMySkills, loadMyQrInto) run while the section
-    // is still attached, exactly as today.
-    // Phase 247: legal pages — Privacy Policy, Consent, Terms &
-    // Conditions, rendered from the owner-approved Dec 3 drafts
-    // (wording as written; the drafter-notes section is not
-    // published). Consent records the member's tick with a
-    // timestamp via GET/POST /me/consent.
+    // Phase 187: sections register under hub keys; a row tap
+    // moves the node into the detail view (listeners/state keep).
+    // Phase 247: legal pages from the owner-approved Dec 3 drafts.
 const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections": [["Who we are", ["Nexora Social is a social app that runs inside Telegram as a bot and a Mini App.", "• Bot: @NexoraSocial_bot", "• App: https://nexora-xfg0.onrender.com", "Nexora Social is run by an individual, not a registered company. There is no company address and no email address for the service. If you need to reach the admin, send a message to Nexora Social (the official account) inside the app — Settings → Help & Support explains how."]], ["What we collect", []], ["From Telegram when you open the app", ["When you log in with Telegram, Telegram gives us your Telegram ID, your first name, your username (if you have one) and your language. That is how we know who you are. We do not get your phone number from Telegram, and we never ask you for it."]], ["What you add yourself", ["• Your bio, profile photo and cover photo.", "• Your posts, photos, videos, stories, polls, comments and replies.", "• Your direct messages — text, photos and voice notes (voice notes are limited to 120 seconds and 5 MB).", "• Your follows, follow requests, saved posts and collections, albums and portfolio items.", "• Your habits, your skills (what you can teach or want to learn), and your game scores.", "• Your blood group, only if you choose to register as a blood donor, and any blood request you post (blood group, hospital, city, number of units, a note, and any contact details you choose to type in).", "• Your payout wallet address and network (TON, Gram or USDT), only if you save a wallet for payouts."]], ["Location — only if you turn it on", ["Location sharing is off by default. If you turn it on, we store your latitude and longitude. Turning it off deletes them straight away. We only show you to other members while your location is fresh (less than 10 minutes old), and only within 500 metres. People you follow back see your exact spot; everyone else sees a spot shifted by a fixed 50–100 metres, so your exact position is never shown to strangers. Blood donor cards never include coordinates — they show a distance in kilometres, and only when both you and the donor share location."]], ["What we record automatically", ["• When you were last seen, and how long the app was open each day (a heartbeat every 30 seconds while the app is open).", "• Your country, worked out once from your IP address through ipapi.co — only the country name is kept, never the IP itself. Your device timezone is also stored so daily tasks reset at your midnight.", "• Views: who viewed your profile (you can see your viewers on your own profile), and views of posts and stories.", "• Points you earn and spend (posting, check-ins, referrals, daily tasks).", "• If an upload fails, a diagnostic note (file name, size, type and the error) so the admin can fix upload problems.", "• Security, such as failed logins and rejected uploads. This log keeps at most 1,000 entries; older ones are deleted."]], ["What we do with it", ["We use your data only to run Nexora Social: to show your profile and posts, to deliver your messages, to run Nearby, blood donors, skill matching, habits, games, points and payouts, and to keep the service safe. We do not use your data for advertising, and we do not sell it or share it with data brokers."]], ["What we do NOT collect", ["• We do not collect your phone number, your home address, or your precise location unless you turn location sharing on.", "• We do not run ads. No ad provider is live, and no ad network receives your data.", "• We do not use third-party analytics or advertising trackers. The activity records above are our own, kept only to run the app."]], ["Who can see what", ["• Public posts can be seen by anyone using the app.", "• Private accounts: if you make your account private, only your followers can see your posts. Others must send a follow request first.", "• Direct messages are private between you and the person you message.", "• Stories leave the story row after 24 hours. If you put a story in a highlight, it stays visible there until you remove it.", "• Habits are private by default. They only appear on your profile if you choose to show them.", "• Saved posts and collections are only visible to you.", "• Your wallet address is only visible to you and the admin who handles your payout.", "You can block or mute other members, and you can report posts or members that break the rules."]], ["Photo and video checks", ["Videos, stories and photos sent in direct messages are checked by an automated system (Google Gemini) before they appear, when the checker is switched on. Videos are checked using three frames. Anything showing adult or sexual content, or graphic blood and violence, is rejected. Feed photos and official Design posts are not checked automatically — report anything that breaks the rules and the admin will remove it.", "Voice notes are not checked automatically, because the checker cannot hear audio. If a voice note breaks the rules, report it or block the sender.", "Messages you send to Nexa, the in-app assistant, are also processed by Google Gemini so Nexa can answer you."]], ["Third parties", ["Your data passes through a small number of services that help run Nexora Social:", "• Telegram — login, messages, and hosting of the photos and videos you upload. Telegram handles your Telegram account data under Telegram's own privacy policy.", "• Render — where the app is hosted.", "• OpenStreetMap — the map tiles and walking routes in Nearby. They receive map requests, not your name or account details.", "• Mapillary — Street View photos in Nearby.", "• ipapi.co — a one-time lookup of your IP address to work out your country; only the country name is kept.", "• Google Gemini — the photo and video checks described above, and Nexa's answers.", "These are the services your data passes through. We do not sell your data."]], ["How long we keep it", ["• Stories leave the story row after 24 hours. They stay in your account (and in any highlight you added them to) until you delete them or delete your account.", "• Everything else stays until you delete it. Posts, comments, messages and your profile remain until you remove them or delete your account.", "• Security log entries are deleted once the log passes 1,000 entries."]], ["Your choices", ["• Download your data: Settings → Data Control → Download. You get a file with your profile, posts, comments, points history and follow lists. You can also have the file sent to you through the bot chat.", "• Delete your account: Settings → Data Control → Delete account. Type DELETE to confirm. This permanently deletes your profile, posts, comments, likes, follows, messages, stories, points and referrals from our live database. The official Nexora Social account cannot be deleted.", "• Stop sharing location: turn location sharing off. Your saved location is deleted immediately.", "• Make your account private: Settings → Privacy.", "• Block, mute or report any member or post from inside the app."]], ["Security", ["We protect your data with the measures the app actually uses:", "• Login is checked against Telegram on every request, and a login is valid for at most one hour before you must log in again.", "• Photos and videos can only be opened with a short-lived token (one hour) that belongs to you and only works for things you are allowed to see.", "• Admin actions need a second step (a time-based code from the admin's own device).", "• An encrypted backup is sent to the admin once a day.", "• The app limits how often each action can be repeated, to slow down abuse.", "No system is perfect. If you think your account has been misused, tell the admin through the official Nexora Social account as soon as you can."]], ["Changes to this policy", ["If this policy changes, we will update the date at the top and show the new version in the app. If you keep using Nexora Social after a change, you accept the new version."]], ["Contact", ["There is no email address for Nexora Social. To ask about your data, report a problem, or request help, send a message to Nexora Social (the official account) inside the app — see Settings → Help & Support."]]]}, "consent": {"updated": null, "sections": [[null, ["Short agreement shown when you first use Nexora Social. By tapping \"I agree\" you accept it.", "Welcome to Nexora Social. Before you start, please read this short agreement. It is written in plain language."]], ["What you agree to", ["Your Telegram account. Nexora Social logs you in with Telegram. We receive your Telegram ID, your first name, your username and your language, and we store them so your profile, posts and messages work. We do not receive your phone number.", "What you post is public by default. Posts, photos, videos and stories you share can be seen by other members. If you make your account private, only your followers can see your posts. Direct messages stay private between you and the person you message.", "Videos, stories and direct-message photos are checked by an automated system (Google Gemini) for adult or graphic content when the checker is on, and anything that fails is not posted. Feed photos are not checked automatically — report anything that breaks the rules. Voice notes are not checked automatically — if one breaks the rules, report it or block the sender.", "Location is your choice. We only use your location if you turn location sharing on. You can turn it off at any time, and your saved location is deleted straight away. People you follow back see your exact spot; everyone else sees a spot shifted by 50–100 metres.", "Points and payouts. You earn points for posting, checking in and inviting others. Points have no cash value on their own. You can ask for a payout in crypto (TON, Gram or USDT) only after you meet all six monetisation targets, and only the admin can approve it. The admin decides the amount.", "The rules. You will follow the Terms & Conditions: no illegal or harmful content, no spam, no pretending to be someone else, and no harassing other members. If you break the rules, the admin can remove your content or suspend your account.", "Your data, your control. You can download a copy of your data and delete your account at any time from Settings → Data Control. Deleting your account permanently removes it from our live database.", "Please read the full Privacy Policy and Terms & Conditions in Settings before you continue. If you do not agree, do not use Nexora Social."]]]}, "terms": {"updated": "15 December 2026", "sections": [["1. What Nexora Social is", ["Nexora Social is a social app that runs inside Telegram as a bot (@NexoraSocial_bot) and a Mini App (https://nexora-xfg0.onrender.com). It is run by an individual, not a registered company. If you need to reach the admin, send a message to Nexora Social (the official account) inside the app — see Settings → Help & Support.", "By using Nexora Social you accept these terms and the Privacy Policy. If you do not accept them, do not use the app."]], ["2. Your account", ["• You log in with your Telegram account. You are responsible for keeping your Telegram account safe.", "• You may only use your own account. You may not use someone else's account, and you may not create accounts to pretend to be someone else.", "• You can protect your account with an app PIN in Settings. If you forget it, you will need to verify yourself with a fresh Telegram login.", "• We can suspend or delete your account if you break these terms. If your account is suspended, you will see a message saying so when you try to open the app.", "• The official Nexora Social account cannot be deleted or suspended."]], ["3. What you post", ["• You own what you post. By posting it on Nexora Social, you give us permission to show it to other members as the service needs — in feeds, search results, profiles, and anywhere else the app displays posts. You can delete your posts at any time, and they will stop being shown.", "• You are responsible for what you post. Do not post anything you do not have the right to share.", "• Your posts, photos and videos may be checked automatically before they appear (see the Privacy Policy). Anything showing adult or graphic content is rejected."]], ["4. Acceptable use", ["You must not:", "• Post or send anything illegal, or anything that encourages illegal activity.", "• Post or send adult or sexual content, graphic blood or violence, or anything that harasses, threatens or bullies another member.", "• Pretend to be another person, a company, or Nexora Social itself.", "• Send spam, or send the same message to many people who did not ask for it.", "• Try to break, overload or misuse the app, or try to access other members' private data.", "• Use the app to advertise or sell things that are illegal, or to run scams.", "We may remove any content that breaks these rules, without warning, and we may suspend or delete the account that posted it."]], ["5. Reports, blocks and moderation", ["• You can report any post or member, and you can block or mute any member, from inside the app.", "• The admin reviews reports and decides what happens. The admin can remove content, suspend accounts, and refuse payouts.", "• If you think a decision was wrong, message the official Nexora Social account and explain."]], ["6. Points and payouts", ["• You earn points for posting, checking in, inviting others, and completing daily tasks. The app shows how many points each action earns.", "• Points have no cash value. They are not money, and you cannot sell, transfer or exchange them except through a payout approved by the admin.", "• To ask for a payout you must meet all six monetisation targets: 500 followers, 12 qualified referrals (people you invited who have posted), 25 published posts, an account at least 14 days old, 5,000 lifetime points, and a 30-day unbroken check-in streak. You can see your progress in Settings → Monetization Criteria.", "• Payouts are paid in crypto (TON, Gram or USDT) to the wallet address you saved. The admin decides the amount and the currency when approving your request. There is no fixed exchange rate.", "• If your payout request is rejected, your points are not spent and you can ask again. If it is approved, the points are deducted.", "• We can change how points are earned or what the targets are. If we do, the app will show the new values."]], ["6A. Paid features, ticks and challenges", ["• Services (testing, bug hunting, feedback, promotion) are paid upfront in Telegram Stars or TON, at the price shown before you pay. The admin approves or rejects each request. There is no automatic refund in the app — if your paid request is rejected, message the official account and the admin will sort it out with you.", "• A blue tick can be earned permanently (1,000 followers, or the admin approving your application) or granted for a limited time, including as a Weekly Challenge or 90-Day Challenge prize. A timed tick ends by itself when its time runs out; an earned tick does not expire.", "• Weekly Challenge prizes are blue ticks only. The 90-Day Challenge gift is a 3-month blue tick while rewarded ads are not live; no money is promised or paid for check-ins until an ad provider is live and the app says so.", "• Stars tips go to the bot balance, not directly to the creator. Creators are paid through the crypto payout flow in section 6.", "• Prices and prizes can change. The price or prize shown when you pay or complete a challenge is the one that applies."]], ["7. Your data", ["• The Privacy Policy explains what we collect, how we use it, and how you can download or delete it.", "• You can download a copy of your data and delete your account at any time from Settings → Data Control. Deleting your account permanently removes it from our live database."]], ["8. The service as it is", ["• Nexora Social is provided \"as it is\". We work to keep it running, but we do not promise it will always be available, free of errors, or free of interruptions. The app runs on a free hosting plan, so it can be slow to start after being idle.", "• We can change, pause or stop any feature at any time, including points, games, Nearby and Nexa.", "• We are not responsible for what other members post, for messages other members send you, or for any loss caused by your use of the app, as far as the law allows.", "• If a feature depends on another service (for example Telegram, or the map provider), and that service stops working, the feature will stop working too. That is outside our control."]], ["9. Changes to these terms", ["If these terms change, we will update the date at the top and show the new version in the app. If you keep using Nexora Social after a change, you accept the new version."]], ["10. Contact", ["There is no email address for Nexora Social. To ask a question, report a problem, or appeal a decision, send a message to Nexora Social (the official account) inside the app — see Settings → Help & Support."]]]}};
     function buildLegalDoc(key) {
       const doc = LEGAL_DOCS[key];

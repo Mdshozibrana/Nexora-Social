@@ -5554,3 +5554,52 @@ html[data-theme] #view-feed .announce-bar .nb-pip.on { width: 20px;
   justify-content: space-between; font-size: 14px;
   font-weight: 600; margin-bottom: 8px; }
 .nb-slot textarea, .nb-slot input { margin: 4px 0; }
+
+/* Phase 334 — post/comment time + full-screen comment sheet.
+   Sheet bg/text follow the theme card/ink (tg vars when no
+   theme picked); themed button rule beaten by explicit
+   html[data-theme] selectors on back/post/send. Composer is
+   pinned by the flex column: list flexes + scrolls, head,
+   post header and form never move. */
+.comment-time { font-size: 12px;
+  color: var(--ink-faint, #8A6D7B); white-space: nowrap; }
+.cmt-sheet { position: fixed; inset: 0; z-index: 86;
+  display: flex; flex-direction: column;
+  background: var(--tg-theme-bg-color, #FFFBFC);
+  color: var(--tg-theme-text-color, #3A2E33); }
+html[data-theme] .cmt-sheet { background: var(--t-card, #FFFBFC);
+  color: var(--ink, #3A2E33); }
+.cmt-head { flex: none; display: flex; align-items: center;
+  gap: 8px; border-bottom: 1px solid var(--t-line, rgba(58,46,51,.12));
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px; }
+.cmt-sheet .cmt-back { flex: none; width: 44px; height: 44px;
+  border-radius: 12px; display: flex; align-items: center;
+  justify-content: center; background: none; color: inherit; }
+html[data-theme] .cmt-sheet .cmt-back {
+  background: var(--t-chip, #EAF3F8); color: var(--ink, #3A2E33); }
+.cmt-title { flex: 1; font-size: 16px; font-weight: 600; }
+.cmt-count { font-size: 13px; color: var(--ink-faint, #8A6D7B); }
+.cmt-sheet .cmt-post { flex: none; display: flex; gap: 10px;
+  align-items: flex-start; width: 100%; text-align: left;
+  background: none; color: inherit; padding: 12px;
+  border-bottom: 1px solid var(--t-line, rgba(58,46,51,.12)); }
+html[data-theme] .cmt-sheet .cmt-post { background: none;
+  color: var(--ink, #3A2E33); }
+.cmt-caption { font-size: 14px; margin-top: 4px;
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmt-list { flex: 1; min-height: 0; overflow-y: auto;
+  padding: 8px 12px; -webkit-overflow-scrolling: touch; }
+.cmt-sheet .comment { margin: 8px 0; overflow-wrap: anywhere; }
+.cmt-empty { text-align: center; padding: 32px 16px; }
+.cmt-sheet .reply-chip { flex: none; padding: 6px 12px 0; }
+.cmt-sheet .comment-form { flex: none; margin-top: 0;
+  border-top: 1px solid var(--t-line, rgba(58,46,51,.12));
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); }
+.cmt-sheet .comment-form input { min-width: 0; }
+.cmt-sheet .comment-form button { flex: none; border-radius: 12px;
+  padding: 8px 16px; font-weight: 600;
+  background: var(--t-acctext, #2F7FBF); color: #fff; }
+html[data-theme] .cmt-sheet .comment-form button {
+  background: var(--t-acctext, #2F7FBF); color: #fff; }
+/* Mention dropdown must clear the sheet (was z 60). */
+.mention-drop { z-index: 95; }

@@ -7672,3 +7672,30 @@ Note: live outage Dec 18 ~23:03-23:20 Dhaka (health/webapp
 timeouts, then 502 during deploy) recovered on its own —
 Render free-instance restart/spin-up, not app code; 332 was
 live before and after with no code change in between.
+
+## Phase 334 — Post time + full-screen comments (Dec 19, 2026)
+
+Owner Dec 19: post date/time not showing; comment box
+opens full, Instagram-like. Every post now shows when it
+was posted beside @username — just now / Xm / Xh / Xd ago
+while recent, absolute date+time after 7 days, always in
+the viewer's timezone (server sends naive UTC). One
+postCard backs Feed/profile/saved/search/shared/trending
+and reelCard mirrors it, so the time is identical
+everywhere; comment rows show the same format. Comments
+open a full-screen sheet (shared by posts and reels, old
+inline boxes removed): post header (author, @user · time,
+caption; tap opens profile), scrolling comments, reply
+chip + composer pinned at the bottom with safe-area
+padding, back button and Telegram back both close,
+likes/replies/mentions preserved, Enter sends. Mention
+dropdown raised above the sheet. Mascot, sidebar and the
+3s banner carousel untouched. ?v=334, regression 321/321.
+app.js diet disclosed: new sheet code compacted (mkEl)
+and three old narration comments shortened (themes,
+Phase 187/247) to stay under the 680,000 ceiling — no
+re-base, no behaviour change from the diet.
+Regression and live numbers filled in after deploy.
+Count pins re-pinned disclosed: verifiedBadge 23->24
+(test_phase160/163, sheet header tick), sheet-open
+remove 2->3 (test_phase299, closeComments).
