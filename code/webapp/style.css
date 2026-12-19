@@ -5664,3 +5664,52 @@ html[data-theme] .cmt-sheet .comment-form .cmt-tool {
   background: none; color: var(--ink, #3A2E33); }
 .cmt-sheet .comment-form .cmt-send { border-radius: 24px;
   padding: 9px 14px; }
+
+/* Phase 337 — Nexora Hole: full-stage canvas, HUD chips and
+   44px controls over the city, rank card, intro/end overlay.
+   Solid colours only at EOF; themed selectors beat the
+   html[data-theme] button rule. */
+.hole-wrap { position: relative; flex: 1 1 auto; min-height: 0;
+  width: 100%; height: 100%; }
+.hole-canvas { position: absolute; inset: 0; width: 100%;
+  height: 100%; display: block; border-radius: 12px;
+  background: #D9EAD3; touch-action: none; }
+.hole-hud { position: absolute; top: 10px; left: 10px; right: 10px;
+  display: flex; gap: 8px; align-items: center; z-index: 3; }
+.hole-chip { background: rgba(30,27,75,.82); color: #fff;
+  border-radius: 12px; padding: 8px 12px; font-size: 14px;
+  font-weight: 600; }
+.hole-time { margin-right: auto; }
+.hole-wrap .hole-btn { min-width: 44px; min-height: 44px;
+  border-radius: 12px; border: 1px solid rgba(255,255,255,.45);
+  background: rgba(30,27,75,.82); color: #fff; font-size: 17px;
+  font-weight: 600; padding: 8px 12px; }
+html[data-theme] .hole-wrap .hole-btn { background: rgba(30,27,75,.82);
+  color: #fff; }
+.hole-wrap .hole-btn:active { transform: scale(.93); }
+.hole-rank { position: absolute; top: 64px; left: 10px; z-index: 3;
+  display: flex; flex-direction: column; gap: 3px;
+  background: rgba(255,251,252,.88); border-radius: 12px;
+  padding: 8px 10px; font-size: 12px; color: #3A2E33; }
+.hole-rank-row { display: flex; align-items: center; gap: 6px; }
+.hole-rank-row i { width: 9px; height: 9px; border-radius: 12px;
+  display: inline-block; }
+.hole-rank-row.me { font-weight: 600; }
+.hole-toast { position: absolute; left: 50%; bottom: 86px;
+  transform: translateX(-50%); z-index: 4;
+  background: rgba(30,27,75,.88); color: #fff; border-radius: 12px;
+  padding: 9px 16px; font-size: 15px; font-weight: 600;
+  white-space: nowrap; }
+.hole-overlay { position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 14px; padding: 24px;
+  background: rgba(30,27,75,.55); border-radius: 12px;
+  text-align: center; }
+.hole-overlay[hidden] { display: none; }
+.hole-ov-title { color: #fff; font-size: 30px; font-weight: 600; }
+.hole-ov-body { color: #EDE9FE; font-size: 16px; line-height: 1.45;
+  max-width: 320px; }
+.hole-wrap .hole-play { background: #7C3AED; color: #fff;
+  font-size: 19px; padding: 14px 34px; border-radius: 12px; }
+html[data-theme] .hole-wrap .hole-play { background: #7C3AED;
+  color: #fff; }

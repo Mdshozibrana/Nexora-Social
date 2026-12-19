@@ -81,20 +81,20 @@ def H(uid, name, username=None):
 ALICE = H(701, "Alice", "alice301")
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=336") == 5, HTML.count("?v=336")
+assert HTML.count("?v=337") == 5, HTML.count("?v=337")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=336") == 6, JS.count("?v=336")
+assert JS.count("?v=337") == 6, JS.count("?v=337")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=336"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=337"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert _health_version() == 336, _health_version()
+assert _health_version() == 337, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=336, routes 236, backup 69, health 336 OK")
+print("1. version ?v=337, routes 236, backup 69, health 337 OK")
 
 # --- 2. Highway Drive wiring ----------------------------------------------
 assert "#view-game.immersive .hw-touch" in CSS
@@ -116,7 +116,7 @@ for marker in ('id: "highway-drive"', '"highway-drive":',
                "AudioContext", "hw-load", "hw-help-btn", "hw-sound-btn",
                "cleanup._hw"):
     assert marker in GAMES, marker
-assert GAMES.count("registerGame({") == 5, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 6, GAMES.count("registerGame({")
 assert "Mercedes" not in GAMES, "no brand logos in the cockpit"
 print("2. Highway Drive cockpit/traffic/audio wiring OK")
 
@@ -125,10 +125,10 @@ for marker in ('id: "archery"', 'id: "forest-drive"', 'id: "runner-rush"',
                'id: "plane-landing"', "const BIOMES = [",
                "showReelSheet", "closeReelMenu"):
     assert marker in GAMES or marker in JS, marker
-assert "5 games are built in" in JS, "mascot tip must say 5 games"
+assert "6 games are built in" in JS, "mascot tip must say 5 games"
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
-assert "play 5 games" in MAIN and "Highway Drive" in MAIN
-assert "The Games page has 5 games" in MAIN
+assert "play 6 games" in MAIN and "Highway Drive" in MAIN
+assert "The Games page has 6 games" in MAIN
 r = c.get("/webapp/")
 assert r.status_code == 200, r.status_code
 print("3. neighbours + mascot/Nexa 5 games OK")
@@ -160,7 +160,7 @@ print("4b. node harness fails on pre-301 files OK")
 
 # --- 5. Served assets ------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=336") == 5
+assert html.count("?v=337") == 5
 served_games = c.get("/webapp/games.js").text
 assert 'id: "highway-drive"' in served_games
 served_css = c.get("/webapp/style.css").text

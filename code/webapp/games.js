@@ -1,7 +1,7 @@
 // Nexora Social — games (Phase 212 kept four; Phase 301 adds a
-// fifth — Archery, Forest Drive, Runner Rush, Island Plane
-// Landing, Highway Drive).
-// Pure client-side, no backend. The five games
+// fifth, Phase 337 a sixth — Archery, Forest Drive, Runner
+// Rush, Island Plane Landing, Highway Drive, Nexora Hole).
+// Pure client-side, no backend. The six games
 // (Snake, Tetris, Breakout, Memory, Pong, Space Invaders,
 // Minesweeper, Flappy, 2048, Pac-Man) were removed in Phase 212.
 const GameRegistry = [];
@@ -6552,7 +6552,488 @@ const GQP_SCENES = {
   "runner-rush": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#D9F2EC"/><path d="M2 46 Q30 40 60 46 T118 46 L118 62 L2 62 Z" fill="#7CB8E8"/><circle cx="34" cy="38" r="8" fill="none" stroke="#1F2937" stroke-width="2.5"/><circle cx="62" cy="38" r="8" fill="none" stroke="#1F2937" stroke-width="2.5"/><path d="M34 38 L44 24 L62 38 M44 24 L54 24 M54 24 L58 17 M44 24 L40 17" stroke="#1F2937" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 10 h12 l-3 16 -3 6 -3-6 -3-16z" fill="#F97316"/><path d="M98 10 q-4-6 -8-6 M98 10 q0-7 2-8 M98 10 q4-6 8-5" stroke="#2FA84F" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>',
   "plane-landing": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#BFE3F2"/><circle cx="104" cy="12" r="6" fill="#FFD93D"/><path d="M2 44 Q30 38 60 44 T118 44 L118 62 L2 62 Z" fill="#1E7A46"/><rect x="52" y="40" width="16" height="22" fill="#0C2115"/><line x1="60" y1="44" x2="60" y2="60" stroke="#F9FAFB" stroke-width="1.6" stroke-dasharray="3 3"/><g fill="none" stroke="#F5B942" stroke-width="2"><circle cx="14" cy="18" r="4"/><circle cx="30" cy="12" r="4"/><circle cx="46" cy="16" r="4"/><circle cx="78" cy="14" r="4"/><circle cx="92" cy="20" r="4"/></g><path d="M60 8 l3 6 -3 22 -3-22z" fill="#0D9488"/><path d="M57 20 h6 l1 4 h-8z" fill="#F59E0B"/><path d="M48 26 l12-4 12 4 -12 3z" fill="#0D9488"/><circle cx="60" cy="14" r="2.4" fill="#F8FAFC"/></svg>',
   "highway-drive": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#DFF4FC"/><path d="M14 20 Q60 4 106 20" fill="none" stroke="#0E7490" stroke-width="3.4"/><path d="M22 25 Q60 12 98 25" fill="none" stroke="#22D3EE" stroke-width="2.6"/><path d="M2 62 L44 32 h32 L118 62z" fill="#334155"/><line x1="60" y1="38" x2="60" y2="44" stroke="#22D3EE" stroke-width="2.6"/><line x1="60" y1="50" x2="60" y2="60" stroke="#22D3EE" stroke-width="3.2"/><ellipse cx="60" cy="27" rx="9" ry="6" fill="#F8FAFC"/><ellipse cx="60" cy="25" rx="6" ry="3.6" fill="#164E63"/><path d="M44 54 a16 16 0 1 0 32 0" fill="none" stroke="#F8FAFC" stroke-width="4.4" stroke-linecap="round"/><path d="M46 56 h28" stroke="#F8FAFC" stroke-width="3.4" stroke-linecap="round"/><circle cx="60" cy="56" r="3" fill="#0E7490"/></svg>',
+  "nexora-hole": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#DFF4FC"/><rect x="2" y="40" width="116" height="22" fill="#94A3B8"/><line x1="4" y1="51" x2="116" y2="51" stroke="#F8FAFC" stroke-width="2" stroke-dasharray="7 6"/><rect x="10" y="14" width="14" height="28" fill="#F59E0B"/><rect x="96" y="8" width="14" height="34" fill="#38BDF8"/><ellipse cx="60" cy="46" rx="20" ry="10" fill="#1E1B4B"/><ellipse cx="60" cy="44" rx="20" ry="10" fill="none" stroke="#A855F7" stroke-width="3.4"/><path d="M40 30 l4-9 4 9z" fill="#F97316"/><circle cx="82" cy="32" r="5" fill="#22C55E"/></svg>',
 };
+// --------------------------------------------------- Phase 337: Nexora Hole --
+// Owner picked HOLE from the future-games mockup (Dec 19): a
+// hungry hole in a pastel city. Drag it, swallow everything
+// smaller than you (cones, benches, trees, cars, then whole
+// buildings), grow, beat the rival holes in 90 seconds.
+// Original name/art, no borrowed branding. Own coin wallet
+// (nx_hole_wallet), separate from every other game.
+const HOLE_TIME = 90;
+function holeCanSwallow(holeR, objR) { return objR < holeR; }
+function holeGrow(r, objR) {
+  return Math.sqrt(r * r + objR * objR * 0.16);
+}
+function holeComboTier(chain) {
+  return chain >= 8 ? 4 : chain >= 5 ? 3 : chain >= 3 ? 2 : 1;
+}
+function holeCoinsFor(score) {
+  return Math.floor(Math.max(0, Number(score) || 0) / 50);
+}
+registerGame({
+  id: "nexora-hole", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#DFF4FC"/><rect x="2" y="42" width="60" height="20" fill="#94A3B8"/><line x1="4" y1="52" x2="60" y2="52" stroke="#F8FAFC" stroke-width="2" stroke-dasharray="6 5"/><rect x="6" y="18" width="10" height="24" fill="#F59E0B"/><rect x="48" y="12" width="10" height="30" fill="#38BDF8"/><ellipse cx="32" cy="46" rx="15" ry="8" fill="#1E1B4B"/><ellipse cx="32" cy="44" rx="15" ry="8" fill="none" stroke="#A855F7" stroke-width="3"/><path d="M24 30 l3-7 3 7z" fill="#F97316"/><circle cx="44" cy="34" r="4" fill="#22C55E"/></svg>', name: "Nexora Hole",
+  title: "Nexora Hole",
+  desc: "Drag the hungry hole, swallow the city, grow biggest in 90 seconds.",
+  help: "Drag to move the hole. Swallow anything smaller than you — cones and benches first, then trees, cars and buildings as you grow. Chain quick swallows for combo points. Beat the rival holes before the 90 seconds run out!",
+  start(stage, setScore) {
+    const WORLD = 1800;
+    const TYPES = [
+      { k: "cone", r: 7, s: 5, w: 26 }, { k: "hydrant", r: 8, s: 8, w: 12 },
+      { k: "bench", r: 11, s: 12, w: 16 }, { k: "tree", r: 13, s: 16, w: 18 },
+      { k: "bike", r: 15, s: 22, w: 10 }, { k: "car", r: 24, s: 45, w: 14 },
+      { k: "van", r: 30, s: 70, w: 8 }, { k: "bus", r: 38, s: 110, w: 5 },
+      { k: "shop", r: 52, s: 180, w: 6 }, { k: "tower", r: 72, s: 320, w: 3 },
+    ];
+    const CAR_COLS = ["#E5484D", "#F59E0B", "#38BDF8", "#22C55E",
+                      "#A855F7", "#F8FAFC", "#FB7185"];
+    let seed = 337337;
+    const rng = () => {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+    // --- DOM ---
+    const wrap = document.createElement("div");
+    wrap.className = "hole-wrap";
+    stage.appendChild(wrap);
+    const cv = document.createElement("canvas");
+    cv.className = "hole-canvas";
+    wrap.appendChild(cv);
+    const ctx = cv.getContext("2d");
+    const hud = document.createElement("div");
+    hud.className = "hole-hud";
+    const hudTime = document.createElement("span");
+    hudTime.className = "hole-chip hole-time";
+    const hudScore = document.createElement("span");
+    hudScore.className = "hole-chip";
+    const hudCoins = document.createElement("span");
+    hudCoins.className = "hole-chip";
+    const pauseBtn = document.createElement("button");
+    pauseBtn.className = "hole-btn hole-pause";
+    pauseBtn.textContent = "⏸";
+    pauseBtn.setAttribute("aria-label", "Pause");
+    const soundBtn = document.createElement("button");
+    soundBtn.className = "hole-btn hole-sound";
+    soundBtn.setAttribute("aria-label", "Sound on or off");
+    hud.append(hudTime, hudScore, hudCoins, pauseBtn, soundBtn);
+    wrap.appendChild(hud);
+    const rank = document.createElement("div");
+    rank.className = "hole-rank";
+    wrap.appendChild(rank);
+    const toast = document.createElement("div");
+    toast.className = "hole-toast";
+    toast.hidden = true;
+    wrap.appendChild(toast);
+    const overlay = document.createElement("div");
+    overlay.className = "hole-overlay";
+    const ovTitle = document.createElement("div");
+    ovTitle.className = "hole-ov-title";
+    const ovBody = document.createElement("div");
+    ovBody.className = "hole-ov-body";
+    const playBtn = document.createElement("button");
+    playBtn.className = "hole-btn hole-play";
+    overlay.append(ovTitle, ovBody, playBtn);
+    wrap.appendChild(overlay);
+    // --- state ---
+    let wallet = +(nxGet("nx_hole_wallet") || 0);
+    let best = +(nxGet("nx_hole_best") || 0);
+    let muted = nxGet("nx_hole_muted") === "1";
+    let objs = [], bots = [], falls = [], parts = [];
+    let hole = null, score = 0, eaten = 0, chain = 0, chainT = 0;
+    let timeLeft = HOLE_TIME, status = "intro"; // intro|run|pause|over
+    let banked = false, raf = 0, lastTs = 0, dead = false;
+    let drag = null, keys = {}, toastT = 0, bumpT = 0, actx = null;
+    function pickType() {
+      let tot = 0; TYPES.forEach(t => { tot += t.w; });
+      let x = rng() * tot;
+      for (const t of TYPES) { x -= t.w; if (x <= 0) return t; }
+      return TYPES[0];
+    }
+    function buildWorld() {
+      seed = 337337; objs = [];
+      for (let i = 0; i < 460; i++) {
+        const t = pickType();
+        objs.push({ k: t.k, r: t.r, s: t.s, gone: false,
+          x: 60 + rng() * (WORLD - 120), y: 60 + rng() * (WORLD - 120),
+          a: rng() * Math.PI * 2,
+          c: CAR_COLS[Math.floor(rng() * CAR_COLS.length)] });
+      }
+    }
+    function reset() {
+      buildWorld(); falls = []; parts = [];
+      hole = { x: WORLD / 2, y: WORLD / 2, r: 18 };
+      const cols = ["#F97316", "#22C55E", "#38BDF8", "#FB7185"];
+      bots = cols.map((c, i) => ({
+        x: 300 + (i % 2) * 1200, y: 300 + Math.floor(i / 2) * 1200,
+        r: 16 + i * 2, score: 0, c, tx: 0, ty: 0, retarget: 0 }));
+      score = 0; eaten = 0; chain = 0; chainT = 0;
+      timeLeft = HOLE_TIME; banked = false; drag = null;
+    }
+    function blip(combo) {
+      if (muted) return;
+      try {
+        if (!actx) actx = new (window.AudioContext ||
+          window.webkitAudioContext)();
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = "sine";
+        o.frequency.value = 320 + Math.min(combo, 12) * 45;
+        g.gain.setValueAtTime(0.12, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001,
+          actx.currentTime + 0.16);
+        o.connect(g); g.connect(actx.destination);
+        o.start(); o.stop(actx.currentTime + 0.17);
+      } catch (e) { /* no audio */ }
+    }
+    function showToast(msg) {
+      toast.textContent = msg; toast.hidden = false; toastT = 1.6;
+    }
+    function hudSync() {
+      hudTime.textContent = "⏱ " + Math.ceil(Math.max(0, timeLeft));
+      hudScore.textContent = "Score " + score +
+        (holeComboTier(chain) > 1 ? " ×" + holeComboTier(chain) : "");
+      hudCoins.textContent = "🪙 " + wallet;
+      soundBtn.textContent = muted ? "🔇" : "🔊";
+      pauseBtn.textContent = status === "pause" ? "▶" : "⏸";
+      const rows = [{ n: "You", s: score, c: "#A855F7" }]
+        .concat(bots.map((b, i) => ({ n: "Rival " + (i + 1),
+          s: b.score, c: b.c })))
+        .sort((a, b) => b.s - a.s);
+      rank.innerHTML = rows.map((r, i) =>
+        '<span class="hole-rank-row' + (r.n === "You" ? " me" : "") +
+        '"><i style="background:' + r.c + '"></i>' + (i + 1) +
+        ". " + r.n + " " + r.s + "</span>").join("");
+      setScore("Score " + score + " · ⏱ " +
+        Math.ceil(Math.max(0, timeLeft)));
+    }
+    function intro() {
+      status = "intro";
+      ovTitle.textContent = "🕳️ Nexora Hole";
+      ovBody.textContent = "Drag to move. Swallow everything " +
+        "smaller than you and grow — cones first, buildings " +
+        "last. 90 seconds, beat the rival holes! Best: " + best +
+        " · 🪙 " + wallet;
+      playBtn.textContent = "Play";
+      overlay.hidden = false; hudSync();
+    }
+    function finish() {
+      if (banked) return;
+      banked = true; status = "over";
+      const coins = holeCoinsFor(score);
+      wallet += coins; nxSet("nx_hole_wallet", String(wallet));
+      if (score > best) { best = score; nxSet("nx_hole_best", String(best)); }
+      const place = 1 + bots.filter(b => b.score > score).length;
+      ovTitle.textContent = place === 1 ? "🏆 Biggest hole!" :
+        "Time up — #" + place + " of 5";
+      ovBody.textContent = "Score " + score + " · swallowed " +
+        eaten + " · best " + best + " · +" + coins +
+        " 🪙 (wallet " + wallet + ")";
+      playBtn.textContent = "↻ Play again";
+      overlay.hidden = false; hudSync();
+    }
+    function play() {
+      reset(); status = "run"; overlay.hidden = true;
+      blip(0); hudSync();
+    }
+    playBtn.onclick = () => play();
+    pauseBtn.onclick = () => {
+      if (status === "run") { status = "pause"; showToast("Paused"); }
+      else if (status === "pause") { status = "run"; toast.hidden = true; }
+      hudSync();
+    };
+    soundBtn.onclick = () => {
+      muted = !muted; nxSet("nx_hole_muted", muted ? "1" : "0");
+      hudSync(); if (!muted) blip(2);
+    };
+    function swallow(h, o, isPlayer) {
+      o.gone = true;
+      falls.push({ o, x: o.x, y: o.y, t: 0, hx: h.x, hy: h.y });
+      h.r = Math.min(150, holeGrow(h.r, o.r));
+      if (isPlayer) {
+        chain = chainT > 0 ? chain + 1 : 1; chainT = 2.5;
+        const gain = o.s * holeComboTier(chain);
+        score += gain; eaten++;
+        if (holeComboTier(chain) > 1 && chain % 3 === 0)
+          showToast("Combo ×" + holeComboTier(chain) + "!");
+        for (let i = 0; i < 6; i++)
+          parts.push({ x: o.x, y: o.y, vx: (rng() - 0.5) * 160,
+            vy: (rng() - 0.5) * 160, t: 0.5, c: o.c });
+        blip(chain);
+      } else h.score += o.s;
+    }
+    function step(dt) {
+      if (status !== "run") return;
+      timeLeft -= dt;
+      if (timeLeft <= 0) { timeLeft = 0; finish(); return; }
+      if (chainT > 0) { chainT -= dt; if (chainT <= 0) chain = 0; }
+      if (toastT > 0) { toastT -= dt; if (toastT <= 0) toast.hidden = true; }
+      // player move: drag vector or keys
+      let mx = 0, my = 0;
+      if (drag) { mx = drag.dx; my = drag.dy; }
+      if (keys.ArrowLeft) mx -= 1; if (keys.ArrowRight) mx += 1;
+      if (keys.ArrowUp) my -= 1; if (keys.ArrowDown) my += 1;
+      const m = Math.hypot(mx, my);
+      if (m > 0.05) {
+        const sp = Math.max(150, 300 - hole.r * 1.1);
+        hole.x += mx / m * sp * dt; hole.y += my / m * sp * dt;
+      }
+      hole.x = Math.max(hole.r, Math.min(WORLD - hole.r, hole.x));
+      hole.y = Math.max(hole.r, Math.min(WORLD - hole.r, hole.y));
+      // bots hunt the nearest thing they can swallow
+      bots.forEach(b => {
+        b.retarget -= dt;
+        if (b.retarget <= 0) {
+          b.retarget = 0.6; let bd = 1e18;
+          objs.forEach(o => {
+            if (o.gone || !holeCanSwallow(b.r, o.r)) return;
+            const d = (o.x - b.x) ** 2 + (o.y - b.y) ** 2;
+            if (d < bd) { bd = d; b.tx = o.x; b.ty = o.y; }
+          });
+        }
+        const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy);
+        if (d > 4) {
+          const sp = Math.max(110, 215 - b.r);
+          b.x += dx / d * sp * dt; b.y += dy / d * sp * dt;
+        }
+        b.x = Math.max(b.r, Math.min(WORLD - b.r, b.x));
+        b.y = Math.max(b.r, Math.min(WORLD - b.r, b.y));
+      });
+      // swallowing
+      bumpT -= dt;
+      objs.forEach(o => {
+        if (o.gone) return;
+        const d = Math.hypot(o.x - hole.x, o.y - hole.y);
+        if (d < hole.r * 0.9) {
+          if (holeCanSwallow(hole.r, o.r)) swallow(hole, o, true);
+          else if (bumpT <= 0) {
+            bumpT = 2; showToast("Too big — grow first!");
+          }
+        }
+        if (!o.gone) bots.forEach(b => {
+          if (!o.gone && holeCanSwallow(b.r, o.r) &&
+              Math.hypot(o.x - b.x, o.y - b.y) < b.r * 0.9)
+            swallow(b, o, false);
+        });
+      });
+      falls = falls.filter(f => (f.t += dt * 3.2) < 1);
+      parts = parts.filter(p => {
+        p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; return p.t > 0;
+      });
+      hudSync();
+    }
+    // --- drawing (original pastel city, top-down) ---
+    function drawObj(o, x, y, sc) {
+      const r = o.r * sc;
+      ctx.save(); ctx.translate(x, y);
+      ctx.fillStyle = "rgba(30,27,75,.18)";
+      ctx.beginPath(); ctx.ellipse(2, r * 0.55, r * 0.9, r * 0.35,
+        0, 0, 7); ctx.fill();
+      if (o.k === "cone") {
+        ctx.fillStyle = "#F97316";
+        ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r * 0.8, r);
+        ctx.lineTo(-r * 0.8, r); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.fillRect(-r * 0.45, 0, r * 0.9, r * 0.35);
+      } else if (o.k === "hydrant") {
+        ctx.fillStyle = "#E5484D";
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.75, 0, 7); ctx.fill();
+        ctx.fillStyle = "#F8FAFC";
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.32, 0, 7); ctx.fill();
+      } else if (o.k === "bench") {
+        ctx.rotate(o.a); ctx.fillStyle = "#B45309";
+        ctx.fillRect(-r, -r * 0.4, r * 2, r * 0.32);
+        ctx.fillRect(-r, r * 0.05, r * 2, r * 0.32);
+      } else if (o.k === "tree") {
+        ctx.fillStyle = "#8B5E34"; ctx.fillRect(-r * 0.14, 0, r * 0.28, r * 0.7);
+        ctx.fillStyle = "#22C55E";
+        ctx.beginPath(); ctx.arc(0, -r * 0.25, r * 0.85, 0, 7); ctx.fill();
+        ctx.fillStyle = "#16A34A";
+        ctx.beginPath(); ctx.arc(-r * 0.35, -r * 0.5, r * 0.45, 0, 7); ctx.fill();
+      } else if (o.k === "bike") {
+        ctx.rotate(o.a); ctx.strokeStyle = "#1F2937"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(-r * 0.6, 0, r * 0.42, 0, 7);
+        ctx.arc(r * 0.6, 0, r * 0.42, 0, 7); ctx.stroke();
+        ctx.strokeStyle = o.c;
+        ctx.beginPath(); ctx.moveTo(-r * 0.6, 0); ctx.lineTo(0, -r * 0.5);
+        ctx.lineTo(r * 0.6, 0); ctx.stroke();
+      } else if (o.k === "car" || o.k === "van" || o.k === "bus") {
+        ctx.rotate(o.a); ctx.fillStyle = o.c;
+        const L = r * 2, Wd = r * (o.k === "bus" ? 1.15 : 1.0);
+        ctx.beginPath(); ctx.roundRect(-L / 2, -Wd / 2, L, Wd, r * 0.35);
+        ctx.fill();
+        ctx.fillStyle = "rgba(15,23,42,.75)";
+        ctx.beginPath(); ctx.roundRect(-L * 0.22, -Wd * 0.38,
+          L * 0.42, Wd * 0.76, r * 0.25); ctx.fill();
+        ctx.fillStyle = "#FEF9C3";
+        ctx.fillRect(L / 2 - 3, -Wd * 0.38, 3, Wd * 0.22);
+        ctx.fillRect(L / 2 - 3, Wd * 0.16, 3, Wd * 0.22);
+      } else { // shop / tower
+        ctx.fillStyle = o.k === "tower" ? "#C7D2FE" : "#FDE68A";
+        ctx.beginPath(); ctx.roundRect(-r, -r, r * 2, r * 2, r * 0.18);
+        ctx.fill();
+        ctx.fillStyle = o.k === "tower" ? "#818CF8" : "#F59E0B";
+        ctx.beginPath(); ctx.roundRect(-r * 0.78, -r * 0.78,
+          r * 1.56, r * 1.56, r * 0.14); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.85)";
+        const n = o.k === "tower" ? 4 : 3;
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++)
+          ctx.fillRect(-r * 0.6 + i * r * 0.36, -r * 0.6 + j * r * 0.36,
+            r * 0.2, r * 0.2);
+      }
+      ctx.restore();
+    }
+    function drawHole(h, x, y, sc, rim) {
+      const r = h.r * sc;
+      ctx.save(); ctx.translate(x, y);
+      ctx.strokeStyle = rim; ctx.lineWidth = Math.max(3, r * 0.14);
+      ctx.shadowColor = rim; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.82, 0, 0, 7); ctx.stroke();
+      ctx.shadowBlur = 0;
+      const g = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+      g.addColorStop(0, "#000"); g.addColorStop(0.75, "#1E1B4B");
+      g.addColorStop(1, "#4C1D95");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.82, 0, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+    function draw() {
+      const W = cv.width, H = cv.height;
+      if (!W || !H || !hole) return;
+      const view = 540 + hole.r * 4.2; // zoom out as you grow
+      const sc = W / view;
+      const camX = Math.max(view / 2, Math.min(WORLD - view / 2, hole.x));
+      const camY = Math.max(H / sc / 2,
+        Math.min(WORLD - H / sc / 2, hole.y));
+      const sx = wx => (wx - camX) * sc + W / 2;
+      const sy = wy => (wy - camY) * sc + H / 2;
+      ctx.fillStyle = "#D9EAD3"; ctx.fillRect(0, 0, W, H);
+      // city blocks + roads every 300 units
+      ctx.fillStyle = "#CBD5E1";
+      for (let gx = 0; gx <= WORLD; gx += 300)
+        ctx.fillRect(sx(gx - 42), sy(0), 84 * sc, WORLD * sc);
+      for (let gy = 0; gy <= WORLD; gy += 300)
+        ctx.fillRect(sx(0), sy(gy - 42), WORLD * sc, 84 * sc);
+      ctx.fillStyle = "#94A3B8";
+      for (let gx = 0; gx <= WORLD; gx += 300)
+        ctx.fillRect(sx(gx - 34), sy(0), 68 * sc, WORLD * sc);
+      for (let gy = 0; gy <= WORLD; gy += 300)
+        ctx.fillRect(sx(0), sy(gy - 34), WORLD * sc, 68 * sc);
+      ctx.strokeStyle = "rgba(248,250,252,.9)";
+      ctx.lineWidth = Math.max(1.5, 3 * sc);
+      ctx.setLineDash([18 * sc, 16 * sc]);
+      for (let gx = 0; gx <= WORLD; gx += 300) {
+        ctx.beginPath(); ctx.moveTo(sx(gx), sy(0));
+        ctx.lineTo(sx(gx), sy(WORLD)); ctx.stroke();
+      }
+      for (let gy = 0; gy <= WORLD; gy += 300) {
+        ctx.beginPath(); ctx.moveTo(sx(0), sy(gy));
+        ctx.lineTo(sx(WORLD), sy(gy)); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "#64748B"; ctx.lineWidth = 4;
+      ctx.strokeRect(sx(0), sy(0), WORLD * sc, WORLD * sc);
+      const sorted = objs.filter(o => !o.gone &&
+        Math.abs(o.x - camX) < view && Math.abs(o.y - camY) < H / sc)
+        .sort((a, b) => b.r - a.r);
+      sorted.forEach(o => drawObj(o, sx(o.x), sy(o.y), sc));
+      bots.forEach(b => drawHole(b, sx(b.x), sy(b.y), sc, b.c));
+      falls.forEach(f => {
+        const t = f.t, x = f.x + (f.hx - f.x) * t,
+              y = f.y + (f.hy - f.y) * t;
+        ctx.save(); ctx.globalAlpha = 1 - t;
+        drawObj(f.o, sx(x), sy(y), sc * (1 - t * 0.85));
+        ctx.restore();
+      });
+      drawHole(hole, sx(hole.x), sy(hole.y), sc, "#A855F7");
+      parts.forEach(p => {
+        ctx.fillStyle = p.c; ctx.globalAlpha = Math.max(0, p.t * 2);
+        ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), 3.5, 0, 7); ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+    }
+    function resize() {
+      const w = wrap.clientWidth || 360, h = wrap.clientHeight || 560;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    function frame(ts) {
+      if (dead) return;
+      const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+      lastTs = ts;
+      step(dt); draw();
+      raf = requestAnimationFrame(frame);
+    }
+    // --- input: drag anywhere on the canvas ---
+    let dragStart = null;
+    function onDown(e) {
+      dragStart = { x: e.clientX, y: e.clientY };
+      drag = { dx: 0, dy: 0 };
+      try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+      if (e.preventDefault) e.preventDefault();
+    }
+    function onMove(e) {
+      if (!dragStart) return;
+      drag = { dx: (e.clientX - dragStart.x) / 46,
+               dy: (e.clientY - dragStart.y) / 46 };
+      const m = Math.hypot(drag.dx, drag.dy);
+      if (m > 1) { drag.dx /= m; drag.dy /= m; }
+    }
+    function onUp() { dragStart = null; drag = null; }
+    function onKey(down) {
+      return e => { if (e.key in keys || e.key.startsWith("Arrow"))
+        keys[e.key] = down; };
+    }
+    const kd = onKey(true), ku = onKey(false);
+    function onVis() {
+      if (document.hidden && status === "run") {
+        status = "pause"; hudSync();
+      }
+    }
+    cv.addEventListener("pointerdown", onDown);
+    cv.addEventListener("pointermove", onMove);
+    cv.addEventListener("pointerup", onUp);
+    cv.addEventListener("pointercancel", onUp);
+    window.addEventListener("keydown", kd);
+    window.addEventListener("keyup", ku);
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", onVis);
+    reset(); resize(); intro();
+    raf = requestAnimationFrame(frame);
+    const cleanup = () => {
+      dead = true; cancelAnimationFrame(raf);
+      cv.removeEventListener("pointerdown", onDown);
+      cv.removeEventListener("pointermove", onMove);
+      cv.removeEventListener("pointerup", onUp);
+      cv.removeEventListener("pointercancel", onUp);
+      window.removeEventListener("keydown", kd);
+      window.removeEventListener("keyup", ku);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+    cleanup._hole = {
+      state: () => ({ status, score, eaten, timeLeft,
+        r: hole ? hole.r : 0, x: hole ? hole.x : 0,
+        y: hole ? hole.y : 0, wallet, best,
+        bots: bots.map(b => b.score),
+        left: objs.filter(o => !o.gone).length }),
+      els: { playBtn, pauseBtn, soundBtn, overlay, ovBody, cv },
+      setTime: s => { timeLeft = s; },
+      teleport: (x, y) => { if (hole) { hole.x = x; hole.y = y; } },
+      nearest: () => {
+        let bo = null, bd = 1e18;
+        objs.forEach(o => {
+          if (o.gone || !holeCanSwallow(hole.r, o.r)) return;
+          const d = (o.x - hole.x) ** 2 + (o.y - hole.y) ** 2;
+          if (d < bd) { bd = d; bo = o; }
+        });
+        return bo;
+      },
+    };
+    return cleanup;
+  }
+});
+
 (function buildGrid() {
   const grid = $("game-grid");
   GameRegistry.forEach(g => {

@@ -654,8 +654,8 @@ def _test_size_renderer_source():
     js = open(os.path.join(ROOT, "webapp/games.js")).read()
     assert js.count('classList.contains("immersive")') == 4, \
         "all four 3D sizeRenderers must read the immersive class"
-    assert js.count("wrap.clientHeight") == 8, \
-        "all four 3D sizeRenderers must size from wrap.clientHeight (2x each: guard + value)"
+    assert js.count("wrap.clientHeight") == 9, \
+        "all four 3D sizeRenderers (2x each) + Phase 337 Hole resize (1x)"
     assert js.count("typeof document !== \"undefined\" && document.getElementById") == 4, \
         "all four guards must survive the node harness (no getElementById)"
     print("sizeRenderer source OK (FD + RR + PL + HW immersive sizing with harness guard)")
@@ -683,17 +683,17 @@ with TestClient(app) as c:
 
     # 5. Static: 5 games registered, no points (Phase 209's plane game kept).
     games_js = open(os.path.join(ROOT, "webapp/games.js")).read()
-    assert games_js.count("registerGame({") == 5, games_js.count("registerGame({")
+    assert games_js.count("registerGame({") == 6, games_js.count("registerGame({")
     js = open(os.path.join(ROOT, "webapp/app.js")).read()
-    assert "5 games are built in" in js, "mascot tip must say 5 games"
+    assert "6 games are built in" in js, "mascot tip must say 5 games"
     print("static OK (5 games registered; plane game kept; FD/RR mechanics unchanged)")
 
     # 6. Served assets: version + markers + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=336") == 5, html.count("?v=336")
+    assert html.count("?v=337") == 5, html.count("?v=337")
     assert "?v=19" + "6" not in html
-    assert "app.js?v=336" in html and "style.css?v=336" in html
-    assert "games.js?v=336" in html and "three.min.js?v=336" in html
+    assert "app.js?v=337" in html and "style.css?v=337" in html
+    assert "games.js?v=337" in html and "three.min.js?v=337" in html
     served_games = c.get("/webapp/games.js").text
     for marker in ("forest-drive", "runner-rush", "_imm197",
                    "wrap.clientHeight", "fd-map", "fd-speed", "fd-touch",
@@ -703,7 +703,7 @@ with TestClient(app) as c:
     served_js = c.get("/webapp/app.js").text
     assert 'toggle("immersive"' in served_js, "served app.js must toggle immersive"
     assert 'toggle("game-open"' in served_js, "served app.js must toggle game-open"
-    assert "5 games are built in" in served_js
+    assert "6 games are built in" in served_js
     css = c.get("/webapp/style.css").text
     for marker in ("#view-game.immersive", ".fd-wrap .fd-gas",
                    ".fd-wrap .fd-brake", ".rr-wrap .rr-steer",
@@ -713,12 +713,12 @@ with TestClient(app) as c:
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 237, len(paths)
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 336, h
+    assert h["version"] == 337, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 69, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=336"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=336)")
+    assert 'menu_url.rstrip("/") + "/?v=337"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=337)")
 
 print("PHASE 197 OK")

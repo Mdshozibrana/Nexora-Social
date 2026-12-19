@@ -23,7 +23,7 @@ The ghost-fix brief was renumbered 270 -> 271 when this phase
 took 270; Bot Referral stays Phase 268 (brief phase268_brief.md,
 still blocked on the verification question).
 
-- 1. Versions ?v=336, routes 236, backup 69, health 336, size
+- 1. Versions ?v=337, routes 236, backup 69, health 337, size
    ceiling, sprite 60.
 - 2. Wiring markers (showView calls loadServices; repeat-safe
    body; pull-to-refresh map; 258 markers intact).
@@ -117,16 +117,16 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=336, routes 236, backup 69, health 336. --------
-assert HTML.count("?v=336") == 5, HTML.count("?v=336")
+# --- 1. Version pins: ?v=337, routes 236, backup 69, health 337. --------
+assert HTML.count("?v=337") == 5, HTML.count("?v=337")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=336") == 6, JS.count("?v=336")
+assert JS.count("?v=337") == 6, JS.count("?v=337")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=336"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=337"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=336" in HTML
-assert "style.css?v=336" in HTML
-assert _health_version() == 336, _health_version()
+assert "games.js?v=337" in HTML
+assert "style.css?v=337" in HTML
+assert _health_version() == 337, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert "/services" in paths
@@ -135,7 +135,7 @@ assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=336, routes 236, backup 69, health 336, sprite 60 OK")
+print("1. version ?v=337, routes 236, backup 69, health 337, sprite 60 OK")
 
 # --- 2. Wiring markers. ---------------------------------------------------
 # showView("services") calls loadServices() on page open.
@@ -223,20 +223,20 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-270 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=336, 0x ?v=335" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=337, 0x ?v=336" in r.stdout, r.stdout
 assert "FAIL A2. showView wires loadServices on page open" in r.stdout, r.stdout
 assert "FAIL W2. Services open fetches GET /services AND GET /me/services" in r.stdout, r.stdout
 print("4b. node harness fails on pre-270 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=336") == 5, html.count("?v=336")
+assert html.count("?v=337") == 5, html.count("?v=337")
 assert ("?v=27" + "0") not in html
 assert 'data-go="services"' in html
 assert 'id="view-services"' in html
 assert 'id="svc-list"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=336") == 6, served_js.count("?v=336")
+assert served_js.count("?v=337") == 6, served_js.count("?v=337")
 assert ("?v=27" + "0") not in served_js
 assert "loadServices" in served_js
 assert 'if (name === "services") loadServices();' in served_js

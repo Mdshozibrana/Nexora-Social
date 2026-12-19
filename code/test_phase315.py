@@ -42,11 +42,11 @@ for h in (A, B):
     assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=336") == 5
+assert HTML.count("?v=337") == 5
 assert ("?v=31" + "4") not in HTML
-assert JS.count("?v=336") == 6, JS.count("?v=336")
-assert 'menu_url.rstrip("/") + "/?v=336"' in BOT
-assert _health_version() == 336
+assert JS.count("?v=337") == 6, JS.count("?v=337")
+assert 'menu_url.rstrip("/") + "/?v=337"' in BOT
+assert _health_version() == 337
 assert len({r.path for r in app.routes}) == 237
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000
@@ -84,7 +84,7 @@ assert ups[last]["reactions"], ups
 print("2. chat delta + tail updates OK")
 
 # 3 cache headers
-r = c.get("/webapp/app.js?v=336")
+r = c.get("/webapp/app.js?v=337")
 assert "immutable" in r.headers.get("cache-control", ""), r.headers
 r = c.get("/webapp/app.js")
 assert r.headers.get("cache-control") == "no-cache", r.headers
@@ -105,7 +105,7 @@ assert "_fc = dict(" in MAIN and "Phase 315 bound" in MAIN
 print("4. suggested + bounds OK")
 
 # 5 neighbours + harness + negative control
-assert GAMES.count("registerGame({") == 5
+assert GAMES.count("registerGame({") == 6
 assert "mascotInit3D" in JS and "ensureThree" in JS
 assert "glassbar" in JS and "openGamesLazy" in JS
 assert c.get("/health").status_code == 200

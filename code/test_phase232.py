@@ -97,17 +97,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=336, routes 236, backup 69, health 232. --------
-assert HTML.count("?v=336") == 5, HTML.count("?v=336")
+# --- 1. Version pins: ?v=337, routes 236, backup 69, health 232. --------
+assert HTML.count("?v=337") == 5, HTML.count("?v=337")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=336") == 6, JS.count("?v=336")
+assert JS.count("?v=337") == 6, JS.count("?v=337")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=336"' in BOT
-assert _health_version() == 336, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=337"' in BOT
+assert _health_version() == 337, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("1. version ?v=336, routes 236, backup 69, health 232 OK")
+print("1. version ?v=337, routes 236, backup 69, health 232 OK")
 
 # --- 2. Shell: hero plain, nav 25 icon buttons in order, headers plain,
 # sprite 45 incl. the 5 new admin symbols. --------------------------------
@@ -309,7 +309,7 @@ for h in (ALICE, BOB, ADMIN):
     r = c.post("/auth", json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 336, r.text
+assert r.status_code == 200 and r.json()["version"] == 337, r.text
 r = c.get("/admin/stats", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert r.json()["users"] == 4, r.json()  # Alice + Bob + Admin + seeded official (id 1)
@@ -348,7 +348,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=336") == 5, html.count("?v=336")
+assert html.count("?v=337") == 5, html.count("?v=337")
 assert ("?v=27" + "0") not in html
 assert '<div class="obs-greet">Admin panel</div>' in html
 served_js = c.get("/webapp/app.js").text
@@ -365,8 +365,8 @@ print("7. served assets OK")
 for name in ("Archery", "Forest Drive", "Runner Rush",
              "Island Plane Landing"):
     assert name in JS, name
-assert "5 games are built in — Archery, Forest Drive, Runner Rush, " \
-    "Island Plane Landing and Highway Drive." in JS
+assert "6 games are built in — Archery, Forest Drive, Runner Rush, " \
+    "Island Plane Landing, Highway Drive and Nexora Hole." in JS
 print("8. games untouched OK")
 
 print("ALL PHASE 232 CHECKS PASSED")

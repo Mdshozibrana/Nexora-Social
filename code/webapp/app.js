@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=336");
+    const ok = await loadVendor("vendor/three/three.min.js?v=337");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=336");
+    const okGames = await loadVendor("games.js?v=337");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -674,8 +674,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=336"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=336")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=337"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=337")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -821,8 +821,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=336"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=336")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=337"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=337")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -16081,7 +16081,7 @@ const MASCOT_TIPS_BY_VIEW = {
     "Share a post from its ⋮ menu to send it to someone you follow.",
   ],
   games: [
-    "5 games are built in — Archery, Forest Drive, Runner Rush, Island Plane Landing and Highway Drive.",
+    "6 games are built in — Archery, Forest Drive, Runner Rush, Island Plane Landing, Highway Drive and Nexora Hole.",
     "Tap a game card to play it right inside the app.",
   ],
   game: [

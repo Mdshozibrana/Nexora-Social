@@ -24,18 +24,18 @@ BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 c = TestClient(app)
 
 # 1 version pins
-assert HTML.count("?v=336") == 5
+assert HTML.count("?v=337") == 5
 assert ("?v=31" + "2") not in HTML
-assert JS.count("?v=336") == 6, JS.count("?v=336")
-assert 'menu_url.rstrip("/") + "/?v=336"' in BOT
-assert _health_version() == 336
+assert JS.count("?v=337") == 6, JS.count("?v=337")
+assert 'menu_url.rstrip("/") + "/?v=337"' in BOT
+assert _health_version() == 337
 
 # 1 version pins
-assert HTML.count("?v=336") == 5
+assert HTML.count("?v=337") == 5
 assert ("?v=31" + "3") not in HTML
-assert JS.count("?v=336") == 6, JS.count("?v=336")
-assert 'menu_url.rstrip("/") + "/?v=336"' in BOT
-assert _health_version() == 336
+assert JS.count("?v=337") == 6, JS.count("?v=337")
+assert 'menu_url.rstrip("/") + "/?v=337"' in BOT
+assert _health_version() == 337
 assert len({r.path for r in app.routes}) == 237
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000
@@ -71,7 +71,7 @@ print("3. 90-Day dollar gating OK")
 for gone in ("classic games", "nexora-9pip", "AdsGram panel",
              "Classic button-phone"):
     assert gone not in HTML, gone
-assert "Five games on a quest path" in HTML
+assert "Six games on a quest path" in HTML
 for gone in ("In-app upload is not available", "Tap the star on",
              "everything Nexora holds"):
     assert gone not in JS, gone
@@ -83,7 +83,7 @@ assert "and Highway Drive" in USERS
 print("4. stale copy OK")
 
 # 5 neighbours + harness + negative control
-assert GAMES.count("registerGame({") == 5
+assert GAMES.count("registerGame({") == 6
 assert "mascotInit3D" in JS and "ensureThree" in JS
 assert "glassbar" in JS
 assert c.get("/health").status_code == 200

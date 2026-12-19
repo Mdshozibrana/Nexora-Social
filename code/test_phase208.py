@@ -56,7 +56,7 @@ for old in ('"#14141f"', '"#101408"', '"#070714"', '"#0B1035"',
             'ctx.fillStyle = "rgba(12,33,21,.85)";'):
     assert old not in GAMES, f"removed-game fill still present: {old}"
 # All 4 kept games registered; 197 buttons + 198 icons wired.
-assert GAMES.count("registerGame({") == 5, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 6, GAMES.count("registerGame({")
 for m in ("fd-gas", "fd-brake", "fd-left", "fd-right", "rr-steer",
           "g-icon", "game-card"):
     assert m in GAMES, f"Phase 197/198 marker lost: {m}"
@@ -115,17 +115,17 @@ assert ".game-card .g-icon svg { width: 44px; height: 44px;" in CSS, \
 print("2. CSS: themed room, var discipline, buttons/icons kept OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=336") == 5, HTML.count("?v=336")
+assert HTML.count("?v=337") == 5, HTML.count("?v=337")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=336" in HTML and "games.js?v=336" in HTML
-assert "style.css?v=336" in HTML
-assert 'menu_url.rstrip("/") + "/?v=336"' in BOT
+assert "app.js?v=337" in HTML and "games.js?v=337" in HTML
+assert "style.css?v=337" in HTML
+assert 'menu_url.rstrip("/") + "/?v=337"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 336, _health_version()
-print("3. version ?v=336, routes 191, backup 55, health 208 OK")
+assert _health_version() == 337, _health_version()
+print("3. version ?v=337, routes 191, backup 55, health 208 OK")
 
 # --- 4. JS still parses + the Node harness proves the dark green. ----
 for name in ("app.js", "games.js"):

@@ -7768,3 +7768,36 @@ Phase 336 live-verified: ?v=336 shell x5, /health 200,
 regression 323/323 (319 + 283/285/286/325 radius-pin
 reruns green), app.js 679,213 B, style.css 351,312 B,
 served MD5s == repo, admin sections 25, banners 5 on.
+
+## Phase 337 — Nexora Hole, the 6th game (Dec 19, 2026)
+
+Owner picked HOLE from the future-games mockup after
+deep research (hungry-hole games: record downloads).
+
+- 6th game on the Quest Path, original name/art
+  (Nexora Hole, no borrowed branding): drag the hole
+  around a pastel top-down city, swallow anything
+  smaller (cones, benches, trees, bikes, cars, vans,
+  buses, shops, towers), grow, zoom out as you grow.
+- 90-second timer, combo multiplier for chained
+  swallows, 4 rival bot holes with live rank card,
+  too-big hint, particles, fall-in animation.
+- Pause + sound toggle (WebAudio blips, persisted),
+  keyboard arrows too, visibilitychange auto-pause.
+- Own coin wallet (nx_hole_wallet, score/50 banked
+  once at time-up), best score, end screen with
+  place/score/swallowed/coins + Play again. Separate
+  from every other game's wallet.
+- Copy updated everywhere: Games hint, mascot tip,
+  Nexa system + fallback now say 6 games incl.
+  Nexora Hole. Games-count pins re-pinned 5 -> 6
+  across suites/harnesses (disclosed).
+
+Phase 337 verification: proof harness real clicks
+(card, Play, pause, sound, drag, 90s run, banking,
+Play again), negative control on 336 HEAD fails,
+regression 324/324 (323 + test_phase197
+wrap.clientHeight re-pin rerun green; runtime
+restart mid-run, resumed from .ok, sources
+unchanged), app.js 679,226 B, games.js 320,641 B,
+style.css 353,786 B. Live numbers in next commit.
