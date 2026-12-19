@@ -7800,4 +7800,9 @@ regression 324/324 (323 + test_phase197
 wrap.clientHeight re-pin rerun green; runtime
 restart mid-run, resumed from .ok, sources
 unchanged), app.js 679,226 B, games.js 320,641 B,
-style.css 353,786 B. Live numbers in next commit.
+style.css 353,786 B. Live-verified: shell 5x
+?v=337, /health 200, served index/app/games/style
+MD5s == repo, CSP frame-src 'self' + HSTS/Referrer/
+nosniff/noindex, admin sections 25, banners on,
+old service 503. Commit 576011df + this PRD commit.
+Code zip nexora-social-v337.zip delivered.
