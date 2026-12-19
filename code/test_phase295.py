@@ -9,7 +9,7 @@ only, no backfill, never official/managed, persisted drip state
 delivery piggybacks on /health keepalive, blocked stops
 silently. Routes 235, sprite 60, admin sections 25 unchanged.
 1. Exact texts (welcome + 10 guides).
-2. Versions ?v=334, routes 236, backup 69, health 334, ceiling.
+2. Versions ?v=335, routes 236, backup 69, health 335, ceiling.
 3. Registration: welcome only + drip row due +6h.
 4. Fake clock: not due at +5h59, Feed at +6h, exactly-once,
    full order through Settings, nothing after 10.
@@ -145,20 +145,20 @@ assert DRIP_INTERVAL == timedelta(hours=6)
 print("0. exact welcome + 10 guide texts, 6h interval OK")
 
 # --- 1. Version pins. ----------------------------------------------------
-assert HTML.count("?v=334") == 5, HTML.count("?v=334")
+assert HTML.count("?v=335") == 5, HTML.count("?v=335")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=334") == 6, JS.count("?v=334")
+assert JS.count("?v=335") == 6, JS.count("?v=335")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=334"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=335"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert _health_version() == 334, _health_version()
+assert _health_version() == 335, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert ("onboarding_drips", models.OnboardingDrip) in _BACKUP_TABLES
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60
-print("1. version ?v=334, routes 236, backup 69, health 334, sprite 60 OK")
+print("1. version ?v=335, routes 236, backup 69, health 335, sprite 60 OK")
 
 # --- 2. Registration: welcome only + drip row due +6h. -------------------
 t0 = datetime.utcnow()
@@ -286,7 +286,7 @@ print("8b. node harness fails on pre-295 files OK (reproduction proven)")
 
 # --- 9. Served assets. -----------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=334") == 5, html.count("?v=334")
+assert html.count("?v=335") == 5, html.count("?v=335")
 assert ("?v=30" + "6") not in html
-print("9. served shell ?v=334 OK")
+print("9. served shell ?v=335 OK")
 print("PHASE 295 ALL OK")

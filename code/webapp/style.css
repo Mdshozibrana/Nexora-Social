@@ -625,13 +625,11 @@ button { background: #334155; color: var(--ink); }
               inset -2px -2px 4px rgba(0,0,0,.4); }
 .entry-logo { background: #EC4899; color: #121212;
   box-shadow: 0 8px 22px rgba(236,72,153,.4); }
-.entry-disc h1 { color: var(--ink); }
 .entry-disc #entry-sub { color: var(--ink-faint); }
 .entry-field { background: #121212; color: #C9D4E2;
   box-shadow: inset 5px 5px 10px rgba(0,0,0,.55),
               inset -5px -5px 10px rgba(241,245,249,.05); }
 .entry-row { color: var(--ink-faint); }
-.entry-row a { color: var(--ink-faint); }
 .entry-remember .pill { background: #334155;
   box-shadow: inset 2px 2px 4px rgba(0,0,0,.5); }
 .entry-remember input:checked + .pill { background: #EC4899; }
@@ -964,7 +962,6 @@ html[data-theme] .profile-hero {
    entry screen 90. Reel captions and the comments panel
    gain bottom padding so nothing hides behind the capsule. */
 .bottom-nav { z-index: 65; }
-.reel-shade { padding-bottom: 96px; }
 .reel .comments { padding-bottom: 96px; }
 
 /* ==========================================================================
@@ -2567,7 +2564,6 @@ html[data-theme] .suggest-follow.on { background: var(--t-chip, #F3DCE7);
 #view-admin > .hint, #view-admin .bc-card .hint,
 #view-admin .card:not(.totp-glass) .hint { color: var(--ink-dim); }
 #view-admin .admin-sub { color: var(--ink-dim); }
-#view-admin .admin-title { color: var(--ink); }
 #view-admin input:not(.totp-digit), #view-admin textarea,
 #view-admin select { background: var(--t-input, #FFFDF8);
   border: 1px solid var(--t-line, rgba(58, 46, 51, .18)); color: var(--ink); }
@@ -5166,7 +5162,6 @@ body.chat-open #mascot-wrap { bottom: 150px; }
 .reel-author .post-name { color: #fff; }
 .reel-author .post-sub { color: rgba(255,255,255,.85); }
 .reel-caption { text-shadow: 0 1px 4px rgba(0,0,0,.8); }
-.reel-side { gap: 12px; }
 .reel-act button, html[data-theme] .reel-act button {
   width: 46px; height: 46px;
   background: rgba(11,20,40,.55); color: #fff;

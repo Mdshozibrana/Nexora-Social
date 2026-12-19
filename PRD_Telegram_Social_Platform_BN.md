@@ -7708,3 +7708,30 @@ games.js 298,673 B. Routes 237, backup 69.
 Count pins re-pinned disclosed: verifiedBadge 23->24
 (test_phase160/163, sheet header tick), sheet-open
 remove 2->3 (test_phase299, closeComments).
+
+## Phase 335 — Full code audit, dead code removed (Dec 19, 2026)
+
+Owner Dec 19: check all code, remove dead/unnecessary
+code, audit everything. Full audit report:
+nexora_designs/app_audit_2026-12-19_phase335.md (method:
+AST/grep call-site analysis across Python, routes vs
+client, JS, CSS cascade, HTML/sprite/assets, config,
+models). Removed ONLY provably dead code: the second
+verbatim CARD_DESIGN_IDS block, PortfolioIn's duplicated
+5 card_* fields, the unreferenced BannerItemIn class,
+and 5 exact-duplicate CSS rules (computed style proven
+identical on both trees); the shadowed second
+AnnouncementIn renamed BannerAnnouncementIn. Found
+clean: no unused imports/functions, no unreachable code,
+no duplicate JS functions/HTML ids, all 60 sprite icons
+and all assets used, no duplicate routes. Doubtful
+items listed in the report and NOT removed: 10 routes
+the client never calls (incl. public /p/{id} and the
+TOTP re-enrolment recovery path), retained museum_items
+backup table, intentional CSS cascade layers, narration
+comments. Security/backup untouched; routes 237,
+backup 69. main.py -1,202 B, style.css -192 B, app.js
+679,822 B unchanged. ?v=335. Regression and live
+numbers filled in after deploy. Standing owner rule:
+fresh full code zip delivered with this phase
+(nexora-social-v335.zip) and after every future phase.

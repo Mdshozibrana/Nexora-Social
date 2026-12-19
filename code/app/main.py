@@ -3910,30 +3910,11 @@ CARD_DESIGN_IDS = ("jalilian-gold", "kaysa", "maxwell-gold",
                    "masum-rana", "larana", "beige-wave", "royal-crown")
 
 
-
-# Phase 216: the 10 visiting-card template ids — the
-# Portfolio editor dropdown lists these NAMES, in this order:
-# Jalilian Gold, KAYSA, Maxwell Gold, Karnabhushanam,
-# Royal Monogram, Laeeq Gold, Masum Rana, Larana, Beige Wave,
-# Royal Crown. A QR area exists on designs 6 & 7 in the
-# references; the card OMITS it (no real QR is feasible on a
-# card viewed by another member — /me/qr-token only issues the
-# caller's own token — and a fake QR must never be rendered).
-CARD_DESIGN_IDS = ("jalilian-gold", "kaysa", "maxwell-gold",
-                   "karnabhushanam", "royal-monogram", "laeeq-gold",
-                   "masum-rana", "larana", "beige-wave", "royal-crown")
-
-
 class PortfolioIn(BaseModel):
     about: str = Field(default="", max_length=1000)
     role: str = Field(default="", max_length=100)
     cover_file_id: Optional[str] = Field(default=None, max_length=256)
     enabled: bool = False
-    card_design: str = Field(default="jalilian-gold", max_length=32)
-    card_phone: str = Field(default="", max_length=64)
-    card_email: str = Field(default="", max_length=128)
-    card_website: str = Field(default="", max_length=256)
-    card_address: str = Field(default="", max_length=256)
     card_design: str = Field(default="jalilian-gold", max_length=32)
     card_phone: str = Field(default="", max_length=64)
     card_email: str = Field(default="", max_length=128)
@@ -12021,14 +12002,7 @@ def admin_maintenance_set(body: MaintenanceIn,
             "env_locked": settings.MAINTENANCE_MODE == "1"}
 
 
-class BannerItemIn(BaseModel):
-    title: str = Field(default="", max_length=80)
-    text: str = Field(default="", max_length=256)
-    link: str = Field(default="", max_length=256)
-    image: str = Field(default="", max_length=256)
-
-
-class AnnouncementIn(BaseModel):
+class BannerAnnouncementIn(BaseModel):
     text: str = Field(default="", max_length=256)
     title: str = Field(default="", max_length=80)
     link: str = Field(default="", max_length=256)
@@ -12122,7 +12096,7 @@ def public_announcement(db: Session = Depends(get_db)):
 
 
 @app.post("/admin/announcement")
-def admin_announcement_set(body: AnnouncementIn,
+def admin_announcement_set(body: BannerAnnouncementIn,
                            admin: models.User = Depends(admin_user),
                            db: Session = Depends(get_db)):
     """Set/clear the Feed notice banners (admin only)."""
