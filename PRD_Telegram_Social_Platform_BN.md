@@ -7744,3 +7744,22 @@ PRD commit. Sizes: app.js 679,822 B, style.css
 348,000 B, games.js 298,673 B. Routes 237, backup 69. Standing owner rule:
 fresh full code zip delivered with this phase
 (nexora-social-v335.zip) and after every future phase.
+
+## Phase 336 — Comment bottom sheet like owner video (Dec 19, 2026)
+
+Owner sent a video "এমন হবে": comments open as a bottom
+sheet over the dimmed post, like Instagram.
+
+- Panel 70% height, rounded top corners, drag handle,
+  centred "Comments" title; drag down or tap outside
+  closes; Telegram BackButton still closes.
+- Comment rows: avatar, name + tick, time, text, Reply,
+  View replies (expands), heart + count on the right.
+- Emoji quick row above the composer inserts emoji;
+  composer has own avatar, rounded input
+  "What do you think of this?", image/GIF emoji tools,
+  Send. Likes/replies/mentions preserved.
+- Empty state: "No comments yet / Start the
+  conversation." Nexora theme colours, not IG black.
+- app.js comment diet disclosed (Phase 156/211/188
+  comment bodies trimmed, anchors kept).

@@ -5598,3 +5598,69 @@ html[data-theme] .cmt-sheet .comment-form button {
   background: var(--t-acctext, #2F7FBF); color: #fff; }
 /* Mention dropdown must clear the sheet (was z 60). */
 .mention-drop { z-index: 95; }
+
+/* Phase 336 — comment bottom sheet like the owner video:
+   dimmed post behind, panel 70% with rounded top + handle,
+   centred title, emoji row, pill composer. Theme colours. */
+.cmt-sheet { background: rgba(20,12,16,.48); }
+html[data-theme] .cmt-sheet { background: rgba(20,12,16,.48); }
+.cmt-panel { position: absolute; left: 0; right: 0; bottom: 0;
+  height: 70%; display: flex; flex-direction: column;
+  border-radius: 24px 24px 0 0; overflow: hidden;
+  background: var(--tg-theme-bg-color, #FFFBFC);
+  color: var(--tg-theme-text-color, #3A2E33);
+  animation: cmt-up .25s ease-out; }
+html[data-theme] .cmt-panel { background: var(--t-card, #FFFBFC);
+  color: var(--ink, #3A2E33); }
+@keyframes cmt-up { from { transform: translateY(100%); }
+  to { transform: translateY(0); } }
+.cmt-head { flex-direction: column; gap: 6px; padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--t-line, rgba(58,46,51,.12));
+  touch-action: none; cursor: grab; }
+.cmt-handle { width: 40px; height: 4px; border-radius: 12px;
+  background: var(--ink-faint, #8A6D7B); opacity: .55; }
+.cmt-title { flex: none; text-align: center; font-size: 15px; }
+.cmt-sheet .cmt-post { padding: 10px 14px; }
+.cmt-list { padding: 6px 14px; }
+.cmt-sheet .comment { display: flex; gap: 10px; margin: 14px 0;
+  align-items: flex-start; }
+.cmt-sheet .comment .avatar { flex: none; }
+.comment-body { flex: 1; min-width: 0; }
+.comment-meta { display: flex; gap: 8px; align-items: baseline;
+  font-size: 13px; }
+.comment-text { font-size: 14px; margin-top: 2px;
+  overflow-wrap: anywhere; }
+.comment-acts { display: flex; gap: 16px; margin-top: 4px; }
+.cmt-sheet .comment-reply-btn, .cmt-sheet .comment-view-btn {
+  background: none; border: 0; padding: 0; font-size: 12px;
+  font-weight: 600; color: var(--ink-faint, #8A6D7B); }
+html[data-theme] .cmt-sheet .comment-reply-btn,
+html[data-theme] .cmt-sheet .comment-view-btn {
+  background: none; color: var(--ink-faint, #8A6D7B); }
+.cmt-sheet .comment-like-btn { flex: none; display: flex;
+  flex-direction: column; align-items: center; gap: 2px;
+  background: none; border: 0; padding: 2px 0 0;
+  color: var(--ink-faint, #8A6D7B); font-size: 12px; }
+html[data-theme] .cmt-sheet .comment-like-btn {
+  background: none; color: var(--ink-faint, #8A6D7B); }
+.cmt-sheet .comment-like-btn.liked { color: #E5484D; }
+.cmt-sheet .comment-replies { margin: 8px 0 0 6px; }
+.cmt-empty { display: flex; flex-direction: column; gap: 4px;
+  align-items: center; }
+.cmt-emojis { flex: none; display: flex;
+  justify-content: space-between; padding: 6px 14px 2px; }
+.cmt-sheet .cmt-emoji { background: none; border: 0; padding: 4px;
+  font-size: 22px; line-height: 1; }
+html[data-theme] .cmt-sheet .cmt-emoji { background: none; }
+.cmt-sheet .comment-form { align-items: center; gap: 8px;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.cmt-sheet .comment-form .avatar { flex: none; }
+.cmt-sheet .comment-form input { border-radius: 24px;
+  padding: 10px 14px; }
+.cmt-sheet .comment-form .cmt-tool { background: none; border: 0;
+  padding: 6px 2px; font-size: 12px; font-weight: 600;
+  color: inherit; }
+html[data-theme] .cmt-sheet .comment-form .cmt-tool {
+  background: none; color: var(--ink, #3A2E33); }
+.cmt-sheet .comment-form .cmt-send { border-radius: 24px;
+  padding: 9px 14px; }

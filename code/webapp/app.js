@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=335");
+    const ok = await loadVendor("vendor/three/three.min.js?v=336");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=335");
+    const okGames = await loadVendor("games.js?v=336");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -674,8 +674,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=335"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=335")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=336"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=336")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -821,8 +821,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=335"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=335")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=336"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=336")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1523,10 +1523,7 @@ function albumFrame(p) {
   paint();
   return frame;
 }
-// Phase 334 (owner): every post shows when it was posted —
-// relative recent, absolute older, viewer's timezone (server
-// sends naive UTC). postCard backs Feed/profile/saved/search/
-// shared/trending; reelCard mirrors it; both use postSub.
+// Phase 334: post time on every card (postSub).
 function postTime(iso, full) {
   if (!iso) return "";
   const d = new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso + "Z");
@@ -1545,9 +1542,7 @@ function postSub(p) {
   const when = p.created_at ? postTime(p.created_at) : "";
   return who && when ? who + " \u00b7 " + when : who || when;
 }
-// Phase 334: comments open full-screen, Instagram-like —
-// post header, scrolling comments, composer pinned bottom.
-// One sheet for posts + reels; likes/replies via commentRow.
+// Phase 334/336: comment bottom sheet (posts + reels).
 function closeComments() {
   if (cmtSheetEl) { cmtSheetEl.remove(); cmtSheetEl = null; }
   const sc = $("app-scroll");
@@ -1559,20 +1554,30 @@ function closeComments() {
 async function openComments(p, onCount) {
   closeComments();
   const wrap = mkEl("div", "cmt-sheet");
+  const panel = mkEl("div", "cmt-panel");
   cmtSheetEl = wrap;
+  wrap.onclick = e => { if (e.target === wrap) closeComments(); };
   const head = mkEl("div", "cmt-head");
-  const back = mkEl("button", "cmt-back");
-  back.title = "Back";
-  back.innerHTML = icon("chev-l");
-  back.onclick = () => closeComments();
-  const title = mkEl("span", "cmt-title", "Comments");
-  const count = mkEl("span", "cmt-count", p.comment_count || 0);
-  head.append(back, title, count);
+  head.append(mkEl("span", "cmt-handle"),
+    mkEl("span", "cmt-title", "Comments"));
+  let dragY = null;
+  head.addEventListener("touchstart", e => {
+    dragY = e.touches[0].clientY; }, { passive: true });
+  head.addEventListener("touchmove", e => {
+    if (dragY == null) return;
+    const dy = Math.max(0, e.touches[0].clientY - dragY);
+    panel.style.transform = "translateY(" + dy + "px)";
+  }, { passive: true });
+  head.addEventListener("touchend", e => {
+    const dy = dragY == null ? 0
+      : e.changedTouches[0].clientY - dragY;
+    dragY = null; panel.style.transform = "";
+    if (dy > 70) closeComments();
+  }, { passive: true });
   const post = mkEl("button", "cmt-post");
   const who = mkEl("span", "post-who");
   const nm = mkEl("span", "post-name vname");
-  const nmText = mkEl("span", "vname-text", p.author_name);
-  nm.appendChild(nmText);
+  nm.appendChild(mkEl("span", "vname-text", p.author_name));
   if (p.author_verified) nm.appendChild(verifiedBadge());
   const sub = mkEl("span", "post-sub", postSub(p));
   sub.title = postTime(p.created_at, true);
@@ -1596,15 +1601,34 @@ async function openComments(p, onCount) {
       "Replying to " + replyTarget.author_name + "  \u2715";
   };
   replyChip.onclick = () => { replyTarget = null; paintReplyChip(); };
-  const form = mkEl("div", "comment-form");
   const input = document.createElement("input");
-  input.type = "text"; input.placeholder = "Write a comment\u2026";
+  input.type = "text";
+  input.placeholder = "What do you think of this?";
   input.maxLength = 500;
   attachMentionAutocomplete(input);
-  const send = mkEl("button", null, "Send");
-  form.append(input, send);
+  const addText = t => { input.value += t; input.focus(); };
+  const emojis = mkEl("div", "cmt-emojis");
+  ["\u2764\uFE0F", "\uD83D\uDE4C", "\uD83D\uDD25",
+   "\uD83D\uDC4F", "\uD83D\uDE0D", "\uD83D\uDE2E",
+   "\uD83D\uDE02", "\uD83E\uDD70"].forEach(e => {
+    const b = mkEl("button", "cmt-emoji", e);
+    b.title = "Add emoji"; b.onclick = () => addText(e);
+    emojis.appendChild(b);
+  });
+  const form = mkEl("div", "comment-form");
+  if (me) form.appendChild(avatarEl(me.first_name,
+    me.telegram_id, false, me.photo_file_id));
+  const imgB = mkEl("button", "cmt-tool");
+  imgB.title = "Add picture emoji"; imgB.innerHTML = icon("image");
+  imgB.onclick = () => addText("\uD83D\uDDBC\uFE0F");
+  const gifB = mkEl("button", "cmt-tool", "GIF");
+  gifB.title = "Add GIF emoji";
+  gifB.onclick = () => addText("\uD83C\uDFAC");
+  const send = mkEl("button", "cmt-send", "Send");
+  form.append(input, imgB, gifB, send);
   const onReply = (cm) => { replyTarget = cm; paintReplyChip(); input.focus(); };
-  wrap.append(head, post, list, replyChip, form);
+  panel.append(head, post, list, replyChip, emojis, form);
+  wrap.appendChild(panel);
   document.body.appendChild(wrap);
   $("app-scroll").classList.add("sheet-open");
   updateBackButton();
@@ -1614,8 +1638,9 @@ async function openComments(p, onCount) {
       const data = await api("/posts/" + p.id + "/comments");
       list.innerHTML = "";
       if (!data.comments.length) {
-        const none = mkEl("p", "hint cmt-empty",
-          "No comments yet. Be the first.");
+        const none = mkEl("div", "hint cmt-empty");
+        none.append(mkEl("b", null, "No comments yet"),
+          mkEl("span", null, "Start the conversation."));
         list.appendChild(none);
       }
       data.comments.forEach(cm => list.appendChild(commentRow(cm, onReply)));
@@ -1638,13 +1663,14 @@ async function openComments(p, onCount) {
       if (none) none.remove();
       const parentRow = replyTarget && list.querySelector(
         '[data-comment-id="' + replyTarget.id + '"]');
+      if (parentRow && parentRow._showReplies)
+        parentRow._showReplies();
       (parentRow && parentRow._repliesBox || list)
         .appendChild(commentRow(cm, onReply));
       input.value = "";
       replyTarget = null;
       paintReplyChip();
       p.comment_count = (p.comment_count || 0) + 1;
-      count.textContent = p.comment_count;
       if (onCount) onCount(p.comment_count);
       list.scrollTop = list.scrollHeight;
     } catch (e) { setStatus("Could not send the comment."); }
@@ -1822,41 +1848,47 @@ function commentRow(cm, onReply) {
   row.className = "comment";
   row.dataset.commentId = cm.id;
   row.appendChild(avatarEl(cm.author_name, cm.user_id, false, cm.author_photo));
-  const who = document.createElement("b");
-  who.className = "vname-text";
-  who.textContent = cm.author_name;
-  const nm = document.createElement("span");
-  nm.className = "vname";
-  nm.appendChild(who);
+  const body = mkEl("div", "comment-body");
+  const meta = mkEl("div", "comment-meta");
+  const nm = mkEl("span", "vname");
+  nm.appendChild(mkEl("b", "vname-text", cm.author_name));
   if (cm.author_verified) nm.appendChild(verifiedBadge());
-  row.appendChild(nm);
-  row.appendChild(document.createTextNode(": "));
-  const cmText = document.createElement("span");
-  renderRichText(cmText, cm.text, cm.mentions);
-  row.appendChild(cmText);
-  // Phase 334: comment time.
+  meta.appendChild(nm);
   if (cm.created_at) {
-    const ct = document.createElement("span");
-    ct.className = "comment-time";
-    ct.textContent = " \u00b7 " + postTime(cm.created_at);
+    const ct = mkEl("span", "comment-time", postTime(cm.created_at));
     ct.title = postTime(cm.created_at, true);
-    row.appendChild(ct);
+    meta.appendChild(ct);
   }
-  // Phase 118: answer a comment directly — the reply nests
-  // under it instead of starting a new top-level comment.
+  const cmText = mkEl("div", "comment-text");
+  renderRichText(cmText, cm.text, cm.mentions);
+  body.append(meta, cmText);
+  const acts = mkEl("div", "comment-acts");
   if (onReply) {
-    const rb = document.createElement("button");
-    rb.className = "comment-reply-btn";
-    rb.textContent = "Reply";
+    const rb = mkEl("button", "comment-reply-btn", "Reply");
     rb.onclick = () => onReply(cm);
-    row.appendChild(rb);
+    acts.appendChild(rb);
   }
-  // Phase 123: a small heart on every comment — the count
-  // rides on the row, in the feed and in reels alike.
-  const lb = document.createElement("button");
-  lb.className = "comment-like-btn";
+  const replies = mkEl("div", "comment-replies");
+  const kids = cm.replies || [];
+  kids.forEach(r => replies.appendChild(commentRow(r, onReply)));
+  if (kids.length) {
+    replies.hidden = true;
+    const vb = mkEl("button", "comment-view-btn",
+      "View " + kids.length + (kids.length === 1 ? " reply" : " replies"));
+    vb.onclick = () => {
+      replies.hidden = !replies.hidden;
+      vb.textContent = replies.hidden
+        ? "View " + kids.length + (kids.length === 1 ? " reply" : " replies")
+        : "Hide replies";
+    };
+    acts.appendChild(vb);
+    row._showReplies = () => { replies.hidden = false; };
+  }
+  body.append(acts, replies);
+  row.appendChild(body);
+  const lb = mkEl("button", "comment-like-btn");
   const paintCl = () => {
-    lb.innerHTML = icon("heart") + " " + (cm.like_count || 0);
+    lb.innerHTML = icon("heart") + "<span>" + (cm.like_count || 0) + "</span>";
     lb.classList.toggle("liked", !!cm.liked_by_me);
   };
   paintCl();
@@ -1870,10 +1902,6 @@ function commentRow(cm, onReply) {
     } catch (e) { setStatus("Could not like the comment."); }
   };
   row.appendChild(lb);
-  const replies = document.createElement("div");
-  replies.className = "comment-replies";
-  (cm.replies || []).forEach(r => replies.appendChild(commentRow(r, onReply)));
-  row.appendChild(replies);
   row._repliesBox = replies;
   fitVerifiedNamesSoon(row);
   return row;
@@ -8122,14 +8150,6 @@ const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections"
       + "your Telegram account.";
     aboutSec.append(aboutHead, aboutName, aboutVer, aboutHint);
     // Phase 188 (Job 2): Help & Support — FAQ with real facts only,
-    // drawn from the app itself. There are no contact details to give
-    // (no email, no phone, no external links) — help actions stay
-    // in-app: "Ask Nexa" opens the assistant, "Report a problem"
-    // opens a DM to Nexora Social (id 1, OFFICIAL_ID), which the
-    // admin reads. The existing /reports endpoint is post-scoped
-    // (needs a post_id), so a general problem has no report endpoint
-    // to reuse — the DM route is the existing in-app channel, and
-    // the post-report flow is documented in the FAQ below.
     const helpSec = document.createElement("div");
     helpSec.className = "card settings-sec";
     const helpHead = document.createElement("b");
@@ -10701,16 +10721,6 @@ let lpTimer = null, lpFired = false, lpSX = 0, lpSY = 0;
 let popDesign = null, popAnchor = null;
 let designSimilar = null;
 // Phase 211 (owner: tapping a design opened a DIFFERENT
-// design the first time): two separate causes, both fixed
-// here. (1) designPressed — the gallery is a 2-column CSS
-// masonry whose cards grow as their images load (only
-// min-height 180px is reserved), so the card under a
-// stationary finger can change between pointerdown and
-// click, and the tap then opens the WRONG design. Remember
-// the design the finger pressed; the click opens that one,
-// whatever the layout did meanwhile. (2) dsFullSeq —
-// guards the sheet's full-size preload: a stale preload
-// must never overwrite a newer design.
 let designPressed = null;
 // Phase 244: whether this press began on a design button.
 let designPressOnBtn = false;
@@ -16017,15 +16027,6 @@ document.addEventListener("dragstart", (e) => {
   if (e.target && e.target.tagName === "IMG") e.preventDefault();
 }, true);
 // ---------- Phase 156: real 3D mascot + context-aware tips ---
-// Owner order Nov 20: the mascot is REAL 3D now, not an image, and its
-// tips follow the page you are on. The head is built from Three.js
-// primitives (vendored r149, no CDN): sky-blue fur, cream pom-pom,
-// black button eyes, stitched smile, curved antenna — the owner's
-// pick #11, recoloured to Organic Clay sky. Button is 40 px now
-// (was 48). If WebGL is unavailable a small CSS face takes its place
-// (plain divs — never an image). The bubble NEVER opens on its own —
-// only on tap. Every number in every tip is true about a live feature
-// (cross-checked in test_phase156 against config / routes / games).
 const MASCOT_TIPS_GENERAL = [
   "Check in every day on the Tasks page — each check-in earns you 20 points.",
   "Keep your check-in streak going — 30 days in a row is one of the keys to unlock monetisation.",
