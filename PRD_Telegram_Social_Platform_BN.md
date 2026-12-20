@@ -7806,3 +7806,19 @@ MD5s == repo, CSP frame-src 'self' + HSTS/Referrer/
 nosniff/noindex, admin sections 25, banners on,
 old service 503. Commit 576011df + this PRD commit.
 Code zip nexora-social-v337.zip delivered.
+
+## Phase 338 — Smooth pack (?v=338)
+
+Owner approved the premium smooth mockup Dec 21, 2026.
+Feed shows skeleton cards while loading (no blank screen),
+first post images preload, feed failure shows a friendly
+message with a working Retry. Likes are optimistic with a
+heart-burst animation; buttons/cards give instant press
+feedback. Main views slide/fade in and remember their
+scroll position; other views start at the top. The comment
+sheet and DM composer ride above the keyboard via
+visualViewport (--kb), never covered. Reduced-motion is
+respected. Neighbours preserved: mascot, slim sidebar,
+banner carousel, comment sheet, Nexora Hole. app.js
+679,899 B (101 B headroom; disclosed comment diet).
+Regression 325/325. Live verification: pending.

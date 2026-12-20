@@ -81,7 +81,7 @@ assert JS.count("setBtnState(") == 13, JS.count("setBtnState(")
 assert JS.count("setBtnState(coverBtn") == 3
 assert JS.count("setBtnState(upBtn") == 3
 assert JS.count('setBtnState(btn, "loading")') == 2  # composer + design
-assert JS.count("popOnce(") == 5
+assert JS.count("popOnce(") == 7  # +2 like flips (Phase 338)
 assert JS.count("popOnce(fBtn)") == 3  # 3 Follow buttons
 assert JS.count("popOnce(rpBtn)") == 1
 assert "function setBtnState(btn, state)" in JS
@@ -128,14 +128,14 @@ print("existing like pop / press scale / switch slide intact")
 
 # --- 7. Phase 214 performance work intact ---------------------------
 assert JS.count("loadVendor") == 8, JS.count("loadVendor")
-assert JS.count("{thumb: true}") == 13, JS.count("{thumb: true}")
+assert JS.count("{thumb: true}") == 14, JS.count("{thumb: true}")
 assert "telegram-web-app.js" in HTML
-assert HTML.count("?v=337") == 5, HTML.count("?v=337")
+assert HTML.count("?v=338") == 5, HTML.count("?v=338")
 assert "?v=21" + "4" not in HTML, "shell still on ?v=214"
-print("Phase 214 markers intact; shell on ?v=337 x5")
+print("Phase 214 markers intact; shell on ?v=338 x5")
 
 # --- 8. Live health version + routes --------------------------------
-assert _health_version() == 337, _health_version()
+assert _health_version() == 338, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
 print("/health 200, version 216")

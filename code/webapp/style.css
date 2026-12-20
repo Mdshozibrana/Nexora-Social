@@ -5713,3 +5713,47 @@ html[data-theme] .hole-wrap .hole-btn { background: rgba(30,27,75,.82);
   font-size: 19px; padding: 14px 34px; border-radius: 12px; }
 html[data-theme] .hole-wrap .hole-play { background: #7C3AED;
   color: #fff; }
+
+/* Phase 338 — Smooth pack: skeleton cards, instant tap,
+   heart burst, view transition, keyboard lift. Solid
+   colours only at EOF; themed selectors where needed. */
+.skel-card { border-radius: 12px; padding: 14px; margin: 12px 0;
+  background: var(--t-card, #FFFBFC); }
+html[data-theme] .skel-card { background: var(--t-card, #FFFBFC); }
+.skel-line { height: 12px; border-radius: 12px; margin: 8px 0;
+  background: rgba(127,150,170,.28);
+  animation: skel-pulse 1.1s ease-in-out infinite; }
+.skel-media { height: 180px; border-radius: 12px;
+  background: rgba(127,150,170,.22);
+  animation: skel-pulse 1.1s ease-in-out infinite; }
+.skel-w40 { width: 40%; } .skel-w60 { width: 60%; }
+@keyframes skel-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.feed-retry { text-align: center; padding: 32px 16px; }
+.feed-retry p { margin: 0 0 14px; font-size: 15px; }
+.actions button, .chip, .cmt-emoji, .cmt-send,
+.reel-act button, .trend-tag {
+  transition: transform .12s ease, opacity .12s ease; }
+.actions button:active, .chip:active, .cmt-emoji:active,
+.cmt-send:active, .reel-act button:active,
+.trend-tag:active { transform: scale(.93); }
+.burst-host { position: relative; overflow: visible; }
+.heart-bit { position: absolute; left: 50%; top: 0;
+  color: #E0245E; font-size: 13px; pointer-events: none;
+  animation: heart-fly .8s ease-out forwards; }
+@keyframes heart-fly {
+  from { transform: translate(-50%, 0) scale(.7); opacity: 1; }
+  to { transform: translate(calc(-50% + var(--dx, 0px)), -42px)
+    scale(1.15); opacity: 0; } }
+.view-in { animation: view-in .22s ease-out; }
+@keyframes view-in { from { opacity: 0;
+    transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); } }
+.cmt-panel { margin-bottom: var(--kb, 0px); }
+body.chat-open #view-chat .chat-bar {
+  bottom: calc(68px + var(--kb, 0px)); }
+@media (prefers-reduced-motion: reduce) {
+  .skel-line, .skel-media, .heart-bit, .view-in {
+    animation: none; }
+  .actions button, .chip, .cmt-emoji, .cmt-send,
+  .reel-act button, .trend-tag { transition: none; }
+}

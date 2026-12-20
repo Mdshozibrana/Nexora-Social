@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=337");
+    const ok = await loadVendor("vendor/three/three.min.js?v=338");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=337");
+    const okGames = await loadVendor("games.js?v=338");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -435,6 +435,45 @@ function popOnce(el) {
   el.classList.add("just-on");
   setTimeout(() => el.classList.remove("just-on"), 350);
 }
+// Phase 338 smooth: heart burst, keyboard lift (--kb),
+// feed skeleton + retry, per-view scroll memory.
+const reducedMotion = () => !!(window.matchMedia &&
+  matchMedia("(prefers-reduced-motion: reduce)").matches);
+function heartBurst(btn) {
+  if (!btn || reducedMotion()) return;
+  btn.classList.add("burst-host");
+  for (let i = 0; i < 6; i++) {
+    const s = document.createElement("span");
+    s.className = "heart-bit"; s.textContent = "\u2665";
+    s.style.setProperty("--dx", (i * 14 - 35) + "px");
+    s.style.animationDelay = (i * 30) + "ms";
+    btn.appendChild(s); setTimeout(() => s.remove(), 900);
+  }
+}
+if (window.visualViewport) {
+  const kbSync = () => document.documentElement.style
+    .setProperty("--kb", Math.max(0, innerHeight -
+      visualViewport.height - visualViewport.offsetTop) + "px");
+  visualViewport.addEventListener("resize", kbSync);
+  visualViewport.addEventListener("scroll", kbSync); kbSync();
+}
+const viewScroll = {};
+function feedSkeleton() {
+  const list = $("feed-list");
+  if (!list || list.children.length) return;
+  list.innerHTML = Array(3).fill('<div class="skel-card" ' +
+    'aria-hidden="true"><div class="skel-line skel-w40"></div>' +
+    '<div class="skel-media"></div><div class="skel-line"></div>' +
+    '<div class="skel-line skel-w60"></div></div>').join("");
+}
+function feedRetry() {
+  const list = $("feed-list");
+  if (!list || !list.querySelector(".skel-card")) return;
+  list.innerHTML = '<div class="feed-retry"><p>Could not load ' +
+    'the feed. Check your connection.</p>' +
+    '<button class="btn" id="feed-retry-btn">Retry</button></div>';
+  $("feed-retry-btn").onclick = () => loadFeed(true);
+}
 // ---
 // Phase 30 (owner report): a video kept playing after being
 function pauseAllVideos(except) {
@@ -487,22 +526,18 @@ function showView(name, viaBack) {
   // Phase 146: leaving the profile view forgets the remembered
   // profile — only a reload while still on a profile restores it.
   if (name !== "profile") forgetProfile();
-  // Phase 20: defense in depth — the admin view refuses to open for
-  // non-admins even if triggered programmatically (the API is guarded
-  // too; this keeps the shell itself private as the owner expects).
+  // Phase 20: admin view refuses non-admins.
   if (name === "admin" && !(me && me.is_admin)) name = "feed";
-  // Phase 77: remember where we came from, so Telegram's back
-  // button walks back through the app instead of leaving it.
+  // Phase 77: back-button view stack.
   if (!viaBack && name !== currentView) {
     if (viewStack[viewStack.length - 1] !== currentView)
       viewStack.push(currentView);
     if (viewStack.length > 30) viewStack.shift();
   }
+  const _sc338 = $("app-scroll");
+  if (_sc338) viewScroll[currentView] = _sc338.scrollTop;
   currentView = name;
-  // Phase 197: immersive game view — the game section goes
-  // full-screen (a fixed overlay covering the page header +
-  // bottom nav) and the mascot hides while a game is open;
-  // leaving the view restores both.
+  // Phase 197: immersive game view.
   const _vg197 = $("view-game");
   if (_vg197) _vg197.classList.toggle("immersive", name === "game");
   if (document.body) document.body.classList.toggle("game-open", name === "game");
@@ -514,13 +549,13 @@ function showView(name, viaBack) {
   if (typeof mascotOnView === "function") mascotOnView(name);
   // Phase 30: no video may follow the member to another page.
   pauseAllVideos();
-  // Phase 23: each view starts at the top of the app shell.
+  // Phase 23/338: main views restore scroll, others top.
   const sc = $("app-scroll");
-  if (sc) sc.scrollTop = 0;
-  // Phase 271: re-attach first — the loop must find #view-admin in
-  // the DOM on EVERY navigation (detached, it is null and the loop
-  // throws partway). Re-detached below unless admin is current;
-  // the node stays hidden throughout, so no paint is possible.
+  if (sc && ["feed", "designs", "games", "tasks",
+      "leaderboard", "profile"].includes(name))
+    sc.scrollTop = viewScroll[name] || 0;
+  else if (sc) sc.scrollTop = 0;
+  // Phase 271: re-attach admin before the loop.
   adminAttach();
   const navFor = { feed: "nav-feed", videos: "nav-videos",
                    designs: "nav-design",
@@ -532,8 +567,13 @@ function showView(name, viaBack) {
     $("view-" + v).hidden = v !== name;
   });
   if (name !== "admin") adminDetach(); // Phase 271: detach after hiding
-  // Phase 281: highlight follows the view — tabs light their own tab,
-  // My QR/Saved light Me, other sub-pages light nothing (pill hides).
+  const _v338 = $("view-" + name);
+  if (_v338 && !reducedMotion() &&
+      !["game", "videos", "chat"].includes(name)) {
+    _v338.classList.remove("view-in"); void _v338.offsetWidth;
+    _v338.classList.add("view-in");
+  }
+  // Phase 281: highlight follows the view.
   const activeBtn = navFor[name];
   NAV_IDS.forEach(id =>
     $(id).classList.toggle("active", id === activeBtn));
@@ -674,8 +714,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=337"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=337")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=338"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=338")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -821,8 +861,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=337"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=337")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=338"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=338")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1781,10 +1821,16 @@ function postCard(p) {
   };
   paintLike();
   likeBtn.onclick = async () => {
+    const was = !!p.liked;
+    p.liked = !was; p.like_count += was ? -1 : 1; paintLike();
+    if (p.liked) { popOnce(likeBtn); heartBurst(likeBtn); }
     try {
       const r = await api("/posts/" + p.id + "/like", { method: "POST" });
       p.liked = r.liked; p.like_count = r.like_count; paintLike();
-    } catch (e) { setStatus("Could not update like."); }
+    } catch (e) {
+      p.liked = was; p.like_count += was ? 1 : -1; paintLike();
+      setStatus("Could not update like.");
+    }
   };
   actions.appendChild(likeBtn);
   const cBtn = document.createElement("button");
@@ -1919,6 +1965,7 @@ async function loadFeed(reset) {
   // Phase 313 (audit): capture tab/cursor and a sequence number;
   // a slow earlier tab must never paint over a newer one.
   const seq = ++feedSeq;
+  if (reset) feedSkeleton();
   const myTab = tab;
   const myCursor = feedCursor;
   try {
@@ -1946,8 +1993,7 @@ async function loadFeed(reset) {
         suggestInserted = true;
       }
     });
-    // A short feed (fewer posts than the slot position)
-    // still gets the card — at the end, after the last post.
+    // Short feed: suggest card at the end.
     if (reset && myTab === "explore" && !suggestInserted &&
         !suggestDismissed && data.posts.length > 0) {
       suggestSlot = document.createElement("div");
@@ -1966,8 +2012,16 @@ async function loadFeed(reset) {
       $("feed-empty").textContent = "No posts yet. Be the first to post.";
     }
     fitVerifiedNames($("feed-list"));
+    data.posts.slice(0, 3).forEach(p => {
+      const m = albumItems(p)[0];
+      if (m && m.media_type !== "video") {
+        const im = new Image();
+        im.src = mediaUrl(m.file_id, {thumb: true});
+      }
+    });
   } catch (e) {
     if (seq === feedSeq) setStatus("Could not load the feed.");
+    if (seq === feedSeq && reset) feedRetry();
   }
 }
 // --- trending ---
@@ -3035,10 +3089,16 @@ function reelCard(p) {
   };
   paintLike();
   likeBtn.onclick = async () => {
+    const was = !!p.liked;
+    p.liked = !was; p.like_count += was ? -1 : 1; paintLike();
+    if (p.liked) { popOnce(likeBtn); heartBurst(likeBtn); }
     try {
       const r = await api("/posts/" + p.id + "/like", { method: "POST" });
       p.liked = r.liked; p.like_count = r.like_count; paintLike();
-    } catch (e) { setStatus("Could not update like."); }
+    } catch (e) {
+      p.liked = was; p.like_count += was ? 1 : -1; paintLike();
+      setStatus("Could not update like.");
+    }
   };
   likeWrap.append(likeBtn, likeCount);
   const cWrap = document.createElement("div");
@@ -9942,10 +10002,7 @@ function routeStartParam() {
   return false;
 }
 function bootOk() {
-  // Phase 190: disarm the inline shell watchdog — the app booted.
-  // Also clear #status: if the watchdog already fired on a slow
-  // boot, its "could not reach the server" line must not linger
-  // on screen while the feed loads.
+  // Phase 190: disarm watchdog, clear stale #status.
   window.__nxBootDone = true;
   setStatus("");
   loadAnnouncementBar();
@@ -9958,20 +10015,12 @@ function bootOk() {
   if (window.requestIdleCallback)
     requestIdleCallback(() => { ensureThree(); }, { timeout: 800 });
   else setTimeout(() => { ensureThree(); }, 800);
-  // Phase 315 (audit perf): games.js no longer preloads at idle
-  // for everyone — it loads on first Games open (hint + Retry),
-  // saving ~85 KB gzip for members who never open Games.
+  // Phase 315: games.js no longer preloads at idle.
 }
 function bootFailed(err) {
-  // Phase 190: disarm the inline shell watchdog — the app did
-  // reach a boot outcome (even a failed one), so the watchdog
-  // must not overwrite this message with its own.
+  // Phase 190: disarm watchdog.
   window.__nxBootDone = true;
-  // Phase 188 (Job 1): when Telegram's own script never arrived
-  // the app cannot sign in at all — say so plainly and offer a
-  // RETRY (reload) instead of the dead "open from inside Telegram"
-  // line with a disabled button. A reload re-fetches
-  // telegram-web-app.js, which is the part that failed.
+  // Phase 188: Telegram script missing — RETRY reload.
   if (!window.Telegram || !window.Telegram.WebApp) {
     $("status").textContent =
       "Could not reach Telegram. Check your connection, then tap RETRY.";
@@ -9983,14 +10032,7 @@ function bootFailed(err) {
     go.onclick = () => location.reload();
     return;
   }
-  // Phase 190: /auth can fail because the SERVER is unreachable
-  // (Nov 26 outage: pool exhausted, every request hung) — that
-  // is not "opened outside Telegram". A hung /auth aborts
-  // (timeoutMs) or the fetch rejects (TypeError); a 5xx is the
-  // server failing — api() keeps the status on the error, since
-  // the message itself may be the server's detail text. Show the
-  // server message with a working RETRY instead of the dead "open
-  // from inside Telegram" line with a disabled button.
+  // Phase 190: server unreachable — RETRY, not Telegram line.
   if (err && (err.name === "AbortError" || err instanceof TypeError ||
               (err.status && err.status >= 500) ||
               /^API 5/.test(err.message || ""))) {
@@ -10004,10 +10046,7 @@ function bootFailed(err) {
     go.onclick = () => location.reload();
     return;
   }
-  // Phase 229 (audit #12b): a 401 at boot means the initData is
-  // stale (1-hour window) — the member IS inside Telegram, so
-  // the "open from inside Telegram" line below would be wrong.
-  // A reload re-injects fresh initData, so RETRY stays enabled.
+  // Phase 229: stale initData 401 — RETRY reload.
   if (err && err.status === 401) {
     $("status").textContent = "Your session expired — please sign in again.";
     $("entry-note").textContent =
