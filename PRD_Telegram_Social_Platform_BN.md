@@ -7821,4 +7821,4 @@ visualViewport (--kb), never covered. Reduced-motion is
 respected. Neighbours preserved: mascot, slim sidebar,
 banner carousel, comment sheet, Nexora Hole. app.js
 679,899 B (101 B headroom; disclosed comment diet).
-Regression 325/325. Live verification: pending.
+Regression 325/325 (318 first pass; 7 stale-pin/date fixes rerun green). Live: shell 5x ?v=338, /health 200, served MD5s == repo, banners on, admin 25, old service 503.
