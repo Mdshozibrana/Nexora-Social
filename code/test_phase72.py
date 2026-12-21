@@ -109,5 +109,5 @@ assert "ptr-global" in JS and "Pull to refresh" in JS
 assert 'id="design-ptr"' in HTML
 print("ptr OK")
 
-assert "app.js?v=343" in HTML and "style.css?v=343" in HTML
+assert "app.js?v=344" in HTML and "style.css?v=344" in HTML
 print("PHASE 72 OK")

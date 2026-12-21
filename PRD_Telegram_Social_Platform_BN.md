@@ -7965,3 +7965,34 @@ endpoint live (401 unauthenticated), CSP frame-src
 rerun after disclosed stale-pin re-pins).
 Commit 11bb3a54 + this PRD commit. Code zip
 nexora-social-v343.zip delivered.
+
+## Phase 344 — Photo Studio (Dec 22, 2026)
+
+Owner picked PHOTO STUDIO; research-first core
+(Snapseed/Picsart/VSCO): filters + tune sliders +
+crop/rotate + stickers + text + frames. Edit
+button on the composer attach chip (single image,
+not video) lazy-loads webapp/studio.js (12,021 B,
+app.js ceiling-safe) into a full-screen themed
+editor: 6 filters (film/vivid/warm/cool/mono/fade)
++ Original, brightness/contrast/saturation
+sliders, crop ratios Original/1:1/4:5/16:9/9:16,
+rotate 90 steps, emoji stickers + Nexa mascot
+(tap add, drag move, double-tap remove), text
+overlay with colour swatches, 4 frames. Canvas
+render cap 2048px JPEG q92 (quality clear);
+original preserved until Apply; Cancel keeps
+original; unreadable image keeps original. Apply
+replaces composer file with fresh upload id and
+posts through the existing upload path. Load
+failure shows honest retry status. app.js
+679,989 B (11 B headroom; disclosed comment diet
++ count pins js/served_js/harness 6->7 for the
+new lazy load, loadVendor count 8->9 in 215/216,
+275 neg-string pin). Routes 238, backup 69,
+sprite 60, admin 25 unchanged. Regression
+331/331 (328 full pass + 215/216/275 rerun after
+disclosed stale-pin re-pins; runtime restart
+mid-run, resumed from .ok, sources unchanged).
+Live numbers in the follow-up PRD commit. Code
+zip nexora-social-v344.zip delivered.

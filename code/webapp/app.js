@@ -24,8 +24,7 @@ function mediaUrl(id, opts) {
   let u = "/media/" + encodeURIComponent(id || "");
   // Phase 202: the gallery grid fetches a 480px thumbnail instead
   if (opts && opts.thumb) u += "?w=480";
-  // Phase 340: feed copy 1080px HQ (owner:
-  // resolution must not look worse); tap opens original.
+  // Phase 340: feed copy 1080px HQ; tap opens original.
   if (opts && opts.feed) u += "?w=1080";
   if (opts && opts.bust) u += (u.includes("?") ? "&" : "?") + "b=" + (++mediaBust);
   return u;
@@ -71,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=343");
+    const ok = await loadVendor("vendor/three/three.min.js?v=344");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=343");
+    const okGames = await loadVendor("games.js?v=344");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -769,8 +768,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=343"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=343")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=344"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=344")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -916,8 +915,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=343"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=343")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=344"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=344")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9651,12 +9650,30 @@ function paintAttach() {
     composerFiles.length > 1
       ? " " + composerFiles.length + " photos "
       : " " + composerFile.name + " "));
+  if (!composerFile.type.startsWith("video")) {
+    const ed = document.createElement("button");
+    ed.className = "attach-edit"; ed.textContent = "✏️ Edit";
+    ed.onclick = openStudio;
+    chip.appendChild(ed);
+  }
   const x = document.createElement("button");
   x.className = "attach-x";
   x.textContent = "✕";
   x.title = "Remove";
   x.onclick = () => { composerFile = null; composerFiles = []; composerUploadId = null; $("composer-file").value = ""; paintAttach(); };
   chip.appendChild(x);
+}
+// Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
+async function openStudio() {
+  const ok = await loadVendor("studio.js?v=344");
+  if (!ok || !window.openPhotoStudio)
+    return composerStatus("Photo Studio could not load — tap Edit to retry.");
+  window.openPhotoStudio(composerFile, (f) => {
+    composerFile = f; composerFiles = [f];
+    composerUploadId = newUploadId();
+    paintAttach();
+    composerStatus("Edited ✓ — now tap Post.");
+  });
 }
 $("composer-media").onclick = () => $("composer-file").click();
 $("composer-file").onchange = () => {

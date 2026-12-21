@@ -414,11 +414,11 @@ assert '(currentTab === "portfolio" ? "Portfolio" : "Profile") + " ▾"' in JS
 assert "pf-cover" in CSS and ".pf-work-grid" in CSS
 assert ".pf-dd-menu" in CSS and ".pf-edit-row" in CSS
 assert ".pf-work-card" in CSS and ".pf-picker" not in CSS  # dead CSS removed Phase 293
-assert HTML.count("?v=343") == 5, HTML.count("?v=343")
+assert HTML.count("?v=344") == 5, HTML.count("?v=344")
 assert "?v=20" + "0" not in HTML
-assert "app.js?v=343" in HTML and "games.js?v=343" in HTML
+assert "app.js?v=344" in HTML and "games.js?v=344" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=343" in BOT and "/?v=19" + "8" not in BOT
+assert "/?v=344" in BOT and "/?v=19" + "8" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
