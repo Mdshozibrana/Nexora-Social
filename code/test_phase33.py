@@ -31,7 +31,7 @@ MAIN = open("app/main.py").read()
 
 # --- shrink helper contract ---
 assert "async function shrinkForUpload" in JS
-assert "MAX = 1600" in JS
+assert "MAX = 1920" in JS
 assert "toBlob" in JS and "image/jpeg" in JS and "image/png" in JS
 # HEIC passes through (the server converts it); tiny files too.
 assert "heic|heif" in JS

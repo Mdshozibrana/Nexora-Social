@@ -2154,6 +2154,7 @@ img { -webkit-user-drag: none; }
   45deg, #8ED4F7 0 14px, #3E8FD0 14px 28px);
   animation: upslide 0.7s linear infinite; }
 #composer-progress-fill.done { background: #3DBE6C; }
+#composer-progress-fill.err { background: #D9534F; }
 @keyframes upslide { from { background-position: 0 0; }
   to { background-position: 40px 0; } }
 
@@ -4731,6 +4732,8 @@ html[data-theme] #design-post { background: var(--t-acctext, #2F7FBF); color: va
 .tool-btn.on { background: var(--t-acctext, #2F7FBF); color: #fff; }
 .up-progress { border-radius: 12px; }
 #composer-progress-fill.busy { background: var(--t-acctext, #2F7FBF); }
+html[data-theme] .up-progress { background: var(--t-chip, #F6DEEB); }
+html[data-theme] #composer-progress-label { color: var(--ink, #8A6D7B); }
 #reel-sheet { border-radius: 12px 12px 0 0; padding: 12px; box-shadow: 0 2px 8px rgba(60, 120, 160, .06); }
 .sheet-title { font-weight: 600; padding: 8px 8px 4px; }
 .sheet-title svg.ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }

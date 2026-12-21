@@ -74,13 +74,13 @@ BOB = H(702, "Bob", "bob308")
 CAROL = H(703, "Carol", "carol308")
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=341") == 5, HTML.count("?v=341")
+assert HTML.count("?v=342") == 5, HTML.count("?v=342")
 assert ("?v=31" + "0") not in HTML
-assert JS.count("?v=341") == 6, JS.count("?v=341")
+assert JS.count("?v=342") == 6, JS.count("?v=342")
 assert ("?v=31" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=341"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=342"' in BOT
 assert ("/?v=31" + "0") not in BOT
-assert _health_version() == 341, _health_version()
+assert _health_version() == 342, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
@@ -89,14 +89,14 @@ assert ("profile_views",) and any(
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=341, routes 236, backup 69, health 341 OK")
+print("1. version ?v=342, routes 236, backup 69, health 342 OK")
 
 # --- 2. Lazy games wiring (loading speed) ---------------------------------
 assert '<script src="games.js' not in HTML
 assert '<script src="vendor/three' not in HTML
 for marker in ("function ensureGamesAssets()",
-               'loadVendor("vendor/three/three.min.js?v=341")',
-               'loadVendor("games.js?v=341")',
+               'loadVendor("vendor/three/three.min.js?v=342")',
+               'loadVendor("games.js?v=342")',
                "async function openGamesLazy()",
                'if (name === "games" || name === "game") openGamesLazy();',
                "requestIdleCallback",
@@ -213,7 +213,7 @@ print("5b. node harness fails on pre-308 files OK")
 
 # --- 6. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=341") == 5
+assert html.count("?v=342") == 5
 assert '<script src="games.js' not in html
 served_js = c.get("/webapp/app.js").text
 assert "ensureGamesAssets" in served_js

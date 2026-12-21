@@ -7893,3 +7893,20 @@ index/app/style/games MD5s == repo, banners on,
 CSP frame-src 'self' + HSTS/Referrer/nosniff/noindex,
 old service 503. Commit 1d44ac27 + this PRD commit.
 Code zip nexora-social-v341.zip delivered.
+
+## Phase 342 — Upload progress bar (Dec 21, 2026)
+Owner: progress bar until upload finishes (post kept
+failing "Couldn't reach the server"). Bar now shows
+from Post tap (Preparing) through percent + stage
+(Uploading/Posting/Connection cut — retrying) to
+Posted, for single, album (real combined %) and text
+posts; on error it stays visible red with tap-Post
+retry, attachment kept. Root cause: big PNG
+screenshots were never lightened (scale>=1 returned
+the multi-MB original, PNG re-encode ignored
+quality) — now re-encoded clear JPEG q88 up to
+1920px, PNG kept only with transparency. Network
+cut auto-retries twice over fetch, same upload id
+dedupe. app.js 679,586 B (414 B headroom; disclosed
+comment diet + stale-pin re-pins 33/83/204).
+Regression PENDING. Live PENDING.

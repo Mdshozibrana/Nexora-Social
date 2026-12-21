@@ -24,10 +24,10 @@ BOT = open("app/bot.py").read()
 for bit in ('id="composer-progress"', 'id="composer-progress-fill"',
             'id="composer-progress-label"'):
     assert bit in HTML, bit
-for bit in ('lab.textContent = "Uploading… " + pct + "%"',
-            'fill.classList.add("busy")', '"Posted ✓"',
+for bit in ('upBar(pct, "Uploading… " + pct + "%")',
+            'upBar(100, "Posting…", "busy")', '"Posted ✓"',
             '"Processing video…"',
-            '$("composer-progress").hidden = true;'):
+                        'upBar(null, "Not posted — tap Post to try again", "err")'):
     assert bit in JS, bit
 # stories report their % too (the callback used to be a no-op)
 assert '"Posting your story… " + pct + "%"' in JS
@@ -36,7 +36,7 @@ assert 'apiFormProgress("/stories/upload", form, () => {}, null)' \
 for bit in (".up-progress", "#composer-progress-fill.busy",
             "@keyframes upslide"):
     assert bit in CSS, bit
-assert "app.js?v=341" in HTML and "style.css?v=341" in HTML
+assert "app.js?v=342" in HTML and "style.css?v=342" in HTML
 print("client OK")
 
 # --- bot: one status message, edited into the outcome --------------

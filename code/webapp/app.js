@@ -10,12 +10,9 @@ try { if (tg.requestFullscreen && !tg.isFullscreen &&
   (innerWidth >= 1024 || /desktop|macos|web/.test(tg.platform || "")))
   tg.requestFullscreen(); } catch (e) {}
 // Phase 23: stop Telegram's sheet gestures from fighting the page's
-// own scrolling (Bot API 7.7+; older clients simply ignore this).
 if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
 const initData = tg.initData || "";
 // Phase 210: app PIN lock — the unlock token from POST
-// /me/pin/unlock, session-scoped: a fresh app open (a new
-// WebView) starts without it, so the PIN card shows every time.
 let pinToken = "";
 try { pinToken = sessionStorage.getItem("nx_pin_token") || ""; } catch (e) { pinToken = ""; }
 let me = null;
@@ -26,9 +23,6 @@ let mediaBust = 0;
 function mediaUrl(id, opts) {
   let u = "/media/" + encodeURIComponent(id || "");
   // Phase 202: the gallery grid fetches a 480px thumbnail instead
-  // of the full-resolution Telegram file — ~20 full-size photos at
-  // once is why the Design page loaded slowly. The sheet and
-  // downloads keep the full-size URL.
   if (opts && opts.thumb) u += "?w=480";
   // Phase 340: feed copy 1080px HQ (owner:
   // resolution must not look worse); tap opens original.
@@ -47,7 +41,6 @@ function loadVendor(src) {
     s.src = src;
     s.onload = () => resolve(true);
     // Phase 313 (audit): a failed load must not poison the cache
-    // forever — evict it so the next retry really retries.
     s.onerror = () => { delete _vendorPromises[src];
       s.remove(); resolve(false); };
     document.head.appendChild(s);
@@ -78,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=341");
+    const ok = await loadVendor("vendor/three/three.min.js?v=342");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -90,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=341");
+    const okGames = await loadVendor("games.js?v=342");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -99,8 +92,6 @@ function ensureGamesAssets() {
 async function openGamesLazy() {
   const grid = $("game-grid");
   // Phase 313 (audit): the loading hint used to make the grid
-  // non-empty, so the failure Retry could never appear and the
-  // hint stuck forever. Judge by real game cards, not children.
   const built = grid && grid.querySelector(".game-card");
   if (grid && !built)
     grid.innerHTML = '<p class="hint">Loading games…</p>';
@@ -121,8 +112,6 @@ let feedCursor = null;
 let profileId = null;
 let profileCursor = null;
 // Phase 199: Portfolio — the profile view has two tabs (Profile
-// default, Portfolio when enabled); no new showView view, so the
-// back button, nav and mascot behaviour are unchanged.
 let profileUser = null;
 const $ = id => document.getElementById(id);
 // Phase 20: while the admin acts as a managed user, every request
@@ -292,12 +281,9 @@ function logUploadFailure(entry) {
 }
 function apiFormProgressOnce(path, form, onProgress, uploadId) {
   return new Promise((resolve, reject) => {
-    // Phase 27: when the XHR dies at network level (the Telegram
-    // WebView drops some file uploads outright — the owner watched
-    // it happen), retry ONCE over fetch with the same upload id.
-    // The server dedupes by that id, so a retry can never create a
-    // duplicate post even if the first attempt secretly landed.
-    let retried = false;
+    // Phase 27/342: network cut retries over fetch (twice),
+    // same upload id — server dedupe, never a duplicate post.
+    let tries = 0;
     let file = null;
     try { file = form.get("file"); } catch (e) {}
     const fail = (err) => {
@@ -305,12 +291,11 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
       reject(err);
     };
     const fetchRetry = async () => {
-      if (retried) return;
-      retried = true;
-      onProgress(null);
-      // Phase 236: the fetch retry is bounded at 180 s (like the
-      // XHR) — a stalled connection must end in a "try again"
-      // state, never a hung "Uploading…" UI.
+      if (tries >= 2) return;
+      tries++;
+      onProgress(null, "retry");
+      await new Promise(r => setTimeout(r, 800 * tries));
+      // Phase 236: fetch retry bounded at 180 s, never hung.
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 180000);
       try {
@@ -330,6 +315,7 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
       } catch (e) {
         if (e && e.name === "AbortError")
           fail(uploadErr("Upload stalled — try again", "network", 0));
+        else if (tries < 2) fetchRetry();
         else fail(uploadErr("Couldn't reach the server — tap to retry", "network", 0));
       } finally { clearTimeout(timer); }
     };
@@ -401,19 +387,28 @@ async function shrinkForUpload(file) {
         i.onerror = rej;
         i.src = url;
       });
-      const MAX = 1600;
+      const MAX = 1920;
       const scale = Math.min(
         1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
-      if (scale >= 1) return file;
       const canvas = document.createElement("canvas");
       canvas.width = Math.round(img.naturalWidth * scale);
       canvas.height = Math.round(img.naturalHeight * scale);
-      canvas.getContext("2d").drawImage(
-        img, 0, 0, canvas.width, canvas.height);
-      const isPng = /png/i.test(file.type);
+      const cx = canvas.getContext("2d");
+      cx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      // Phase 342: a big PNG screenshot re-encodes as clear
+      // JPEG q88 (PNG stays only when it has transparency) —
+      // the multi-MB PNG was what the upload kept dying on.
+      let alpha = false;
+      try {
+        const d = cx.getImageData(0, 0, canvas.width,
+                                  canvas.height).data;
+        for (let i = 3; i < d.length; i += 1604)
+          if (d[i] < 250) { alpha = true; break; }
+      } catch (e) {}
+      const isPng = /png/i.test(file.type) && alpha;
       const blob = await new Promise(
         res => canvas.toBlob(res, isPng ? "image/png" : "image/jpeg",
-                             0.85));
+                             0.88));
       if (!blob || blob.size >= file.size) return file;
       const base = (file.name || "photo").replace(/\.\w+$/, "");
       return new File([blob], base + (isPng ? ".png" : ".jpg"),
@@ -731,8 +726,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=341"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=341")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=342"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=342")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -878,8 +873,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=341"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=341")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=342"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=342")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9614,6 +9609,15 @@ function composerStatus(msg) {
   const el = $("composer-status");
   if (el) el.textContent = msg || "";
 }
+// Phase 342 (owner): progress bar until the upload is done —
+// percent + stage, retry keeps it, error keeps it visible.
+function upBar(pct, label, cls) {
+  const fill = $("composer-progress-fill");
+  $("composer-progress").hidden = false;
+  fill.className = cls || "";
+  if (pct !== null) fill.style.width = pct + "%";
+  $("composer-progress-label").textContent = label;
+}
 let composerFile = null;
 let composerFiles = [];  // Phase 171: multi-pick album staging
 let composerUploadId = null;
@@ -9799,35 +9803,36 @@ $("composer-post").onclick = async () => {
       // Phase 171: album — stage each photo (Phase 287: no
       // screening, no post yet), then create one album post.
       btn.textContent = "Uploading…";
-      const bar = $("composer-progress"),
-            fill = $("composer-progress-fill"),
-            lab = $("composer-progress-label");
-      bar.hidden = false;
-      fill.classList.remove("busy", "done");
+      upBar(0, "Preparing…", "busy");
       const ids = [];
       for (let i = 0; i < composerFiles.length; i++) {
-        fill.style.width = Math.round(i / composerFiles.length * 100) + "%";
-        lab.textContent = "Uploading photo " + (i + 1) + "/" + composerFiles.length + "…";
-        btn.textContent = "Uploading photo " + (i + 1) + "/" + composerFiles.length + "…";
+        const n = composerFiles.length;
+        upBar(Math.round(i / n * 100),
+              "Preparing photo " + (i + 1) + "/" + n + "…", "busy");
         const form = new FormData();
         form.append("file", await shrinkForUpload(composerFiles[i]));
-        // Phase 204: each staged album photo carries its own
-        // upload id — a network-level retry replays that photo's
-        // staged result instead of staging it twice.
-        const r = await apiFormProgress("/posts/upload-media", form, () => {}, newUploadId());
+        const r = await apiFormProgress("/posts/upload-media", form,
+          (pct, stage) => {
+            if (stage === "retry")
+              upBar(null, "Connection cut — retrying…", "busy");
+            else if (pct === null)
+              upBar(null, "Posting photo " + (i + 1) + "/" + n + "…", "busy");
+            else {
+              const all = Math.round((i + pct / 100) / n * 100);
+              upBar(all, "Uploading photo " + (i + 1) + "/" + n +
+                    "… " + all + "%");
+              btn.textContent = "Uploading… " + all + "%";
+            }
+          }, newUploadId());
         ids.push(r.file_id);
       }
-      fill.style.width = "100%";
-      fill.classList.add("busy");
-      lab.textContent = "Posting…";
+      upBar(100, "Posting…", "busy");
       btn.textContent = "Sending… keep the app open";
       await api("/posts", { method: "POST",
         body: JSON.stringify({ type: "photo", caption: text,
                                media_file_ids: ids }) });
-      fill.classList.remove("busy");
-      fill.classList.add("done");
-      lab.textContent = "Posted ✓";
-      setTimeout(() => { bar.hidden = true; }, 3000);
+      upBar(100, "Posted ✓", "done");
+      setTimeout(() => { $("composer-progress").hidden = true; }, 3000);
       composerFiles = [];
       composerFile = null;
       composerUploadId = null;
@@ -9840,29 +9845,21 @@ $("composer-post").onclick = async () => {
       }
     } else if (composerFile) {
       btn.textContent = "Uploading…";
+      upBar(0, "Preparing…", "busy");
       const form = new FormData();
       form.append("file", await shrinkForUpload(composerFile));
       form.append("caption", text);
-      // Phase 83 (owner): a visible progress bar, not just the
-      // button text — real % while the bytes go up, an animated
-      // "Posting…" state while the server finishes (Telegram
-      // send), then the outcome.
-      const bar = $("composer-progress"),
-            fill = $("composer-progress-fill"),
-            lab = $("composer-progress-label");
-      bar.hidden = false;
-      fill.classList.remove("busy", "done");
-      fill.style.width = "0%";
-      lab.textContent = "Uploading… 0%";
-      const res = await apiFormProgress("/posts/upload", form, pct => {
-        if (pct === null) {
-          fill.style.width = "100%";
-          fill.classList.add("busy");
-          lab.textContent = "Posting…";
+      upBar(0, "Uploading… 0%");
+      const res = await apiFormProgress("/posts/upload", form,
+        (pct, stage) => {
+        if (stage === "retry") {
+          upBar(null, "Connection cut — retrying…", "busy");
+          btn.textContent = "Retrying… keep the app open";
+        } else if (pct === null) {
+          upBar(100, "Posting…", "busy");
           btn.textContent = "Sending… keep the app open";
         } else {
-          fill.style.width = pct + "%";
-          lab.textContent = "Uploading… " + pct + "%";
+          upBar(pct, "Uploading… " + pct + "%");
           btn.textContent = "Uploading… " + pct + "%";
         }
       }, composerUploadId);
@@ -9870,15 +9867,13 @@ $("composer-post").onclick = async () => {
         // Phase 287: only videos answer 202 now — a photo posts
         // synchronously and lands in the else branch (Posted ✓,
         // then the Feed reload below shows it at once).
-        lab.textContent = "Processing video…";
+        upBar(100, "Processing video…", "busy");
         setStatus("Video received! It's being processed — the bot will message you when it's live in Videos.");
         composerStatus("Video received — the bot will message you when it's live in Videos.");
       } else {
-        fill.classList.remove("busy");
-        fill.classList.add("done");
-        lab.textContent = "Posted ✓";
+        upBar(100, "Posted ✓", "done");
       }
-      setTimeout(() => { bar.hidden = true; }, 3000);
+      setTimeout(() => { $("composer-progress").hidden = true; }, 3000);
       composerFile = null;
       composerFiles = [];
       composerUploadId = null;
@@ -9893,8 +9888,11 @@ $("composer-post").onclick = async () => {
       // Phase 123: the poll rides on text posts only.
       const body = { type: "text", caption: text };
       if (poll) body.poll = poll;
+      upBar(null, "Posting…", "busy");
       await api("/posts", { method: "POST",
         body: JSON.stringify(body) });
+      upBar(100, "Posted ✓", "done");
+      setTimeout(() => { $("composer-progress").hidden = true; }, 3000);
       clearComposerPoll();
     }
     $("composer-text").value = "";
@@ -9902,7 +9900,7 @@ $("composer-post").onclick = async () => {
     loadMe().catch(() => {});
     setBtnState(btn, "success");
   } catch (e) {
-    $("composer-progress").hidden = true;
+    upBar(null, "Not posted — tap Post to try again", "err");
     // Phase 236: a network death is never the member's internet —
     // say so and point at the retry (Post, attachment kept);
     // a 401 shows the sign-in overlay instead of the bare error.

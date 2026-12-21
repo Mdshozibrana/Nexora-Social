@@ -13,7 +13,7 @@ points, over balance, gate locked, second pending); admin list +
 decide (approve needs amount + currency, deducts points, notifies,
 audits; reject costs nothing; non-admin 403; paid only from
 approved); backup carries 35 tables incl. payout_requests with a
-restore round-trip; ?v=341 (x5), ?v=341 gone; client markers; the
+restore round-trip; ?v=342 (x5), ?v=342 gone; client markers; the
 monetization endpoint still works after the gate-helper refactor.
 """
 import hashlib
@@ -357,9 +357,9 @@ with TestClient(app) as c:
     print("backup restore round-trip: payout rows back identical OK")
 
     # ------------------------------------------------------------- client --
-    assert HTML.count("?v=341") == 5, HTML.count("?v=341")
+    assert HTML.count("?v=342") == 5, HTML.count("?v=342")
     assert "?v=126" not in HTML
-    assert "app.js?v=341" in HTML and "style.css?v=341" in HTML
+    assert "app.js?v=342" in HTML and "style.css?v=342" in HTML
     for marker in ("loadPayoutBox", "loadPayoutList", "loadPayouts",
                    "decidePayout", "markPayoutPaid", "payout-network",
                    "payout-address", "payout-points", "payout-request",
@@ -372,6 +372,6 @@ with TestClient(app) as c:
     for marker in ("topScroller", "pollBlock", "loadDrafts",
                    "renderPh", "goFeedTo", "loadTrending"):
         assert marker in JS, marker
-    print("client: ?v=341 + payout markers + 123-126 markers OK")
+    print("client: ?v=342 + payout markers + 123-126 markers OK")
 
 print("phase127: wallet + request + admin + backup + client OK")

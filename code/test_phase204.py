@@ -114,11 +114,11 @@ assert len(paths) == 237, len(paths)
 for want in ("/me/portfolio/cover/upload", "/me/portfolio/items/upload"):
     assert want in paths, want
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert HTML.count("?v=341") == 5, HTML.count("?v=341")
+assert HTML.count("?v=342") == 5, HTML.count("?v=342")
 assert "?v=20" + "5" not in HTML
-assert "app.js?v=341" in HTML and "games.js?v=341" in HTML
+assert "app.js?v=342" in HTML and "games.js?v=342" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=341" in BOT and "/?v=20" + "3" not in BOT
+assert "/?v=342" in BOT and "/?v=20" + "3" not in BOT
 print("1. routes + version OK")
 
 # --- 2. Portfolio cover upload: fresh from the gallery. ---------
@@ -302,7 +302,7 @@ assert JS.count("apiForm(") == 0, JS.count("apiForm(")  # dead helper removed Ph
 for m in ('apiFormProgress("/me/photo/upload", form,',
           'apiFormProgress("/me/cover/upload", form,',
           '"/designs/" + currentDesign.id + "/edit", form,',
-          '"/posts/upload-media", form, () => {}, newUploadId()',
+          '"/posts/upload-media", form,',
           'apiFormProgress("/me/portfolio/cover/upload"',
           'apiFormProgress("/me/portfolio/items/upload", form,'):
     assert m in JS, f"missing hardened call: {m}"
