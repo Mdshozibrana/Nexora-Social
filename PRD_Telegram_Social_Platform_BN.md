@@ -7873,3 +7873,9 @@ supported, graceful fallback). app.js 679,977 B
 214/215/216 feed-copy counts, 308/309/310 + 315
 idle-preload, 292 harness vidPreload slot; runtime
 restart resumed from .ok, sources unchanged).
+Live-verified: shell 5x ?v=340, /health 200, served
+index/app/style/games MD5s == repo, banners on,
+CSP frame-src 'self' + HSTS/Referrer/nosniff/noindex,
+admin sections 25, old service 503.
+Commit 50c50efe + this PRD commit. Code zip
+nexora-social-v340.zip delivered.
