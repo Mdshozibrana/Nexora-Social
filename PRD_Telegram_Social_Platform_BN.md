@@ -7908,5 +7908,12 @@ quality) — now re-encoded clear JPEG q88 up to
 1920px, PNG kept only with transparency. Network
 cut auto-retries twice over fetch, same upload id
 dedupe. app.js 679,586 B (414 B headroom; disclosed
-comment diet + stale-pin re-pins 33/83/204).
-Regression PENDING. Live PENDING.
+comment diet + stale-pin re-pins 33/83/204/243).
+Regression 329/329 (328 full pass + 243 rerun after
+re-pin; runtime restart resumed from .ok, sources
+unchanged). Live-verified: shell 5x ?v=342, /health
+200, served index/app/style/games MD5s == repo,
+admin sections 25, CSP frame-src 'self' + HSTS/
+Referrer/nosniff/noindex, old service 503.
+Commit 69bf14ae + this PRD commit. Code zip
+nexora-social-v342.zip delivered.
