@@ -7957,3 +7957,11 @@ Landed proof: real 1080x2400 multi-MB PNG posts
 locally (feed + status done), shield survives
 handler cancellation. app.js 679,346 B (654 B
 headroom; disclosed comment diet, anchors kept).
+Live-verified: shell 5x ?v=343, /health 200, served
+index/app/style/games MD5s == repo, upload-status
+endpoint live (401 unauthenticated), CSP frame-src
+'self' + HSTS/Referrer/nosniff/noindex, old service
+503. Regression 330/330 (328 full pass + 33/186
+rerun after disclosed stale-pin re-pins).
+Commit 11bb3a54 + this PRD commit. Code zip
+nexora-social-v343.zip delivered.
