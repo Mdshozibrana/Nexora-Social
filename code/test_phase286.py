@@ -17,7 +17,7 @@ re-activation. New tables announcements + announcement_reads
 Ceiling stays 680,000 (app.js 670,915 B).
 
 Checks:
-- 1. Version pins: ?v=338, routes 236, backup 69, health 338,
+- 1. Version pins: ?v=339, routes 236, backup 69, health 339,
    app.js < 680,000 (bytes AND chars), sprite 60.
 - 2. 286 markers: client rows/tabs/empty/admin form; server
    grouping/filters/announcements; CSS + 281 fixes + nesting 25.
@@ -120,19 +120,19 @@ UMA = H(2865, "Uma", "uma")
 ADMIN = H(777, "Owner")
 
 
-# --- 1. Version pins: ?v=338, routes 236, backup 69, health 338. --------
-assert HTML.count("?v=338") == 5, HTML.count("?v=338")
+# --- 1. Version pins: ?v=339, routes 236, backup 69, health 339. --------
+assert HTML.count("?v=339") == 5, HTML.count("?v=339")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=338") == 6, JS.count("?v=338")
+assert JS.count("?v=339") == 6, JS.count("?v=339")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=338"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=339"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=338" in HTML
-assert "style.css?v=338" in HTML
-assert _health_version() == 338, _health_version()
+assert "games.js?v=339" in HTML
+assert "style.css?v=339" in HTML
+assert _health_version() == 339, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 for _p in ("/admin/announcements", "/admin/announcements/{ann_id}",
@@ -146,7 +146,7 @@ assert "announcements" in _bnames and "announcement_reads" in _bnames
 assert len(JS) < 680000, len(JS)
 assert len(JS.encode("utf-8")) < 680000, len(JS.encode("utf-8"))
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=338, routes 236, backup 69, health 338, sprite 60 OK")
+print("1. version ?v=339, routes 236, backup 69, health 339, sprite 60 OK")
 
 # --- 2a. Client markers: grouped rows, tabs, empty, admin form. ---------
 NF = JS[JS.index("let notifCursor = null;"):
@@ -560,7 +560,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-286 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=338" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=339" in r.stdout, r.stdout
 assert "FAIL S1. loadNotifications renders" in r.stdout, r.stdout
 assert "FAIL S2. client markers" in r.stdout, r.stdout
 assert "FAIL S3. CSS rules" in r.stdout, r.stdout
@@ -569,7 +569,7 @@ print("4b. node harness fails on pre-286 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=338") == 5, html.count("?v=338")
+assert html.count("?v=339") == 5, html.count("?v=339")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-qr"' in html
@@ -583,7 +583,7 @@ assert 'id="saved-recent-wrap"' in html
 assert "Nothing saved yet" in html
 assert "Posts and videos you saved" in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=338") == 6, served_js.count("?v=338")
+assert served_js.count("?v=339") == 6, served_js.count("?v=339")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "qr-profile-card" in served_js
@@ -651,7 +651,7 @@ served_games = c.get("/webapp/games.js").text
 assert "const GQP_SCENES = {" in served_games
 assert 'sc.className = "gqp-scene";' in served_games
 assert "card.append(ic, nm, ds, pl, sc);" in served_games
-assert "games.js?v=338" in html
+assert "games.js?v=339" in html
 assert '<div class="gqp-map">' in html
 assert "gqp-mascot-spot" in html
 assert ".gqp-mascot-spot" in served_css

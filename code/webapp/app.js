@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=338");
+    const ok = await loadVendor("vendor/three/three.min.js?v=339");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=338");
+    const okGames = await loadVendor("games.js?v=339");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -714,8 +714,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=338"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=338")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=339"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=339")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -861,8 +861,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=338"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=338")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=339"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=339")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1251,15 +1251,6 @@ function icon(n) {
     '"></use></svg>';
 }
 // Phase 160: ONE shared verified-name fit for the whole app
-// (owner: "সবখানেই এই নিয়ম এপ্লাই করো"). Every name + tick
-// renders as a .vname line with a .vname-text span; this one
-// function shrinks the text until title + tick fit the line.
-// It starts at the name's normal size, steps down 0.5px at a
-// time while truncated, and never goes below the 12px floor
-// (at the floor the text ellipsizes — the tick is never
-// shrunk, wrapped or hidden). Re-fit after fonts load and
-// whenever the viewport changes, so a resize/rotation re-grows
-// names that fit again.
 const VNAME_FLOOR = 12;
 function fitVerifiedNames(root) {
   const scope = root || document;
@@ -5554,14 +5545,6 @@ function portfolioDropdownEl(userId, currentTab) {
   return wrap;
 }
 // Phase 216: the 10 visiting-card templates — the owner's 10
-// business-card references, rebuilt as CSS-only cards. Each
-// keeps its reference's palette, layout feel and typography
-// (serif vs sans, letterspacing, gold accents). The luxury
-// palettes are deliberately FIXED (dark/gold) — that IS the
-// design, not a theme violation. Name = the member's profile
-// name, role = the portfolio role; contact lines show ONLY
-// when the member filled them in — empty ones are hidden,
-// never filled with sample details.
 const CARD_DESIGNS = [
   { id: "jalilian-gold", name: "Jalilian Gold" },
   { id: "kaysa", name: "KAYSA" },
@@ -5793,15 +5776,6 @@ async function renderPortfolioTab(userId) {
   }
 }
 // Pickers — everything comes from the member's own content:
-// their post photos (cover + project thumbnails), their posts
-// (post samples) and the public Design gallery (design samples).
-// Phase 204 (owner): the portfolio pickers are GONE — cover
-// and work samples come FRESH from the phone gallery now, not
-// from previous posts/designs. The editor below opens a file
-// input and uploads through /me/portfolio/cover/upload and
-// /me/portfolio/items/upload (shrink + progress + retry, like
-// every other upload point). portfolioPickPhotos,
-// portfolioPickPosts and portfolioPickDesigns were deleted here.
 async function openPortfolioEditor() {
   const box = $("profile-box");
   if (!box || !me) return;
@@ -7563,14 +7537,6 @@ async function loadSettings() {
   const seq = ++settingsLoadSeq;
   monetizationData = monetizationError = monetizationPromise = null;
   // Phase 200 (owner bug, Nov 27): the first paint is never the
-  // half-built section stack. The sections used to be appended to
-  // the visible box one by one while their fetches resolved, so
-  // the member watched the raw stacked sections pile up for 1–2 s
-  // before the hub replaced them. Now the first paint is the
-  // skeleton — or the cached hub on a repeat open — and the
-  // sections are built in a hidden, attached container (the
-  // builders that look their targets up by id need the nodes in
-  // the document) and only surface as the hub at the end.
   const cached = settingsCacheRead();
   if (cached) {
     settingsHubUser = { first_name: cached.name,
@@ -9971,6 +9937,47 @@ $("nav-games").onclick = () => showView("games");
 $("nav-tasks").onclick = () => showView("tasks");
 $("nav-ranks").onclick = () => showView("leaderboard");
 $("nav-me").onclick = () => { if (me) openProfile(me.telegram_id); };
+// Phase 339: desktop rails. Buttons reuse bottom-nav actions;
+// right rail loads real suggestions + trending tags once,
+// only on wide screens (CSS hides rails below 1024px).
+let deskLoaded = false;
+function loadDeskRails() {
+  if (deskLoaded || window.innerWidth < 1024) return;
+  deskLoaded = true;
+  api("/suggested-users?limit=5").then(d => {
+    const box = $("desk-suggest"); if (!box) return;
+    box.innerHTML = "";
+    (d.users || []).forEach(u => {
+      u.verified = u.is_verified;
+      const sub = (u.username ? "@" + String(u.username)
+        .replace(/^@+/, "") + " · " : "") +
+        (u.reason || (u.followers + " followers"));
+      box.appendChild(personRow(u, sub,
+        () => openProfile(u.telegram_id)));
+    });
+    if (!(d.users || []).length)
+      box.innerHTML = "<p class=\"hint\">No suggestions yet.</p>";
+  }).catch(() => { const b = $("desk-suggest");
+    if (b) b.innerHTML = "<p class=\"hint\">Could not load.</p>"; });
+  api("/trending/hashtags").then(d => {
+    const box = $("desk-tags"); if (!box) return;
+    (d.hashtags || []).slice(0, 8).forEach(h => {
+      const chip = document.createElement("button");
+      chip.className = "chip trend-tag";
+      chip.textContent = "#" + h.tag + " · " + h.count;
+      chip.onclick = () => searchTag(h.tag);
+      box.appendChild(chip);
+    });
+    if (!(d.hashtags || []).length)
+      box.innerHTML = "<p class=\"hint\">No trending tags yet.</p>";
+  }).catch(() => {});
+}
+document.querySelectorAll("[data-nav]").forEach(b =>
+  b.onclick = () => $(b.dataset.nav).click());
+$("desk-search").onclick = () => showView("search");
+$("desk-trend").onclick = () => showView("trending");
+window.addEventListener("resize", loadDeskRails);
+loadDeskRails();
   $("hero-search").onclick = () => showView("search");
   $("trend-refresh").onclick = () => loadTrending();
 $("vtab-explore").onclick = () => setVTab("explore");
@@ -10077,14 +10084,6 @@ loadMe().then(bootOk).catch((err) => {
   }, 2000);
 });
 // Phase 76 (owner screenshot: every image on the site broken
-// after a slow first open, while the data itself loaded fine):
-// the WebView never retries a failed image, so one cold-start
-// hiccup left the whole gallery broken until a manual reload.
-// Any /media image or video that fails now retries itself with
-// a short pause and a cache-buster, up to three times.
-// Phase 189: when the retries are spent the image is not left
-// as a zero-height hole - mark .design-media so the card keeps
-// its shape (CSS min-height) and shows its tap-to-retry button.
 function markDesignImgFailed(t) {
   const media = t.closest ? t.closest(".design-media") : null;
   if (media) media.classList.add("design-img-failed");
@@ -10987,13 +10986,6 @@ function designCard(d) {
   retry.addEventListener("pointerup", e => e.stopPropagation());
   media.append(img, shield, retry);
   // Phase 202 (owner: card text + icons take too much space, the
-  // designs look bad): the grid card is image-only now — no prompt
-  // text, no meta row below the image. The full prompt lives in the
-  // detail sheet (tap the design). Like + views ride as small glass
-  // chips over the image's bottom corners — one compact row, same
-  // height (Phase 225); the like keeps an invisible 44px hit zone
-  // (Phase 99) and its data-did so paintDesignLike
-  // still finds it, and the views chip keeps data-dviews.
   const like = document.createElement("button");
   like.className = "design-like design-ov-like" +
     (d.liked ? " liked" : "");
@@ -11022,15 +11014,6 @@ function designCard(d) {
   // would otherwise open the sheet.
   attachLongPress(el, () => showDesignPop(d, el));
   // Phase 211: remember the pressed design — see
-  // designPressed above. The like/retry buttons stop
-  // pointerdown propagation, so pressing one never arms
-  // a card tap.
-  // Phase 244 (owner: tapping react opened the whole design):
-  // the press origin is remembered in the CAPTURE phase — a
-  // tap starting on the button but lifting off it retargets
-  // the click to the card's media, invisible to the guard
-  // below. Capture runs before the button swallows the
-  // press; designPressed refreshes on every press.
   el.addEventListener("pointerdown", e => {
     designPressed = d;
     designPressOnBtn = !!(e.target && e.target.closest &&
@@ -11239,15 +11222,6 @@ function openDesignSheet(d) {
   const dsImg = $("ds-img");
   delete dsImg.dataset.mtok; delete dsImg.dataset.mr;
   // Phase 211: thumb first, then the full size. The 480px
-  // thumb is already cached from the grid, so the sheet
-  // shows the TAPPED design instantly. Before this, the
-  // sheet kept the previous design's full image until the
-  // new full-size file arrived — the user literally saw
-  // another design first. The full size swaps in when its
-  // preload arrives; the token + id guards keep a stale
-  // preload from overwriting a newer design (and the
-  // thumb stays up if the full size ever fails — the
-  // right design at lower resolution beats a broken one).
   dsImg.src = mediaUrl(d.image_file_id, {thumb: true});
   const fullToken = ++dsFullSeq;
   const full = new Image();

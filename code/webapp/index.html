@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-xfg0.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=338">
-<link rel="preload" as="script" href="app.js?v=338">
+<link rel="stylesheet" href="style.css?v=339">
+<link rel="preload" as="script" href="app.js?v=339">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -1165,6 +1165,34 @@
   <button id="nav-me"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg><span>Me</span></button>
 </nav>
 
+<!-- Phase 339: desktop rails, wide screens only (CSS hides
+     them below 1024px; phone layout unchanged). Left menu
+     reuses the bottom-nav actions; right rail is real
+     suggested people + trending tags, loaded by
+     loadDeskRails() in app.js. -->
+<aside id="desk-left" class="desk-rail" aria-label="Main menu">
+  <div class="desk-logo">Nexora Social</div>
+  <button id="desk-search" class="desk-btn" type="button"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg><span>Search</span></button>
+  <button class="desk-btn" type="button" data-nav="nav-feed"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg><span>Feed</span></button>
+  <button class="desk-btn" type="button" data-nav="nav-videos"><svg class="ic" aria-hidden="true"><use href="#ic-film"/></svg><span>Videos</span></button>
+  <button class="desk-btn" type="button" data-nav="nav-design"><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg><span>Design</span></button>
+  <button class="desk-btn" type="button" data-nav="nav-games"><svg class="ic" aria-hidden="true"><use href="#ic-gamepad"/></svg><span>Games</span></button>
+  <button class="desk-btn" type="button" data-nav="nav-tasks"><svg class="ic" aria-hidden="true"><use href="#ic-star"/></svg><span>Tasks</span></button>
+  <button class="desk-btn" type="button" data-nav="nav-ranks"><svg class="ic" aria-hidden="true"><use href="#ic-trophy"/></svg><span>Ranks</span></button>
+  <button class="desk-btn" type="button" data-nav="nav-me"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg><span>Me</span></button>
+</aside>
+<aside id="desk-right" class="desk-rail" aria-label="Suggestions and trending">
+  <div class="desk-card">
+    <h3>Suggested for you</h3>
+    <div id="desk-suggest"><p class="hint">Loading…</p></div>
+  </div>
+  <div class="desk-card">
+    <h3>Trending tags</h3>
+    <div id="desk-tags"></div>
+    <button id="desk-trend" class="desk-btn" type="button"><svg class="ic" aria-hidden="true"><use href="#ic-trending-up"/></svg><span>See trending</span></button>
+  </div>
+</aside>
+
 <!-- Phase 56 fix: the options sheet must live at body level.
      It used to sit INSIDE #view-videos, so on every other view
      (Feed, profiles, Saved…) the section's display:none hid the
@@ -1227,8 +1255,8 @@ window.__nxBootWatchdog = setTimeout(function () {
 }, 60000);
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=338"></script>
-<!-- Phase 308: vendor/three/three.min.js?v=338 + games.js?v=338
+<script src="app.js?v=339"></script>
+<!-- Phase 308: vendor/three/three.min.js?v=339 + games.js?v=339
      load lazily on first Games open (or idle preload) via
      ensureGamesAssets() in app.js - not eager script tags. -->
 </body>

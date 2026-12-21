@@ -7822,3 +7822,25 @@ respected. Neighbours preserved: mascot, slim sidebar,
 banner carousel, comment sheet, Nexora Hole. app.js
 679,899 B (101 B headroom; disclosed comment diet).
 Regression 325/325 (318 first pass; 7 stale-pin/date fixes rerun green). Live: shell 5x ?v=338, /health 200, served MD5s == repo, banners on, admin 25, old service 503.
+
+## Phase 339 — Desktop wide layout (?v=339)
+
+Owner approved the first desktop mockup Dec 21, 2026
+(3-column: left menu, centre banner+Feed, right
+suggestions/trending; phone unchanged). Wide screens
+(>=1024px): left rail menu (Search, Feed, Videos,
+Design, Games, Tasks, Ranks, Me — reusing the bottom-nav
+actions, active state follows the view), centre column
+max-width 680px with banner + feed, right rail with real
+suggested people (rows open profiles) and real trending
+hashtags (chips search the tag, See trending opens
+Trending). Bottom nav hides on wide screens; tablet
+(768-1023px) centres the column and the bottom nav.
+Phone layout below 768px unchanged. Rails sit under
+Videos/game/entry overlays; mascot, free-drag sidebar,
+banner carousel, comment sheet and DM composer keep
+their behaviour (composer/sheet centred on wide).
+app.js 677,583 B (disclosed comment diet, anchors kept),
+style.css 358,853 B. Regression 326/326 first full pass
+(one pre-existing stale feedRetry pin in test_phase338 +
+phase338_proof re-pinned to the actual call form).

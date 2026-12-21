@@ -342,17 +342,17 @@ assert r.status_code == 200, r.text
 print("6. initData 1h window enforced OK")
 
 # --- 7. Version pins + routes + backup + health. --------------------------
-assert HTML.count("?v=338") == 5, HTML.count("?v=338")
+assert HTML.count("?v=339") == 5, HTML.count("?v=339")
 assert "?v=27" + "0" not in HTML
-assert "app.js?v=338" in HTML and "games.js?v=338" in HTML
-assert "style.css?v=338" in HTML
-assert 'menu_url.rstrip("/") + "/?v=338"' in BOT
+assert "app.js?v=339" in HTML and "games.js?v=339" in HTML
+assert "style.css?v=339" in HTML
+assert 'menu_url.rstrip("/") + "/?v=339"' in BOT
 assert ("/?v=22" + "9") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 338, _health_version()
-print("7. version ?v=338, routes 236, backup 69, health 230 OK")
+assert _health_version() == 339, _health_version()
+print("7. version ?v=339, routes 236, backup 69, health 230 OK")
 
 # --- 8. Node harness: positive + negative control. ------------------------
 r = subprocess.run(["node",
@@ -385,7 +385,7 @@ print("8b. node harness fails on pre-229 files OK")
 
 # --- 9. Served assets: version + markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=338") == 5, html.count("?v=338")
+assert html.count("?v=339") == 5, html.count("?v=339")
 assert "?v=27" + "0" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function mediaUrl", "sessionExpired", "mediaBust",
@@ -396,7 +396,7 @@ css = c.get("/webapp/style.css").content
 assert css == open(os.path.join(
     ROOT, "code/webapp/style.css"), "rb").read(), \
     "no CSS change in 229 — served bytes must equal local"
-print("9. served assets ?v=338 + markers OK")
+print("9. served assets ?v=339 + markers OK")
 
 print("PHASE 229 OK (media token out of URLs, PIN bound to pin_hash, "
       "initData 1h)")

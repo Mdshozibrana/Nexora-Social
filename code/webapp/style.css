@@ -5757,3 +5757,69 @@ body.chat-open #view-chat .chat-bar {
   .actions button, .chip, .cmt-emoji, .cmt-send,
   .reel-act button, .trend-tag { transition: none; }
 }
+
+/* Phase 339 — Desktop wide layout. Phone layout unchanged:
+   rails hidden below 1024px, tablet centres the column,
+   wide screens get left menu + centre + right rail.
+   Solid colours only at EOF; themed selectors where needed. */
+.desk-rail { display: none; }
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  #app-scroll > *:not(.hero) { max-width: 680px;
+    margin-left: auto; margin-right: auto; }
+  .bottom-nav { left: max(8px, calc(50% - 340px));
+    right: max(8px, calc(50% - 340px)); }
+}
+@media (min-width: 1024px) {
+  #app-scroll { left: 248px; right: 328px;
+    padding: 0 24px 48px; }
+  #app-scroll > *:not(.hero) { max-width: 680px;
+    margin-left: auto; margin-right: auto; }
+  #app-scroll .hero { margin-left: -24px; margin-right: -24px; }
+  .bottom-nav { display: none; }
+  .desk-rail { display: flex; flex-direction: column;
+    position: fixed; top: 0; bottom: 0; z-index: 40;
+    padding: 20px 16px; overflow-y: auto;
+    background: var(--t-bg, #F6F1E7);
+    color: var(--ink, #3A2E33); }
+  html[data-theme] .desk-rail {
+    background: var(--t-bg, #F6F1E7);
+    color: var(--ink, #3A2E33); }
+  #desk-left { left: 0; width: 248px; gap: 4px;
+    border-right: 1px solid var(--t-line, rgba(58,46,51,.12)); }
+  #desk-right { right: 0; width: 328px; gap: 16px;
+    border-left: 1px solid var(--t-line, rgba(58,46,51,.12)); }
+  .desk-logo { font-size: 22px; font-weight: 600;
+    margin: 4px 8px 16px; }
+  .desk-btn { display: flex; align-items: center; gap: 12px;
+    width: 100%; text-align: left; padding: 12px;
+    border: 0; border-radius: 12px; font-size: 16px;
+    background: transparent; color: var(--ink, #3A2E33);
+    cursor: pointer; }
+  html[data-theme] .desk-btn { background: transparent;
+    color: var(--ink, #3A2E33); }
+  .desk-btn:hover { background: var(--t-chip, #E7F3FB); }
+  html[data-theme] .desk-btn:hover {
+    background: var(--t-chip, #E7F3FB); }
+  body:has(#nav-feed.active) .desk-btn[data-nav="nav-feed"],
+  body:has(#nav-videos.active) .desk-btn[data-nav="nav-videos"],
+  body:has(#nav-design.active) .desk-btn[data-nav="nav-design"],
+  body:has(#nav-games.active) .desk-btn[data-nav="nav-games"],
+  body:has(#nav-tasks.active) .desk-btn[data-nav="nav-tasks"],
+  body:has(#nav-ranks.active) .desk-btn[data-nav="nav-ranks"],
+  body:has(#nav-me.active) .desk-btn[data-nav="nav-me"] {
+    background: var(--t-chip, #BFE6FA); font-weight: 600; }
+  .desk-card { background: var(--t-card, #FFFBFC);
+    border-radius: 12px; padding: 14px; }
+  html[data-theme] .desk-card {
+    background: var(--t-card, #FFFBFC); }
+  .desk-card h3 { margin: 0 0 10px; font-size: 16px;
+    font-weight: 600; }
+  #desk-tags { display: flex; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 8px; }
+  #desk-suggest .card { margin: 0 0 8px; }
+  #mascot-wrap { right: 340px; }
+  body.chat-open #view-chat .chat-bar { left: 272px;
+    right: 352px; bottom: calc(12px + var(--kb, 0px)); }
+  .cmt-panel { left: 0; right: 0; margin: 0 auto;
+    width: 640px; max-width: 92vw; }
+}
