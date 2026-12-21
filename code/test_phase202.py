@@ -303,9 +303,11 @@ assert r.status_code == 200 and r.content == ORIG_JPEG, r.status_code
 print("Range + w OK (thumb skipped, original streamed)")
 
 # Undecodable upstream falls back to the original bytes.
+# Phase 340: w=481 (uncached width) — w=480 now serves the
+# server thumb cache for this immutable file_id.
 STREAM_BODY["data"] = b"not-an-image"
 try:
-    r = c.get("/media/DESIGN_GOOD?w=480", headers={"X-Media-Token": token})
+    r = c.get("/media/DESIGN_GOOD?w=481", headers={"X-Media-Token": token})
     assert r.status_code == 200 and r.content == b"not-an-image", r.text
 finally:
     STREAM_BODY["data"] = ORIG_JPEG
@@ -319,16 +321,16 @@ assert r.status_code == 404, r.status_code
 print("thumb auth OK (401 without token, 404 for dead file)")
 
 # --- 6. Version, routes, backup ------------------------------------
-assert "app.js?v=339" in HTML
+assert "app.js?v=340" in HTML
 assert ("?v=20" + "4") not in HTML
-assert "style.css?v=339" in HTML
-assert "games.js?v=339" in HTML
+assert "style.css?v=340" in HTML
+assert "games.js?v=340" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 237, len(paths)
 assert "/media/{file_id}" in paths
 assert "/designs" in paths
-assert _health_version() == 339, _health_version()
+assert _health_version() == 340, _health_version()
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("version + routes + backup OK (191 routes, 55 tables, ?v=339)")
+print("version + routes + backup OK (191 routes, 55 tables, ?v=340)")
 
 print("PHASE 202 OK")

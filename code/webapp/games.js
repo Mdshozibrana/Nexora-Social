@@ -6730,6 +6730,7 @@ registerGame({
       ovBody.textContent = "Score " + score + " · swallowed " +
         eaten + " · best " + best + " · +" + coins +
         " 🪙 (wallet " + wallet + ")";
+      if (window.nxHaptic) window.nxHaptic("win");  // Phase 340
       playBtn.textContent = "↻ Play again";
       overlay.hidden = false; hudSync();
     }

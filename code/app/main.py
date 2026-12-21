@@ -82,6 +82,12 @@ def _is_permission_error(exc):
 # Phase 130: process start time, for the System Health card.
 _STARTED_AT = time.time()
 
+# Phase 340: in-memory thumbnail cache (file_id, width) -> JPEG
+# bytes, ~48 MB cap, oldest evicted. Visibility is still
+# checked before any cache hit is served.
+_THUMB_CACHE = {}
+_THUMB_CACHE_BYTES = [0]
+
 # Phase 186 (RLS H4): the app role has no DDL — create_all() must
 # survive a permission refusal at boot (the owner connection
 # still runs it normally; a fresh database is bootstrapped by
@@ -13117,6 +13123,22 @@ async def media_proxy(file_id: str, request: Request):
                 raise HTTPException(404, "File not found")
     finally:
         clear_rls_context()
+    # Phase 340: serve a cached thumbnail without re-downloading
+    # the original from Telegram or re-encoding it.
+    _cw = None
+    if not request.headers.get("range"):
+        try:
+            _cw = int(request.query_params.get("w", "") or 0)
+        except (TypeError, ValueError):
+            _cw = None
+        if _cw is not None and not 240 <= _cw <= 1440:
+            _cw = None
+    if _cw is not None and (file_id, _cw) in _THUMB_CACHE:
+        _hit = _THUMB_CACHE.pop((file_id, _cw))
+        _THUMB_CACHE[(file_id, _cw)] = _hit  # refresh recency
+        return Response(content=_hit, media_type="image/jpeg",
+                        headers={"cache-control":
+                                 "private, max-age=3600, immutable"})
     api = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
     async with httpx.AsyncClient(timeout=30) as client:
         try:
@@ -13161,7 +13183,9 @@ async def media_proxy(file_id: str, request: Request):
 
     # Phase 202 (owner: Design page loads slowly — the grid fetched
     # ~20 full-resolution Telegram files at once through this proxy):
-    # ?w=<240..1024> asks for a downscaled JPEG thumbnail instead of
+    # Phase 340: ?w up to 1440; feed asks 1080 at quality 88 so
+    # the copy never looks worse (owner condition), tap = original.
+    # ?w=<240..1440> asks for a downscaled JPEG thumbnail instead of
     # the original. The gallery grid uses it; the detail sheet and
     # downloads keep the full-size stream. Range requests (video
     # seeking) ignore w. A thumb is built only when the upstream
@@ -13175,7 +13199,7 @@ async def media_proxy(file_id: str, request: Request):
             thumb_w = int(request.query_params.get("w", "") or 0)
         except (TypeError, ValueError):
             thumb_w = None
-        if thumb_w is not None and not 240 <= thumb_w <= 1024:
+        if thumb_w is not None and not 240 <= thumb_w <= 1440:
             thumb_w = None
     if thumb_w is not None:
         try:
@@ -13197,7 +13221,9 @@ async def media_proxy(file_id: str, request: Request):
                     if _im.width > thumb_w:
                         _im.thumbnail((thumb_w, 1 << 30), _Image.LANCZOS)
                     _out = _BytesIO()
-                    _im.convert("RGB").save(_out, "JPEG", quality=78)
+                    _im.convert("RGB").save(
+                        _out, "JPEG",
+                        quality=88 if thumb_w >= 1080 else 78)
                     _thumb = _out.getvalue()
             except Exception:
                 _thumb = None
@@ -13205,6 +13231,13 @@ async def media_proxy(file_id: str, request: Request):
                 await resp.aclose()
                 await stream_client.aclose()
             if _thumb is not None:
+                _THUMB_CACHE[(file_id, thumb_w)] = _thumb
+                _THUMB_CACHE_BYTES[0] += len(_thumb)
+                while (_THUMB_CACHE_BYTES[0] > 48_000_000
+                       and len(_THUMB_CACHE) > 1):
+                    _old = next(iter(_THUMB_CACHE))
+                    _THUMB_CACHE_BYTES[0] -= len(
+                        _THUMB_CACHE.pop(_old))
                 return Response(content=_thumb, media_type="image/jpeg",
                                 headers={"cache-control":
                                          "private, max-age=3600, "

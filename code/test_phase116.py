@@ -133,12 +133,12 @@ with TestClient(app) as c:
                 "loadDesigns(false)"):
         assert bit in js, bit
     assert 'id="design-more"' in html, "button element must stay in DOM"
-    for asset in ("style.css?v=339", "app.js?v=339", "games.js?v=339"):
+    for asset in ("style.css?v=340", "app.js?v=340", "games.js?v=340"):
         assert asset in html, asset
     assert "loadRelatedDesigns" in js, "Phase 115 wiring gone"
     assert "loadMyQr" in js, "Phase 114 wiring gone"
     assert "showTaskAd" in js, "Phase 113 wiring gone"
     assert "openPhotoViewer" in js, "Phase 112 wiring gone"
-    print("client: seed, infinite scroll, Load More gone, ?v=339 OK")
+    print("client: seed, infinite scroll, Load More gone, ?v=340 OK")
 
 print("PHASE 116 OK")

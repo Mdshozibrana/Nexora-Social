@@ -7850,3 +7850,26 @@ CSP frame-src 'self' + HSTS/Referrer/nosniff/noindex,
 admin sections 25, banners on, old service 503.
 Commit 24cd3c32 + this PRD commit. Code zip
 nexora-social-v339.zip delivered.
+
+## Phase 340 — Smooth 2 pack (?v=340)
+
+Owner approved Dec 21, 2026 with condition: image
+resolution must not look worse. Feed photos now use a
+1080px quality-88 copy (above phone screen width);
+tap opens the original full resolution, original
+untouched, old posts keep working. Server thumbnail
+cap raised 1024 -> 1440, quality 88 at >=1080px, plus
+an in-memory thumbnail cache (~48 MB, visibility still
+checked before a hit). Idle preload after Feed: Games
+assets + Videos first page, so both tabs open
+instantly. Session feed cache (member + act-as keyed,
+10 min, cleared on logout) paints instantly on reopen,
+fresh fetch replaces it. Gentle Telegram haptics on
+like and game win. Owner addition Dec 21: auto
+fullscreen on open (expand + requestFullscreen where
+supported, graceful fallback). app.js 679,977 B
+(23 B headroom). Regression 327/327 (first pass
+323/327; stale pins re-pinned: 202 cache width,
+214/215/216 feed-copy counts, 308/309/310 + 315
+idle-preload, 292 harness vidPreload slot; runtime
+restart resumed from .ok, sources unchanged).

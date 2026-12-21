@@ -19,7 +19,7 @@ retry weight over 600; popup gap 10; similar bar radius 14 +
 margin 10, button padding 6 10, bold weight over 600; overlay
 chips pill radii; sheet action buttons base radius 10, no icon
 alignment; Close margin-top 10.
-1. Versions ?v=339, routes 236, backup 69, health 339, size ceiling.
+1. Versions ?v=340, routes 236, backup 69, health 340, size ceiling.
 2. Shell: design titles/labels are line icons or plain, sprite 60.
 3. Client JS: like buttons are icon("heart"), statuses plain,
    attach chip icon + text node, WhatsApp share text kept.
@@ -122,21 +122,21 @@ ADMIN = H(777, "Admin")
 PNG = ("poster.png", b"\x89PNG\r\n\x1a\n fakeimg", "image/png")
 
 
-# --- 1. Version pins: ?v=339, routes 236, backup 69, health 339. --------
-assert HTML.count("?v=339") == 5, HTML.count("?v=339")
+# --- 1. Version pins: ?v=340, routes 236, backup 69, health 340. --------
+assert HTML.count("?v=340") == 5, HTML.count("?v=340")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=339") == 6, JS.count("?v=339")
+assert JS.count("?v=340") == 6, JS.count("?v=340")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=339"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=340"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=339" in HTML
-assert "style.css?v=339" in HTML
-assert _health_version() == 339, _health_version()
+assert "games.js?v=340" in HTML
+assert "style.css?v=340" in HTML
+assert _health_version() == 340, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
-print("1. version ?v=339, routes 236, backup 69, health 339, size OK")
+print("1. version ?v=340, routes 236, backup 69, health 340, size OK")
 
 # --- 2. Shell: design titles/labels are icons or plain, sprite 60. ------
 assert '<h2 class="view-title"><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg> Design Gallery</h2>' in HTML
@@ -364,7 +364,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Design strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=339") == 5, html.count("?v=339")
+assert html.count("?v=340") == 5, html.count("?v=340")
 assert ("?v=27" + "0") not in html
 assert '<use href="#ic-palette"/></svg> Design Gallery</h2>' in html
 assert '<div class="ds-label">PROMPT</div>' in html

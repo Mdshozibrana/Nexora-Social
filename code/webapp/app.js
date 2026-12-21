@@ -5,6 +5,10 @@ const tg = (window.Telegram && window.Telegram.WebApp) || {
 };
 tg.ready();
 tg.expand();
+// Phase 340 (owner): auto fullscreen on open where the
+// client supports it; older clients keep expand() only.
+try { if (tg.requestFullscreen && !tg.isFullscreen)
+  tg.requestFullscreen(); } catch (e) {}
 // Phase 23: stop Telegram's sheet gestures from fighting the page's
 // own scrolling (Bot API 7.7+; older clients simply ignore this).
 if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
@@ -26,6 +30,9 @@ function mediaUrl(id, opts) {
   // once is why the Design page loaded slowly. The sheet and
   // downloads keep the full-size URL.
   if (opts && opts.thumb) u += "?w=480";
+  // Phase 340: feed copy is 1080px high quality (owner:
+  // resolution must not look worse); tap opens original.
+  if (opts && opts.feed) u += "?w=1080";
   if (opts && opts.bust) u += (u.includes("?") ? "&" : "?") + "b=" + (++mediaBust);
   return u;
 }
@@ -71,7 +78,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=339");
+    const ok = await loadVendor("vendor/three/three.min.js?v=340");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +90,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=339");
+    const okGames = await loadVendor("games.js?v=340");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -439,7 +446,17 @@ function popOnce(el) {
 // feed skeleton + retry, per-view scroll memory.
 const reducedMotion = () => !!(window.matchMedia &&
   matchMedia("(prefers-reduced-motion: reduce)").matches);
+// Phase 340: gentle Telegram haptics (like/win).
+function haptic(kind) {
+  try {
+    const h = tg.HapticFeedback; if (!h) return;
+    if (kind === "win") h.notificationOccurred("success");
+    else h.impactOccurred("light");
+  } catch (e) {}
+}
+window.nxHaptic = haptic;
 function heartBurst(btn) {
+  haptic("light");
   if (!btn || reducedMotion()) return;
   btn.classList.add("burst-host");
   for (let i = 0; i < 6; i++) {
@@ -714,8 +731,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=339"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=339")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=340"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=340")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -861,8 +878,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=339"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=339")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=340"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=340")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1500,7 +1517,7 @@ function albumFrame(p) {
   frame.className = "post-media";
   if (items.length <= 1) {
     const img = document.createElement("img");
-    img.src = mediaUrl(items[0].file_id, {thumb: true});
+    img.src = mediaUrl(items[0].file_id, {feed: true});
     img.loading = "lazy";
     img.alt = "photo";
     img.onclick = () => openPhotoViewer(items[0].file_id, "", items, 0);
@@ -1511,7 +1528,7 @@ function albumFrame(p) {
   track.className = "carousel-track";
   items.forEach((it, i) => {
     const img = document.createElement("img");
-    img.src = mediaUrl(it.file_id, {thumb: true});
+    img.src = mediaUrl(it.file_id, {feed: true});
     img.loading = "lazy";
     img.alt = "photo " + (i + 1);
     img.onclick = () => openPhotoViewer(it.file_id, "", items, i);
@@ -1952,10 +1969,36 @@ let suggestInserted = false;
 let suggestDismissed = false;
 let feedPostCount = 0;
 let feedSeq = 0;  // Phase 313: feed tab-switch sequence guard
+// Phase 340: session feed cache — reopen paints instantly,
+ // fresh fetch replaces it. Keyed to member + act-as, 10 min.
+function feedCachePaint() {
+  try {
+    const c = JSON.parse(sessionStorage.getItem("nx_feed_cache") || "null");
+    if (!c || !me || c.uid !== me.telegram_id ||
+        c.act !== actAsId() || Date.now() - c.ts > 600000 ||
+        !c.posts || !c.posts.length) return false;
+    const list = $("feed-list");
+    if (!list || list.querySelector(".post")) return false;
+    list.innerHTML = ""; feedPostCount = 0; suggestInserted = true;
+    c.posts.forEach(p => { list.appendChild(postCard(p));
+      feedPostCount += 1; });
+    feedCursor = c.cursor || null;
+    return true;
+  } catch (e) { return false; }
+}
+function feedCacheSave(posts, cursor) {
+  try {
+    if (!me) return;
+    sessionStorage.setItem("nx_feed_cache", JSON.stringify(
+      { uid: me.telegram_id, act: actAsId(), ts: Date.now(),
+        posts: posts.slice(0, 20), cursor: cursor || null }));
+  } catch (e) {}
+}
 async function loadFeed(reset) {
   // Phase 313 (audit): capture tab/cursor and a sequence number;
   // a slow earlier tab must never paint over a newer one.
   const seq = ++feedSeq;
+  if (reset && tab === "explore") feedCachePaint();
   if (reset) feedSkeleton();
   const myTab = tab;
   const myCursor = feedCursor;
@@ -1994,6 +2037,8 @@ async function loadFeed(reset) {
     }
     if (suggestSlot) loadSuggestedInto(suggestSlot);
     feedCursor = data.next_cursor;
+    if (reset && myTab === "explore")
+      feedCacheSave(data.posts, data.next_cursor);
     $("feed-more").hidden = !feedCursor;
     $("feed-empty").hidden = data.posts.length > 0 || !reset;
     if (myTab === "hashtags") {
@@ -2007,7 +2052,7 @@ async function loadFeed(reset) {
       const m = albumItems(p)[0];
       if (m && m.media_type !== "video") {
         const im = new Image();
-        im.src = mediaUrl(m.file_id, {thumb: true});
+        im.src = mediaUrl(m.file_id, {feed: true});
       }
     });
   } catch (e) {
@@ -4182,11 +4227,16 @@ async function loadSaved(more) {
 }
 // Phase 292: member reels only — YouTube Shorts removed from the
 // Videos page (owner, Dec 13). No interleave, no Shorts fetch.
+let vidPreload = null;  // Phase 340: idle-prefetched page 1
 async function loadVideos(reset) {
   try {
     const url = "/feed?type=video&tab=" + vtab +
       (reset || !vCursor ? "" : "&cursor=" + vCursor);
-    const data = await api(url);
+    let data = null;
+    if (reset && vtab === "explore" && vidPreload) {
+      data = await vidPreload; vidPreload = null;
+    }
+    if (!data) data = await api(url);
     if (reset) {
       $("video-list").querySelectorAll(".reel").forEach(r => reelObserver.unobserve(r));
       $("video-list").innerHTML = "";
@@ -4782,6 +4832,7 @@ function dataCard() {
       sessionStorage.removeItem("nx_entered");
       sessionStorage.removeItem("nx_actas");
       sessionStorage.removeItem("nx_actas_name");
+  sessionStorage.removeItem("nx_feed_cache");  // Phase 340
       entryMode = "login";
       paintEntry();
       setStatus("Your account has been deleted.");
@@ -10022,7 +10073,16 @@ function bootOk() {
   if (window.requestIdleCallback)
     requestIdleCallback(() => { ensureThree(); }, { timeout: 800 });
   else setTimeout(() => { ensureThree(); }, 800);
-  // Phase 315: games.js no longer preloads at idle.
+  // Phase 340: idle-preload Games assets + Videos page 1
+  // after Feed, so both tabs open instantly on tap.
+  const idlePreload = () => {
+    ensureGamesAssets();
+    if (!vidPreload) vidPreload =
+      api("/feed?type=video&tab=explore").catch(() => null);
+  };
+  if (window.requestIdleCallback)
+    requestIdleCallback(idlePreload, { timeout: 4000 });
+  else setTimeout(idlePreload, 3000);
 }
 function bootFailed(err) {
   // Phase 190: disarm watchdog.
