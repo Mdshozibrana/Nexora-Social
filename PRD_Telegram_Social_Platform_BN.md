@@ -7996,3 +7996,8 @@ disclosed stale-pin re-pins; runtime restart
 mid-run, resumed from .ok, sources unchanged).
 Live numbers in the follow-up PRD commit. Code
 zip nexora-social-v344.zip delivered.
+Live-verified: shell 5x ?v=344, /health 200,
+served index/app/style/games/studio MD5s == repo,
+admin sections 25, CSP frame-src 'self' +
+HSTS/Referrer/nosniff/noindex, old service 503.
+Commit 2c09e07e + this PRD commit.
