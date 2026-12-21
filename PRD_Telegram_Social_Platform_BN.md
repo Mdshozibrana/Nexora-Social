@@ -7888,3 +7888,8 @@ phone/tablet keep expand() only, no forced
 fullscreen. Desktop 3-column and phone layouts
 unchanged. app.js 679,985 B (15 B headroom;
 disclosed comment diet). Regression 328/328.
+Live-verified: shell 5x ?v=341, /health 200, served
+index/app/style/games MD5s == repo, banners on,
+CSP frame-src 'self' + HSTS/Referrer/nosniff/noindex,
+old service 503. Commit 1d44ac27 + this PRD commit.
+Code zip nexora-social-v341.zip delivered.
