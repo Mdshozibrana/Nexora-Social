@@ -2960,6 +2960,7 @@ registerGame({
       carStats: () => fdItem("models", garage.equip.models),
       honk, honks: () => honkCount,
       trafficState: () => traffic.map((v) => ({ lat: v.lat, z: v.z,
+        kind: v.kind, len: v.len,
         yieldT: v.yieldT, yieldLat: v.yieldLat })),
       drift: () => ({ drifting, points: driftPts }),
       carParts: () => jeep.children.length,
@@ -4893,7 +4894,7 @@ registerGame({
   id: "highway-drive", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#DFF4FC"/><path d="M6 22 Q32 8 58 22" fill="none" stroke="#0E7490" stroke-width="3"/><path d="M10 26 Q32 14 54 26" fill="none" stroke="#22D3EE" stroke-width="2.4"/><path d="M24 62 L30 34 h4 L40 62z" fill="#334155"/><line x1="32" y1="40" x2="32" y2="46" stroke="#22D3EE" stroke-width="2.2"/><line x1="32" y1="50" x2="32" y2="58" stroke="#22D3EE" stroke-width="2.6"/><path d="M18 44 a14 14 0 1 0 28 0" fill="none" stroke="#F8FAFC" stroke-width="4.4" stroke-linecap="round"/><path d="M20 46 h24" stroke="#F8FAFC" stroke-width="3.4" stroke-linecap="round"/><circle cx="32" cy="46" r="3.2" fill="#0E7490"/></svg>', name: "Highway Drive",
   title: "Highway Drive",
   desc: "Future EV 2040 — holographic cockpit, solar canopy highway, pod traffic.",
-  help: "WASD or arrow keys to drive. On your phone use the ◀ ▶ steer and GAS / BRAKE buttons. Overtake the pod traffic — solar canopy city, green towers and neon districts roll past for thousands of km.",
+  help: "WASD or arrow keys to drive. On your phone use the ◀ ▶ steer and GAS / BRAKE buttons. Overtake the pods, cars and big buses — solar canopy city, green towers and neon districts roll past for thousands of km.",
   start(stage, setScore) {
     if (typeof THREE === "undefined" || !window.WebGLRenderingContext) {
       const p = document.createElement("p");
@@ -4962,7 +4963,8 @@ registerGame({
     };
     // Collision: player vs traffic box (lateral + length overlap).
     const hwCollide = (pLat, pZ, tLat, tZ, tLen) =>
-      Math.abs(pLat - tLat) < 1.95 && Math.abs(pZ - tZ) < tLen / 2 + 2.3;
+      Math.abs(pLat - tLat) < (tLen > 8 ? 2.25 : 1.95) &&
+      Math.abs(pZ - tZ) < tLen / 2 + 2.3;
     // --- Phase 305: expert premium cockpit frame (pure) ---
     // Portrait phone proportions (mockup H): the old cockpit was
     // sized for landscape and cropped giant on a phone. Slim holo
@@ -5062,7 +5064,7 @@ registerGame({
     pClose.onclick = () => { panel.hidden = true; nxSet("nx_highway_help_seen", "1"); };
     panel.append(pTitle, pClose);
     [["W / ↑", "Gas"], ["S / ↓", "Brake / Reverse"], ["A D / ← →", "Steer"],
-     ["🛸 Pod traffic", "overtake, don't bump"],
+     ["🚌 Pods, cars & big buses", "overtake, don't bump"],
      ["📷 Camera", "cockpit / chase view"],
      ["🔥 Nitro", "Shift key or NITRO button"],
      ["💨 Near miss", "close overtake = +10 🪙"],
@@ -5814,7 +5816,91 @@ registerGame({
       }
       return wheels;
     };
+    // Phase 343 (owner): big buses in several colours join the
+    // Highway traffic. Generic bus (no brand logos), shared
+    // GEO.box/wheel geometry + cached materials, pooled like
+    // the pods/cars; 10.6 long vs ~4.6 cars, slower cruise.
+    // Owner pick Dec 21: all 8 colours — sky, coral, sun,
+    // mint double-decker, royal purple, orange, luxury
+    // white-navy, pink.
+    const BUS_STYLES = [
+      { name: "sky", col: 0x38BDF8 },
+      { name: "coral", col: 0xF2604C },
+      { name: "sun", col: 0xFACC15 },
+      { name: "double", col: 0x34D399, double: true },
+      { name: "royal", col: 0x7C3AED },
+      { name: "orange", col: 0xF97316 },
+      { name: "luxury", col: 0xF8FAFC, navy: true },
+      { name: "pink", col: 0xEC4899 },
+    ];
+    const BUS_COLS = BUS_STYLES.map((s) => s.col);
+    const buildBus = (h) => {
+      const style = BUS_STYLES[Math.floor(h * BUS_STYLES.length) %
+                               BUS_STYLES.length];
+      const col = style.col;
+      const paint = mat(col, 0.32, 0.3);
+      const white = mat(style.navy ? 0x1E3A8A : 0xF8FAFC, 0.4, 0.15);
+      const dark = mat(0x232A32, 0.65, 0.2);
+      const tm = tailMat();
+      const indMat = new THREE.MeshStandardMaterial(
+        { color: 0x7A4A08, emissive: 0xB45309,
+          emissiveIntensity: 0.25, roughness: 0.4 });
+      const grp = new THREE.Group();
+      const part = (material, x, y, z, sx, sy, sz) => {
+        const m = new THREE.Mesh(GEO.box, material);
+        m.position.set(x, y, z);
+        m.scale.set(sx, sy, sz);
+        grp.add(m);
+        return m;
+      };
+      const body = part(paint, 0, 1.78, 0, 2.55, 2.5, 10.6);
+      body.castShadow = true;
+      part(white, 0, 3.12, 0, 2.32, 0.26, 10.15);      // roof
+      part(dark, 0, 0.52, 0, 2.46, 0.6, 10.35);        // skirt
+      part(white, 0, 1.28, 0, 2.58, 0.22, 10.62);      // stripe
+      for (const s of [-1, 1]) {
+        part(glassMat, s * 1.285, 2.38, -0.25, 0.05, 0.95, 9.3);
+        for (let i = 0; i < 6; i++)                    // pillars
+          part(paint, s * 1.3, 2.38, -4.35 + i * 1.72,
+               0.06, 0.98, 0.18);
+        part(dark, s * 1.29, 0.62, 3.4, 0.06, 0.95, 1.5);
+        part(dark, s * 1.29, 0.62, -3.4, 0.06, 0.95, 1.5);
+        part(paint, s * 1.42, 2.62, 5.05, 0.08, 0.42, 0.3);
+        part(headMat, s * 0.82, 0.98, 5.32, 0.62, 0.3, 0.08);
+        part(indMat, s * 1.12, 0.98, 5.32, 0.24, 0.3, 0.08);
+        part(tm, s * 0.95, 1.05, -5.32, 0.42, 0.62, 0.08);
+        part(indMat, s * 1.18, 1.05, -5.32, 0.2, 0.62, 0.08);
+      }
+      part(glassMat, 0, 2.42, 5.31, 2.24, 1.02, 0.07); // windshield
+      part(glassMat, 0, 2.42, -5.31, 2.0, 0.9, 0.07);  // rear glass
+      part(cyanGlow, 0, 3.02, 5.32, 1.5, 0.24, 0.06);  // sign
+      part(dark, 0, 0.62, 5.33, 2.2, 0.42, 0.1);       // grille
+      part(dark, 0, 0.34, 5.3, 2.5, 0.3, 0.22);        // bumpers
+      part(dark, 0, 0.34, -5.3, 2.5, 0.3, 0.22);
+      part(white, 0, 0.78, -5.34, 0.72, 0.24, 0.05);   // plate
+      part(glassMat, 1.29, 1.55, 4.35, 0.05, 1.85, 0.95); // door
+      if (style.double) {  // mint double-decker upper deck
+        const upper = part(paint, 0, 3.62, -0.1, 2.5, 1.18, 10.25);
+        upper.castShadow = true;
+        part(white, 0, 4.32, -0.1, 2.3, 0.24, 9.9);
+        for (const s of [-1, 1]) {
+          part(glassMat, s * 1.265, 3.78, -0.35, 0.05, 0.72, 9.0);
+          for (let i = 0; i < 6; i++)
+            part(paint, s * 1.28, 3.78, -4.5 + i * 1.72,
+                 0.06, 0.74, 0.18);
+        }
+        part(glassMat, 0, 3.78, 5.04, 2.15, 0.74, 0.07);
+        part(glassMat, 0, 3.78, -5.24, 1.95, 0.7, 0.07);
+        part(cyanGlow, 0, 4.18, 5.05, 1.5, 0.2, 0.06);
+      }
+      const wheels = addWheels(grp, [-1.08, 1.08], [3.4, -3.4], 0.54);
+      return { group: grp, len: 10.6, wheels, tailMat: tm,
+               indMat, kind: "bus", col, style: style.name,
+               double: !!style.double, yieldLat: null,
+               yieldT: 0, baseSpeed: 20 };
+    };
     const buildVehicle = (kind, h) => {
+      if (kind === "bus") return buildBus(h);
       const col = CAR_COLS[Math.floor(h * CAR_COLS.length) % CAR_COLS.length];
       const tm = tailMat();
       const built = buildRealCar({
@@ -5830,7 +5916,8 @@ registerGame({
     const spawnTraffic = (absZ, far) => {
       spawnSeq++;
       const h = hwHash(spawnSeq * 613 + 7);
-      const kind = h < 0.62 ? "pod" : "car";
+      const kind = spawnSeq % 4 === 0 ? "bus"
+        : h < 0.62 ? "pod" : "car";
       let v = trafficPool.pop();
       if (!v || v.kind !== kind) {
         if (v) scene.remove(v.group);
@@ -5841,7 +5928,8 @@ registerGame({
                         : 65 + hwHash(spawnSeq * 271) * 190;
       v.lat = lane;
       v.z = absZ + ahead;
-      v.speed = (kind === "car" ? 27 : 23) + hwHash(spawnSeq * 173) * 10;
+      v.speed = kind === "bus" ? 19 + hwHash(spawnSeq * 173) * 6
+        : (kind === "car" ? 27 : 23) + hwHash(spawnSeq * 173) * 10;
       v.baseSpeed = v.speed;
       v.yieldLat = null;
       v.yieldT = 0;
@@ -6113,7 +6201,8 @@ registerGame({
       for (const v of traffic) {
         const dz = v.z - absZ;
         if (hornShouldYield(dz, v.lat - lateral)) {
-          v.yieldLat = hornYieldTarget(lateral, v.lat, -5.3, 5.3);
+          const yMax = v.kind === "bus" ? 4.1 : 5.3;
+          v.yieldLat = hornYieldTarget(lateral, v.lat, -yMax, yMax);
           v.yieldT = 4.5;
           yielded++;
         }

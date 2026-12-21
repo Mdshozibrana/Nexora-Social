@@ -2658,6 +2658,67 @@ def _dedupe_get(user_id, upload_id):
     return None
 
 
+# Phase 343: pending uploads — a photo job that outlives a
+# dropped WebView connection; the client polls the status
+# endpoint and recovers the landed post instead of re-uploading.
+_upload_pending = {}
+_upload_tasks = set()
+
+
+def _pending_mark(user_id, upload_id):
+    if upload_id:
+        _upload_pending[(user_id, upload_id)] = time.time()
+
+
+def _pending_clear(user_id, upload_id):
+    _upload_pending.pop((user_id, upload_id), None)
+
+
+def _pending_hit(user_id, upload_id):
+    if not upload_id:
+        return False
+    ts = _upload_pending.get((user_id, upload_id))
+    if ts and time.time() - ts < _UPLOAD_TTL:
+        return True
+    _pending_clear(user_id, upload_id)
+    return False
+
+
+async def _shielded_upload(user_id, upload_id, coro):
+    """Run the Telegram send + post creation as a task the
+    request handler merely awaits through a shield: if the
+    phone drops the connection mid-send, the job still lands
+    and the dedupe store holds the result for the poll."""
+    _pending_mark(user_id, upload_id)
+    task = asyncio.get_running_loop().create_task(coro)
+    _upload_tasks.add(task)
+    task.add_done_callback(_upload_tasks.discard)
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        raise
+    finally:
+        if task.done():
+            _pending_clear(user_id, upload_id)
+
+
+class _MemUpload:
+    """In-memory UploadFile stand-in: bytes are read in the
+    handler, so the background job never touches the request
+    spool after a disconnect."""
+    def __init__(self, filename, content_type, data):
+        self.filename = filename
+        self.content_type = content_type
+        self._data = data
+        self._sent = False
+
+    async def read(self, _n=-1):
+        if self._sent:
+            return b""
+        self._sent = True
+        return self._data
+
+
 def _dedupe_put(user_id, upload_id, status_code, body):
     if upload_id:
         # Second-pass audit (R4): expired entries used to keep their
@@ -2670,6 +2731,7 @@ def _dedupe_put(user_id, upload_id, status_code, body):
                 _upload_results.pop(k, None)
         _upload_results[(user_id, upload_id)] = (
             time.time(), status_code, body)
+        _pending_clear(user_id, upload_id)
 
 
 @app.post("/posts/upload-media")
@@ -2687,21 +2749,36 @@ async def upload_media_staged(file: UploadFile = File(...),
     hit = _dedupe_get(user.telegram_id, x_upload_id)
     if hit:
         return JSONResponse(status_code=hit[0], content=hit[1])
+    if _pending_hit(user.telegram_id, x_upload_id):
+        return JSONResponse(status_code=202,
+                            content={"status": "processing"})
     kind = tgupload.classify(file.content_type or "",
                              file.filename or "")
     if kind != "photo":
         raise HTTPException(
             400, "Albums hold photos — post a video on its own")
     _enforce_rate("upload", f"u{user.telegram_id}")
-    # Phase 287: album photos are Feed photos — no screening.
-    _tok = _upload_screen.set(False)
-    try:
-        kind, file_id = await _telegram_upload_or_400(user, file)
-    finally:
-        _upload_screen.reset(_tok)
-    body = {"file_id": file_id, "kind": kind}
-    _dedupe_put(user.telegram_id, x_upload_id, 200, body)
-    return body
+    data = await file.read()
+    mem = _MemUpload(file.filename, file.content_type, data)
+    author_id, send_chat = user.telegram_id, _send_chat_id(user)
+
+    async def _job():
+        import types as _types
+        who = _types.SimpleNamespace(
+            telegram_id=author_id,
+            _real_id=send_chat if send_chat != author_id else None)
+        # Phase 287: album photos are Feed photos — no screening.
+        _tok = _upload_screen.set(False)
+        try:
+            kind2, file_id = await _telegram_upload_or_400(who, mem)
+        finally:
+            _upload_screen.reset(_tok)
+        body = {"file_id": file_id, "kind": kind2}
+        _dedupe_put(author_id, x_upload_id, 200, body)
+        return body
+
+    return await _shielded_upload(user.telegram_id, x_upload_id,
+                                  _job())
 
 
 @app.post("/posts/upload")
@@ -2720,33 +2797,68 @@ async def upload_post(caption: str = Form(""),
     hit = _dedupe_get(user.telegram_id, x_upload_id)
     if hit:
         return JSONResponse(status_code=hit[0], content=hit[1])
+    if _pending_hit(user.telegram_id, x_upload_id):
+        return JSONResponse(status_code=202,
+                            content={"status": "processing"})
     _enforce_rate("upload", f"u{user.telegram_id}")
     # Phase 287: Feed photos skip screening (the same opt-out
     # designs use). The video job screens frames itself and never
     # reads this flag, so video screening is untouched.
     photo = tgupload.classify(file.content_type or "",
                               file.filename or "") == "photo"
-    if photo:
-        _tok = _upload_screen.set(False)
-        try:
-            kind, file_id = await _telegram_upload_or_400(
-                user, file, caption.strip()[:2000])
-        finally:
-            _upload_screen.reset(_tok)
-    else:
+    if not photo:
         kind, file_id = await _telegram_upload_or_400(
             user, file, caption.strip()[:2000])
-    if kind == "processing":
         body = {"status": "processing",
                 "detail": "Video received — it will appear in Videos "
                           "shortly, and the bot will message you"}
         _dedupe_put(user.telegram_id, x_upload_id, 202, body)
         return JSONResponse(status_code=202, content=body)
-    post, _, _ = register_post(db, user, kind, file_id,
-                               caption.strip()[:2000])
-    body = post_dict(db, post)
-    _dedupe_put(user.telegram_id, x_upload_id, 200, body)
-    return body
+    # Phase 343: read the bytes now, then send + register in a
+    # shielded job — a WebView drop during the Telegram send no
+    # longer cancels the post; the client polls the status
+    # endpoint and recovers the landed result.
+    data = await file.read()
+    mem = _MemUpload(file.filename, file.content_type, data)
+    author_id, send_chat = user.telegram_id, _send_chat_id(user)
+    cap = caption.strip()[:2000]
+
+    async def _job():
+        import types as _types
+        who = _types.SimpleNamespace(
+            telegram_id=author_id,
+            _real_id=send_chat if send_chat != author_id else None)
+        _tok = _upload_screen.set(False)
+        try:
+            kind, file_id = await _telegram_upload_or_400(
+                who, mem, cap)
+        finally:
+            _upload_screen.reset(_tok)
+        with rls_session(author_id) as jdb:
+            author = jdb.get(models.User, author_id)
+            post, _, _ = register_post(jdb, author, kind, file_id,
+                                       cap)
+            body = post_dict(jdb, post)
+        _dedupe_put(author_id, x_upload_id, 200, body)
+        return body
+
+    return await _shielded_upload(user.telegram_id, x_upload_id,
+                                  _job())
+
+
+@app.get("/posts/upload-status/{upload_id}")
+def upload_status(upload_id: str,
+                  user: models.User = Depends(current_user)):
+    """Phase 343: recovery poll after a network-level drop —
+    done (with the landed post body), pending, or missing."""
+    hit = _dedupe_get(user.telegram_id, upload_id)
+    if hit:
+        return {"state": "done", "status_code": hit[0],
+                "body": hit[1]}
+    if _pending_hit(user.telegram_id, upload_id):
+        return {"state": "pending"}
+    return JSONResponse(status_code=404,
+                        content={"state": "missing"})
 
 
 def _delete_post_cascade(db, p):

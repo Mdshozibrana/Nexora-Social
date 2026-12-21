@@ -83,20 +83,20 @@ ALICE = H(701, "Alice", "alice303")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=342") == 5, HTML.count("?v=342")
+assert HTML.count("?v=343") == 5, HTML.count("?v=343")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=342") == 6, JS.count("?v=342")
+assert JS.count("?v=343") == 6, JS.count("?v=343")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=342"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=343"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert _health_version() == 342, _health_version()
+assert _health_version() == 343, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 237, len(paths)
+assert len(paths) == 238, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=342, routes 236, backup 69, health 342 OK")
+print("1. version ?v=343, routes 236, backup 69, health 343 OK")
 
 # --- 2. Future EV cockpit + districts + canopy + pods ---------------------
 hw = GAMES[GAMES.index('id: "highway-drive"'):GAMES.index('// Built last')]
@@ -108,12 +108,12 @@ for marker in ("Future EV 2040", "const dashWhite = mat(0xF4F7F9",
                '"CHARGE "', "charge = Math.max(12, Math.min(98, charge))",
                "rearMirror", "solarMat", "lipGlow",
                'hwBiomeNum(km, "canopy")',
-               'kind === "pod"', 'const kind = h < 0.62 ? "pod" : "car"',
+               'kind === "pod"', 'const kind = spawnSeq % 4 === 0 ? "bus"',
                '"#67E8F9"', "HW_LABELS", "Solar Canopy City",
                "Night Neon District", 'createDriveAudio("ev")'):
     assert marker in hw, marker
 for banned in ("Mercedes", "BATTERY", "speedNeedle", "gaugeTex",
-               "leather", '"truck"', '"bus"'):
+               "leather", '"truck"'):  # "bus" allowed since Phase 343
     assert banned not in hw, banned
 assert "Phase 303: Highway Drive Future EV" in CSS
 assert ".hw-wrap .hw-gas { background: #0E7490;" in CSS
@@ -166,7 +166,7 @@ print("4b. node harness fails on pre-303 files OK")
 
 # --- 5. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=342") == 5
+assert html.count("?v=343") == 5
 served_games = c.get("/webapp/games.js").text
 assert "Future EV 2040" in served_games and "yokeRim" in served_games
 served_css = c.get("/webapp/style.css").text

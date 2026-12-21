@@ -24,7 +24,7 @@ challenge90 banner kept ch-banner. Fixed by a line-targeted swap;
 the diff was re-verified. Anchor banner replaces inside
 renderChallenge90() from now on.
 
-- 1. Versions ?v=342, routes 236, backup 69, health 342, size
+- 1. Versions ?v=343, routes 236, backup 69, health 343, size
    ceiling stays 640,000 (app.js ~635,600 B on disk), sprite 60.
    ?v=272 was never shipped (Phase 272 was an audit with no deploy).
 - 2. Journey Path markers (hero, sine, SVG spine, node states,
@@ -126,28 +126,28 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=342, routes 236, backup 69, health 342. --------
-assert HTML.count("?v=342") == 5, HTML.count("?v=342")
+# --- 1. Version pins: ?v=343, routes 236, backup 69, health 343. --------
+assert HTML.count("?v=343") == 5, HTML.count("?v=343")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=342") == 6, JS.count("?v=342")
+assert JS.count("?v=343") == 6, JS.count("?v=343")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=342"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=343"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=342" in HTML
-assert "style.css?v=342" in HTML
-assert _health_version() == 342, _health_version()
+assert "games.js?v=343" in HTML
+assert "style.css?v=343" in HTML
+assert _health_version() == 343, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 237, len(paths)
+assert len(paths) == 238, len(paths)
 assert "/services" in paths
 assert "/me/services" in paths
 assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=342, routes 236, backup 69, health 342, sprite 60 OK")
+print("1. version ?v=343, routes 236, backup 69, health 343, sprite 60 OK")
 
 # --- 2a. Journey Path markers. ---------------------------------------------
 # Hero: same data, restyled cream card (Weekly Challenge keeps ch-banner).
@@ -400,7 +400,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-276 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=342, 0x ?v=341" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=343, 0x ?v=342" in r.stdout, r.stdout
 assert "FAIL A7. Journey Path CSS" in r.stdout, r.stdout
 assert "FAIL C1c. Journey Path renders 90 nodes" in r.stdout, r.stdout
 assert "FAIL P1. 90 steps, 90 nodes" in r.stdout, r.stdout
@@ -409,14 +409,14 @@ print("4b. node harness fails on pre-276 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=342") == 5, html.count("?v=342")
+assert html.count("?v=343") == 5, html.count("?v=343")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'data-go="challenge90"' in html
 assert 'id="view-challenge90"' in html
 assert 'id="c90-box"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=342") == 6, served_js.count("?v=342")
+assert served_js.count("?v=343") == 6, served_js.count("?v=343")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "c90-path" in served_js

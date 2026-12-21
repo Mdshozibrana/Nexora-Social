@@ -7917,3 +7917,43 @@ admin sections 25, CSP frame-src 'self' + HSTS/
 Referrer/nosniff/noindex, old service 503.
 Commit 69bf14ae + this PRD commit. Code zip
 nexora-social-v342.zip delivered.
+
+## Phase 343 — Highway Drive buses (Dec 21, 2026)
+Owner: add big bus vehicles in several colours to
+Highway game; owner then picked all 8 mockup
+colours. Every 4th traffic spawn is now a big
+generic bus (no brand logos), 10.6 long vs ~4.6
+cars, in sky blue / coral red / sun yellow /
+mint double-decker (upper deck + windows) / royal
+purple / orange / luxury white-navy / pink, with
+window band + pillars,
+windshield, destination sign, door, head/tail/
+indicator lights, mirrors, bumpers, plate and
+big wheels; shared GEO.box/wheel geometry +
+cached materials, pooled like pods/cars, slower
+cruise (19-25 vs 23-37). Collision box widened
+for long buses (2.25), horn-yield clamp 4.1 keeps
+the wide body on the road; lanes, near-miss,
+drift, separate Highway wallet unchanged. Help
+copy names pods, cars and big buses. Disclosed
+stale-pin re-pins: 303 kind line + "bus" ban
+removed, 307 yield line. app.js unchanged size
+class (version tags only). Regression 330/330.
+
+Owner bug same evening: photo post STILL failed
+network-level after 342, bar empty white. Root
+causes fixed in 343: request held open through
+server->Telegram send (WebView drop cancelled the
+post) — now bytes read up front, send+register in
+a shielded job that survives disconnect, pending
+marker + GET /posts/upload-status/{id} recovery
+poll (routes 237->238, pins swept), sync 200
+unchanged when connection holds; picker File sent
+as-is for small/empty-MIME images — every image
+now materializes in memory (re-encode or byte
+copy); FormData reused across retries — fresh per
+attempt; busy/err bar at width 0 — fills 100%.
+Landed proof: real 1080x2400 multi-MB PNG posts
+locally (feed + status done), shield survives
+handler cancellation. app.js 679,346 B (654 B
+headroom; disclosed comment diet, anchors kept).

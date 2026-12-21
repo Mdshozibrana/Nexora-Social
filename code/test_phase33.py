@@ -33,17 +33,17 @@ MAIN = open("app/main.py").read()
 assert "async function shrinkForUpload" in JS
 assert "MAX = 1920" in JS
 assert "toBlob" in JS and "image/jpeg" in JS and "image/png" in JS
-# HEIC passes through (the server converts it); tiny files too.
+# HEIC passes through (the server converts it). Phase 343:
+# every image materializes in memory (no tiny-file pass-through).
 assert "heic|heif" in JS
-assert "700 * 1024" in JS
-# Any failure falls back to the untouched original.
-assert "catch (e) { return file; }" in JS
+assert "700 * 1024" not in JS
+assert "await file.arrayBuffer()" in JS
 # All three upload call sites route through the shrink.
 assert 'form.append("file", await shrinkForUpload(composerFile))' in JS
 assert 'fd.append("file", await shrinkForUpload(designFile))' in JS
 assert 'form.append("file", await shrinkForUpload(f))' in JS
 # Videos are never shrunk (non-image types return immediately).
-assert "!/^image\\//" in JS
+assert "/^image\\//.test(file.type" in JS  # 343 ext fallback
 print("shrink contract OK")
 
 # --- Phase 32 server routing still in place ---

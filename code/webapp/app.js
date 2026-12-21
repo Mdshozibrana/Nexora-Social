@@ -71,7 +71,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=342");
+    const ok = await loadVendor("vendor/three/three.min.js?v=343");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -83,7 +83,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=342");
+    const okGames = await loadVendor("games.js?v=343");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -290,6 +290,36 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
       logUploadFailure(uploadDiagEntry(path, err, file));
       reject(err);
     };
+    // Phase 343: fresh FormData per attempt (a reused one dies
+    // in some WebViews) + recovery poll: if the connection
+    // dropped during the server->Telegram send, the shielded
+    // job still lands — poll its status and take the result
+    // instead of re-uploading into the same drop.
+    const fresh = () => { const f = new FormData();
+      for (const [k, v] of form.entries()) f.append(k, v);
+      return f; };
+    const recover = async () => {
+      if (!uploadId || !/^\/posts\//.test(path)) return false;
+      for (let i = 0; i < 30; i++) {
+        onProgress(null, "posting");
+        try {
+          const r = await apiOnce(
+            "/posts/upload-status/" + uploadId,
+            { timeoutMs: 15000 });
+          if (r.state === "done") {
+            flushUploadFailures(); resolve(r.body || {});
+            return true;
+          }
+          if (r.state !== "pending") return false;
+        } catch (e) { if (e.status === 404) return false; }
+        await new Promise(r => setTimeout(r, 2000));
+      }
+      return false;
+    };
+    const onNet = async () => {
+      if (await recover()) return;
+      fetchRetry();
+    };
     const fetchRetry = async () => {
       if (tries >= 2) return;
       tries++;
@@ -304,7 +334,7 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
                      ...(pinToken ? { "X-Pin-Token": pinToken } : {}),
                      ...actAsHdr(path),
                      ...(uploadId ? { "X-Upload-Id": uploadId } : {}) },
-          body: form, signal: ctrl.signal });
+          body: fresh(), signal: ctrl.signal });
         let j = null;
         try { j = await res.json(); } catch (e) {}
         if (res.status >= 200 && res.status < 300) { flushUploadFailures(); resolve(j || {}); }
@@ -315,6 +345,7 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
       } catch (e) {
         if (e && e.name === "AbortError")
           fail(uploadErr("Upload stalled — try again", "network", 0));
+        else if (await recover()) return;
         else if (tries < 2) fetchRetry();
         else fail(uploadErr("Couldn't reach the server — tap to retry", "network", 0));
       } finally { clearTimeout(timer); }
@@ -339,10 +370,10 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
         fail(uploadErr("Your session expired — sign in again to post.", "session", 401));
       } else fail(uploadErr((j && j.detail) || ("API " + xhr.status), "server", xhr.status));
     };
-    xhr.onerror = () => fetchRetry();
+    xhr.onerror = () => onNet();
     xhr.timeout = 180000;
-    xhr.ontimeout = () => fetchRetry();
-    xhr.send(form);
+    xhr.ontimeout = () => onNet();
+    xhr.send(fresh());
   });
 }
 // Phase 236: one shared failure surface for every upload site.
@@ -375,10 +406,11 @@ function newUploadId() {
 // any failure falls back to the original file.
 async function shrinkForUpload(file) {
   try {
-    if (!file || !/^image\//.test(file.type || "")) return file;
+    const isImg = /^image\//.test(file.type || "")
+      || /\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name || "");
+    if (!file || !isImg) return file;
     if (/heic|heif/i.test(file.type)
         || /\.(heic|heif)$/i.test(file.name || "")) return file;
-    if (file.size <= 700 * 1024) return file;
     const url = URL.createObjectURL(file);
     try {
       const img = await new Promise((res, rej) => {
@@ -409,12 +441,23 @@ async function shrinkForUpload(file) {
       const blob = await new Promise(
         res => canvas.toBlob(res, isPng ? "image/png" : "image/jpeg",
                              0.88));
-      if (!blob || blob.size >= file.size) return file;
+      if (!blob || blob.size >= file.size) {
+        // Phase 343: in-memory copy, never the picker File.
+        const buf = await file.arrayBuffer();
+        return new File([buf], file.name || "photo.jpg",
+          { type: file.type || "image/jpeg" });
+      }
       const base = (file.name || "photo").replace(/\.\w+$/, "");
       return new File([blob], base + (isPng ? ".png" : ".jpg"),
                       { type: blob.type });
     } finally { URL.revokeObjectURL(url); }
-  } catch (e) { return file; }
+  } catch (e) {
+    try {
+      const buf = await file.arrayBuffer();
+      return new File([buf], file.name || "photo.jpg",
+        { type: file.type || "image/jpeg" });
+    } catch (e2) { return file; }
+  }
 }
 function setStatus(msg) { $("status").textContent = msg || ""; }
 // Phase 215 (owner): micro-interactions — one shared
@@ -726,8 +769,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=342"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=342")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=343"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=343")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -873,8 +916,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=342"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=342")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=343"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=343")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -2556,10 +2599,6 @@ async function loadHabits() {
   renderHabits(d);
 }
 // Phase 278: the Focus Cards week bar — seven Mon-Sun segments. A
-// segment is filled when that day falls inside the current streak
-// window (streak days ending today if ticked, else yesterday).
-// Derived from streak + ticked_today only — no new API; the
-// calendar view stays the exact tick record.
 function habitWeekFill(h) {
   const fill = [false, false, false, false, false, false, false];
   const s = h.streak || 0;
@@ -7081,10 +7120,6 @@ function diagCollect() {
   if (va0) { try { cs = getComputedStyle(va0); } catch (e) { cs = null; } }
   const bodyText = (document.body && document.body.innerText) || "";
   // Phase 274: the panel itself renders the label lines, so body
-  // innerText includes the panel's own text (the owner's second
-  // screenshot read every label as 2). Subtract the panel's own
-  // occurrences via diagEl (null before open) so a clean non-admin
-  // view reads 0 for every label.
   const panelText = (diagEl && diagEl.innerText) || "";
   const counts = {};
   DIAG_LABELS.forEach(l => {
@@ -8321,11 +8356,6 @@ function goFeedToFirstComment() {
   tick();
 }
 // Phase 279: Journey Map — daily tasks as stations on a winding
-// dotted path across an illustrated map. Scenes are tiny inline
-// SVG (no raster art). The mascot sits at the next station; the
-// gold trophy island ends the path and opens the Weekly Challenge
-// detail below. Presentation only: definitions, points, claim
-// flow, ad honesty unchanged.
 const TJM_X = [28, 72, 28, 72, 28, 50];
 const TJM_ROW_H = 176, TJM_H = 6 * TJM_ROW_H;
 const TJM_SCENES = {
@@ -8355,11 +8385,6 @@ function tjmPathPts() {
 }
 function tjmGo(t, btn, doClaim) {
   // Phase 279: station tap = the Phase 278 card tap, verbatim
-  // (pinned by test_phase124). Claimed stations go nowhere;
-  // check-in runs its claim; Follow scrolls to the people-to-follow
-  // card; Comments opens the first comment box; React opens the
-  // feed; Watch ad opens the ad flow (honestly unavailable while
-  // no provider is live).
   if (t.claimed) return;
   if (t.key === "checkin" && doClaim) { doClaim(); return; }
   if (t.key === "follow3") { goFeedTo("#suggest-card"); return; }
@@ -9016,11 +9041,6 @@ async function loadMyQrInto(boxId) {
     const card = document.createElement("div");
     card.className = "card qr-card";
     // Phase 284: the profile card paints at once from the boot-time
-    // `me`; a fresh /users fetch then refreshes the real stats, tick
-    // and handle in place. Never awaited — loadSettings awaits this
-    // loader, and a slow /users must not hold the Settings hub.
-    // Counts are never invented.
-    // --- profile card: tappable row + three stat pills (mockup #2). --
     const pc = document.createElement("div");
     pc.className = "qr-profile-card";
     const prow = document.createElement("button");
@@ -9240,10 +9260,6 @@ async function refreshMediaToken() {
   try { await mediaTokenRefresh; } finally { mediaTokenRefresh = null; }
 }
 // Phase 229 (audit #12b): initData now lives 1 hour — a member
-// who keeps the app open (or backgrounded) past the hour gets a
-// 401 from /auth, and no retry can fix it: Telegram only issues
-// fresh initData when the app opens. Say so plainly, once, with
-// a reload button (a reload re-injects fresh initData).
 let __nxSessionExpiredShown = false;
 function sessionExpired() {
   if (__nxSessionExpiredShown) return;
@@ -9615,7 +9631,7 @@ function upBar(pct, label, cls) {
   const fill = $("composer-progress-fill");
   $("composer-progress").hidden = false;
   fill.className = cls || "";
-  if (pct !== null) fill.style.width = pct + "%";
+  fill.style.width = (pct !== null ? pct : cls ? 100 : 0) + "%";
   $("composer-progress-label").textContent = label;
 }
 let composerFile = null;
@@ -9815,6 +9831,8 @@ $("composer-post").onclick = async () => {
           (pct, stage) => {
             if (stage === "retry")
               upBar(null, "Connection cut — retrying…", "busy");
+            else if (stage === "posting")
+              upBar(null, "Posting…", "busy");
             else if (pct === null)
               upBar(null, "Posting photo " + (i + 1) + "/" + n + "…", "busy");
             else {
@@ -9855,6 +9873,9 @@ $("composer-post").onclick = async () => {
         if (stage === "retry") {
           upBar(null, "Connection cut — retrying…", "busy");
           btn.textContent = "Retrying… keep the app open";
+        } else if (stage === "posting") {
+          upBar(null, "Posting…", "busy");
+          btn.textContent = "Posting… keep the app open";
         } else if (pct === null) {
           upBar(100, "Posting…", "busy");
           btn.textContent = "Sending… keep the app open";
@@ -12931,10 +12952,6 @@ async function loadAdminDesigns() {
   } catch (e) { box.textContent = "Could not load designs."; }
 }
 // Phase 224: the Admin overview — this week's Top posts & Top
-// members, the pending scheduled-posts list, and the Top-designs
-// summary (distinct-member counts from Phase 223), from the one
-// new endpoint GET /admin/overview. Tapping a top post opens it;
-// tapping a top member opens their profile.
 async function loadAdminOverview() {
   try {
     const o = await api("/admin/overview");
@@ -14971,10 +14988,6 @@ $("ann-save").onclick = async () => {
 $("ann-cancel").onclick = () => annFillForm(null);
 // --- ads --
 // Phase 298 (owner, Dec 14): AdsGram ad removed from the Videos page.
-// The SDK is no longer loaded and no interstitial fires on Videos.
-// adController stays null so the Tasks "Watch ad" button (showTaskAd
-// below) honestly reports ads unavailable while no provider is live
-// (Phase 180); /ads/shown stays 410 server-side.
 let adController = null;
 // Phase 113 (owner): the ad task's explicit "Watch ad" button. Unlike
 // the once-per-session auto ad above, this is user-initiated, so it
