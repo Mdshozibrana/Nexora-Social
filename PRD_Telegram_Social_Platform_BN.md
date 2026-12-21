@@ -7844,3 +7844,9 @@ app.js 677,583 B (disclosed comment diet, anchors kept),
 style.css 358,853 B. Regression 326/326 first full pass
 (one pre-existing stale feedRetry pin in test_phase338 +
 phase338_proof re-pinned to the actual call form).
+Live-verified: shell 5x ?v=339, /health 200, served
+index/app/style/games MD5s == repo, rails markup served,
+CSP frame-src 'self' + HSTS/Referrer/nosniff/noindex,
+admin sections 25, banners on, old service 503.
+Commit 24cd3c32 + this PRD commit. Code zip
+nexora-social-v339.zip delivered.
