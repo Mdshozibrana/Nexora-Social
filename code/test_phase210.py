@@ -305,17 +305,17 @@ for k in ("pin_hash", "pin_set", "pin_locked", "pin_failed"):
 print("2h. token checks + no cross-user / profile leak OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=340") == 5, HTML.count("?v=340")
+assert HTML.count("?v=341") == 5, HTML.count("?v=341")
 assert "?v=20" + "9" not in HTML
-assert "app.js?v=340" in HTML and "games.js?v=340" in HTML
-assert "style.css?v=340" in HTML
-assert 'menu_url.rstrip("/") + "/?v=340"' in BOT
+assert "app.js?v=341" in HTML and "games.js?v=341" in HTML
+assert "style.css?v=341" in HTML
+assert 'menu_url.rstrip("/") + "/?v=341"' in BOT
 assert ("/?v=20" + "9") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 340, _health_version()
-print("3. version ?v=340, routes 196, backup 55, health 210 OK")
+assert _health_version() == 341, _health_version()
+print("3. version ?v=341, routes 196, backup 55, health 210 OK")
 
 # --- 4. Node harness: the real app.js PIN card. ----------------------
 r = subprocess.run(["node",
@@ -328,7 +328,7 @@ print("4. node PIN harness OK")
 
 # --- 5. Served assets: version + markers. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=340") == 5, html.count("?v=340")
+assert html.count("?v=341") == 5, html.count("?v=341")
 assert "?v=20" + "9" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("showPinLock", "updatePinDots", "pinToken",
@@ -338,6 +338,6 @@ css = c.get("/webapp/style.css").text
 for marker in ("Phase 210: app PIN lock", ".pin-lockbody",
                ".pin-dot.success", ".pin-rose.pressed", ".pin-doorbrand"):
     assert marker in css, marker
-print("5. served assets ?v=340 + markers OK")
+print("5. served assets ?v=341 + markers OK")
 
 print("PHASE 210 OK (app PIN lock)")

@@ -75,27 +75,27 @@ CAROL = H(703, "Carol", "carol311")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=340") == 5, HTML.count("?v=340")
+assert HTML.count("?v=341") == 5, HTML.count("?v=341")
 assert ("?v=31" + "0") not in HTML
-assert JS.count("?v=340") == 6, JS.count("?v=340")
+assert JS.count("?v=341") == 6, JS.count("?v=341")
 assert ("?v=31" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=340"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=341"' in BOT
 assert ("/?v=31" + "0") not in BOT
-assert _health_version() == 340, _health_version()
+assert _health_version() == 341, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=340, routes 236, backup 69, health 340 OK")
+print("1. version ?v=341, routes 236, backup 69, health 341 OK")
 
 # --- 2. Free drag + original mascot ---------------------------------------
 assert '<script src="games.js' not in HTML
 assert '<script src="vendor/three' not in HTML
 for marker in ("function ensureThree()",
-               'loadVendor("vendor/three/three.min.js?v=340")',
-               'loadVendor("games.js?v=340")',
+               'loadVendor("vendor/three/three.min.js?v=341")',
+               'loadVendor("games.js?v=341")',
                "await ensureThree();",
                'if (typeof THREE === "undefined") return;',
                "canvas.hidden = false;",
@@ -146,7 +146,7 @@ print("4b. node harness fails on pre-311 files OK")
 
 # --- 5. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=340") == 5
+assert html.count("?v=341") == 5
 assert '<script src="games.js' not in html
 served_js = c.get("/webapp/app.js").text
 assert "ensureThree" in served_js and "gbClampY" in served_js

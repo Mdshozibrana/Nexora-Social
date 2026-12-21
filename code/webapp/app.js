@@ -5,9 +5,9 @@ const tg = (window.Telegram && window.Telegram.WebApp) || {
 };
 tg.ready();
 tg.expand();
-// Phase 340 (owner): auto fullscreen on open where the
-// client supports it; older clients keep expand() only.
-try { if (tg.requestFullscreen && !tg.isFullscreen)
+// Phase 341: fullscreen desktop/wide only; phone as before.
+try { if (tg.requestFullscreen && !tg.isFullscreen &&
+  (innerWidth >= 1024 || /desktop|macos|web/.test(tg.platform || "")))
   tg.requestFullscreen(); } catch (e) {}
 // Phase 23: stop Telegram's sheet gestures from fighting the page's
 // own scrolling (Bot API 7.7+; older clients simply ignore this).
@@ -30,7 +30,7 @@ function mediaUrl(id, opts) {
   // once is why the Design page loaded slowly. The sheet and
   // downloads keep the full-size URL.
   if (opts && opts.thumb) u += "?w=480";
-  // Phase 340: feed copy is 1080px high quality (owner:
+  // Phase 340: feed copy 1080px HQ (owner:
   // resolution must not look worse); tap opens original.
   if (opts && opts.feed) u += "?w=1080";
   if (opts && opts.bust) u += (u.includes("?") ? "&" : "?") + "b=" + (++mediaBust);
@@ -78,7 +78,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=340");
+    const ok = await loadVendor("vendor/three/three.min.js?v=341");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -90,7 +90,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=340");
+    const okGames = await loadVendor("games.js?v=341");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -731,8 +731,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=340"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=340")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=341"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=341")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -878,8 +878,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=340"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=340")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=341"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=341")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "

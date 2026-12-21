@@ -143,19 +143,19 @@ assert "body::before, body::after { display: none; }" in CSS, \
 print("2. CSS: 221 block — solid surfaces, quiet type, radii, bar nav OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=340") == 5, HTML.count("?v=340")
+assert HTML.count("?v=341") == 5, HTML.count("?v=341")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=340" in HTML and "games.js?v=340" in HTML
-assert "style.css?v=340" in HTML
-assert JS.count("?v=340") == 6, JS.count("?v=340")
+assert "app.js?v=341" in HTML and "games.js?v=341" in HTML
+assert "style.css?v=341" in HTML
+assert JS.count("?v=341") == 6, JS.count("?v=341")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=340"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=341"' in BOT
 assert ("/?v=22" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 237, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 340, _health_version()
-print("3. version ?v=340, routes 196, backup 55, health 222 OK")
+assert _health_version() == 341, _health_version()
+print("3. version ?v=341, routes 196, backup 55, health 222 OK")
 
 # --- 4. app.js parses + the Node harness proves the Feed. -------------
 r = subprocess.run(["node", "--check",
@@ -171,7 +171,7 @@ h = subprocess.run(["node",
 print(h.stdout)
 assert h.returncode == 0, h.stdout + h.stderr
 # Negative control: the harness must FAIL on the pre-221 files
-# (pinned to fb76f4c, ?v=340) — the checks are discriminating.
+# (pinned to fb76f4c, ?v=341) — the checks are discriminating.
 tmp = tempfile.mkdtemp()
 for _name, _ref in (("app.js", "code/webapp/app.js"),
                     ("style.css", "code/webapp/style.css"),

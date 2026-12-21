@@ -7879,3 +7879,12 @@ CSP frame-src 'self' + HSTS/Referrer/nosniff/noindex,
 admin sections 25, old service 503.
 Commit 50c50efe + this PRD commit. Code zip
 nexora-social-v340.zip delivered.
+
+## Phase 341 — Fullscreen desktop only (Dec 21, 2026)
+Owner: phone stays exactly as before, big only for
+computer. requestFullscreen now gated to wide
+(>=1024px) or desktop platform (tdesktop/macos/web);
+phone/tablet keep expand() only, no forced
+fullscreen. Desktop 3-column and phone layouts
+unchanged. app.js 679,985 B (15 B headroom;
+disclosed comment diet). Regression 328/328.
