@@ -430,7 +430,7 @@ async def webapp_no_cache(request, call_next):
                     packed = _GZ_CACHE.get(key)
                     if packed is None:
                         import gzip as _gz
-                        packed = _gz.compress(body, compresslevel=6)
+                        packed = _gz.compress(body, compresslevel=9)
                         if len(_GZ_CACHE) > 64:
                             _GZ_CACHE.clear()
                         _GZ_CACHE[key] = packed
@@ -7167,6 +7167,131 @@ def claim_task(key: str, user: models.User = Depends(current_user),
     db.refresh(user)
     return {"ok": True, "points_awarded": task["points"],
             "balance": user.points_balance}
+
+
+# Phase 346: Daily Challenge — ONE challenge per day, same for
+# everyone, rotating post/comment/like/follow/game (research:
+# one short daily task + streak + best streak retains best).
+# Progress from real actions only; claim pays via points ledger,
+# guarded by the DailyClaim unique row (task_key "daily346").
+_DAILY346 = (
+    {"key": "post", "title": "Publish 1 post", "icon": "\U0001f4dd",
+     "target": 1, "points": 30, "go": "feed"},
+    {"key": "comment", "title": "Write 3 comments", "icon": "\U0001f4ac",
+     "target": 3, "points": 30, "go": "feed"},
+    {"key": "like", "title": "React to 5 posts", "icon": "\u2764\ufe0f",
+     "target": 5, "points": 30, "go": "feed"},
+    {"key": "follow", "title": "Follow 2 people", "icon": "\U0001f465",
+     "target": 2, "points": 30, "go": "feed"},
+    {"key": "game", "title": "Play a game today", "icon": "\U0001f3ae",
+     "target": 1, "points": 30, "go": "games"},
+)
+
+
+def _daily346_for(day):
+    """Pure: Dhaka ISO day -> today's challenge (same for all)."""
+    from datetime import date as _date
+    return _DAILY346[_date.fromisoformat(day).toordinal()
+                     % len(_DAILY346)]
+
+
+def _daily346_progress(db, user_id, key, day, day_start):
+    if key == "post":
+        return db.query(models.Post).filter(
+            models.Post.user_id == user_id,
+            models.Post.created_at >= day_start,
+            models.Post.is_deleted == False,
+            models.Post.type != "repost").count()
+    if key == "comment":
+        return _task_progress(db, user_id, {"metric": "comments"},
+                              day, day_start, False)
+    if key == "like":
+        return _task_progress(db, user_id, {"metric": "reactions"},
+                              day, day_start, False)
+    if key == "follow":
+        return _task_progress(db, user_id, {"metric": "follows"},
+                              day, day_start, False)
+    if key == "game":
+        row = db.query(models.GamePlaneScore).filter_by(
+            user_id=user_id).first()
+        return 1 if row is not None and row.updated_at is not None \
+            and row.updated_at >= day_start else 0
+    return 0
+
+
+def _daily346_streaks(db, user_id):
+    """Current + best consecutive claimed days (Dhaka dates)."""
+    days = sorted({r[0] for r in db.query(models.DailyClaim.day)
+                   .filter_by(user_id=user_id,
+                              task_key="daily346").all()})
+    from datetime import date as _date
+    best = run = 0
+    prev = None
+    for d in days:
+        cur = _date.fromisoformat(d)
+        run = run + 1 if prev is not None and \
+            (cur - prev).days == 1 else 1
+        best = max(best, run)
+        prev = cur
+    cur_day = _dhaka_now().date()
+    have = set(days)
+    if cur_day.isoformat() not in have:
+        cur_day -= timedelta(days=1)
+    streak = 0
+    while cur_day.isoformat() in have:
+        streak += 1
+        cur_day -= timedelta(days=1)
+    return streak, best
+
+
+def _daily346_state(db, user):
+    day, day_start = _today()
+    ch = _daily346_for(day)
+    claimed = db.query(models.DailyClaim).filter_by(
+        user_id=user.telegram_id, task_key="daily346",
+        day=day).first()
+    progress = _daily346_progress(db, user.telegram_id, ch["key"],
+                                  day, day_start)
+    streak, best = _daily346_streaks(db, user.telegram_id)
+    return {"day": day, "key": ch["key"], "title": ch["title"],
+            "icon": ch["icon"], "target": ch["target"],
+            "points": ch["points"], "go": ch["go"],
+            "progress": min(progress, ch["target"]),
+            "claimed": bool(claimed),
+            "claimable": (not claimed)
+            and progress >= ch["target"],
+            "streak": streak, "best_streak": best}
+
+
+@app.get("/me/daily-challenge")
+def my_daily_challenge(user: models.User = Depends(current_user),
+                       db: Session = Depends(get_db)):
+    return _daily346_state(db, user)
+
+
+@app.post("/me/daily-challenge/claim")
+def claim_daily_challenge(user: models.User = Depends(current_user),
+                          db: Session = Depends(get_db)):
+    state = _daily346_state(db, user)
+    if state["claimed"]:
+        raise HTTPException(400, "Already claimed today")
+    if not state["claimable"]:
+        raise HTTPException(400, "Challenge not completed yet")
+    try:
+        db.add(models.DailyClaim(user_id=user.telegram_id,
+                                 task_key="daily346",
+                                 day=state["day"]))
+        award_points(db, user.telegram_id, state["points"],
+                     "daily346:" + state["key"])
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(400, "Already claimed today")
+    db.refresh(user)
+    out = _daily346_state(db, user)
+    out.update({"ok": True, "points_awarded": state["points"],
+                "balance": user.points_balance})
+    return out
 
 # ---------------------------------------------------------------------------
 # Weekly Challenge (Phase 260, owner order Dec 7): a 7-day challenge at

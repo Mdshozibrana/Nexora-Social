@@ -13,7 +13,7 @@ ph-date, photo-change, obs-eyebrow/accent/sub, ledger,
 (sprite 60 -> 59); server videoutil MAX_HEIGHT + stale
 Nexa-voice comments. No behaviour change: routes 236,
 backup 69, admin sections 25 unchanged.
-1. Versions ?v=345, routes 236, backup 69, health 345, size
+1. Versions ?v=346, routes 236, backup 69, health 346, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: dead code gone, live neighbours + deliberate
    keeps intact.
@@ -94,25 +94,25 @@ def H(uid, name):
 ALICE = H(701, "Alice")
 MEMBER = ALICE
 
-# --- 1. Version pins: ?v=345, routes 236, backup 69, health 345. --------
-assert HTML.count("?v=345") == 5, HTML.count("?v=345")
+# --- 1. Version pins: ?v=346, routes 236, backup 69, health 346. --------
+assert HTML.count("?v=346") == 5, HTML.count("?v=346")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=345") == 7, JS.count("?v=345")
+assert JS.count("?v=346") == 8, JS.count("?v=346")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=345"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=346"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=345" in HTML
-assert "style.css?v=345" in HTML
-assert _health_version() == 345, _health_version()
+assert "games.js?v=346" in HTML
+assert "style.css?v=346" in HTML
+assert _health_version() == 346, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 238, len(paths)
+assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, \
     HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=345, routes 236, backup 69, health 345, sprite 60, "
+print("1. version ?v=346, routes 236, backup 69, health 346, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: dead gone, neighbours + keeps intact. -------------------
@@ -197,11 +197,11 @@ print("4b. node harness fails on pre-293 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the removals. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=345") == 5, html.count("?v=345")
+assert html.count("?v=346") == 5, html.count("?v=346")
 assert ("?v=30" + "6") not in html
 assert html.count('<symbol id="ic-') == 60
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=345") == 7, served_js.count("?v=345")
+assert served_js.count("?v=346") == 8, served_js.count("?v=346")
 assert "apiForm(" not in served_js
 assert "nbDestroyEngine" not in served_js
 served_css = c.get("/webapp/style.css").text

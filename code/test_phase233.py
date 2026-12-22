@@ -104,17 +104,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=345, routes 236, backup 69, health 233. --------
-assert HTML.count("?v=345") == 5, HTML.count("?v=345")
+# --- 1. Version pins: ?v=346, routes 236, backup 69, health 233. --------
+assert HTML.count("?v=346") == 5, HTML.count("?v=346")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=345") == 7, JS.count("?v=345")
+assert JS.count("?v=346") == 8, JS.count("?v=346")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=345"' in BOT
-assert _health_version() == 345, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=346"' in BOT
+assert _health_version() == 346, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 238, len(paths)
+assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("1. version ?v=345, routes 236, backup 69, health 233 OK")
+print("1. version ?v=346, routes 236, backup 69, health 233 OK")
 
 # --- 2. Shell: plain Settings title, sprite 52 incl. 7 new symbols. -----
 SETTINGS = HTML[HTML.index('id="view-settings"'):]
@@ -336,7 +336,7 @@ r = c.get("/me/wallet", headers=ALICE)
 assert r.status_code == 200, r.text
 assert set(r.json()) == {"wallet_network", "wallet_address"}, r.json()
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 345, r.text
+assert r.status_code == 200 and r.json()["version"] == 346, r.text
 print("5. behaviour: notif prefs, PIN status, theme, wallet endpoints OK")
 
 # --- 6. Node harness: positive + negative control. -------------------------
@@ -368,7 +368,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=345") == 5, html.count("?v=345")
+assert html.count("?v=346") == 5, html.count("?v=346")
 assert ("?v=27" + "0") not in html
 assert '<h2 class="view-title">Settings</h2>' in html
 served_js = c.get("/webapp/app.js").text

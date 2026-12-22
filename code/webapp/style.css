@@ -5895,3 +5895,15 @@ html[data-theme] .attach-chip .attach-edit {
   background: var(--t-chip, #E7F3FB);
   color: var(--ink, #3A2E33); border-radius: 12px;
   font-weight: 600; }
+
+/* Phase 346: Daily Challenge card + Invite button */
+.daily346-card{margin:0 0 12px;padding:14px;border-radius: 12px; }
+html[data-theme] .daily346-card{background:var(--card);color:var(--text)}
+.daily346-top{display:flex;align-items:center;gap:8px;font-weight:600}
+.daily346-title{flex:1}
+.daily346-pts{font-weight:600}
+.daily346-meta{display:flex;align-items:center;gap:8px;margin-top:8px}
+.daily346-prog{flex:1;opacity:.85}
+html[data-theme] button.daily346-claim,html[data-theme] button.qr-invite{min-height:44px;border-radius: 12px;font-weight:600}
+.daily346-bar{height:8px;border-radius: 12px;overflow:hidden;margin-top:10px;background:rgba(127,127,127,.25)}
+.daily346-fill{height:100%;background:var(--accent,#7FC8F8)}

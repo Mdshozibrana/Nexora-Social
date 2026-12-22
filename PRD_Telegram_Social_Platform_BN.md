@@ -8044,3 +8044,18 @@ upload_attempt events, 243 chip name span; full
 rerun resumed from .ok after a runtime restart,
 sources unchanged). Live landed post still needs
 owner phone repost of the same PNG.
+
+## Phase 346 — Daily Challenge + Invite Friends + Speed (Dec 22, 2026)
+Owner order: items 2, 3, 4 (Daily Challenge, Invite Friends, faster load).
+- Daily Challenge card at top of Tasks page: ONE challenge per day, same
+  for everyone, rotating post/comment/like/follow/game by Dhaka date;
+  progress from real actions only, +30 points via existing ledger,
+  claim once per day (DailyClaim task_key daily346), streak + best streak.
+  Endpoints GET /me/daily-challenge, POST /me/daily-challenge/claim.
+  UI in lazy webapp/daily.js (app.js ceiling-safe).
+- Invite Friends: QR card Invite button + Daily card Invite/Copy buttons
+  open Telegram share sheet with referral link ?start=ref_<id>
+  (existing referral credit: 20 points when friend joins and posts).
+- Speed: measured shell/app/style gzip sizes; static gzip level 9
+  (memoised); Daily/Invite UI lazy-loaded, no resolution loss.
+- ?v=346, routes 240, backup tables 69, sprite 60, admin 25.
