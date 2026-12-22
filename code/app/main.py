@@ -2661,8 +2661,41 @@ def _dedupe_get(user_id, upload_id):
 # Phase 343: pending uploads — a photo job that outlives a
 # dropped WebView connection; the client polls the status
 # endpoint and recovers the landed post instead of re-uploading.
+# Phase 345: a failed job stores its true reason for the poll
+# (before, failure looked exactly like "missing", so the client
+# re-uploaded into the same failure and reported a generic
+# network death), and every attempt leaves a durable
+# upload_attempt event (received/done/failed + bytes + ms) in
+# Admin Health — evidence, not guesses, next time.
 _upload_pending = {}
 _upload_tasks = set()
+_upload_failed = {}
+_UPLOAD_ACK_WAIT_S = 25
+
+
+def _failed_put(user_id, upload_id, detail):
+    if upload_id:
+        _upload_failed[(user_id, upload_id)] = (
+            time.time(), str(detail)[:200])
+        _pending_clear(user_id, upload_id)
+
+
+def _failed_hit(user_id, upload_id):
+    if not upload_id:
+        return None
+    hit = _upload_failed.get((user_id, upload_id))
+    if hit and time.time() - hit[0] < _UPLOAD_TTL:
+        return hit[1]
+    _upload_failed.pop((user_id, upload_id), None)
+    return None
+
+
+def _upload_diag(stage, user_id, path, nbytes=0, ms=0, err=""):
+    detail = f"stage={stage} path={path} bytes={nbytes} ms={ms}"
+    if err:
+        detail += f" err={err}"
+    log_security_event(None, "upload_attempt", actor_id=user_id,
+                       detail=detail[:250])
 
 
 def _pending_mark(user_id, upload_id):
@@ -2684,22 +2717,56 @@ def _pending_hit(user_id, upload_id):
     return False
 
 
-async def _shielded_upload(user_id, upload_id, coro):
+async def _shielded_upload(user_id, upload_id, coro,
+                           path="", nbytes=0):
     """Run the Telegram send + post creation as a task the
     request handler merely awaits through a shield: if the
     phone drops the connection mid-send, the job still lands
-    and the dedupe store holds the result for the poll."""
+    and the dedupe store holds the result for the poll.
+    Phase 345: the handler waits at most _UPLOAD_ACK_WAIT_S —
+    a slow Telegram send no longer holds the phone's request
+    open until the WebView/proxy kills it (the Phase 27 lesson,
+    proven again by the owner's Dec 21-22 photo failures);
+    past the wait it answers 202 and the client polls the
+    status endpoint with short requests until done/failed."""
+    _upload_failed.pop((user_id, upload_id), None)
     _pending_mark(user_id, upload_id)
+    _upload_diag("received", user_id, path, nbytes)
+    started = time.time()
     task = asyncio.get_running_loop().create_task(coro)
     _upload_tasks.add(task)
-    task.add_done_callback(_upload_tasks.discard)
+
+    def _done(t):
+        _upload_tasks.discard(t)
+        ms = int((time.time() - started) * 1000)
+        if t.cancelled():
+            _failed_put(user_id, upload_id,
+                        "Upload was interrupted — tap Post "
+                        "to try again")
+            _upload_diag("failed", user_id, path, nbytes, ms,
+                         "cancelled")
+            return
+        exc = t.exception()
+        if exc is not None:
+            detail = (exc.detail if isinstance(exc, HTTPException)
+                      else "Upload failed — please try again")
+            _failed_put(user_id, upload_id, detail)
+            _upload_diag("failed", user_id, path, nbytes, ms,
+                         type(exc).__name__ + ":"
+                         + str(detail)[:120])
+        else:
+            _pending_clear(user_id, upload_id)
+            _upload_diag("done", user_id, path, nbytes, ms)
+
+    task.add_done_callback(_done)
     try:
-        return await asyncio.shield(task)
+        return await asyncio.wait_for(
+            asyncio.shield(task), _UPLOAD_ACK_WAIT_S)
+    except (asyncio.TimeoutError, TimeoutError):
+        return JSONResponse(status_code=202,
+                            content={"status": "processing"})
     except asyncio.CancelledError:
         raise
-    finally:
-        if task.done():
-            _pending_clear(user_id, upload_id)
 
 
 class _MemUpload:
@@ -2778,7 +2845,8 @@ async def upload_media_staged(file: UploadFile = File(...),
         return body
 
     return await _shielded_upload(user.telegram_id, x_upload_id,
-                                  _job())
+                                  _job(), "/posts/upload-media",
+                                  len(data))
 
 
 @app.post("/posts/upload")
@@ -2843,7 +2911,8 @@ async def upload_post(caption: str = Form(""),
         return body
 
     return await _shielded_upload(user.telegram_id, x_upload_id,
-                                  _job())
+                                  _job(), "/posts/upload",
+                                  len(data))
 
 
 @app.get("/posts/upload-status/{upload_id}")
@@ -2857,6 +2926,9 @@ def upload_status(upload_id: str,
                 "body": hit[1]}
     if _pending_hit(user.telegram_id, upload_id):
         return {"state": "pending"}
+    failed = _failed_hit(user.telegram_id, upload_id)
+    if failed:
+        return {"state": "failed", "detail": failed}
     return JSONResponse(status_code=404,
                         content={"state": "missing"})
 
@@ -7870,8 +7942,23 @@ def _upload_fail_detail(e):
     except (TypeError, ValueError):
         age = None
     age_txt = f"{age}s" if age is not None else "?"
+    # Phase 345: where the upload died, how hard it tried, and
+    # whether the server answered a health ping right after.
+    def _num(key):
+        try:
+            return max(0, int(e.get(key) or 0))
+        except (TypeError, ValueError):
+            return 0
+    stage = "".join(ch for ch in str(e.get("stage") or "")
+                    if ch.isalnum() or ch in "_-")[:16] or "?"
+    health = "".join(ch for ch in str(e.get("health") or "")
+                     if ch.isalnum() or ch in "_-")[:16] or "?"
     return (f"path={path} kind={kind} status={status} "
-            f"file={name} {size}B {ftype} initdata_age={age_txt}")
+            f"file={name} {size}B {ftype} initdata_age={age_txt} "
+            f"stage={stage} tries={_num('tries')} "
+            f"elapsed={_num('elapsed_ms')}ms "
+            f"pct={_num('last_pct')} health={health} "
+            f"app_v={_num('app_v')}")
 
 
 @app.post("/me/upload-failure")
@@ -11994,6 +12081,15 @@ def admin_health(admin: models.User = Depends(admin_user),
     recent_up = db.query(models.SecurityEvent) \
         .filter(models.SecurityEvent.kind == "upload_fail") \
         .order_by(models.SecurityEvent.id.desc()).limit(5).all()
+    # Phase 345: server-side attempt evidence (received/done/
+    # failed) beside the client-reported failures.
+    up_attempts = db.query(models.SecurityEvent) \
+        .filter(models.SecurityEvent.kind == "upload_attempt",
+                models.SecurityEvent.created_at >= since) \
+        .count()
+    recent_attempts = db.query(models.SecurityEvent) \
+        .filter(models.SecurityEvent.kind == "upload_attempt") \
+        .order_by(models.SecurityEvent.id.desc()).limit(5).all()
     return {
         "version": _health_version(),
         "commit": commit,
@@ -12022,6 +12118,11 @@ def admin_health(admin: models.User = Depends(admin_user),
             "id": e.id, "detail": e.detail,
             "created_at": e.created_at.isoformat() if e.created_at else None,
         } for e in recent_up],
+        "upload_attempts_24h": up_attempts,
+        "recent_upload_attempts": [{
+            "id": e.id, "detail": e.detail,
+            "created_at": e.created_at.isoformat() if e.created_at else None,
+        } for e in recent_attempts],
     }
 
 

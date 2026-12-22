@@ -8001,3 +8001,35 @@ served index/app/style/games/studio MD5s == repo,
 admin sections 25, CSP frame-src 'self' +
 HSTS/Referrer/nosniff/noindex, old service 503.
 Commit 2c09e07e + this PRD commit.
+
+## Phase 345 — Upload diagnostics + fast-ack fix (Dec 22, 2026)
+
+Owner screenshot Dec 22 08:49: photo post STILL
+fails after 343/344, red bar, "Couldn't reach the
+server", PNG attached, Edit button clipped by the
+long filename on the attach chip. Evidence: shrunk
+screenshot JPEG is only ~176 KB, shell cache
+headers correct (no-cache shell, immutable
+versioned assets) — the long-held request through
+the server->Telegram send is the proven Phase 27
+failure mode. Fix: photo post + album staging wait
+at most 25 s for the shielded job, then answer 202
+and the client polls upload-status with short
+requests until done/failed (fast sends still answer
+200 with the post, Phase 287 outcome preserved).
+A failed job now stores its true reason for the
+poll instead of looking like "missing" and looping
+re-uploads. Durable diagnostics: every attempt
+logs an upload_attempt event (received/done/failed,
+path, bytes, ms, error) shown in Admin Health
+beside client-reported failures, which now carry
+stage/tries/elapsed/last_pct/health-ping/app_v;
+composer error shows stage + tries + KB. Attach
+chip filename ellipsises in its own span so Edit
+and remove buttons are never clipped. app.js
+678,634 B (1,366 headroom; disclosed comment diet
+9 blocks trimmed to anchor lines, 4,154 B; stale
+pins prog() re-pinned in 342/343). Routes 238,
+backup 69, sprite 60, admin 25 unchanged.
+Regression and live numbers in the follow-up PRD
+commit. Code zip nexora-social-v345.zip delivered.

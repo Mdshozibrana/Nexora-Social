@@ -155,8 +155,8 @@ with TestClient(app) as c:
     print("routes 158 + backup 43 tables OK (no new endpoints, no schema change)")
 
 # 7. Version.
-assert HTML.count("?v=344") == 5, HTML.count("?v=344")
+assert HTML.count("?v=345") == 5, HTML.count("?v=345")
 assert "?v=15" + "6" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=344"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=345"' in BOT
 assert "Phase 157" in CSS and "Phase 157" in HTML
 print("PHASE 157 OK")

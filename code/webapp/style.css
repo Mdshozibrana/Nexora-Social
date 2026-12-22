@@ -5882,3 +5882,16 @@ html[data-theme] .nxst-chip.on { background: var(--t-chip, #BFE6FA); }
   background: var(--t-card, #FFFBFC); color: var(--ink, #3A2E33);
   border: 1px solid var(--t-border, #D8E4EC); }
 .nxst-hint { margin: 8px 0 0; font-size: 13px; opacity: .75; }
+
+/* Phase 345: attach chip — filename ellipsises, Edit/remove
+   buttons always visible (long PNG names clipped them). */
+.attach-chip { display: inline-flex; align-items: center;
+  max-width: 100%; }
+.attach-name { overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; min-width: 0; }
+.attach-chip .attach-edit, .attach-chip .attach-x {
+  flex-shrink: 0; }
+html[data-theme] .attach-chip .attach-edit {
+  background: var(--t-chip, #E7F3FB);
+  color: var(--ink, #3A2E33); border-radius: 12px;
+  font-weight: 600; }

@@ -43,11 +43,11 @@ padding 2/6, search white wash, foot margin-top 14 + padding
 10/8/4, foot name weight over 600; mascot button shadow, bubble
 radius 14 + padding 10/30/10/12 + heavy shadow. New symbol
 ic-log-out — sprite 60 -> 61.
-1. Versions ?v=344, routes 236, backup 69, health 344, size ceiling.
+1. Versions ?v=345, routes 236, backup 69, health 345, size ceiling.
 2. Shell: sidebar items are line icons, Blood/Skills stay, sprite 60.
 3. Client JS: composer statuses plain, attach chip + reelCard +
    Tip / Insights / follow-list titles are icons, mascot tips plain,
-   vendor URLs ?v=344.
+   vendor URLs ?v=345.
 4. CSS 243 block: no wash/pills/heavy weights, key rules; old
    Phase 143/150/221 rules byte-identical; kept items stay.
 5. Live composer probe: draft save/list/delete + schedule
@@ -153,21 +153,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=344, routes 236, backup 69, health 344. --------
-assert HTML.count("?v=344") == 5, HTML.count("?v=344")
+# --- 1. Version pins: ?v=345, routes 236, backup 69, health 345. --------
+assert HTML.count("?v=345") == 5, HTML.count("?v=345")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=344") == 7, JS.count("?v=344")
+assert JS.count("?v=345") == 7, JS.count("?v=345")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=344"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=345"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=344" in HTML
-assert "style.css?v=344" in HTML
-assert _health_version() == 344, _health_version()
+assert "games.js?v=345" in HTML
+assert "style.css?v=345" in HTML
+assert _health_version() == 345, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 238, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
-print("1. version ?v=344, routes 236, backup 69, health 344, size OK")
+print("1. version ?v=345, routes 236, backup 69, health 345, size OK")
 
 # --- 2. Shell: sidebar items are line icons, sprite 60. ------------------
 _gb = HTML[HTML.index('<aside id="glassbar">'):HTML.index("</aside>", HTML.index('<aside id="glassbar">'))]
@@ -208,11 +208,13 @@ assert '<symbol id="ic-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2
 print("2. shell sidebar items are icons, Blood/Skills stay, sprite 60 OK")
 
 # --- 3. Client JS: statuses plain, chips/rails/sheets are icons. --------
-# Attach chip: icon span + text node (the file name stays a text node).
+# Attach chip: icon span + name span (Phase 345: filename ellipsises
+# in its own span so Edit/remove buttons are never clipped).
 assert '  chip.textContent = "";' in JS
 assert '  ic.innerHTML = icon(composerFiles.length > 1' in JS
 assert '    : composerFile.type.startsWith("video") ? "film" : "image");' in JS
-assert '  chip.append(ic, document.createTextNode(' in JS
+assert '  chip.append(ic, nm);' in JS
+assert 'nm.className = "attach-name";' in JS
 assert 'chip.textContent = "🖼 " + composerFiles.length + " photos ";' not in JS
 assert 'composerFile.type.startsWith("video") ? "🎬 " : "🖼 "' not in JS
 # Composer status lines: wording kept, emoji dropped (the check
@@ -309,10 +311,10 @@ assert '    "The rail on the right is for liking and commenting — tap ❤️ o
 assert '"Tap 🤝 Connect on a card — the member is notified and a DM opens to arrange the swap.",' in JS
 # Vendor URLs ride the new version (4: Leaflet x2, Mapillary x2);
 # vendor loading itself is untouched (214).
-for _u in ("vendor/leaflet/leaflet.js?v=344",
-           "vendor/leaflet/leaflet.css?v=344",
-           "vendor/mapillary/mapillary.js?v=344",
-           "vendor/mapillary/mapillary.css?v=344"):
+for _u in ("vendor/leaflet/leaflet.js?v=345",
+           "vendor/leaflet/leaflet.css?v=345",
+           "vendor/mapillary/mapillary.js?v=345",
+           "vendor/mapillary/mapillary.css?v=345"):
     assert _u in JS, _u
 print("3. client statuses plain, chips/rails/sheets are icons OK")
 
@@ -481,7 +483,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the composer strings. -------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=344") == 5, html.count("?v=344")
+assert html.count("?v=345") == 5, html.count("?v=345")
 assert ("?v=27" + "0") not in html
 assert '<use href="#ic-log-out"/></svg></span><span class="gb-label">Log out</span></button>' in html
 assert '<use href="#ic-search"/></svg></span><span class="gb-label">Search pages</span></button>' in html
@@ -499,7 +501,7 @@ for marker in ('    likeBtn.innerHTML = icon("heart");',
                '  title.innerHTML = kind === "followers" ? icon("users") + " Followers"',
                'composerStatus("Write something first, then save it as a draft");',
                'composerStatus("Draft saved ✓ — find it under My drafts in Settings.");',
-               "vendor/mapillary/mapillary.js?v=344"):
+               "vendor/mapillary/mapillary.js?v=345"):
     assert marker in served_js, marker
 for gone in ('    likeBtn.textContent = p.liked ? "❤️" : "🤍";',
              '  cBtn.textContent = "💬";',

@@ -70,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=344");
+    const ok = await loadVendor("vendor/three/three.min.js?v=345");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=344");
+    const okGames = await loadVendor("games.js?v=345");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -247,6 +247,13 @@ function initDataAgeSec() {
     return a ? Math.max(0, Math.floor(Date.now() / 1000) - parseInt(a, 10)) : null;
   } catch (e) { return null; }
 }
+function appVersionTag() {
+  try {
+    const s = document.querySelector('script[src*="app.js"]');
+    const m = s && /[?&]v=(\d+)/.exec(s.getAttribute("src") || "");
+    return m ? parseInt(m[1], 10) : 0;
+  } catch (e) { return 0; }
+}
 function uploadDiagEntry(path, err, file) {
   return { path, kind: (err && err.kind) || "server",
     status: (err && err.status) || 0,
@@ -282,11 +289,38 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
   return new Promise((resolve, reject) => {
     // Phase 27/342: network cut retries over fetch (twice),
     // same upload id — server dedupe, never a duplicate post.
-    let tries = 0;
+    // Phase 345: stage/tries/elapsed tracked for diagnostics;
+    // a 202 fast-ack (slow server->Telegram send) polls the
+    // status endpoint with short requests until done/failed
+    // instead of holding one request open until it dies.
+    let tries = 0, stage = "uploading", lastPct = 0;
+    const started = Date.now();
     let file = null;
     try { file = form.get("file"); } catch (e) {}
-    const fail = (err) => {
-      logUploadFailure(uploadDiagEntry(path, err, file));
+    const prog = (pct, st) => {
+      if (st) stage = st;
+      else if (pct === null) stage = "posting";
+      else { stage = "uploading"; lastPct = pct; }
+      onProgress(pct, st);
+    };
+    const fail = async (err) => {
+      err.diagText = " (" + stage + ", " + (tries + 1) +
+        " tries, " +
+        Math.round(((file && file.size) || 0) / 1024) + " KB)";
+      let health = "?";
+      try {
+        const c = new AbortController();
+        const t = setTimeout(() => c.abort(), 5000);
+        const r = await fetch("/health", { signal: c.signal });
+        clearTimeout(t);
+        health = r.ok ? "ok" : "http" + r.status;
+      } catch (e) { health = "fail"; }
+      const entry = uploadDiagEntry(path, err, file);
+      entry.stage = stage; entry.tries = tries + 1;
+      entry.elapsed_ms = Date.now() - started;
+      entry.last_pct = lastPct; entry.health = health;
+      entry.app_v = appVersionTag();
+      logUploadFailure(entry);
       reject(err);
     };
     // Phase 343: fresh FormData per attempt (a reused one dies
@@ -297,10 +331,10 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
     const fresh = () => { const f = new FormData();
       for (const [k, v] of form.entries()) f.append(k, v);
       return f; };
-    const recover = async () => {
+    const pollStatus = async () => {
       if (!uploadId || !/^\/posts\//.test(path)) return false;
-      for (let i = 0; i < 30; i++) {
-        onProgress(null, "posting");
+      for (let i = 0; i < 90; i++) {
+        prog(null, "posting");
         try {
           const r = await apiOnce(
             "/posts/upload-status/" + uploadId,
@@ -309,9 +343,25 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
             flushUploadFailures(); resolve(r.body || {});
             return true;
           }
+          if (r.state === "failed") {
+            fail(uploadErr(r.detail ||
+              "Upload failed — please try again", "server", 502));
+            return true;
+          }
           if (r.state !== "pending") return false;
         } catch (e) { if (e.status === 404) return false; }
         await new Promise(r => setTimeout(r, 2000));
+      }
+      return false;
+    };
+    const recover = pollStatus;
+    const acked = async (j) => {
+      if (j && j.status === "processing" && uploadId &&
+          /^\/posts\//.test(path)) {
+        if (await pollStatus()) return true;
+        fail(uploadErr("Couldn't reach the server — tap to retry",
+                       "network", 0));
+        return true;
       }
       return false;
     };
@@ -322,7 +372,7 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
     const fetchRetry = async () => {
       if (tries >= 2) return;
       tries++;
-      onProgress(null, "retry");
+      prog(null, "retry");
       await new Promise(r => setTimeout(r, 800 * tries));
       // Phase 236: fetch retry bounded at 180 s, never hung.
       const ctrl = new AbortController();
@@ -336,8 +386,11 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
           body: fresh(), signal: ctrl.signal });
         let j = null;
         try { j = await res.json(); } catch (e) {}
-        if (res.status >= 200 && res.status < 300) { flushUploadFailures(); resolve(j || {}); }
-        else if (res.status === 401) {
+        if (res.status >= 200 && res.status < 300) {
+          if (!(await acked(j))) {
+            flushUploadFailures(); resolve(j || {});
+          }
+        } else if (res.status === 401) {
           sessionExpired();
           fail(uploadErr("Your session expired — sign in again to post.", "session", 401));
         } else fail(uploadErr((j && j.detail) || ("API " + res.status), "server", res.status));
@@ -357,14 +410,18 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
       xhr.setRequestHeader("X-Act-As", actAsId());
     if (uploadId) xhr.setRequestHeader("X-Upload-Id", uploadId);
     xhr.upload.onprogress = e => {
-      if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100));
+      if (e.lengthComputable)
+        prog(Math.round(e.loaded / e.total * 100));
     };
-    xhr.upload.onload = () => onProgress(null);
-    xhr.onload = () => {
+    xhr.upload.onload = () => prog(null);
+    xhr.onload = async () => {
       let j = null;
       try { j = JSON.parse(xhr.responseText); } catch (e) {}
-      if (xhr.status >= 200 && xhr.status < 300) { flushUploadFailures(); resolve(j || {}); }
-      else if (xhr.status === 401) {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (!(await acked(j))) {
+          flushUploadFailures(); resolve(j || {});
+        }
+      } else if (xhr.status === 401) {
         sessionExpired();
         fail(uploadErr("Your session expired — sign in again to post.", "session", 401));
       } else fail(uploadErr((j && j.detail) || ("API " + xhr.status), "server", xhr.status));
@@ -386,7 +443,7 @@ function showUploadError(el, err, retry, fallbackMsg) {
   if (err && err.kind === "network" && retry) {
     el.innerHTML = "";
     const t = document.createElement("span");
-    t.textContent = err.message + " ";
+    t.textContent = err.message + (err.diagText || "") + " ";
     const b = document.createElement("button");
     b.type = "button";
     b.className = "upload-retry-btn";
@@ -768,8 +825,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=344"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=344")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=345"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=345")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -915,8 +972,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=344"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=344")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=345"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=345")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1363,13 +1420,6 @@ function avatarEl(name, id, big, photoId) {
   return el;
 }
 // ---------- Phase 112: full-screen profile photo viewer ---
-// Tap any profile picture (avatarEl wires it) to see the photo big,
-// whole and uncropped; tap anywhere or ✕ (or the app back button)
-// to close. The image loads from the Phase 111 /media cache, so
-// reopening is instant.
-// Phase 171: the viewer now swipes through an album — pass the
-// item list + index. The Phase 112 open lines stay verbatim (the
-// first photo is already showing); the list only adds ‹ › swipe.
 let pvList = null, pvIdx = 0;
 function openPhotoViewer(photoId, name, list, index) {
   $("pv-img").src = mediaUrl(photoId);
@@ -2098,13 +2148,6 @@ async function loadFeed(reset) {
   }
 }
 // --- trending ---
-// Phase 122: what is hot right now. Hashtag chips on top (tap
-// one to see every post with that tag, via the existing search
-// flow), ranked posts below. Each card is the normal postCard()
-// — likes, comments, repost, save and share all work exactly
-// as in the feed — wrapped with a rank line that says WHY it
-// ranks: its engagement in the last 24 hours, or its 7-day
-// total when nothing happened in the last day.
 async function loadTrending() {
   const list = $("trend-list");
   const tagsBox = $("trend-tags");
@@ -4765,13 +4808,6 @@ function applyUserTheme() {
 }
 applyUserTheme();
 // The picker card that lives in the Me section (own profile).
-// Phase 100 (owner: "Data Control থেকে ডাটা এক্সপোর্ট হয়না"): the
-// /me/export endpoint has existed since Phase 28, but the app never
-// had ANY export button — Nexa even promised one in the profile.
-// This card is the missing Data Control: two routes to the same
-// JSON file. Download suits desktop browsers; sending the file
-// through the bot chat is the reliable route on phones, where a
-// WebView blob download can silently do nothing.
 function dataCard() {
   const card = document.createElement("div");
   card.className = "card data-card";
@@ -6152,12 +6188,6 @@ async function openPortfolioEditor() {
   upBtn.className = "wide";
   upBtn.innerHTML = icon("camera") + " Upload from gallery";
   // Phase 213: the picker opens on tap, like every other upload
-  // point — the title is asked for AFTER the photo is picked,
-  // not before it. A photo picked without a title is staged
-  // (never auto-titled from the file name — "IMG_2049" would
-  // look bad in a portfolio) and uploads on the next tap once
-  // the title is typed. The server still 400s a title-less
-  // sample, so the rule itself is unchanged.
   let stagedWorkFile = null;
   // Phase 236: the work upload id lives here, not inside
   // uploadWorkFile — a retry must reuse it, or a first attempt
@@ -7032,18 +7062,6 @@ const NOTIF_PREF_META = [
   ["skills", "🤝 Skill swap", "Someone wants to swap skills with you"],
   ["mention", "Mentions", "Someone mentions you in a post or comment"],
 ];
-// ---
-// Phase 187: Settings hub.
-// not one long stack: a profile card on top, then ACCOUNT /
-// PREFERENCES / SUPPORT grouped cards of icon rows with chevrons.
-// Tapping a row opens that section as a detail inside the same
-// Settings view (< Settings goes back). Phase 245 added the
-// Monetization Criteria row; nothing else was removed or added.
-// Excluded by the owner's order: a language switcher,
-// a dark-mode toggle (33 theme shades - the Theme row instead)
-// and a log-out button (a Telegram Mini App has no logout). The
-// About row shows the live build version (?v=NN) read off the
-// app.js script tag. Colours follow the member's theme (CSS vars).
 // ---
 let settingsDetails = {};
 let settingsHubUser = null;
@@ -8103,13 +8121,6 @@ const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections"
     dataWrap.append(dataCard(), rainCard());
     buildBox.appendChild(reg("data", dataWrap));
     // 6. Payout wallet — the same /me/wallet save as the
-    // Monetization card. A small standalone form: loadPayoutBox
-    // uses fixed ids (payout-network, payout-address), so calling
-    // it twice would duplicate ids in the DOM. Payout requests
-    // themselves live in the Monetization Criteria detail.
-    // Phase 210: App PIN — the door-lock card (same overlay
-    // as the boot lock) handles Set / Change / Remove; this
-    // detail only shows the state and opens the right flow.
     const pinSec = reg("app_pin", sec("App PIN"));
     const pinState = document.createElement("p");
     pinState.className = "hint";
@@ -9271,14 +9282,6 @@ function sessionExpired() {
   d.querySelector("#nx-session-retry").onclick = () => location.reload();
 }
 // --- Phase 210: app PIN
-// Owner model (Nov 27): first visit auto-logs in via Telegram as
-// today; once a 4-digit PIN is set from Settings, EVERY later app
-// open shows the PIN card and the PIN unlocks it. The card copies
-// the owner's door-lock video (white smart lock, 4 dots: grey
-// idle -> blue filled -> red error -> green success, handle
-// presses down on success) with "Nexora Social" at the bottom of
-// the door — and the same card, with a close button, is reused for
-// Set / Change / Remove PIN from Settings.
 let pinLockEl = null;
 let pinLockBodyEl = null;
 let pinDots = [];
@@ -9646,10 +9649,12 @@ function paintAttach() {
   ic.innerHTML = icon(composerFiles.length > 1
     ? "image"
     : composerFile.type.startsWith("video") ? "film" : "image");
-  chip.append(ic, document.createTextNode(
-    composerFiles.length > 1
-      ? " " + composerFiles.length + " photos "
-      : " " + composerFile.name + " "));
+  const nm = document.createElement("span");
+  nm.className = "attach-name";
+  nm.textContent = composerFiles.length > 1
+    ? " " + composerFiles.length + " photos "
+    : " " + composerFile.name + " ";
+  chip.append(ic, nm);
   if (!composerFile.type.startsWith("video")) {
     const ed = document.createElement("button");
     ed.className = "attach-edit"; ed.textContent = "✏️ Edit";
@@ -9665,7 +9670,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio() {
-  const ok = await loadVendor("studio.js?v=344");
+  const ok = await loadVendor("studio.js?v=345");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -9947,7 +9952,8 @@ $("composer-post").onclick = async () => {
       composerStatus("Your session expired — sign in again to post.");
       setStatus("Your session expired — sign in again to post.");
     } else if (e && e.kind === "network") {
-      composerStatus("Couldn't reach the server — tap Post to try again.");
+      composerStatus("Couldn't reach the server — tap Post to try again." +
+                     (e.diagText || ""));
       setStatus("Couldn't reach the server — tap Post to try again.");
     } else {
       composerStatus(e.message || "Could not post.");
@@ -10205,13 +10211,6 @@ document.addEventListener("error", async (e) => {
   const src = t.getAttribute("src") || "";
   if (!src.includes("/media/")) return;
   // Phase 229 (audit #19): the token no longer rides in the URL
-  // — it arrives via the nx_mt cookie /auth sets, so a stale
-  // cookie (background >1h suspends the refresh timer) is fixed
-  // by re-issuing first, then rebuilding once with the fresh
-  // cookie. The rebuild carries a cache-buster and counts as
-  // the first retry (mr=1), so the total retry budget is
-  // unchanged; otherwise fall through to the cache-buster
-  // retries below. The mtok guard keeps it once-only.
   const m = src.match(/\/media\/([^?]+)/);
   if (m && !t.dataset.mtok) {
     t.dataset.mtok = "1";
@@ -10268,14 +10267,6 @@ if (localStorage.getItem("nx_remember") === "1" ||
 }
 paintEntry();
 // --- glassy sidebar (P39) --
-// Owner reference: a "Glassy SideBar" video — a slim frosted-glass
-// icon rail floats at the left edge; tapping its chevron expands
-// it with a spring animation into a wide glass
-// panel with labels, sections and the member's profile at the
-// bottom. This REPLACES the old slide-in drawer entirely; every
-// destination the drawer had lives here.
-// Phase 45 (owner): the hero ☰ button duplicated this control —
-// removed; the pill is the ONE way to open the sidebar.
 function openSidebar() {
   $("glassbar").classList.add("open");
   updateBackButton();
@@ -12890,6 +12881,24 @@ async function loadHealth() {
       const s = document.createElement("div");
       s.className = "admin-sub";
       s.textContent = (e.detail || "") + " · " + relTime(e.created_at);
+      row.append(t, s);
+      box.appendChild(row);
+    });
+    const ua = document.createElement("div");
+    ua.className = "admin-title";
+    ua.textContent = "Upload attempts (24h): " +
+      (h.upload_attempts_24h || 0);
+    box.appendChild(ua);
+    (h.recent_upload_attempts || []).forEach(e => {
+      const row = document.createElement("div");
+      row.className = "audit-row";
+      const t = document.createElement("div");
+      t.className = "admin-title";
+      t.textContent = "upload_attempt #" + e.id;
+      const s = document.createElement("div");
+      s.className = "admin-sub";
+      s.textContent = (e.detail || "") + " · " +
+        relTime(e.created_at);
       row.append(t, s);
       box.appendChild(row);
     });

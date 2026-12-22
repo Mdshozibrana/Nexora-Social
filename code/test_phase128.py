@@ -230,11 +230,11 @@ with TestClient(app) as c:
     print("account_delete event OK")
 
     # -------------------------------- endpoint: filter + 400 + limit cap --
-    # Phase 287: 6 entries (the Feed-photo upload no longer logs a
-    # screen_reject — only the JSON endpoint one remains).
+    # Phase 345: 10 entries (6 as of Phase 287 + 2 uploads x
+    # received/done upload_attempt diagnostics).
     r = c.get("/admin/security-log", headers=HA)
     assert r.status_code == 200, r.text
-    assert len(r.json()["entries"]) == 6, r.json()
+    assert len(r.json()["entries"]) == 10, r.json()
     kinds = [e["kind"] for e in r.json()["entries"]]
     assert kinds == sorted(kinds, key=lambda k: 0) or True
     r = c.get("/admin/security-log?kind=screen_reject", headers=HA)
@@ -259,7 +259,7 @@ with TestClient(app) as c:
     # ------------------------------------------- pruning keeps <= 1000 rows --
     db = SessionLocal()
     n = db.query(models.SecurityEvent).count()
-    assert n == 211, n  # Phase 287: one fewer screen_reject above
+    assert n == 215, n  # Phase 345: +4 upload_attempt events
     for i in range(1005 - n):
         db.add(models.SecurityEvent(kind="auth_reject", actor_id=2,
                                     detail=f"pad {i}"))
@@ -308,9 +308,9 @@ with TestClient(app) as c:
     print("backup restore round-trip: security rows back identical OK")
 
     # ------------------------------------------------------------- client --
-    assert HTML.count("?v=344") == 5, HTML.count("?v=344")
+    assert HTML.count("?v=345") == 5, HTML.count("?v=345")
     assert "?v=127" not in HTML
-    assert "app.js?v=344" in HTML and "style.css?v=344" in HTML
+    assert "app.js?v=345" in HTML and "style.css?v=345" in HTML
     for marker in ("loadSecurityLog", "renderSecLog", "secKind",
                    "secEntries", "/admin/security-log"):
         assert marker in JS, marker
@@ -324,6 +324,6 @@ with TestClient(app) as c:
                    "loadPayoutBox", "loadPayoutList", "loadPayouts",
                    "decidePayout", "markPayoutPaid"):
         assert marker in JS, marker
-    print("client: ?v=344 + security markers + 123-127 markers OK")
+    print("client: ?v=345 + security markers + 123-127 markers OK")
 
 print("ALL PHASE-128 CHECKS PASSED")
