@@ -8059,3 +8059,11 @@ Owner order: items 2, 3, 4 (Daily Challenge, Invite Friends, faster load).
 - Speed: measured shell/app/style gzip sizes; static gzip level 9
   (memoised); Daily/Invite UI lazy-loaded, no resolution loss.
 - ?v=346, routes 240, backup tables 69, sprite 60, admin 25.
+Live verified Dec 23, 2026: shell 5x ?v=346, /health 200,
+served index/app/style/games/studio/daily MD5s == repo,
+daily-challenge unauthenticated 401, old service 503,
+CSP frame-src 'self' + HSTS/Referrer/nosniff/noindex intact.
+Regression 333/333 (full run; 275/335 stale-pin re-pins rerun
+green; runtime restarts resumed from .ok, sources unchanged
+except disclosed CSS radius-format fix which forced one full
+rerun). app.js 679,294 B, daily.js 4,001 B lazy.
