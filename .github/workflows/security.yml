@@ -1,0 +1,32 @@
+# Standalone mode: no Semgrep account/token needed.
+name: Security scan
+on:
+  push:
+    branches: [main]
+  pull_request: {}
+permissions:
+  contents: read
+jobs:
+  semgrep:
+    name: Semgrep (code patterns)
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Semgrep
+        run: semgrep scan --config p/default --config p/security-audit --metrics=off --error code/app code/webapp/app.js code/webapp/games.js code/webapp/studio.js
+  dependencies:
+    name: pip-audit (known CVEs in pinned deps)
+    runs-on: ubuntu-latest
+    # Non-blocking while Pillow CVE-2026-137940 has no fix (Module 2, Dec 22)
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Audit requirements
+        run: |
+          pip install pip-audit
+          pip-audit -r code/requirements.txt
