@@ -8033,3 +8033,14 @@ pins prog() re-pinned in 342/343). Routes 238,
 backup 69, sprite 60, admin 25 unchanged.
 Regression and live numbers in the follow-up PRD
 commit. Code zip nexora-social-v345.zip delivered.
+Phase 345 live Dec 22: commit 340d8dfe, shell
+5x ?v=345, /health 200, served index/app/style/
+games/studio MD5s == repo, admin sections 25,
+upload-status unauthenticated 401, old service
+503, CSP/HSTS/Referrer/nosniff/noindex intact.
+Regression 332/332 (first run 330/332; stale pins
+re-pinned disclosed: 128 security-log counts for
+upload_attempt events, 243 chip name span; full
+rerun resumed from .ok after a runtime restart,
+sources unchanged). Live landed post still needs
+owner phone repost of the same PNG.
