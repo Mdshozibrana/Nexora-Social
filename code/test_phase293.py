@@ -13,7 +13,7 @@ ph-date, photo-change, obs-eyebrow/accent/sub, ledger,
 (sprite 60 -> 59); server videoutil MAX_HEIGHT + stale
 Nexa-voice comments. No behaviour change: routes 236,
 backup 69, admin sections 25 unchanged.
-1. Versions ?v=347, routes 236, backup 69, health 347, size
+1. Versions ?v=348, routes 236, backup 69, health 348, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: dead code gone, live neighbours + deliberate
    keeps intact.
@@ -94,16 +94,16 @@ def H(uid, name):
 ALICE = H(701, "Alice")
 MEMBER = ALICE
 
-# --- 1. Version pins: ?v=347, routes 236, backup 69, health 347. --------
-assert HTML.count("?v=347") == 5, HTML.count("?v=347")
+# --- 1. Version pins: ?v=348, routes 236, backup 69, health 348. --------
+assert HTML.count("?v=348") == 5, HTML.count("?v=348")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=347") == 8, JS.count("?v=347")
+assert JS.count("?v=348") == 9, JS.count("?v=348")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=347"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=348"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=347" in HTML
-assert "style.css?v=347" in HTML
-assert _health_version() == 347, _health_version()
+assert "games.js?v=348" in HTML
+assert "style.css?v=348" in HTML
+assert _health_version() == 348, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
@@ -112,7 +112,7 @@ assert HTML.count('<symbol id="ic-') == 60, \
     HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=347, routes 236, backup 69, health 347, sprite 60, "
+print("1. version ?v=348, routes 236, backup 69, health 348, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: dead gone, neighbours + keeps intact. -------------------
@@ -197,11 +197,11 @@ print("4b. node harness fails on pre-293 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the removals. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=347") == 5, html.count("?v=347")
+assert html.count("?v=348") == 5, html.count("?v=348")
 assert ("?v=30" + "6") not in html
 assert html.count('<symbol id="ic-') == 60
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=347") == 8, served_js.count("?v=347")
+assert served_js.count("?v=348") == 9, served_js.count("?v=348")
 assert "apiForm(" not in served_js
 assert "nbDestroyEngine" not in served_js
 served_css = c.get("/webapp/style.css").text

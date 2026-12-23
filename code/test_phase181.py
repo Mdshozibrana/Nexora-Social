@@ -475,7 +475,7 @@ with TestClient(app) as c:
     bk = r.json()
     assert len(bk["tables"]) == 69, len(bk["tables"])
     assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-    assert HTML.count("?v=347") == 5, HTML.count("?v=347")
+    assert HTML.count("?v=348") == 5, HTML.count("?v=348")
     assert "?v=18" + "0" not in HTML
     for m in ("totp_verify_failed", "totp_setup_fetch",
               "delivered_targets", "Encrypted backup required",
@@ -485,7 +485,7 @@ with TestClient(app) as c:
     assert "Last public IP" in GEOIP and "_public_ip" in GEOIP, GEOIP
     r = c.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
-    assert r.json()["version"] == 347, r.json()
-    print("backup 52 tables + markers + ?v=347 OK")
+    assert r.json()["version"] == 348, r.json()
+    print("backup 52 tables + markers + ?v=348 OK")
 
 print("PHASE 181 OK")

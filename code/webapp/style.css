@@ -5907,3 +5907,61 @@ html[data-theme] .daily346-card{background:var(--card);color:var(--text)}
 html[data-theme] button.daily346-claim,html[data-theme] button.qr-invite{min-height:44px;border-radius: 12px;font-weight:600}
 .daily346-bar{height:8px;border-radius: 12px;overflow:hidden;margin-top:10px;background:rgba(127,127,127,.25)}
 .daily346-fill{height:100%;background:var(--accent,#7FC8F8)}
+
+/* Phase 348: posting wizard sheet + category chip */
+.cat-chip{display:inline-block;margin:6px 0 0;padding:3px 10px;
+  border-radius:12px;font-size:12px;font-weight:600;
+  background:var(--t-chip,#E7F3FB);color:var(--ink,#3A2E33)}
+html[data-theme] .cat-chip{background:var(--t-chip,#E7F3FB);
+  color:var(--ink,#3A2E33)}
+.nxw-sheet{position:fixed;inset:0;z-index:1200;display:flex;
+  align-items:flex-end;justify-content:center;
+  background:rgba(11,60,140,.35)}
+.nxw-card{width:100%;max-width:560px;max-height:94dvh;overflow:auto;
+  border-radius:12px;padding:16px;
+  background:var(--t-card,#FFF6E9);color:var(--ink,#3A2E33);
+  padding-bottom:calc(16px + var(--kb,0px))}
+html[data-theme] .nxw-card{background:var(--t-card,#FFF6E9);
+  color:var(--ink,#3A2E33)}
+.nxw-head{display:flex;align-items:center;gap:8px}
+.nxw-title{flex:1;font-size:18px;font-weight:600}
+html[data-theme] button.nxw-x{min-width:44px;min-height:44px;
+  border-radius:12px;font-weight:600;background:transparent;
+  color:var(--ink,#3A2E33)}
+.nxw-steps{display:flex;align-items:center;gap:6px;margin:12px 0}
+.nxw-dot{width:28px;height:28px;border-radius:12px;display:flex;
+  align-items:center;justify-content:center;font-weight:600;
+  background:var(--t-chip,#E7F3FB);color:var(--ink,#3A2E33)}
+.nxw-dot.on{background:var(--accent,#7FC8F8)}
+.nxw-dot.done{background:var(--t-chip,#BFE6FA)}
+.nxw-line{flex:1;height:3px;border-radius:12px;
+  background:var(--t-border,#D8E4EC)}
+.nxw-media{width:100%;max-height:46dvh;object-fit:contain;
+  border-radius:12px;background:rgba(127,127,127,.12)}
+.nxw-meta{margin:8px 0;font-size:13px;opacity:.8}
+html[data-theme] button.nxw-edit{min-height:44px;border-radius:12px;
+  font-weight:600}
+.nxw-caption{width:100%;min-height:96px;padding:10px;
+  border-radius:12px;font:inherit;resize:vertical;
+  background:var(--t-card,#FFFBFC);color:var(--ink,#3A2E33);
+  border:1px solid var(--t-border,#D8E4EC)}
+.nxw-cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+html[data-theme] button.nxw-cat{min-height:48px;border-radius:12px;
+  font-weight:600;background:var(--t-card,#FFFBFC);
+  color:var(--ink,#3A2E33);
+  border:1px solid var(--t-border,#D8E4EC)}
+html[data-theme] button.nxw-cat.on{background:var(--t-chip,#BFE6FA);
+  border-color:var(--accent,#7FC8F8)}
+.nxw-stage{display:flex;align-items:center;gap:8px;margin-top:14px}
+.nxw-stage-bar{flex:1;height:8px;border-radius:12px;overflow:hidden;
+  background:rgba(127,127,127,.25)}
+.nxw-stage-fill{height:100%;width:0;background:var(--accent,#7FC8F8);
+  transition:width .25s}
+.nxw-stage-label{font-size:13px;font-weight:600}
+html[data-theme] button.nxw-stage-retry{min-height:44px;
+  border-radius:12px;font-weight:600}
+.nxw-err{margin:8px 0 0;font-weight:600}
+.nxw-foot{display:flex;gap:10px;margin-top:14px}
+html[data-theme] button.nxw-back,html[data-theme] button.nxw-next,
+html[data-theme] button.nxw-post{flex:1;min-height:52px;
+  border-radius:12px;font-size:16px;font-weight:600}

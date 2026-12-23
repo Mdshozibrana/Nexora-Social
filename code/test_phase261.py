@@ -65,23 +65,23 @@ def H(uid, name):
 
 MEMBER = H(601, "Ayesha")
 
-# --- 1. Version pins: ?v=347, routes 236, backup 69, health 347. --------
-assert HTML.count("?v=347") == 5, HTML.count("?v=347")
+# --- 1. Version pins: ?v=348, routes 236, backup 69, health 348. --------
+assert HTML.count("?v=348") == 5, HTML.count("?v=348")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=347") == 8, JS.count("?v=347")
+assert JS.count("?v=348") == 9, JS.count("?v=348")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=347"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=348"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=347" in HTML
-assert "style.css?v=347" in HTML
-assert _health_version() == 347, _health_version()
+assert "games.js?v=348" in HTML
+assert "style.css?v=348" in HTML
+assert _health_version() == 348, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert "/videos/youtube-shorts" not in paths, paths
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=347, routes 236, backup 69, health 347, sprite 60 OK")
+print("1. version ?v=348, routes 236, backup 69, health 348, sprite 60 OK")
 
 # --- 2. Shorts gone everywhere (Phase 292, owner Dec 13). -----------------
 for bit in ("async def _fetch_youtube_shorts(", "def _yt_duration_seconds(",
@@ -152,11 +152,11 @@ print("4b. node harness fails on pre-292 files OK (reproduction proven)")
 
 # --- 5. Served assets carry no Shorts. -------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=347") == 5, html.count("?v=347")
+assert html.count("?v=348") == 5, html.count("?v=348")
 assert ("?v=27" + "0") not in html
 assert 'id="video-list"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=347") == 8, served_js.count("?v=347")
+assert served_js.count("?v=348") == 9, served_js.count("?v=348")
 assert ("?v=27" + "0") not in served_js
 assert "ytReelCard" not in served_js
 assert "youtube-nocookie" not in served_js

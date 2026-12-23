@@ -70,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=347");
+    const ok = await loadVendor("vendor/three/three.min.js?v=348");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=347");
+    const okGames = await loadVendor("games.js?v=348");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -825,8 +825,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=347"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=347")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=348"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=348")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -972,8 +972,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=347"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=347")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=348"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=348")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1850,6 +1850,11 @@ function postCard(p) {
     pin.className = "pin-badge";
     pin.innerHTML = icon("pin") + " Pinned";
     el.appendChild(pin);
+  }
+  if (p.category && p.category !== "General") {
+    const cc = document.createElement("div");
+    cc.className = "cat-chip"; cc.textContent = p.category;
+    el.appendChild(cc);
   }
   if (p.media_file_id && p.type === "photo") {
     // Phase 171: albums render through albumFrame (one photo
@@ -9215,7 +9220,7 @@ async function downloadQr(btn, qrUrl) {
 
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=347");
+  const ok = await loadVendor("daily.js?v=348");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -9678,19 +9683,19 @@ function paintAttach() {
   if (!composerFile.type.startsWith("video")) {
     const ed = document.createElement("button");
     ed.className = "attach-edit"; ed.textContent = "✏️ Edit";
-    ed.onclick = openStudio;
+    ed.onclick = () => openStudio();
     chip.appendChild(ed);
   }
   const x = document.createElement("button");
   x.className = "attach-x";
   x.textContent = "✕";
   x.title = "Remove";
-  x.onclick = () => { composerFile = null; composerFiles = []; composerUploadId = null; $("composer-file").value = ""; paintAttach(); };
+  x.onclick = () => { composerFile = null; composerFiles = []; composerUploadId = null; $("composer-file").value = ""; paintAttach(); if (window.nxWizard348) window.nxWizard348.reset(); };
   chip.appendChild(x);
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
-async function openStudio() {
-  const ok = await loadVendor("studio.js?v=347");
+async function openStudio(after) {
+  const ok = await loadVendor("studio.js?v=348");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -9698,7 +9703,16 @@ async function openStudio() {
     composerUploadId = newUploadId();
     paintAttach();
     composerStatus("Edited ✓ — now tap Post.");
+    if (typeof after === "function") after();
   });
+}
+// Phase 348: posting wizard (lazy wizard.js); load failure
+// keeps the old one-tap Post flow.
+async function openWizard348() {
+  if (!composerFiles.length) return;
+  if (await loadVendor("wizard.js?v=348") && window.nxWizard348)
+    window.nxWizard348.open();
+  else composerStatus("Attached ✓ — now tap Post.");
 }
 $("composer-media").onclick = () => $("composer-file").click();
 $("composer-file").onchange = () => {
@@ -9737,6 +9751,7 @@ $("composer-file").onchange = () => {
   else if (composerFiles.length > 1) composerStatus(composerFiles.length + " photos attached ✓ — now tap Post.");
   else if (composerFile) composerStatus("Attached ✓ — now tap Post.");
   paintAttach();
+  if (composerFiles.length) openWizard348();
   return;
 };
 // Phase 123: creator tools in the composer — an optional poll
@@ -9839,6 +9854,8 @@ $("composer-sched-send").onclick = async () => {
   } catch (e) { composerStatus("Could not schedule the post."); }
 };
 $("composer-post").onclick = async () => {
+  // Phase 348: media posts go through the wizard steps.
+  if (composerFiles.length) { openWizard348(); return; }
   const text = $("composer-text").value.trim();
   if (!text && !composerFiles.length) {
     // Phase 26: never a silent no-op — say what is missing, right

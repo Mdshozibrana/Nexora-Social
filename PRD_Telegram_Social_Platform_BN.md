@@ -8096,3 +8096,38 @@ pins re-pinned disclosed: 35 wait copy, 130 health pin,
 .ok, sources unchanged). Code zip nexora-social-v347.zip.
 Owner phone check pending: post a video, expect
 Posted ✓ directly (no wait message).
+
+## Phase 348 — Multi-step posting + background upload (Dec 23, 2026)
+Owner order Dec 23 20:26 Dhaka: posting in steps — select
+photo/video, Next, caption (optional), Next, category, Post;
+upload runs in the background from selection so by Post tap
+it is already uploaded, no obstacle.
+- Wizard in lazy wizard.js (app.js ceiling-safe): step 1 preview
+  (+ Photo Studio Edit for a single photo), step 2 optional
+  caption, step 3 category grid (General pre-selected), Back
+  keeps media/caption/category, close returns to composer with
+  attachment intact. Text/poll/draft/schedule flows unchanged.
+- Staging: POST /posts/upload-media now stages a single video
+  too (transcode + Gemini frame screening when active +
+  Telegram send, NO post) beside album/single photos. Shielded
+  job + 202 fast-ack + status poll reused. Staged media is
+  registered to its author for 1 h and invisible to everyone
+  (no post row; _media_visible fails closed) until POST /posts
+  publishes and consumes it; own staged media skips only the
+  Phase 81 re-screen, foreign file_ids stay screened. Abandoned
+  staging expires; the Telegram file stays unreferenced.
+- Category: posts.category VARCHAR(32) DEFAULT 'General'
+  (Postgres-legal migration), allowlist General/Nature/Travel/
+  Food/Tech/Games/Sports/Music/Comedy/Education/Business/Other
+  validated server-side, in post payload, chip on post card
+  when not General. POST /posts honours X-Upload-Id dedupe
+  (double Post tap = one post). Post while staging: progress
+  bar until staged, then publish automatically; staging failure
+  shows the true reason + Retry, media kept.
+- ?v=348, routes 240, backup tables 69, sprite 60, admin 25,
+  app.js 679,823 B (177 headroom under 680,000 ceiling),
+  wizard.js lazy.
+Regression and live numbers in the follow-up PRD commit.
+Code zip nexora-social-v348.zip. Owner phone check pending:
+pick a video, Next, caption, Next, category, Post — expect
+background upload progress, then Posted with category chip.

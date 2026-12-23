@@ -127,15 +127,15 @@ assert JS.count("classList.toggle(\"liked\"") >= 3, \
 print("existing like pop / press scale / switch slide intact")
 
 # --- 7. Phase 214 performance work intact ---------------------------
-assert JS.count("loadVendor") == 10, JS.count("loadVendor")
+assert JS.count("loadVendor") == 11, JS.count("loadVendor")
 assert JS.count("{thumb: true}") == 11, JS.count("{thumb: true}")
 assert "telegram-web-app.js" in HTML
-assert HTML.count("?v=347") == 5, HTML.count("?v=347")
+assert HTML.count("?v=348") == 5, HTML.count("?v=348")
 assert "?v=21" + "4" not in HTML, "shell still on ?v=214"
-print("Phase 214 markers intact; shell on ?v=347 x5")
+print("Phase 214 markers intact; shell on ?v=348 x5")
 
 # --- 8. Live health version + routes --------------------------------
-assert _health_version() == 347, _health_version()
+assert _health_version() == 348, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
 print("/health 200, version 216")

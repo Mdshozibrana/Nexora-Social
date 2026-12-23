@@ -47,9 +47,9 @@ from .db import (Base, apply_rls_context, clear_rls_context,
                  engine, get_db, pool_status, rls_session,
                  set_rls_context_for, short_session, system_session)
 from .security import init_data_auth_date, validate_init_data
-from .services import (BANNED_WORD_MESSAGE, award_points,
-                      banned_word_in, extract_hashtags, register_post,
-                      sync_mentions)
+from .services import (BANNED_WORD_MESSAGE, POST_CATEGORIES,
+                      award_points, banned_word_in, clean_category,
+                      extract_hashtags, register_post, sync_mentions)
 from .users import get_or_create_user
 
 # Phase 28 (security §13): security events go to the service log —
@@ -144,6 +144,14 @@ def _migrate():
         if "thumb_file_id" not in post_cols:
             conn.execute(text(
                 "ALTER TABLE posts ADD COLUMN thumb_file_id VARCHAR(256)"))
+    # Phase 348: post category (wizard step 3). Plain VARCHAR with
+    # a 'General' default — legal on Postgres and SQLite alike, so
+    # old posts read General (never a BOOLEAN-style 0 default).
+    with engine.begin() as conn:
+        if "category" not in post_cols:
+            conn.execute(text(
+                "ALTER TABLE posts ADD COLUMN "
+                "category VARCHAR(32) DEFAULT 'General'"))
     # Phase 118: reposts on posts, replies on comments.
     with engine.begin() as conn:
         if "repost_of_id" not in post_cols:
@@ -1962,6 +1970,7 @@ def post_dict(db, p, liked=False, saved=False, views=None,
             post_id=p.id).count()
     return {
         "id": p.id, "type": p.type, "media_file_id": p.media_file_id,
+        "category": clean_category(getattr(p, "category", None)),
         "thumb_file_id": getattr(p, "thumb_file_id", None),
         "caption": p.caption, "hashtags": p.hashtags,
         "mentions": _mention_list(db, p),
@@ -2197,6 +2206,8 @@ class PostIn(BaseModel):
     # Wins over media_file_id when both are given.
     media_file_ids: Optional[list] = None
     caption: str = Field(default="", max_length=2000)
+    # Phase 348: wizard step 3 category (allowlist-validated).
+    category: str = Field(default="General", max_length=32)
     poll: Optional[PollIn] = None
 
 
@@ -2216,12 +2227,23 @@ def _validate_poll(poll):
 
 @app.post("/posts")
 async def create_post(body: PostIn,
+                      x_upload_id: Optional[str] = Header(None),
                       user: models.User = Depends(current_user),
                 db: Session = Depends(get_db)):
+    # Phase 348: publish idempotency — the wizard's Post tap (or
+    # its retry) carries an upload id; a replay returns the same
+    # landed post instead of creating a second one.
+    hit = _dedupe_get(user.telegram_id, x_upload_id)
+    if hit:
+        return JSONResponse(status_code=hit[0], content=hit[1])
     _enforce_rate("post", f"u{user.telegram_id}")
     poll = _validate_poll(body.poll)
     if body.type not in ("photo", "video", "text"):
         raise HTTPException(400, "type must be photo, video or text")
+    # Phase 348: category allowlist (wizard step 3). Unknown
+    # values are refused, never silently stored.
+    if body.category not in POST_CATEGORIES:
+        raise HTTPException(400, "Pick a category from the list")
     # Phase 171: albums — media_file_ids is the ordered list of
     # staged photo file_ids (1..10). Phase 287 (owner Dec 12):
     # Feed photos are unscreened, album photos included — the
@@ -2242,10 +2264,23 @@ async def create_post(body: PostIn,
     # is refused before it exists (never echo the word itself).
     if banned_word_in(db, body.caption):
         raise HTTPException(400, BANNED_WORD_MESSAGE)
+    # Phase 348: the author's own staged media (wizard background
+    # upload) was already screened at staging for video, and
+    # photos are unscreened per Phase 287 — publish consumes the
+    # staging record and carries its video thumbnail. A staged
+    # kind that disagrees with the post type is refused.
+    staged = None
+    if album_ids is None and body.type in ("photo", "video") \
+            and body.media_file_id:
+        staged = _staged_peek(user.telegram_id, body.media_file_id)
+        if staged is not None and staged[0] != body.type:
+            raise HTTPException(
+                400, "That upload does not match the post type")
     # Phase 81: a media post carries a Telegram file_id the server
     # never saw uploaded — fetch and screen it, so this endpoint
     # cannot bypass the screening every upload goes through.
-    if album_ids is None and moderation.active() \
+    # Phase 348: own staged media skips only this re-screen.
+    if album_ids is None and staged is None and moderation.active() \
             and body.type in ("photo", "video") \
             and body.media_file_id:
         verdict = _screen_file_id(body.type, body.media_file_id)
@@ -2258,10 +2293,17 @@ async def create_post(body: PostIn,
     if album_ids:
         post, _, _ = register_post(
             db, user, "photo", album_ids[0], body.caption,
-            extra_media=[(fid, "photo") for fid in album_ids])
+            extra_media=[(fid, "photo") for fid in album_ids],
+            category=body.category)
+        for fid in album_ids:
+            _staged_drop(user.telegram_id, fid)
     else:
-        post, _, _ = register_post(db, user, body.type, body.media_file_id,
-                                   body.caption)
+        post, _, _ = register_post(
+            db, user, body.type, body.media_file_id, body.caption,
+            thumb_file_id=staged[1] if staged else None,
+            category=body.category)
+        if staged is not None:
+            _staged_drop(user.telegram_id, body.media_file_id)
     if poll:
         q, opts = poll
         db.add(models.Poll(post_id=post.id, question=q))
@@ -2281,7 +2323,9 @@ async def create_post(body: PostIn,
             db, uid, "mention",
             f"📣 @{user.username or user.first_name} mentioned you "
             f"in a post: {(body.caption or '')[:80]}")
-    return post_dict(db, post, viewer_id=user.telegram_id)
+    out = post_dict(db, post, viewer_id=user.telegram_id)
+    _dedupe_put(user.telegram_id, x_upload_id, 200, out)
+    return out
 
 
 def _screen_file_id(kind, file_id):
@@ -2468,7 +2512,8 @@ def _schedule_video_job(coro):
 
 
 async def _finish_video_post(author_id, send_chat_id, src_path,
-                             caption):
+                             caption, category="General",
+                             stage_only=False):
     """Phase 32: author and send-chat are separate ids. Normally
     they are the same member; while acting as Official/managed,
     the post belongs to the acting identity (author_id) but the
@@ -2479,7 +2524,12 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
     reason on screening rejection / send / transcode failure, so
     the shielded upload job can answer the client itself (200,
     or failed via the status poll). The bot DM stays as an extra
-    only — the client never waits on it."""
+    only — the client never waits on it. Phase 348: stage_only
+    stops after transcode + screening + Telegram send and returns
+    the staged file_id WITHOUT a post (the posting wizard uploads
+    in the background from step 1; publish happens at Post tap).
+    Screening is identical either way — rejected media is never
+    staged, never published, and the reason reaches the client."""
     dst = src_path + ".mp4"
     try:
         async with _transcode_sem:
@@ -2498,15 +2548,19 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
                 log_security_event(None, "screen_reject",
                                    actor_id=author_id, detail=
                                    f"video screened out ({verdict})")
-                await notify.send_message(
-                    send_chat_id,
-                    moderation.block_message("video", verdict))
+                if not stage_only:
+                    await notify.send_message(
+                        send_chat_id,
+                        moderation.block_message("video", verdict))
                 raise HTTPException(
                     400, moderation.block_message("video", verdict))
         with open(dst, "rb") as f:
             mp4 = f.read()
         _, file_id, thumb_id = await tgupload.upload_media(
             send_chat_id, "video.mp4", mp4, "video/mp4")
+        if stage_only:
+            return {"file_id": file_id, "kind": "video",
+                    "thumb_file_id": thumb_id}
         # Phase 186 (RLS H4): the background job runs outside any
         # request, so it binds its own session to the acting member
         # — register_post inserts into posts (RLS-filtered).
@@ -2517,7 +2571,8 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
                     403, "Your video could not be posted")
             post, _, _ = register_post(db, user, "video", file_id,
                                        caption,
-                                       thumb_file_id=thumb_id)
+                                       thumb_file_id=thumb_id,
+                                       category=category)
             notify.record(db, author_id, "post_live",
                           post_id=post.id,
                           text="Your video is now live on "
@@ -2533,16 +2588,19 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
                "uploading your video again"
                if e.kind == "not_started" else
                "Your video could not be posted — please try again")
-        await notify.send_message(send_chat_id, "⚠️ " + msg)
+        if not stage_only:
+            await notify.send_message(send_chat_id, "⚠️ " + msg)
         raise HTTPException(400, msg)
     except videoutil.VideoError as e:
-        await notify.send_message(
-            send_chat_id, "⚠️ Your video could not be posted: " + str(e))
+        if not stage_only:
+            await notify.send_message(
+                send_chat_id, "⚠️ Your video could not be posted: " + str(e))
         raise HTTPException(
             400, "Your video could not be posted: " + str(e))
     except Exception:
-        await notify.send_message(
-            send_chat_id, "⚠️ Your video could not be posted — please try again")
+        if not stage_only:
+            await notify.send_message(
+                send_chat_id, "⚠️ Your video could not be posted — please try again")
         raise HTTPException(
             400, "Your video could not be posted — please try again")
     finally:
@@ -2818,6 +2876,43 @@ def _dedupe_put(user_id, upload_id, status_code, body):
         _pending_clear(user_id, upload_id)
 
 
+# Phase 348: staged media — the posting wizard uploads in the
+# background from step 1 (photo/video/album photo) and publishes
+# only at the final Post tap. A staged file_id is registered to
+# its author for one hour; POST /posts consumes it and skips the
+# Phase 81 re-screen ONLY for the author's own staged media
+# (video was already frame-screened during staging; photos are
+# unscreened per Phase 287). Foreign/unknown file_ids keep the
+# existing screening path. Staged media has no post row, so
+# _media_visible fails closed for everyone until published.
+# Abandoned staging expires here; the Telegram file stays
+# unreferenced and invisible (no DB row, no visibility grant).
+_staged_media = {}
+_STAGED_TTL = 3600
+
+
+def _staged_put(user_id, file_id, kind, thumb_file_id=None):
+    if len(_staged_media) > 500:
+        now = time.time()
+        for k in [k for k, v in _staged_media.items()
+                  if now - v[0] >= _STAGED_TTL]:
+            _staged_media.pop(k, None)
+    _staged_media[(user_id, file_id)] = (
+        time.time(), kind, thumb_file_id)
+
+
+def _staged_peek(user_id, file_id):
+    hit = _staged_media.get((user_id, file_id))
+    if hit and time.time() - hit[0] < _STAGED_TTL:
+        return hit[1], hit[2]
+    _staged_media.pop((user_id, file_id), None)
+    return None
+
+
+def _staged_drop(user_id, file_id):
+    _staged_media.pop((user_id, file_id), None)
+
+
 @app.post("/posts/upload-media")
 async def upload_media_staged(file: UploadFile = File(...),
                               x_upload_id: Optional[str] = Header(None),
@@ -2825,11 +2920,15 @@ async def upload_media_staged(file: UploadFile = File(...),
                               db: Session = Depends(get_db)):
     """Phase 171: stage ONE photo for an album — upload it to
     Telegram (Phase 287: unscreened, like a Feed photo post) and
-    hand back its file_id WITHOUT creating a post. The composer stages up to 10
-    photos this way, then creates the album with POST /posts
-    {media_file_ids}. Videos are refused here BEFORE any upload
-    (albums hold photos only — a video still goes through
-    /posts/upload on its own), so no stray video job is scheduled."""
+    hand back its file_id WITHOUT creating a post. Phase 348
+    (posting wizard): a single video stages here too — transcode
+    + frame screening + Telegram send, still NO post — so the
+    wizard's background upload finishes while the member writes
+    the caption and picks a category; POST /posts publishes.
+    Albums still hold photos only (the wizard stages each album
+    photo separately and never sends a video as an album item).
+    Staged media is registered to its author (see _staged_put)
+    and stays invisible to everyone until published."""
     hit = _dedupe_get(user.telegram_id, x_upload_id)
     if hit:
         return JSONResponse(status_code=hit[0], content=hit[1])
@@ -2838,11 +2937,27 @@ async def upload_media_staged(file: UploadFile = File(...),
                             content={"status": "processing"})
     kind = tgupload.classify(file.content_type or "",
                              file.filename or "")
-    if kind != "photo":
+    if kind is None:
         raise HTTPException(
-            400, "Albums hold photos — post a video on its own")
+            400, "Only photos (JPG, PNG, WebP, HEIC) and videos "
+                 "(MP4, MOV, WebM) are supported")
     _enforce_rate("upload", f"u{user.telegram_id}")
-    data = await file.read()
+    # Phase 348: capped read in the handler (Phase 28), like
+    # /posts/upload — a staged video can be 60 MB.
+    cap_bytes = tgupload.MAX_MEDIA_BYTES if kind == "photo" \
+        else tgupload.RAW_VIDEO_MAX_BYTES
+    chunks, total = [], 0
+    while True:
+        chunk = await file.read(256 * 1024)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > cap_bytes:
+            raise HTTPException(
+                400, "File is too large — maximum "
+                     + ("20 MB" if kind == "photo" else "60 MB"))
+        chunks.append(chunk)
+    data = b"".join(chunks)
     mem = _MemUpload(file.filename, file.content_type, data)
     author_id, send_chat = user.telegram_id, _send_chat_id(user)
 
@@ -2852,12 +2967,24 @@ async def upload_media_staged(file: UploadFile = File(...),
             telegram_id=author_id,
             _real_id=send_chat if send_chat != author_id else None)
         # Phase 287: album photos are Feed photos — no screening.
+        # The video finish
+        # screens frames itself and never reads this flag, so a
+        # staged video is screened exactly like a direct one.
         _tok = _upload_screen.set(False)
         try:
             kind2, file_id = await _telegram_upload_or_400(who, mem)
         finally:
             _upload_screen.reset(_tok)
-        body = {"file_id": file_id, "kind": kind2}
+        if kind2 == "video":
+            # file_id is the staged temp path (see the helper);
+            # stage_only transcodes, screens and sends, no post.
+            body = await _finish_video_post(
+                author_id, send_chat, file_id, "", stage_only=True)
+        else:
+            body = {"file_id": file_id, "kind": kind2,
+                    "thumb_file_id": None}
+        _staged_put(author_id, body["file_id"], body["kind"],
+                    body.get("thumb_file_id"))
         _dedupe_put(author_id, x_upload_id, 200, body)
         return body
 
@@ -2868,6 +2995,7 @@ async def upload_media_staged(file: UploadFile = File(...),
 
 @app.post("/posts/upload")
 async def upload_post(caption: str = Form(""),
+                      category: str = Form("General"),
                       file: UploadFile = File(...),
                       x_upload_id: str = Header(default=""),
                       user: models.User = Depends(current_user),
@@ -2889,6 +3017,8 @@ async def upload_post(caption: str = Form(""),
     if _pending_hit(user.telegram_id, x_upload_id):
         return JSONResponse(status_code=202,
                             content={"status": "processing"})
+    if category not in POST_CATEGORIES:
+        raise HTTPException(400, "Pick a category from the list")
     _enforce_rate("upload", f"u{user.telegram_id}")
     # Phase 343/347: read the bytes now (capped, Phase 28 — the
     # read aborts past the kind's cap instead of buffering an
@@ -2934,12 +3064,14 @@ async def upload_post(caption: str = Form(""),
         if kind == "video":
             # file_id is the staged temp path (see the helper).
             body = await _finish_video_post(
-                author_id, send_chat, file_id, cap)
+                author_id, send_chat, file_id, cap,
+                category=category)
         else:
             with rls_session(author_id) as jdb:
                 author = jdb.get(models.User, author_id)
                 post, _, _ = register_post(jdb, author, kind,
-                                           file_id, cap)
+                                           file_id, cap,
+                                           category=category)
                 body = post_dict(jdb, post)
         _dedupe_put(author_id, x_upload_id, 200, body)
         return body

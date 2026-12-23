@@ -59,7 +59,7 @@ with TestClient(app) as c:
     assert i_open < html.index('id="status"') < i_close
     assert "disableVerticalSwipes" in js
     assert "sc.scrollTop = 0" in js
-    r = c.get("/webapp/app.js?v=347")  # Phase 315: only versioned assets cache hard
+    r = c.get("/webapp/app.js?v=348")  # Phase 315: only versioned assets cache hard
     assert r.status_code == 200, r.status_code
     # Phase 38 supersedes the blanket no-cache for ASSETS: the
     # shell loads them versioned (?v=N), so they cache hard...

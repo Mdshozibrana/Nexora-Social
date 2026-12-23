@@ -10,6 +10,17 @@ from .config import POINTS
 
 HASHTAG_RE = re.compile(r"#(\w+)")
 
+# Phase 348: the one category allowlist (wizard step 3). The API
+# refuses anything else; register_post sanitises defensively so
+# bot/scheduled callers can never store a stray value.
+POST_CATEGORIES = ("General", "Nature", "Travel", "Food", "Tech",
+                   "Games", "Sports", "Music", "Comedy",
+                   "Education", "Business", "Other")
+
+
+def clean_category(value):
+    return value if value in POST_CATEGORIES else "General"
+
 MENTION_RE = re.compile(r"(?<![\w@])@([A-Za-z0-9_]{3,32})")
 
 
@@ -146,7 +157,8 @@ def award_points(db, user_id, amount, reason, ref_id=None):
 
 
 def register_post(db, author, ptype, media_file_id, caption,
-                  thumb_file_id=None, extra_media=None):
+                  thumb_file_id=None, extra_media=None,
+                  category="General"):
     """extra_media (Phase 171): the FULL ordered album list of
     (file_id, media_type) — position 0 is media_file_id itself.
     Single-media posts pass None and get no rows."""
@@ -162,6 +174,7 @@ def register_post(db, author, ptype, media_file_id, caption,
                        media_file_id=media_file_id,
                        thumb_file_id=thumb_file_id,
                        caption=caption or "",
+                       category=clean_category(category),
                        hashtags=extract_hashtags(caption or ""))
     db.add(post)
     db.commit()

@@ -103,6 +103,9 @@ class Post(Base):
     thumb_file_id = Column(String(256), nullable=True)
     caption = Column(Text, default="")
     hashtags = Column(String(512), default="")
+    # Phase 348: post category (wizard step 3). Old posts and
+    # bot/scheduled posts read General.
+    category = Column(String(32), default="General")
     like_count = Column(Integer, default=0)
     comment_count = Column(Integer, default=0)
     # Phase 118: a repost is a Post row of type "repost"

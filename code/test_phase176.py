@@ -206,9 +206,9 @@ print("7. share-link OK")
 # 8. Client markers, version, routes, backup tables.
 assert "Copy public link" in JS, "missing Copy public link row"
 assert "share-link" in JS, "missing share-link call"
-assert HTML.count("?v=347") == 5, HTML.count("?v=347")
+assert HTML.count("?v=348") == 5, HTML.count("?v=348")
 assert "?v=17" + "5" not in HTML
-assert "/?v=347" in BOT and "/?v=17" + "5" not in BOT
+assert "/?v=348" in BOT and "/?v=17" + "5" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
