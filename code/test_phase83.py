@@ -26,7 +26,6 @@ for bit in ('id="composer-progress"', 'id="composer-progress-fill"',
     assert bit in HTML, bit
 for bit in ('upBar(pct, "Uploading… " + pct + "%")',
             'upBar(100, "Posting…", "busy")', '"Posted ✓"',
-            '"Processing video…"',
                         'upBar(null, "Not posted — tap Post to try again", "err")'):
     assert bit in JS, bit
 # stories report their % too (the callback used to be a no-op)
@@ -36,7 +35,7 @@ assert 'apiFormProgress("/stories/upload", form, () => {}, null)' \
 for bit in (".up-progress", "#composer-progress-fill.busy",
             "@keyframes upslide"):
     assert bit in CSS, bit
-assert "app.js?v=346" in HTML and "style.css?v=346" in HTML
+assert "app.js?v=347" in HTML and "style.css?v=347" in HTML
 print("client OK")
 
 # --- bot: one status message, edited into the outcome --------------

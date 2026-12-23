@@ -47,6 +47,9 @@ _JOBS16 = []
 def _collect_job16(coro):
     coro.close()
 _main_mod._schedule_video_job = _collect_job16
+import shutil as _sh347
+from app import videoutil as _vu347
+_vu347.transcode_to_mp4 = lambda s, d: _sh347.copyfile(s, d)
 _DRAIN16 = None
 def _drain16():
     global _DRAIN16
@@ -191,13 +194,13 @@ with TestClient(app) as c:
     assert after == before + 10, (before, after)
     print("photo upload post + points OK")
 
-    # --- video upload accepted (Phase 27: 202 background path) ---
+    # --- video upload direct (Phase 347: 200 with the post) ---
     r = c.post("/posts/upload", headers=AMY, data={"caption": "clip"},
                files={"file": ("v.mp4", b"\x00\x00\x00\x18ftypmp42",
                                "video/mp4")})
-    assert r.status_code == 202 and \
-        r.json()["status"] == "processing", r.text
-    print("video upload accepted (background) OK")
+    assert r.status_code == 200, r.text
+    assert r.json()["type"] == "video", r.json()
+    print("video upload direct OK")
 
     # --- unsupported type, oversize, and bot-not-started errors ---
     r = c.post("/posts/upload", headers=AMY, data={"caption": "x"},

@@ -203,7 +203,13 @@ with open(src, "wb") as f:
 VERDICT["v"] = "gore"
 SENT.clear()
 n0 = post_count()
-asyncio.run(main_mod._finish_video_post(555, 555, src, "bad vid"))
+# Phase 347: the finish raises the true reason for the client
+# (status poll / direct answer); nothing publishes, DM still sent.
+try:
+    asyncio.run(main_mod._finish_video_post(555, 555, src, "bad vid"))
+    raise AssertionError("rejected video must raise")
+except Exception as _e347:
+    assert "graphic" in str(getattr(_e347, "detail", _e347)), _e347
 assert post_count() == n0
 assert any("graphic" in t for _, t in SENT), SENT
 

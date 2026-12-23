@@ -8067,3 +8067,23 @@ Regression 333/333 (full run; 275/335 stale-pin re-pins rerun
 green; runtime restarts resumed from .ok, sources unchanged
 except disclosed CSS radius-format fix which forced one full
 rerun). app.js 679,294 B, daily.js 4,001 B lazy.
+
+## Phase 347 — Direct video upload (Dec 23, 2026)
+Owner order Dec 23 13:33 Dhaka: video must upload directly
+like a photo — no "processing, the bot will message you" wait.
+- POST /posts/upload: video joins the photo shielded job
+  (Phase 343/345): validate (classify/cap/magic, capped read)
+  -> transcode -> Gemini frame screening when active
+  (unchanged, before Telegram send; rejected never publishes)
+  -> Telegram send -> register_post -> dedupe 200 with the
+  landed post. Slow jobs answer the Phase 345 fast-ack 202
+  and the client polls /posts/upload-status (progress bar
+  Posting… until done) to Posted ✓ or the true failure reason
+  (screening verdict / press-Start / transcode error).
+- Bot DM kept as an extra only; client never depends on it.
+  Processing-wait copy removed from client and server.
+- ?v=347, routes 240, backup tables 69, sprite 60, admin 25,
+  app.js 679,050 B (950 headroom under 680,000 ceiling).
+Regression and live numbers in the follow-up PRD commit.
+Code zip nexora-social-v347.zip. Owner phone check pending:
+post a video, expect Posted ✓ directly (no wait message).

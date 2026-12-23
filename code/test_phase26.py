@@ -52,6 +52,9 @@ _JOBS26 = []
 def _collect_job26(coro):
     coro.close()
 main_mod._schedule_video_job = _collect_job26
+import shutil as _sh347
+from app import videoutil as _vu347
+_vu347.transcode_to_mp4 = lambda s, d: _sh347.copyfile(s, d)
 _DRAIN26 = None
 def _drain26():
     global _DRAIN26
@@ -125,9 +128,10 @@ with TestClient(app) as c:
                files={"file": ("clip.mp4", b"\x00\x00\x00\x18ftypmp42",
                                "application/octet-stream")},
                data={"caption": "generic mime video"})
-    assert r.status_code == 202, r.text
-    assert r.json()["status"] == "processing", r.json()
-    print("generic-MIME mp4 accepted (background path) OK")
+    # Phase 347: direct upload — 200 with the video post.
+    assert r.status_code == 200, r.text
+    assert r.json()["type"] == "video", r.json()
+    print("generic-MIME mp4 accepted (direct) OK")
 
     # --- photo with a generic MIME type, recognised by extension ---------------
     r = c.post("/posts/upload", headers=MEMBER,

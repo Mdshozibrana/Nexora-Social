@@ -43,11 +43,11 @@ for hdrs in (ADMIN, A):
     assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=346") == 5
+assert HTML.count("?v=347") == 5
 assert ("?v=31" + "6") not in HTML
-assert JS.count("?v=346") == 8, JS.count("?v=346")
-assert 'menu_url.rstrip("/") + "/?v=346"' in BOT
-assert _health_version() == 346
+assert JS.count("?v=347") == 8, JS.count("?v=347")
+assert 'menu_url.rstrip("/") + "/?v=347"' in BOT
+assert _health_version() == 347
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000

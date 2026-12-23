@@ -124,9 +124,9 @@ with TestClient(app) as c:
     raw = open(MP4, "rb").read()
     r = c.post("/posts/upload", headers=RAFI, data={"caption": "mp4"},
                files={"file": ("tiny.mp4", raw, "video/mp4")})
-    assert r.status_code == 202 and r.json()["status"] == "processing", r.text
-    assert len(JOBS) == 1
-    drain_jobs()
+    # Phase 347: direct — 200 with the landed video post.
+    assert r.status_code == 200 and r.json()["type"] == "video", r.text
+    assert len(JOBS) == 0
     assert SENT["content_type"] == "video/mp4"
     assert SENT["data"][4:8] == b"ftyp", SENT["data"][:12]
     print("small MP4 background path OK (Phase 27: no fast path)")
@@ -135,9 +135,8 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=RAFI, data={"caption": "mov"},
                files={"file": ("tiny.mov", open(MOV, "rb").read(),
                                "video/quicktime")})
-    assert r.status_code == 202 and r.json()["status"] == "processing", r.text
-    assert len(JOBS) == 1
-    drain_jobs()
+    assert r.status_code == 200 and r.json()["type"] == "video", r.text
+    assert len(JOBS) == 0
     assert SENT["content_type"] == "video/mp4"
     assert SENT["data"][4:8] == b"ftyp", SENT["data"][:12]
     assert any("now live" in t for uid, t in NOTES if uid == 555), NOTES
@@ -147,8 +146,7 @@ with TestClient(app) as c:
     r = c.post("/posts/upload", headers=RAFI, data={"caption": "webm"},
                files={"file": ("tiny.webm", open(WEBM, "rb").read(),
                                "video/webm")})
-    assert r.status_code == 202, r.text
-    drain_jobs()
+    assert r.status_code == 200 and r.json()["type"] == "video", r.text
     assert SENT["data"][4:8] == b"ftyp"
     print("WebM transcoded to MP4 (background) OK")
 
@@ -158,8 +156,7 @@ with TestClient(app) as c:
     try:
         r = c.post("/posts/upload", headers=RAFI, data={"caption": "big"},
                    files={"file": ("tiny.mp4", raw, "video/mp4")})
-        assert r.status_code == 202, r.text
-        drain_jobs()
+        assert r.status_code == 200, r.text
         assert SENT["data"] != raw and SENT["data"][4:8] == b"ftyp"
     finally:
         tgupload.MAX_MEDIA_BYTES = old_max

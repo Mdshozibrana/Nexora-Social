@@ -7,7 +7,7 @@ bot DM. The Phase 255 contract (202 + _finish_photo_post job +
 screening + live DM) is gone; test_phase287.py proves the new
 behaviour in full. This suite now guards what remains true from
 255's scope so the old path cannot creep back:
-1. Versions ?v=346, routes 236, backup 69, health 346, ceiling,
+1. Versions ?v=347, routes 236, backup 69, health 347, ceiling,
    sprite 60.
 2. Markers: photo job + defer flag + photo-received wording
    ABSENT; video wording + boot-flush diagnostics present.
@@ -100,6 +100,9 @@ def collect_job(coro):
 
 
 main_mod._schedule_video_job = collect_job
+import shutil as _sh347
+from app import videoutil as _vu347
+_vu347.transcode_to_mp4 = lambda s, d: _sh347.copyfile(s, d)
 
 
 def post_count():
@@ -114,30 +117,31 @@ MEMBER = H(601, "Ayesha")
 PNG = ("pic.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 64, "image/png")
 MP4 = ("clip.mp4", b"\x00\x00\x00\x18ftypmp42 fake", "video/mp4")
 
-# --- 1. Version pins: ?v=346, routes 236, backup 69, health 346. --------
-assert HTML.count("?v=346") == 5, HTML.count("?v=346")
+# --- 1. Version pins: ?v=347, routes 236, backup 69, health 347. --------
+assert HTML.count("?v=347") == 5, HTML.count("?v=347")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=346") == 8, JS.count("?v=346")
+assert JS.count("?v=347") == 8, JS.count("?v=347")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=346"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=347"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=346" in HTML
-assert "style.css?v=346" in HTML
-assert _health_version() == 346, _health_version()
+assert "games.js?v=347" in HTML
+assert "style.css?v=347" in HTML
+assert _health_version() == 347, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=346, routes 236, backup 69, health 346, sprite 60 OK")
+print("1. version ?v=347, routes 236, backup 69, health 347, sprite 60 OK")
 
 # --- 2. Markers: 255 photo path gone, survivors present. -----------------
 for bit in ("_finish_photo_post", "defer_photo", "Photo received",
             "Processing photo"):
     assert bit not in MAIN, bit
     assert bit not in JS, bit
-for bit in ("Processing video…", "live in Videos."):
-    assert bit in JS, bit
+# Phase 347: direct video — wait copy gone.
+for bit in ("Processing video…", "bot will message you"):
+    assert bit not in JS, bit
 boot = JS[JS.index("function bootOk()"):]
 boot = boot[:boot.index("\n}\n")]
 assert "flushUploadFailures()" in boot, boot
@@ -158,16 +162,14 @@ with TestClient(app) as tc:
     assert post_count() == n0 + 1
     print("3a. photo synchronous 200 guard OK")
 
-    # 3b. Video: still 202 + exactly one background job.
+    # 3b. Video: Phase 347 direct — 200 with the post, no job.
     r = tc.post("/posts/upload",
                 headers=H(601, "Ayesha", upload_id="up-255-video-1"),
                 files={"file": MP4}, data={"caption": "vid"})
-    assert r.status_code == 202, r.text
-    assert r.json()["status"] == "processing", r.json()
-    assert len(JOBS) == 1
-    JOBS[0].close()
-    JOBS.clear()
-    print("3b. video 202 guard OK")
+    assert r.status_code == 200, r.text
+    assert r.json()["type"] == "video", r.json()
+    assert len(JOBS) == 0
+    print("3b. video direct guard OK")
 
     # 3c. Album staging: still synchronous, file_id back at once.
     r = tc.post("/posts/upload-media",
@@ -180,13 +182,13 @@ with TestClient(app) as tc:
 
 # --- 4. Served assets. -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=346") == 5, html.count("?v=346")
+assert html.count("?v=347") == 5, html.count("?v=347")
 assert ("?v=30" + "6") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=346") == 8, served_js.count("?v=346")
+assert served_js.count("?v=347") == 8, served_js.count("?v=347")
 assert ("?v=30" + "6") not in served_js
 assert "Photo received" not in served_js
-assert "Processing video…" in served_js
+assert "Processing video…" not in served_js
 print("4. served shell + app.js markers OK")
 
 print("PHASE 255 OK (superseded by 287)")

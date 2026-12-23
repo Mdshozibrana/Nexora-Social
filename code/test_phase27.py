@@ -61,6 +61,9 @@ def drain_jobs():
     _DRAIN_LOOP.run_until_complete(asyncio.gather(*jobs))
 
 main_mod._schedule_video_job = capture_job
+import shutil as _sh347
+from app import videoutil as _vu347
+_vu347.transcode_to_mp4 = lambda s, d: _sh347.copyfile(s, d)
 
 from fastapi.testclient import TestClient
 from app.main import app
@@ -126,18 +129,19 @@ with TestClient(app) as c:
     assert first_id in {p["id"] for p in mine}, mine
     print("photo upload dedupe OK")
 
-    # --- video: always the 202 background path, deduped too ---------------------
+    # --- video: Phase 347 direct 200, deduped too ---------------------
     hv = H(601, "Ayesha", upload_id="up-video-1")
     r1 = c.post("/posts/upload", headers=hv, files={"file": MP4},
                 data={"caption": "a video"})
-    assert r1.status_code == 202, r1.text
-    assert r1.json()["status"] == "processing", r1.json()
-    assert len(JOBS) == 1, JOBS
+    assert r1.status_code == 200, r1.text
+    assert r1.json()["type"] == "video", r1.json()
+    assert len(JOBS) == 0, JOBS
     r2 = c.post("/posts/upload", headers=hv, files={"file": MP4},
                 data={"caption": "a video"})
-    assert r2.status_code == 202, r2.text
-    assert len(JOBS) == 1, "retry must not schedule a second job"
-    print("video 202 path + dedupe OK")
+    assert r2.status_code == 200, r2.text
+    assert r2.json() == r1.json(), (r2.json(), r1.json())
+    assert len(JOBS) == 0, "retry must not schedule a job"
+    print("video direct path + dedupe OK")
 
     # --- design dedupe ---------------------------------------------------------
     # Phase 34: designs post from the admin's OWN id (no act-as).

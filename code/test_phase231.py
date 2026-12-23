@@ -87,17 +87,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 
-# --- 1. Version pins: ?v=346, routes 236, backup 69, health 231. --------
-assert HTML.count("?v=346") == 5, HTML.count("?v=346")
+# --- 1. Version pins: ?v=347, routes 236, backup 69, health 231. --------
+assert HTML.count("?v=347") == 5, HTML.count("?v=347")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=346") == 8, JS.count("?v=346")
+assert JS.count("?v=347") == 8, JS.count("?v=347")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=346"' in BOT
-assert _health_version() == 346, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=347"' in BOT
+assert _health_version() == 347, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("1. version ?v=346, routes 236, backup 69, health 231 OK")
+print("1. version ?v=347, routes 236, backup 69, health 231 OK")
 
 # --- 2. Shell copy + sprite (ic-reply added, 39 -> 40). ------------------
 assert '<h2 class="view-title">Notifications</h2>' in HTML
@@ -135,7 +135,7 @@ print("3. client icon map + tile + plain text OK")
 # --- 4. Server text: tip phrase, post_live record, tip record split. -----
 assert main_mod._NOTIF_PHRASES["tip"] == "tipped you", \
     main_mod._NOTIF_PHRASES["tip"]
-assert '"Your video is now live on "\n                                   "Nexora Social")' in MAIN
+assert '"Your video is now live on "\n                               "Nexora Social")' in MAIN  # 347 indent
 assert '"✅ Your video is now live on Nexora Social!"' in MAIN  # bot push kept
 assert 'text=f"tipped you {parsed[\'amount\']} Stars"' in BOT
 assert 'f"⭐ {name} tipped you {parsed[\'amount\']} Stars!"' in BOT  # push kept
@@ -222,7 +222,7 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=346") == 5, html.count("?v=346")
+assert html.count("?v=347") == 5, html.count("?v=347")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("const NOTIF_EMOJI =", 'ic.innerHTML = icon(NOTIF_ICONS[it.type] || "bell")',
