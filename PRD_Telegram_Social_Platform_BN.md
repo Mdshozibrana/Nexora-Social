@@ -8084,6 +8084,15 @@ like a photo — no "processing, the bot will message you" wait.
   Processing-wait copy removed from client and server.
 - ?v=347, routes 240, backup tables 69, sprite 60, admin 25,
   app.js 679,050 B (950 headroom under 680,000 ceiling).
-Regression and live numbers in the follow-up PRD commit.
-Code zip nexora-social-v347.zip. Owner phone check pending:
-post a video, expect Posted ✓ directly (no wait message).
+Live verified Dec 23, 2026: commit 45e057ad, shell
+5x ?v=347, /health 200, served index/app/style/games/
+studio/daily MD5s == repo, admin sections 25,
+upload-status unauthenticated 401, old service 503,
+CSP frame-src 'self' + HSTS/Referrer/nosniff/noindex intact,
+no wait copy in served app.js.
+Regression 334/334 (full rerun; first run 331/334, stale
+pins re-pinned disclosed: 35 wait copy, 130 health pin,
+231 split-string indent; runtime restarts resumed from
+.ok, sources unchanged). Code zip nexora-social-v347.zip.
+Owner phone check pending: post a video, expect
+Posted ✓ directly (no wait message).
