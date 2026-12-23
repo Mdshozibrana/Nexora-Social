@@ -31,7 +31,7 @@ user; RLS policies are NOT enabled on production (blocked Phase
 186), so nothing enforces it today — when messages policies ARE
 written, they must permit the official account's welcome DM (or the
 insert must run with admin context).
-1. Versions ?v=348, routes 236, backup 69, health 348, size
+1. Versions ?v=349, routes 236, backup 69, health 349, size
    ceiling, sprite 60.
 2. New user via /auth gets EXACTLY ONE welcome DM (thread list +
    thread + DB rows + notification row).
@@ -130,22 +130,22 @@ def notif_to(uid):
 assert WELCOME_DM_TEXT == WELCOME, repr(WELCOME_DM_TEXT)
 print("0. WELCOME_DM_TEXT is the exact approved text OK")
 
-# --- 1. Version pins: ?v=348, routes 236, backup 69, health 348. --------
-assert HTML.count("?v=348") == 5, HTML.count("?v=348")
+# --- 1. Version pins: ?v=349, routes 236, backup 69, health 349. --------
+assert HTML.count("?v=349") == 5, HTML.count("?v=349")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=348") == 9, JS.count("?v=348")
+assert JS.count("?v=349") == 9, JS.count("?v=349")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=348"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=349"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=348" in HTML
-assert "style.css?v=348" in HTML
-assert _health_version() == 348, _health_version()
+assert "games.js?v=349" in HTML
+assert "style.css?v=349" in HTML
+assert _health_version() == 349, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=348, routes 236, backup 69, health 348, sprite 60 OK")
+print("1. version ?v=349, routes 236, backup 69, health 349, sprite 60 OK")
 
 # --- 2. New user via /auth gets EXACTLY ONE welcome DM. -------------------
 d_alice = make_init_data({"id": 111, "first_name": "Alice",
@@ -262,15 +262,15 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. welcome text is the exact approved text" in r.stdout, r.stdout
 assert "FAIL A3. hook in get_or_create_user new-user branch" in r.stdout, r.stdout
 assert "FAIL B1. /auth push (notify_user, is_new-guarded)" in r.stdout, r.stdout
-assert "FAIL C1. shell 5x ?v=348, 0x ?v=347" in r.stdout, r.stdout
+assert "FAIL C1. shell 5x ?v=349, 0x ?v=348" in r.stdout, r.stdout
 print("8b. node harness fails on pre-251 files OK (reproduction proven)")
 
 # --- 9. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=348") == 5, html.count("?v=348")
+assert html.count("?v=349") == 5, html.count("?v=349")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=348") == 9, served_js.count("?v=348")
+assert served_js.count("?v=349") == 9, served_js.count("?v=349")
 assert ("?v=27" + "0") not in served_js
 print("9. served shell + app.js carry the markers OK")
 

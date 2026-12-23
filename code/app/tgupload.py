@@ -19,7 +19,8 @@ from .config import settings
 # FINAL file handed to Telegram is capped there. Photos are capped at
 # the same size directly. Videos may arrive larger (phone clips are
 # routinely 30-80 MB): they are accepted up to RAW_VIDEO_MAX_BYTES and
-# transcoded down to size by app.videoutil before they reach Telegram.
+# sent DIRECTLY as the original file (Phase 349, owner:
+# no conversion — sendVideo, sendDocument fallback).
 MAX_MEDIA_BYTES = 20 * 1024 * 1024
 RAW_VIDEO_MAX_BYTES = 60 * 1024 * 1024
 IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp",
@@ -33,11 +34,14 @@ VIDEO_EXTS = {"mp4", "mov", "webm", "mkv", "3gp", "avi", "m4v"}
 
 
 class TelegramUploadError(Exception):
-    """kind: 'not_started' (member must open the bot once) or 'failed'."""
+    """kind: 'not_started' (member must open the bot once) or 'failed'.
+    detail: Telegram's own description, truncated — diagnostics
+    only (Admin Health), never shown to the member raw."""
 
-    def __init__(self, kind):
+    def __init__(self, kind, detail=""):
         super().__init__(kind)
         self.kind = kind
+        self.detail = str(detail or "")[:200]
 
 
 def classify(content_type: str, filename: str = ""):
@@ -70,45 +74,62 @@ async def upload_media(chat_id: int, filename: str, data: bytes,
     if not settings.BOT_TOKEN:
         raise TelegramUploadError("failed")
     api = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
-    method, field = ("sendPhoto", "photo") if kind == "photo" \
-        else ("sendVideo", "video")
-    extra = {"supports_streaming": "true"} if kind == "video" else {}
-    async with httpx.AsyncClient(timeout=120) as client:
-        try:
-            resp = await client.post(
-                f"{api}/{method}",
-                data={"chat_id": str(chat_id),
-                      "disable_notification": "true",
-                      **extra},
-                files={field: (filename or "upload", data, content_type)})
-        except httpx.HTTPError:
-            raise TelegramUploadError("failed")
-        try:
-            payload = resp.json()
-        except ValueError:
-            payload = {}
-        if resp.status_code != 200 or not payload.get("ok"):
-            desc = (payload.get("description") or "").lower()
-            if resp.status_code == 403 or "blocked" in desc \
-                    or "chat not found" in desc:
-                raise TelegramUploadError("not_started")
-            raise TelegramUploadError("failed")
-        msg = payload["result"]
-        thumb_id = None
-        if kind == "photo":
-            file_id = msg["photo"][-1]["file_id"]
-        else:
-            file_id = msg["video"]["file_id"]
-            thumb = msg["video"].get("thumbnail") or {}
-            thumb_id = thumb.get("file_id")
-        # Best-effort cleanup: remove the copy from the member's bot chat.
-        try:
-            await client.post(f"{api}/deleteMessage", data={
-                "chat_id": str(chat_id),
-                "message_id": str(msg["message_id"])})
-        except Exception:
-            pass
-    return kind, file_id, thumb_id
+    attempts = [("sendPhoto", "photo", {})] if kind == "photo" \
+        else [("sendVideo", "video", {"supports_streaming": "true"}),
+              # Phase 349 (owner: post directly, no conversion):
+              # a container/codec sendVideo refuses (mkv/webm/avi,
+              # odd codecs) still publishes as a document with the
+              # ORIGINAL bytes — never converted, never rejected
+              # for format alone.
+              ("sendDocument", "document", {})]
+    last_detail = ""
+    async with httpx.AsyncClient(timeout=300) as client:
+        for method, field, extra in attempts:
+            try:
+                resp = await client.post(
+                    f"{api}/{method}",
+                    data={"chat_id": str(chat_id),
+                          "disable_notification": "true",
+                          **extra},
+                    files={field: (filename or "upload", data,
+                                   content_type)})
+            except httpx.HTTPError as e:
+                last_detail = type(e).__name__
+                continue
+            try:
+                payload = resp.json()
+            except ValueError:
+                payload = {}
+            if resp.status_code != 200 or not payload.get("ok"):
+                desc = (payload.get("description") or "")
+                last_detail = desc
+                low = desc.lower()
+                if resp.status_code == 403 or "blocked" in low \
+                        or "chat not found" in low:
+                    raise TelegramUploadError("not_started", desc)
+                continue
+            msg = payload["result"]
+            thumb_id = None
+            if kind == "photo":
+                file_id = msg["photo"][-1]["file_id"]
+            elif "video" in msg:
+                file_id = msg["video"]["file_id"]
+                thumb = msg["video"].get("thumbnail") or {}
+                thumb_id = thumb.get("file_id")
+            else:
+                file_id = msg["document"]["file_id"]
+                thumb = msg["document"].get("thumbnail") or {}
+                thumb_id = thumb.get("file_id")
+            # Best-effort cleanup: remove the bot-chat copy.
+            try:
+                await client.post(f"{api}/deleteMessage", data={
+                    "chat_id": str(chat_id),
+                    "message_id": str(msg["message_id"])})
+            except Exception:
+                pass
+            return kind, file_id, thumb_id
+    raise TelegramUploadError("failed", last_detail)
+
 
 
 async def upload_voice(chat_id: int, filename: str, data: bytes):

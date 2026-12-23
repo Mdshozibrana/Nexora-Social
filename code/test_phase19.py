@@ -131,24 +131,26 @@ with TestClient(app) as c:
     assert SENT["data"][4:8] == b"ftyp", SENT["data"][:12]
     print("small MP4 background path OK (Phase 27: no fast path)")
 
-    # --- MOV: accepted (202), transcoded by the background job --------
+    # --- MOV: Phase 349 owner — NO conversion, original posts direct
+    mov_raw = open(MOV, "rb").read()
     r = c.post("/posts/upload", headers=RAFI, data={"caption": "mov"},
-               files={"file": ("tiny.mov", open(MOV, "rb").read(),
+               files={"file": ("tiny.mov", mov_raw,
                                "video/quicktime")})
     assert r.status_code == 200 and r.json()["type"] == "video", r.text
     assert len(JOBS) == 0
-    assert SENT["content_type"] == "video/mp4"
-    assert SENT["data"][4:8] == b"ftyp", SENT["data"][:12]
+    assert SENT["content_type"] == "video/quicktime"
+    assert SENT["data"] == mov_raw
     assert any("now live" in t for uid, t in NOTES if uid == 555), NOTES
-    print("MOV transcoded to MP4 (background) OK")
+    print("MOV original direct, no conversion OK (Phase 349)")
 
     # --- WebM: same background treatment --------------------------------
     r = c.post("/posts/upload", headers=RAFI, data={"caption": "webm"},
                files={"file": ("tiny.webm", open(WEBM, "rb").read(),
                                "video/webm")})
     assert r.status_code == 200 and r.json()["type"] == "video", r.text
-    assert SENT["data"][4:8] == b"ftyp"
-    print("WebM transcoded to MP4 (background) OK")
+    assert SENT["content_type"] == "video/webm"
+    assert SENT["data"][:4] == b"\x1a\x45\xdf\xa3"
+    print("WebM original direct, no conversion OK (Phase 349)")
 
     # --- oversize MP4 (cap patched small) also goes to the job ---------
     old_max = tgupload.MAX_MEDIA_BYTES
@@ -157,7 +159,7 @@ with TestClient(app) as c:
         r = c.post("/posts/upload", headers=RAFI, data={"caption": "big"},
                    files={"file": ("tiny.mp4", raw, "video/mp4")})
         assert r.status_code == 200, r.text
-        assert SENT["data"] != raw and SENT["data"][4:8] == b"ftyp"
+        assert SENT["data"] == raw  # Phase 349: original, no conversion
     finally:
         tgupload.MAX_MEDIA_BYTES = old_max
     print("oversize MP4 background path OK")

@@ -17,7 +17,7 @@ live at once, no bot DM. Album photo staging
 media_file_ids) skip screening too. Videos are UNCHANGED: 202
 background path with 3-frame screening. Report + admin
 moderation are the backstops for member photos now.
-1. Versions ?v=348, routes 236, backup 69, health 348, size
+1. Versions ?v=349, routes 236, backup 69, health 349, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: photo job + defer flag + photo-received wording gone;
    Phase 287 opt-outs present (4 _upload_screen.set(False) sites:
@@ -158,16 +158,16 @@ PNG = ("pic.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 64, "image/png")
 JPEG = ("a.jpg", b"\xff\xd8\xff\xe0" + b"\x00" * 64, "image/jpeg")
 MP4 = ("clip.mp4", b"\x00\x00\x00\x18ftypmp42 fake", "video/mp4")
 
-# --- 1. Version pins: ?v=348, routes 236, backup 69, health 348. --------
-assert HTML.count("?v=348") == 5, HTML.count("?v=348")
+# --- 1. Version pins: ?v=349, routes 236, backup 69, health 349. --------
+assert HTML.count("?v=349") == 5, HTML.count("?v=349")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=348") == 9, JS.count("?v=348")
+assert JS.count("?v=349") == 9, JS.count("?v=349")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=348"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=349"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=348" in HTML
-assert "style.css?v=348" in HTML
-assert _health_version() == 348, _health_version()
+assert "games.js?v=349" in HTML
+assert "style.css?v=349" in HTML
+assert _health_version() == 349, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
@@ -175,7 +175,7 @@ assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=348, routes 236, backup 69, health 348, sprite 60, "
+print("1. version ?v=349, routes 236, backup 69, health 349, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: old photo path gone, opt-outs present. ------------------
@@ -349,15 +349,15 @@ assert r.returncode != 0, "harness must FAIL on pre-287 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL D1. received/processing wait wording gone (347)" \
     in r.stdout, r.stdout
-assert "FAIL E1. shell 5x ?v=348, 0x ?v=347" in r.stdout, r.stdout
+assert "FAIL E1. shell 5x ?v=349, 0x ?v=348" in r.stdout, r.stdout
 print("4b. node harness fails on pre-287 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=348") == 5, html.count("?v=348")
+assert html.count("?v=349") == 5, html.count("?v=349")
 assert ("?v=30" + "6") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=348") == 9, served_js.count("?v=348")
+assert served_js.count("?v=349") == 9, served_js.count("?v=349")
 assert ("?v=30" + "6") not in served_js
 assert "Photo received" not in served_js
 assert "Processing video…" not in served_js

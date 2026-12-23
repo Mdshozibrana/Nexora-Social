@@ -169,7 +169,12 @@ def screen_video(path):
         return "clean"
     frames = _frame_jpegs(path)
     if not frames:
-        return "error"
+        # Phase 349: distinguish "ffmpeg cannot read this
+        # format" from a classifier failure. Direct-upload
+        # callers allow "unreadable" (owner: no conversion,
+        # post directly); bot/foreign callers keep treating
+        # anything != "clean" as a rejection (fail closed).
+        return "unreadable"
     for frame in frames:
         verdict = classify_image(frame, "image/jpeg")
         if verdict != "clean":

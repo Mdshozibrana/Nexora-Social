@@ -8141,3 +8141,9 @@ fix during the resumed run). Code zip
 nexora-social-v348.zip. Owner phone check pending: pick a
 video, Next, caption, Next, category, Post — expect
 background upload progress, then Posted with category chip.
+
+## Phase 349 — Direct video post, NO conversion (2026-12-23)
+Owner screenshot 23:08 Dhaka: wizard step 3 error shown twice, "This video could not be converted". Owner: "Video Convert কেনো হবে? সরাসরি পোস্ট হবে।"
+- Root cause: every video was transcoded (ffmpeg libx264) before Telegram send; any conversion failure rejected the post.
+- Fix: original file sent as-is (sendVideo; sendDocument fallback if Telegram refuses format, post still publishes). No transcode in staging or direct upload path. Screening extracts frames from original; actual verdicts fail closed; unreadable format does not block direct post (logged). Duplicate wizard error shown once; Retry restages same attachment with fresh upload ids. Telegram error detail logged to Admin Health diagnostics, not shown raw.
+- Honest limits: 60 MB raw cap unchanged; Telegram Bot API send limit 50 MB; /media getFile 20 MB playback limit pre-existing.

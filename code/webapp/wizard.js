@@ -79,7 +79,13 @@
   }
   function retryStaging() {
     if (!S) return;
-    S.stageState = "idle";
+    // Phase 349: retry restages the SAME attachment with fresh
+    // upload ids (a reused id could poll the old failed state)
+    // and clears the shown error.
+    S.stageState = "idle"; S.stageError = ""; S.error = "";
+    S.stageIds = S.files.map(() => newUploadId());
+    S.publishId = newUploadId();
+    render();
     startStaging();
   }
 
@@ -215,7 +221,10 @@
     retry.onclick = retryStaging;
     stage.appendChild(retry);
     card.appendChild(stage);
-    const err = el("p", "nxw-err", S.error || "");
+    // Phase 349: staging failure already shows once in the
+    // stage label (with Retry) — never render it twice.
+    const err = el("p", "nxw-err",
+      (S.error && S.error !== S.stageError) ? S.error : "");
     card.appendChild(err);
     const foot = el("div", "nxw-foot");
     if (S.step > 1) {
@@ -278,8 +287,11 @@
     } catch (e) {
       if (S) {
         S.publishing = false;
-        S.error = (e && e.message) ||
-          "Could not post — tap Post to try again";
+        // Phase 349: a staging failure is already shown once
+        // (stage label + Retry); only other errors go here.
+        S.error = (S.stageState === "failed") ? "" :
+          ((e && e.message) ||
+           "Could not post — tap Post to try again");
         render();
       }
     }

@@ -2513,7 +2513,9 @@ def _schedule_video_job(coro):
 
 async def _finish_video_post(author_id, send_chat_id, src_path,
                              caption, category="General",
-                             stage_only=False):
+                             stage_only=False,
+                             filename="video.mp4",
+                             content_type="video/mp4"):
     """Phase 32: author and send-chat are separate ids. Normally
     they are the same member; while acting as Official/managed,
     the post belongs to the acting identity (author_id) but the
@@ -2521,26 +2523,28 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
     (send_chat_id) — the acting identity has no chat of its own.
     Phase 347 (owner: direct upload, like a photo): returns the
     landed post body and raises HTTPException with the true
-    reason on screening rejection / send / transcode failure, so
-    the shielded upload job can answer the client itself (200,
-    or failed via the status poll). The bot DM stays as an extra
+    reason on screening rejection / send failure, so the
+    shielded upload job can answer the client itself (200, or
+    failed via the status poll). The bot DM stays as an extra
     only — the client never waits on it. Phase 348: stage_only
-    stops after transcode + screening + Telegram send and returns
-    the staged file_id WITHOUT a post (the posting wizard uploads
-    in the background from step 1; publish happens at Post tap).
-    Screening is identical either way — rejected media is never
-    staged, never published, and the reason reaches the client."""
-    dst = src_path + ".mp4"
+    stops after screening + Telegram send and returns the staged
+    file_id WITHOUT a post (the posting wizard uploads in the
+    background from step 1; publish happens at Post tap).
+    Phase 349 (owner Dec 23: "Video Convert কেনো হবে? সরাসরি
+    পোস্ট হবে"): NO conversion — the original file is sent to
+    Telegram exactly as picked (sendVideo, sendDocument fallback
+    in tgupload). Screening extracts frames from the original
+    only; an actual verdict (adult/gore/classifier error) still
+    fails closed, but a format ffmpeg cannot read frames from
+    ("unreadable") never blocks the direct post."""
     try:
-        async with _transcode_sem:
-            await asyncio.to_thread(videoutil.transcode_to_mp4,
-                                    src_path, dst)
-        # Phase 81: screen frames of the finished MP4 first — a
-        # video that fails never reaches Telegram or the feed;
-        # the member hears why from the bot instead.
         if moderation.active():
             verdict = await asyncio.to_thread(
-                moderation.screen_video, dst)
+                moderation.screen_video, src_path)
+            if verdict == "unreadable":
+                _upload_diag("screen-unreadable", author_id,
+                             "video", err=(filename or "")[:60])
+                verdict = "clean"
             if verdict != "clean":
                 sec_log.warning(
                     "video screened out (%s) for user %s",
@@ -2554,10 +2558,11 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
                         moderation.block_message("video", verdict))
                 raise HTTPException(
                     400, moderation.block_message("video", verdict))
-        with open(dst, "rb") as f:
-            mp4 = f.read()
+        with open(src_path, "rb") as f:
+            original = f.read()
         _, file_id, thumb_id = await tgupload.upload_media(
-            send_chat_id, "video.mp4", mp4, "video/mp4")
+            send_chat_id, filename or "video.mp4", original,
+            content_type or "video/mp4")
         if stage_only:
             return {"file_id": file_id, "kind": "video",
                     "thumb_file_id": thumb_id}
@@ -2584,6 +2589,9 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
     except HTTPException:
         raise
     except tgupload.TelegramUploadError as e:
+        _upload_diag("failed", author_id, "video-send",
+                     err=e.kind + ":" +
+                     str(getattr(e, "detail", ""))[:120])
         msg = ("Open @NexoraSocial_bot once and press Start, then try "
                "uploading your video again"
                if e.kind == "not_started" else
@@ -2591,12 +2599,6 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
         if not stage_only:
             await notify.send_message(send_chat_id, "⚠️ " + msg)
         raise HTTPException(400, msg)
-    except videoutil.VideoError as e:
-        if not stage_only:
-            await notify.send_message(
-                send_chat_id, "⚠️ Your video could not be posted: " + str(e))
-        raise HTTPException(
-            400, "Your video could not be posted: " + str(e))
     except Exception:
         if not stage_only:
             await notify.send_message(
@@ -2604,11 +2606,10 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
         raise HTTPException(
             400, "Your video could not be posted — please try again")
     finally:
-        for p in (src_path, dst):
-            try:
-                os.unlink(p)
-            except OSError:
-                pass
+        try:
+            os.unlink(src_path)
+        except OSError:
+            pass
 
 
 # Phase 81: design uploads (admin-only, owner-trusted) opt out of
@@ -2629,10 +2630,10 @@ async def _telegram_upload_or_400(user, file: UploadFile, caption=""):
     other caller refuses non-photos before this helper. Errors
     are user-facing HTTPExceptions.
 
-    Phase 19: videos no longer die on the old "MP4 only, max 20 MB"
-    rule — real phone clips are bigger and often .mov/.webm. A small
-    MP4 still goes straight through; anything else is transcoded to a
-    compact MP4 (max 720p, sized to fit Telegram) in the background."""
+    Phase 349 (owner): videos post DIRECTLY, original file as-is,
+    no conversion ever — the validated bytes are staged to a temp
+    file with their real name/type and _finish_video_post sends
+    them unchanged."""
     kind = tgupload.classify(file.content_type or "",
                              file.filename or "")
     if kind is None:
@@ -2705,14 +2706,21 @@ async def _telegram_upload_or_400(user, file: UploadFile, caption=""):
                  "Please trim it or record at a lower resolution")
     # Phase 347: no detached background job and no "bot will
     # message you" wait — the validated bytes are staged and the
-    # caller's shielded job transcodes, screens, sends and posts,
-    # answering the client directly (Phase 345 fast-ack + status
-    # poll only if that takes over _UPLOAD_ACK_WAIT_S, so a
-    # WebView drop still cannot cancel the post).
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".src") as f:
+    # caller's shielded job screens (frames only), sends the
+    # ORIGINAL and posts, answering the client directly (Phase
+    # 345 fast-ack + status poll only if that takes over
+    # _UPLOAD_ACK_WAIT_S, so a WebView drop still cannot cancel
+    # the post). Phase 349: name/type ride along so Telegram
+    # receives the file exactly as picked.
+    ext = os.path.splitext(file.filename or "")[1].lower()
+    if ext not in (".mp4", ".mov", ".webm", ".mkv", ".3gp",
+                   ".avi", ".m4v"):
+        ext = ".mp4"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as f:
         f.write(data)
         src = f.name
-    return "video", src
+    return "video", (src, file.filename or ("video" + ext),
+                     file.content_type or "video/mp4")
 
 
 # Phase 27: upload dedupe. When the WebView drops an upload at
@@ -2921,8 +2929,8 @@ async def upload_media_staged(file: UploadFile = File(...),
     """Phase 171: stage ONE photo for an album — upload it to
     Telegram (Phase 287: unscreened, like a Feed photo post) and
     hand back its file_id WITHOUT creating a post. Phase 348
-    (posting wizard): a single video stages here too — transcode
-    + frame screening + Telegram send, still NO post — so the
+    (posting wizard): a single video stages here too — frame
+    screening + original Telegram send, still NO post — so the
     wizard's background upload finishes while the member writes
     the caption and picks a category; POST /posts publishes.
     Albums still hold photos only (the wizard stages each album
@@ -2976,10 +2984,12 @@ async def upload_media_staged(file: UploadFile = File(...),
         finally:
             _upload_screen.reset(_tok)
         if kind2 == "video":
-            # file_id is the staged temp path (see the helper);
-            # stage_only transcodes, screens and sends, no post.
+            # file_id is (temp path, name, type) — see the helper;
+            # stage_only screens + sends the original, no post.
+            _src, _name, _ctype = file_id
             body = await _finish_video_post(
-                author_id, send_chat, file_id, "", stage_only=True)
+                author_id, send_chat, _src, "", stage_only=True,
+                filename=_name, content_type=_ctype)
         else:
             body = {"file_id": file_id, "kind": kind2,
                     "thumb_file_id": None}
@@ -3006,7 +3016,8 @@ async def upload_post(caption: str = Form(""),
     photos are synchronous and unscreened, exactly like Design
     uploads — 200 with the post, live at once, no bot DM. Phase 347
     (owner Dec 23: direct upload): videos take the same shielded
-    job — transcode + frame screening + Telegram send + post —
+    job — frame screening + original send + post, NO
+    conversion (Phase 349) —
     and answer 200 with the landed post like a photo; only a job
     slower than the Phase 345 ack wait answers 202, and the client
     polls the status endpoint to Posted ✓ / the true failure
@@ -3062,10 +3073,12 @@ async def upload_post(caption: str = Form(""),
         finally:
             _upload_screen.reset(_tok)
         if kind == "video":
-            # file_id is the staged temp path (see the helper).
+            # file_id is (temp path, name, type) — see the helper.
+            _src, _name, _ctype = file_id
             body = await _finish_video_post(
-                author_id, send_chat, file_id, cap,
-                category=category)
+                author_id, send_chat, _src, cap,
+                category=category, filename=_name,
+                content_type=_ctype)
         else:
             with rls_session(author_id) as jdb:
                 author = jdb.get(models.User, author_id)
