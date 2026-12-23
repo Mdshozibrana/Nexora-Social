@@ -8127,7 +8127,17 @@ it is already uploaded, no obstacle.
 - ?v=348, routes 240, backup tables 69, sprite 60, admin 25,
   app.js 679,823 B (177 headroom under 680,000 ceiling),
   wizard.js lazy.
-Regression and live numbers in the follow-up PRD commit.
-Code zip nexora-social-v348.zip. Owner phone check pending:
-pick a video, Next, caption, Next, category, Post — expect
+Live verified Dec 23, 2026: commit f8ce6441, shell
+5x ?v=348, /health 200, served index/app/style/games/
+studio/daily/wizard MD5s == repo, upload-status
+unauthenticated 401, old service 503, CSP frame-src 'self'
++ HSTS/Referrer/nosniff/noindex intact.
+Regression 335/335 (full run 322/335, then 13 stale-pin
+suites re-pinned and rerun green: JS ?v count 8->9 /
+loadVendor 10->11 harness pins, 130 health pin, CSS radius
+12px, 325/344 Edit onclick; runtime restart resumed the
+run from .ok at 259, sources unchanged except the radius
+fix during the resumed run). Code zip
+nexora-social-v348.zip. Owner phone check pending: pick a
+video, Next, caption, Next, category, Post — expect
 background upload progress, then Posted with category chip.
