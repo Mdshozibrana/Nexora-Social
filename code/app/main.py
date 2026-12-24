@@ -1453,8 +1453,221 @@ async def auth(body: AuthIn, request: Request,
     }
 
 
+# ---------------------------------------------------------------------------
+# Phase 350 — Personalized Feed (owner Dec 24: item 3 of
+# Groups/Reactions/Personalized/Voice Notes; this phase is #3 only).
+#
+# Explore (main feed, not Videos) ranks the most recent 200 eligible
+# posts by signals the VIEWER already gives — no ML, no "AI" claim:
+#   score = 40 * 0.5^(age_hours/48)                      recency
+#         + 25 if the author is followed                  (official
+#           mandatory follow excluded — behaviour unchanged)
+#         + min(20, 3*likes_given + 6*comments_given)    author affinity
+#         + min(15, 2*likes + 4*comments in category)    Phase 348
+#           category affinity (General excluded)
+#         + min(20, 10*followed-tag + 3*engaged-tag)     hashtags
+#         + min(10, 0.5*like_count + comment_count)      popularity
+# Tie-break is deterministic: (-score, -id). Reposts score on the
+# original's author/category/hashtags/counts, recency from the repost
+# row. Own posts get no personal boost. Block/mute/private filtering
+# runs BEFORE ranking (incl. repost-original checks), so ranking can
+# never resurrect a hidden post. Following stays chronological, the
+# Hashtags tab and Videos Explore are unchanged.
+#
+# Cold start (no follows beyond official, no likes/comments given, no
+# hashtag follows) returns None here and the caller serves the exact
+# pre-350 chronological feed. Pagination: the ranked cursor
+# "r:<anchor>:<offset>" freezes the snapshot at anchor (max post id
+# seen on page 1), so new posts cannot cause duplicates/skips between
+# pages; after the 200-post pool, "t:<anchor>:<id>" continues
+# chronologically through the older tail, so Load more still reaches
+# every post. A plain-int cursor (pre-350 clients/cache) keeps its
+# old meaning: chronological, id < cursor.
+_FEED_POOL = 200
+
+
+def _feed_keep(p, orig, type_, hidden, muted, blocked_private):
+    """Phase 118/136/174/177 repost visibility + type rule, shared
+    by the chronological page and the Phase 350 ranked pool."""
+    if not getattr(p, "repost_of_id", None):
+        return True
+    if orig is None or orig.is_deleted:
+        return False
+    if orig.user_id in blocked_private:  # Phase 136 private leak
+        return False
+    if orig.user_id in muted:            # Phase 174 muted leak
+        return False
+    if orig.user_id in hidden:           # Phase 177 blocked leak
+        return False
+    if type_ in ("photo", "video", "text"):
+        return orig.type == type_
+    return orig.type != "video"          # Phase 35 feed rule
+
+
+def _feed_chrono_page(db, q, start_id, type_, hidden, muted,
+                      blocked_private):
+    """Phase 179 (audit M5) fetch-then-filter page: 20 kept posts,
+    next id only when a 21st kept post exists (never an empty page
+    with a non-null cursor). Returns (rows, next_id_or_None)."""
+    keep = []
+    last_examined = start_id
+    exhausted = False
+    while len(keep) < 21 and not exhausted:
+        page_q = q
+        if last_examined:
+            page_q = page_q.filter(models.Post.id < last_examined)
+        batch = page_q.order_by(models.Post.id.desc()).limit(20).all()
+        if not batch:
+            break
+        if len(batch) < 20:
+            exhausted = True
+        for p in batch:
+            last_examined = p.id
+            orig = (db.get(models.Post, p.repost_of_id)
+                    if getattr(p, "repost_of_id", None) else None)
+            if _feed_keep(p, orig, type_, hidden, muted,
+                          blocked_private):
+                keep.append(p)
+            if len(keep) >= 21:
+                break
+    if len(keep) > 20:
+        return keep[:20], keep[19].id
+    return keep, None
+
+
+def _feed_signals(db, uid):
+    """The viewer's own ranking signals, grouped aggregates only —
+    two bounded GROUP BY queries plus follow/tag sets. Interactions
+    with the viewer's own posts never count."""
+    followed = {r[0] for r in db.query(models.Follow.following_id)
+                .filter_by(follower_id=uid)} - {OFFICIAL_ID, uid}
+    tag_follows = {r[0] for r in db.query(models.HashtagFollow.tag)
+                   .filter_by(user_id=uid)}
+    author_aff, cat_aff, tag_aff = {}, {}, {}
+    for model, weight in ((models.Like, 1), (models.Comment, 2)):
+        rows = (db.query(models.Post.user_id, models.Post.category,
+                         models.Post.hashtags, func.count())
+                .join(model, model.post_id == models.Post.id)
+                .filter(model.user_id == uid,
+                        models.Post.user_id != uid)
+                .group_by(models.Post.user_id, models.Post.category,
+                          models.Post.hashtags)
+                .order_by(func.count().desc())
+                .limit(500).all())
+        for author_id, category, hashtags, n in rows:
+            pts = weight * n
+            author_aff[author_id] = author_aff.get(author_id, 0) + pts
+            if category and category != "General":
+                cat_aff[category] = cat_aff.get(category, 0) + pts
+            for tag in (hashtags or "").split():
+                tag_aff[tag] = tag_aff.get(tag, 0) + pts
+    return {"followed": followed, "tag_follows": tag_follows,
+            "author": author_aff, "category": cat_aff, "tag": tag_aff,
+            "has": bool(followed or tag_follows or author_aff)}
+
+
+def _personalized_feed(db, q, user, cursor, type_, hidden, muted,
+                       blocked_private):
+    """Ranked Explore page, or None for cold start / legacy cursor
+    (caller then serves the chronological feed unchanged)."""
+    cur = str(cursor or "0")
+    if cur.isdigit():
+        if int(cur) > 0:
+            return None  # pre-350 cursor: chronological id < cursor
+        anchor, offset, tail_id = None, 0, None
+    elif cur.startswith("r:") or cur.startswith("t:"):
+        parts = cur.split(":")
+        if len(parts) != 3 or not parts[1].isdigit() \
+                or not parts[2].isdigit():
+            return None
+        anchor = int(parts[1])
+        offset = int(parts[2]) if parts[0] == "r" else 0
+        tail_id = int(parts[2]) if parts[0] == "t" else None
+    else:
+        return None
+    sig = _feed_signals(db, user.telegram_id)
+    if not sig["has"]:
+        return None  # cold start: today's order, never empty/broken
+    if tail_id is not None:
+        rows, nxt = _feed_chrono_page(
+            db, q.filter(models.Post.id <= anchor), tail_id, type_,
+            hidden, muted, blocked_private)
+        return rows, (f"t:{anchor}:{nxt}" if nxt else None)
+    # Candidate pool: most recent _FEED_POOL kept posts (+1 peek to
+    # prove an older tail exists). Originals for reposts are fetched
+    # in one query per 100-row batch — no N+1.
+    pool_q = q.filter(models.Post.id <= anchor) if anchor else q
+    keep, originals, last, exhausted = [], {}, None, False
+    while len(keep) < _FEED_POOL + 1 and not exhausted:
+        page_q = pool_q
+        if last:
+            page_q = page_q.filter(models.Post.id < last)
+        batch = page_q.order_by(models.Post.id.desc()).limit(100).all()
+        if not batch:
+            break
+        if anchor is None:
+            anchor = batch[0].id
+        if len(batch) < 100:
+            exhausted = True
+        orig_ids = [p.repost_of_id for p in batch
+                    if getattr(p, "repost_of_id", None)]
+        if orig_ids:
+            for o in db.query(models.Post).filter(
+                    models.Post.id.in_(orig_ids)):
+                originals[o.id] = o
+        for p in batch:
+            last = p.id
+            orig = originals.get(p.repost_of_id) \
+                if getattr(p, "repost_of_id", None) else None
+            if _feed_keep(p, orig, type_, hidden, muted,
+                          blocked_private):
+                keep.append(p)
+            if len(keep) >= _FEED_POOL + 1:
+                break
+    if not keep:
+        return [], None
+    has_tail = len(keep) > _FEED_POOL
+    pool = keep[:_FEED_POOL]
+    now = datetime.utcnow()
+    uid = user.telegram_id
+
+    def score(p):
+        src = originals.get(p.repost_of_id, p) \
+            if getattr(p, "repost_of_id", None) else p
+        age_h = max(0.0, (now - p.created_at).total_seconds() / 3600) \
+            if p.created_at else 0.0
+        s = 40.0 * (0.5 ** (age_h / 48.0))
+        s += min(10.0, 0.5 * (src.like_count or 0)
+                 + 1.0 * (src.comment_count or 0))
+        if src.user_id != uid:
+            if src.user_id in sig["followed"]:
+                s += 25.0
+            s += min(20.0, 3.0 * sig["author"].get(src.user_id, 0))
+            if src.category and src.category != "General":
+                s += min(15.0, 2.0 * sig["category"].get(
+                    src.category, 0))
+            tag_pts = 0.0
+            for tag in (src.hashtags or "").split():
+                if tag in sig["tag_follows"]:
+                    tag_pts += 10.0
+                elif tag in sig["tag"]:
+                    tag_pts += 3.0
+            s += min(20.0, tag_pts)
+        return s
+
+    ranked = sorted(pool, key=lambda p: (-score(p), -p.id))
+    page = ranked[offset:offset + 20]
+    if offset + 20 < len(ranked):
+        nxt = f"r:{anchor}:{offset + 20}"
+    elif has_tail:
+        nxt = f"t:{anchor}:{pool[-1].id}"
+    else:
+        nxt = None
+    return page, nxt
+
+
 @app.get("/feed")
-def feed(tab: str = "explore", type: str = "", cursor: int = 0,
+def feed(tab: str = "explore", type: str = "", cursor: str = "0",
          user: models.User = Depends(current_user), db: Session = Depends(get_db)):
     # Phase 179 (audit M4): the feed is the hottest read path —
     # tabs, pull-to-refresh, "Load more" paging and the Videos
@@ -1496,64 +1709,25 @@ def feed(tab: str = "explore", type: str = "", cursor: int = 0,
         ids = [f.following_id for f in
                db.query(models.Follow).filter_by(follower_id=user.telegram_id)]
         q = q.filter(models.Post.user_id.in_(ids or [-1]))
-    # Phase 179 (audit M5): the cursor used to be set from
-    # the pre-filter page, so a page could return 0 posts with a
-    # non-null cursor. Fetch-then-filter in a loop instead: keep
-    # pulling 20-row source batches until the page holds 20 kept
-    # posts or the source is exhausted — keeping one row past
-    # the page as a peek, so the cursor is non-null ONLY when a
-    # 21st kept post exists (the client never gets an empty page,
-    # not even a trailing one when the total is an exact multiple
-    # of 20; the peeked row is not shown, it leads the next page).
-    # Ids strictly decrease, so the loop always terminates.
-    # Cursor format is unchanged (a post id, as the client
-    # already understands).
-    keep = []
-    next_cursor = None
-    last_examined = cursor
-    exhausted = False
-    while len(keep) < 21 and not exhausted:
-        page_q = q
-        if last_examined:
-            page_q = page_q.filter(models.Post.id < last_examined)
-        batch = page_q.order_by(models.Post.id.desc()).limit(20).all()
-        if not batch:
-            break
-        if len(batch) < 20:
-            exhausted = True
-        # Phase 118: a repost shows its original — and a repost of
-        # a video belongs on the Videos tab, not the main feed
-        # (the Phase 35 rule, applied to the original's type).
-        for p in batch:
-            last_examined = p.id
-            if not getattr(p, "repost_of_id", None):
-                keep.append(p)
-            else:
-                orig = db.get(models.Post, p.repost_of_id)
-                if orig is None or orig.is_deleted:
-                    continue
-                # Phase 136: a repost must not leak a private author's post.
-                if orig.user_id in blocked_private:
-                    continue
-                # Phase 174: nor a muted author's post, reposted by
-                # someone else.
-                if orig.user_id in muted:
-                    continue
-                # Phase 177: nor a blocked author's post, reposted by
-                # someone else (either block direction).
-                if orig.user_id in hidden:
-                    continue
-                if type in ("photo", "video", "text"):
-                    if orig.type == type:
-                        keep.append(p)
-                elif orig.type != "video":
-                    keep.append(p)
-            if len(keep) >= 21:
-                break
-    if len(keep) > 20:
-        next_cursor = keep[19].id
-        keep = keep[:20]
-    rows = keep
+    # Phase 350: Explore (main feed only — Videos Explore keeps
+    # its order) ranks by the viewer's own signals when they have
+    # any; cold start, Following and pre-350 int cursors fall
+    # through to the chronological page below, unchanged.
+    if tab != "following" and type != "video":
+        ranked = _personalized_feed(db, q, user, cursor, type,
+                                    hidden, muted, blocked_private)
+        if ranked is not None:
+            rows, next_cursor = ranked
+            counts = _post_view_counts(db, rows)
+            _warm_authors(db, rows)
+            out = _post_list(db, rows, user.telegram_id,
+                             counts=counts)
+            return {"posts": out, "next_cursor": next_cursor}
+    # Phase 179 (audit M5): fetch-then-filter chronological page
+    # (see _feed_chrono_page); cursor is a post id here.
+    start_id = int(cursor) if str(cursor).isdigit() else 0
+    rows, next_cursor = _feed_chrono_page(
+        db, q, start_id, type, hidden, muted, blocked_private)
     counts = _post_view_counts(db, rows)
     _warm_authors(db, rows)
     out = _post_list(db, rows, user.telegram_id, counts=counts)

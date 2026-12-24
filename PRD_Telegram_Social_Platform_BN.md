@@ -8148,3 +8148,33 @@ Owner screenshot 23:08 Dhaka: wizard step 3 error shown twice, "This video could
 - Fix: original file sent as-is (sendVideo; sendDocument fallback if Telegram refuses format, post still publishes). No transcode in staging or direct upload path. Screening extracts frames from original; actual verdicts fail closed; unreadable format does not block direct post (logged). Duplicate wizard error shown once; Retry restages same attachment with fresh upload ids. Telegram error detail logged to Admin Health diagnostics, not shown raw.
 - Honest limits: 60 MB raw cap unchanged; Telegram Bot API send limit 50 MB; /media getFile 20 MB playback limit pre-existing.
 - Live verification Phase 349: regression 336/336, routes 240, backup 69, sprite 60, admin 25, app.js 679,823 B (177 headroom), shell 5x ?v=349, /health 200, served MD5s == repo, headers intact, upload-status unauth 401, old service 503. Commit a38c4dc9.
+
+## Phase 350 — Personalized Feed (2026-12-24)
+Owner Dec 24 11:18 Dhaka picked "৩,৪ করো" from 1 Groups, 2 Reactions,
+3 Personalized Feed, 4 Voice Notes in DM. This phase is #3 only;
+Groups/Reactions/Voice Notes are NOT built here.
+- Explore tab (main feed only; label "Explore · For you", name kept,
+  no AI claim) ranks the most recent 200 eligible posts server-side
+  by the viewer's own signals: score = 40*0.5^(age_hours/48) recency
+  + 25 followed author (official mandatory follow excluded)
+  + min(20, 3*likes_given + 6*comments_given) author affinity
+  + min(15, 2*likes + 4*comments in category) Phase 348 category
+  affinity (General excluded)
+  + min(20, 10*followed-tag + 3*engaged-tag matches) hashtags
+  + min(10, 0.5*like_count + comment_count) popularity.
+  Deterministic tie-break (-score, -id). Reposts score on the
+  original; own posts get no personal boost.
+- Cold start (no follows beyond official, no likes/comments given,
+  no hashtag follows): exact pre-350 chronological order.
+- Following tab chronological, Hashtags tab and Videos Explore
+  unchanged. Block/mute/private filtering runs before ranking
+  (incl. repost originals) — ranking never resurrects hidden posts.
+- Pagination: ranked cursor "r:<anchor>:<offset>" freezes the
+  snapshot so new posts cause no duplicates/skips; after the
+  200-post pool "t:<anchor>:<id>" continues chronologically through
+  the older tail (Load more reaches every post). Pre-350 plain-int
+  cursors keep chronological meaning.
+- Bounded queries: grouped signal aggregates, 200-post pool,
+  repost originals one query per batch. No schema change, no new
+  routes, app.js unchanged (679,823 B, 177 headroom).
+- Live verification Phase 350: PENDING.
