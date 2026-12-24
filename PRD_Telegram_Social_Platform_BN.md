@@ -8177,4 +8177,4 @@ Groups/Reactions/Voice Notes are NOT built here.
 - Bounded queries: grouped signal aggregates, 200-post pool,
   repost originals one query per batch. No schema change, no new
   routes, app.js unchanged (679,823 B, 177 headroom).
-- Live verification Phase 350: PENDING.
+- Live verification Phase 350: regression 337/337 (full run 336/337, test_phase130 chained health pin re-pinned 349->350 and rerun green; runtime restart resumed the run from .ok at 125, sources unchanged), routes 240, backup 69, sprite 60, admin 25, app.js 679,823 B (177 headroom, unchanged), shell 5x ?v=350, /health 200, served index/app/style/games/studio/daily/wizard MD5s == repo, 'Explore · For you' label served, headers intact, /feed unauth 401. Commit c96ce3c0. Owner phone check pending: open Feed, Explore should favour followed authors / engaged categories+hashtags; Following stays newest-first.
