@@ -11,7 +11,7 @@ Suggested/share-picker/rank rows already two-line, unchanged.
 Mention autocomplete, challenge leaders, admin rows audited,
 left as-is (different patterns). Routes 235, backup 69,
 sprite 60, admin sections 25 unchanged.
-1. Versions ?v=352, routes 236, backup 69, health 352, ceiling.
+1. Versions ?v=353, routes 236, backup 69, health 353, ceiling.
 2. Markers: two-line structure x3, CSS sizes, neighbours intact.
 3. Server: /search + follow list payloads carry username/verified.
 4. Node harness positive + negative control on 935cda9a.
@@ -88,23 +88,23 @@ def H(uid, name, username=None):
 ALICE = H(701, "Alice", "alice297")
 BOB = H(702, "Bob", "bob297")
 
-# --- 1. Version pins: ?v=352, routes 236, backup 69, health 352. --------
-assert HTML.count("?v=352") == 5, HTML.count("?v=352")
+# --- 1. Version pins: ?v=353, routes 236, backup 69, health 353. --------
+assert HTML.count("?v=353") == 5, HTML.count("?v=353")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=352") == 10, JS.count("?v=352")
+assert JS.count("?v=353") == 10, JS.count("?v=353")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=352"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=353"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=352" in HTML
-assert "style.css?v=352" in HTML
-assert _health_version() == 352, _health_version()
+assert "games.js?v=353" in HTML
+assert "style.css?v=353" in HTML
+assert _health_version() == 353, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=352, routes 236, backup 69, health 352, sprite 60, "
+print("1. version ?v=353, routes 236, backup 69, health 353, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: two-line structure, CSS, neighbours intact. -------------
@@ -187,7 +187,7 @@ print("4b. node harness fails on pre-297 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the fix. --------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=352") == 5, html.count("?v=352")
+assert html.count("?v=353") == 5, html.count("?v=353")
 assert ("?v=30" + "6") not in html
 served_js = c.get("/webapp/app.js").text
 assert 'lines.className = "person-lines"' in served_js

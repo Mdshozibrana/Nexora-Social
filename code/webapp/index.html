@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-xfg0.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=352">
-<link rel="preload" as="script" href="app.js?v=352">
+<link rel="stylesheet" href="style.css?v=353">
+<link rel="preload" as="script" href="app.js?v=353">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -664,7 +664,7 @@
     <p class="hint">Full backup of the whole site — every member, post, comment, like, follow, point, design and message. Download it (or send it to your Telegram) and keep it safe. If the site's data is ever wiped, upload the file here and type RESTORE to bring everything back.</p>
     <button id="backup-download" class="wide">⬇️ Download full backup</button>
     <button id="backup-send" class="wide">📩 Send backup to my Telegram</button>
-    <input type="file" id="backup-file" accept=".json,application/json" hidden>
+    <input type="file" id="backup-file" accept=".json,.enc,application/json,application/octet-stream" hidden>
     <button id="backup-pick" class="wide">⬆️ Restore from a backup file…</button>
     <input id="backup-confirm" type="text" placeholder="Type RESTORE to confirm" autocomplete="off">
     <button id="backup-restore" class="wide danger-btn">Restore now</button>
@@ -1256,8 +1256,8 @@ window.__nxBootWatchdog = setTimeout(function () {
 }, 60000);
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=352"></script>
-<!-- Phase 308: vendor/three/three.min.js?v=352 + games.js?v=352
+<script src="app.js?v=353"></script>
+<!-- Phase 308: vendor/three/three.min.js?v=353 + games.js?v=353
      load lazily on first Games open (or idle preload) via
      ensureGamesAssets() in app.js - not eager script tags. -->
 </body>

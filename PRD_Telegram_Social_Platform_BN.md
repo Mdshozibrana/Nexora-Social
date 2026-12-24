@@ -8260,3 +8260,15 @@ cards, sky-blue accents, mascot avatar).
   pending: open Admin Panel — cream Liquid Glass, mascot
   avatar, search filters sections, Dashboard big card,
   all sections open; check in Aurora Navy and Aurora Wine.
+
+## Phase 353 — Encrypted backup restore picker fix (Dec 24, 2026)
+- Owner migrated DB to Neon Dec 24; his backup file is
+  .json.enc but input#backup-file accept excluded .enc, so the
+  phone file picker would not let him select it. Server/app.js
+  already supported encrypted restore since Phase 164.
+- Fix: accept=".json,.enc,application/json,
+  application/octet-stream"; error label now "pick a Nexora
+  backup file." Picker wiring, RESTORE confirm, encrypted
+  decrypt path unchanged. No new routes (240), backup 69.
+- test_phase353.py with negative control on the v352 tree
+  (accept excludes .enc). ?v=353.

@@ -7,7 +7,7 @@ bot DM. The Phase 255 contract (202 + _finish_photo_post job +
 screening + live DM) is gone; test_phase287.py proves the new
 behaviour in full. This suite now guards what remains true from
 255's scope so the old path cannot creep back:
-1. Versions ?v=352, routes 236, backup 69, health 352, ceiling,
+1. Versions ?v=353, routes 236, backup 69, health 353, ceiling,
    sprite 60.
 2. Markers: photo job + defer flag + photo-received wording
    ABSENT; video wording + boot-flush diagnostics present.
@@ -117,22 +117,22 @@ MEMBER = H(601, "Ayesha")
 PNG = ("pic.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 64, "image/png")
 MP4 = ("clip.mp4", b"\x00\x00\x00\x18ftypmp42 fake", "video/mp4")
 
-# --- 1. Version pins: ?v=352, routes 236, backup 69, health 352. --------
-assert HTML.count("?v=352") == 5, HTML.count("?v=352")
+# --- 1. Version pins: ?v=353, routes 236, backup 69, health 353. --------
+assert HTML.count("?v=353") == 5, HTML.count("?v=353")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=352") == 10, JS.count("?v=352")
+assert JS.count("?v=353") == 10, JS.count("?v=353")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=352"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=353"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=352" in HTML
-assert "style.css?v=352" in HTML
-assert _health_version() == 352, _health_version()
+assert "games.js?v=353" in HTML
+assert "style.css?v=353" in HTML
+assert _health_version() == 353, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=352, routes 236, backup 69, health 352, sprite 60 OK")
+print("1. version ?v=353, routes 236, backup 69, health 353, sprite 60 OK")
 
 # --- 2. Markers: 255 photo path gone, survivors present. -----------------
 for bit in ("_finish_photo_post", "defer_photo", "Photo received",
@@ -182,10 +182,10 @@ with TestClient(app) as tc:
 
 # --- 4. Served assets. -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=352") == 5, html.count("?v=352")
+assert html.count("?v=353") == 5, html.count("?v=353")
 assert ("?v=30" + "6") not in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=352") == 10, served_js.count("?v=352")
+assert served_js.count("?v=353") == 10, served_js.count("?v=353")
 assert ("?v=30" + "6") not in served_js
 assert "Photo received" not in served_js
 assert "Processing video…" not in served_js
