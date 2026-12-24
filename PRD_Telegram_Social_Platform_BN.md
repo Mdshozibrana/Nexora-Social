@@ -8272,3 +8272,10 @@ cards, sky-blue accents, mascot avatar).
   decrypt path unchanged. No new routes (240), backup 69.
 - test_phase353.py with negative control on the v352 tree
   (accept excludes .enc). ?v=353.
+- Live verification Phase 353: regression 340/340 (runtime
+  restart killed first run at 110, resumed from .ok),
+  routes 240, backup 69, sprite 60, admin 25, app.js
+  679,934 B, shell 5x ?v=353, /health 200, served
+  backup-file accept includes .enc. Commit a9cc6a0b.
+  Owner phone check pending: pick the .json.enc backup,
+  type RESTORE, Restore now.
