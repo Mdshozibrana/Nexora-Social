@@ -8247,4 +8247,16 @@ cards, sky-blue accents, mascot avatar).
   stays fast 200 always; drip exactly-once and the immediate
   welcome DM unchanged. No new routes (240), no schema
   change, backup 69.
-- Live verification Phase 352: PENDING.
+- Live verification Phase 352: regression 339/339 (full run
+  335/339 after a runtime restart resumed from .ok at 187;
+  test_phase232 totp-selector tail pin, 295 monotonic-origin
+  first-check fix, 325/327 radius 30px -> 24px re-run green
+  standalone; 130 chained health pin re-pinned 351 -> 352),
+  routes 240, backup 69, sprite 60, admin 25, app.js
+  679,934 B (66 headroom, unchanged), shell 5x ?v=352,
+  /health 200, served index/app/style/games/studio/daily/
+  wizard/voice MD5s == repo, Phase 352 glass block served,
+  /feed unauth 401. Commit 2bdad991. Owner phone check
+  pending: open Admin Panel — cream Liquid Glass, mascot
+  avatar, search filters sections, Dashboard big card,
+  all sections open; check in Aurora Navy and Aurora Wine.
