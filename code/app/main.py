@@ -2609,24 +2609,47 @@ async def _send_to_telegram(user, filename, data, content_type):
         raise HTTPException(502, "Upload failed — please try again")
 
 
+async def _send_original_voice(user, data, content_type, filename):
+    """Phase 351: fallback — send the ORIGINAL audio file with
+    sendDocument so the voice note still lands when transcoding
+    or sendVoice fails (owner rule: no conversion obstacle; the
+    message must land). Only a genuine 'press Start' refusal or
+    a failed document send stops it, with the honest error."""
+    try:
+        return await tgupload.upload_document(
+            _send_chat_id(user), filename or "voice.webm", data,
+            content_type or "")
+    except tgupload.TelegramUploadError as e:
+        if e.kind == "not_started":
+            raise HTTPException(
+                400, "Open @NexoraSocial_bot once and press Start, "
+                     "then try uploading again")
+        raise HTTPException(502, "Upload failed — please try again")
+
+
 async def _send_voice_to_telegram(user, data, content_type, filename):
     """Phase 173: transcode a recorded voice note to OGG Opus and
     send it with Telegram sendVoice; returns the file_id. An OGG
     upload goes straight through; anything else needs ffmpeg
     (bundled via imageio-ffmpeg on Render — the same source as
-    video transcoding). Audio is NOT Gemini-screened."""
+    video transcoding). Audio is NOT Gemini-screened.
+    Phase 351: any transcode/sendVoice failure falls back to
+    sending the original audio file (_send_original_voice) so
+    the message still lands; the endpoint has already probed
+    the bytes as real audio within the 120 s / 5 MB caps."""
     ogg = data
     is_ogg = (content_type or "").lower() == "audio/ogg" or \
         (filename or "").lower().endswith(".ogg")
-    if is_ogg:
-        if not data.startswith(b"OggS"):
-            raise HTTPException(
-                400, "That recording is not a valid OGG file")
-    else:
+    if is_ogg and not data.startswith(b"OggS"):
+        # Claimed OGG but not OGG bytes — the probe already
+        # proved it is audio, so send the original as-is.
+        return await _send_original_voice(
+            user, data, content_type, filename)
+    if not is_ogg:
         ffmpeg = videoutil.find_ffmpeg()
         if not ffmpeg:
-            raise HTTPException(
-                502, "Voice upload is unavailable right now")
+            return await _send_original_voice(
+                user, data, content_type, filename)
 
         def _transcode():
             with tempfile.NamedTemporaryFile(
@@ -2653,8 +2676,9 @@ async def _send_voice_to_telegram(user, data, content_type, filename):
         try:
             ogg = await asyncio.to_thread(_transcode)
         except Exception:
-            raise HTTPException(
-                502, "That recording could not be processed")
+            # Phase 351: transcode failed — original file lands.
+            return await _send_original_voice(
+                user, data, content_type, filename)
     try:
         kind, file_id, _thumb = await tgupload.upload_voice(
             _send_chat_id(user), "voice.ogg", ogg)
@@ -2664,7 +2688,9 @@ async def _send_voice_to_telegram(user, data, content_type, filename):
             raise HTTPException(
                 400, "Open @NexoraSocial_bot once and press Start, "
                      "then try uploading again")
-        raise HTTPException(502, "Upload failed — please try again")
+        # Phase 351: sendVoice refused — original file lands.
+        return await _send_original_voice(
+            user, data, content_type, filename)
 
 
 # --- Phase 19.1: background video processing ------------------------------
@@ -13735,13 +13761,17 @@ def _media_allowlist_ct(ct):
     """Phase 280 (audit L1): /media Content-Type allowlist (defense in
     depth). The proxy copied Telegram's upstream content-type verbatim;
     a scriptable type served from the app origin could execute in the
-    Mini App WebView. Only image/* and video/* pass through; anything
-    else answers application/octet-stream (served with
-    Content-Disposition: attachment by the callers). Parameters
-    (e.g. charset) are stripped — they carry nothing for images."""
+    Mini App WebView. Only image/*, video/* and audio/* pass through
+    (Phase 351: audio/* so DM voice notes play as audio instead of
+    depending on browser sniffing of an octet-stream attachment;
+    audio is not scriptable); anything else answers
+    application/octet-stream (served with Content-Disposition:
+    attachment by the callers). Parameters (e.g. charset) are
+    stripped — they carry nothing for images."""
     if ct:
         base = ct.split(";", 1)[0].strip().lower()
-        if base.startswith("image/") or base.startswith("video/"):
+        if base.startswith("image/") or base.startswith("video/") \
+                or base.startswith("audio/"):
             return base
     return "application/octet-stream"
 

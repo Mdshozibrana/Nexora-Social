@@ -169,3 +169,46 @@ async def upload_voice(chat_id: int, filename: str, data: bytes):
         except Exception:
             pass
     return "voice", file_id, None
+
+
+async def upload_document(chat_id: int, filename: str, data: bytes,
+                          content_type: str = ""):
+    """Phase 351: send the ORIGINAL audio file with sendDocument —
+    the fallback when OGG Opus transcoding (or sendVoice itself)
+    fails, so a DM voice note still lands instead of dying with
+    a 502. Returns the document file_id; the message row keeps
+    media_type='voice' and the bubble plays it via /media.
+    Mirrors upload_voice, including bot-chat cleanup."""
+    if not settings.BOT_TOKEN:
+        raise TelegramUploadError("failed")
+    api = f"https://api.telegram.org/bot{settings.BOT_TOKEN}"
+    async with httpx.AsyncClient(timeout=120) as client:
+        try:
+            resp = await client.post(
+                f"{api}/sendDocument",
+                data={"chat_id": str(chat_id),
+                      "disable_notification": "true"},
+                files={"document": (
+                    filename or "voice.webm", data,
+                    content_type or "application/octet-stream")})
+        except httpx.HTTPError:
+            raise TelegramUploadError("failed")
+        try:
+            payload = resp.json()
+        except ValueError:
+            payload = {}
+        if resp.status_code != 200 or not payload.get("ok"):
+            desc = (payload.get("description") or "").lower()
+            if resp.status_code == 403 or "blocked" in desc \
+                    or "chat not found" in desc:
+                raise TelegramUploadError("not_started")
+            raise TelegramUploadError("failed", desc)
+        msg = payload["result"]
+        file_id = msg["document"]["file_id"]
+        try:
+            await client.post(f"{api}/deleteMessage", data={
+                "chat_id": str(chat_id),
+                "message_id": str(msg["message_id"])})
+        except Exception:
+            pass
+    return file_id

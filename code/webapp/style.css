@@ -5965,3 +5965,31 @@ html[data-theme] button.nxw-stage-retry{min-height:44px;
 html[data-theme] button.nxw-back,html[data-theme] button.nxw-next,
 html[data-theme] button.nxw-post{flex:1;min-height:52px;
   border-radius:12px;font-size:16px;font-weight:600}
+
+/* Phase 351: voice preview sheet + 44px voice/chat targets */
+html[data-theme] .voice-play{width:44px;height:44px}
+#view-chat .chat-bar .icon-btn{min-width:44px;min-height:44px}
+.nxv-back{position:fixed;inset:0;z-index:95;display:flex;
+  align-items:flex-end;justify-content:center;
+  background:rgba(20,30,40,.45)}
+.nxv-sheet{width:100%;max-width:520px;padding:18px 16px 22px;
+  border-radius:24px 24px 0 0;background:var(--t-card,#FFFBFC);
+  color:var(--ink,#3A2E33);box-shadow:0 -4px 24px rgba(60,120,160,.18)}
+.nxv-title{font-size:17px;font-weight:600}
+.nxv-hint{margin:4px 0 14px;font-size:13px;opacity:.8}
+.nxv-row{display:flex;align-items:center;gap:10px}
+html[data-theme] button.nxv-play{flex:0 0 auto;width:52px;height:52px;
+  border-radius:30px;border:none;background:var(--accent,#3E8FD0);
+  color:#fff;font-size:17px;cursor:pointer}
+.nxv-track{flex:1 1 auto;height:8px;border-radius:12px;
+  background:rgba(127,127,127,.25);overflow:hidden}
+.nxv-fill{height:100%;width:0;background:var(--accent,#3E8FD0)}
+.nxv-dur{flex:0 0 auto;font-size:13px;font-weight:600}
+.nxv-foot{display:flex;gap:10px;margin-top:16px}
+html[data-theme] button.nxv-cancel,html[data-theme] button.nxv-send{
+  flex:1;min-height:52px;border-radius:12px;font-size:15px;
+  font-weight:600;cursor:pointer}
+html[data-theme] button.nxv-cancel{background:transparent;
+  color:var(--ink,#3A2E33);border:1px solid var(--t-border,#D8E4EC)}
+html[data-theme] button.nxv-send{border:none;
+  background:var(--accent,#3E8FD0);color:#fff}

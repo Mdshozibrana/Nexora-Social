@@ -91,7 +91,7 @@ assert "@keyframes nexaTalk" not in CSS
 assert "@keyframes nexaBob" not in CSS
 for pose in ("idle", "talk", "wave", "think"):
     assert os.path.exists(f"webapp/nexa/{pose}.webp"), pose
-assert "style.css?v=350" in HTML and "app.js?v=350" in HTML
+assert "style.css?v=351" in HTML and "app.js?v=351" in HTML
 print("client markers OK")
 
 # --- auth + fallback brain (no key) ------------------------------------

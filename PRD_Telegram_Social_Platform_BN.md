@@ -8178,3 +8178,30 @@ Groups/Reactions/Voice Notes are NOT built here.
   repost originals one query per batch. No schema change, no new
   routes, app.js unchanged (679,823 B, 177 headroom).
 - Live verification Phase 350: regression 337/337 (full run 336/337, test_phase130 chained health pin re-pinned 349->350 and rerun green; runtime restart resumed the run from .ok at 125, sources unchanged), routes 240, backup 69, sprite 60, admin 25, app.js 679,823 B (177 headroom, unchanged), shell 5x ?v=350, /health 200, served index/app/style/games/studio/daily/wizard MD5s == repo, 'Explore · For you' label served, headers intact, /feed unauth 401. Commit c96ce3c0. Owner phone check pending: open Feed, Explore should favour followed authors / engaged categories+hashtags; Following stays newest-first.
+
+
+## Phase 351 — Voice Notes in DM (2026-12-24)
+Owner Dec 24 11:18 Dhaka picked "৩,৪ করো" (3 Personalized Feed =
+Phase 350, 4 Voice Notes in DM). This phase is #4 only;
+Groups/Reactions NOT built. Nexa AI assistant stays TEXT-ONLY —
+this is user-to-user DM voice.
+- Already existed (audited in code): Phase 173 upload-voice endpoint,
+  OGG Opus transcode + sendVoice, MediaRecorder record, voice bubble
+  play/pause + progress + duration, 120 s / 5 MB caps, Phase 183
+  server-probed duration, participants-only /media visibility,
+  honest mic-permission errors.
+- Built now: stopping a recording opens a preview sheet (lazy
+  webapp/voice.js) — play/pause + progress + duration, Cancel
+  (discard) or Send voice message; no more auto-send. If voice.js
+  fails to load, direct send still lands the message.
+- Transcode/sendVoice failure no longer kills the note: the original
+  audio file is sent via sendDocument and stored as the same voice
+  message (media_type=voice, server-probed duration). "Press Start"
+  refusal stays an honest 400.
+- /media Content-Type allowlist now passes audio/* (voice playback
+  no longer depends on browser sniffing); scriptable types still
+  octet-stream + attachment.
+- Touch targets: voice play 44px, chat-bar icons min 44x44, preview
+  controls 52px, themed, English. No new routes (240), no schema
+  change, backup 69. app.js 679,934 B (66 headroom; JS ?v count
+  9 -> 10 for the lazy voice.js loader).
