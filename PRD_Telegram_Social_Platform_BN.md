@@ -8340,3 +8340,9 @@ cards, sky-blue accents, mascot avatar).
   real selected-works count, Hire me (visitor -> DM, owner
   -> editor), Selected Works grid (3 cols desktop >=1024),
   visiting card + nav untouched. ?v=355.
+- Live verification Phase 355: regression 342/342 (full run
+  311/342, 31 EOF-slice/version harness pins re-pinned and
+  re-run green standalone), routes 240, backup 69, sprite
+  60, admin 25, app.js 679,888 B (112 headroom), shell 5x
+  ?v=355, /health 200. Commit 1ca3acee. Owner phone check
+  pending: Portfolio name one line, sections, Hire me.
