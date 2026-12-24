@@ -34,20 +34,42 @@ if url.startswith("postgres://"):
 elif url.startswith("postgresql://"):
     url = url.replace("postgresql://", "postgresql+psycopg://", 1)
 
-connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
+def _postgres_connect_args(db_url):
+    """Phase 354 (Neon migration): psycopg connect args for a
+    Postgres URL. connect_timeout=10 (libpq) bounds a stalled
+    connect / scale-to-zero wake instead of hanging a pool
+    checkout indefinitely. A Neon POOLED endpoint ("-pooler" in
+    the host) is PgBouncer in transaction mode, where server-side
+    prepared statements break across transactions — psycopg's
+    prepare_threshold=None disables them there; a direct endpoint
+    keeps psycopg's default. Verified against installed psycopg
+    3.3.6 (Connection.connect signature)."""
+    args = {"connect_timeout": 10}
+    if "-pooler" in db_url:
+        args["prepare_threshold"] = None
+    return args
+
+
+if url.startswith("sqlite"):
+    connect_args = {"check_same_thread": False}
+elif url.startswith("postgresql"):
+    connect_args = _postgres_connect_args(url)
+else:
+    connect_args = {}
 # Phase 191 (pool leak): explicit sizing for the single uvicorn
 # worker (render.yaml has no --workers), so this pool is the
 # whole pool: 5 + 10 overflow = 15 connections, 30s checkout
 # timeout. The Nov 26 outage was a HOLD, not a size problem
 # (media_proxy held a connection for the whole stream) — the
-# fix is in main.py, not a bigger pool. pool_recycle drops
-# connections Render's free Postgres may have closed idly
-# (pool_pre_ping already guards). Postgres only; SQLite keeps
-# its defaults.
+# fix is in main.py, not a bigger pool. Phase 354: pool_recycle
+# 1800 -> 240, under Neon's ~5 min scale-to-zero idle window, so
+# a pooled connection is recycled before Neon suspends the
+# compute under it (pool_pre_ping already guards the rest).
+# Postgres only; SQLite keeps its defaults.
 pool_kwargs = {}
 if url.startswith("postgresql"):
     pool_kwargs = dict(pool_size=5, max_overflow=10,
-                       pool_timeout=30, pool_recycle=1800)
+                       pool_timeout=30, pool_recycle=240)
 engine = create_engine(url, connect_args=connect_args,
                        pool_pre_ping=True, **pool_kwargs)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)

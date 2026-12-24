@@ -509,20 +509,75 @@ _CSP = (
 )
 
 
+# Phase 354 (Neon migration): the maintenance flag is cached for
+# 20 s. Before, security_middleware ran a synchronous SQLAlchemy
+# query on EVERY API request inside the async event loop — with
+# Neon latency / a scale-to-zero wake that one query stalled every
+# concurrent request (uploads and their status polls included:
+# the Dec 24 "Connection Cut"). The POST /admin/maintenance toggle
+# updates the cache itself, so the owner's flip still takes effect
+# immediately; the env flag still wins and is never cached.
+_MAINT_CACHE_TTL = 20.0
+_maint_cache = {"value": False, "at": float("-inf")}
+# Single-flight claim for the refresh (a threading lock, not an
+# asyncio one: the claim must stay valid whichever loop/thread
+# asks, and waiters poll the cache instead of blocking a loop).
+_maint_claim_lock = threading.Lock()
+_maint_refreshing = False
+
+
+def _maintenance_cache_set(value):
+    _maint_cache["value"] = bool(value)
+    _maint_cache["at"] = time.monotonic()
+
+
 def _maintenance_on_db() -> bool:
     """Phase 119: runtime maintenance flag (Control Panel toggle),
     stored in app_settings as key "maintenance" = "1". A DB failure
     falls back to the env flag only — the panel toggle never breaks
-    the API by itself."""
+    the API by itself. Phase 354: served from the 20 s cache when
+    fresh (see above); the sync callers are threadpool endpoints,
+    the middleware refreshes via _maintenance_on() instead."""
+    if time.monotonic() - _maint_cache["at"] < _MAINT_CACHE_TTL:
+        return _maint_cache["value"]
     try:
         # Phase 186 (RLS H4): the middleware runs on every request
         # with no member identity — the system session reads the
         # flag as the platform, not as a member.
         with system_session() as db:
             row = db.get(models.AppSetting, "maintenance")
-            return bool(row is not None and row.value == "1")
+            value = bool(row is not None and row.value == "1")
     except Exception:
-        return False
+        value = False
+    _maintenance_cache_set(value)
+    return value
+
+
+async def _maintenance_on() -> bool:
+    """Phase 354: middleware read of the flag — cache hit is free;
+    a stale cache refreshes in a worker thread (single-flight:
+    one claimer refreshes, concurrent requests poll the cache
+    briefly instead of each querying), so the sync query never
+    blocks the event loop."""
+    global _maint_refreshing
+    if time.monotonic() - _maint_cache["at"] < _MAINT_CACHE_TTL:
+        return _maint_cache["value"]
+    with _maint_claim_lock:
+        claim = not _maint_refreshing
+        if claim:
+            _maint_refreshing = True
+    if not claim:
+        for _ in range(200):
+            await asyncio.sleep(0.01)
+            if time.monotonic() - _maint_cache["at"] \
+                    < _MAINT_CACHE_TTL:
+                return _maint_cache["value"]
+        return _maint_cache["value"]
+    try:
+        return await asyncio.to_thread(_maintenance_on_db)
+    finally:
+        with _maint_claim_lock:
+            _maint_refreshing = False
 
 
 @app.middleware("http")
@@ -534,10 +589,13 @@ async def security_middleware(request, call_next):
     # maintenance from the Control Panel (the app_settings row
     # "maintenance"). /admin/maintenance itself stays reachable so
     # the panel can always switch the site back on.
-    if (settings.MAINTENANCE_MODE == "1" or _maintenance_on_db()) \
-            and request.url.path != "/health" \
+    # Phase 354: exempt paths skip the flag entirely (zero DB work
+    # for /health and the shell); everyone else reads the cache.
+    if request.url.path != "/health" \
             and request.url.path != "/admin/maintenance" \
-            and not request.url.path.startswith("/webapp"):
+            and not request.url.path.startswith("/webapp") \
+            and (settings.MAINTENANCE_MODE == "1"
+                 or await _maintenance_on()):
         return JSONResponse(
             status_code=503,
             content={"detail": "Nexora Social is briefly down for "
@@ -560,9 +618,12 @@ async def unhandled_error(request, exc):
     more specific handler and never lands here.)"""
     sec_log.exception("unhandled error on %s %s",
                       request.method, request.url.path)
-    log_security_event(None, "server_error", detail=
-                       f"{request.method} {request.url.path} "
-                       f"({type(exc).__name__})")
+    # Phase 354: sync DB write off the event loop (awaited, so the
+    # row still lands before the response).
+    await asyncio.to_thread(
+        log_security_event, None, "server_error", None, None,
+        f"{request.method} {request.url.path} "
+        f"({type(exc).__name__})")
     # Phase 330: admin paths name the exception type so the
     # owner sees a specific reason, not only the generic line.
     _what = (" (" + type(exc).__name__ + ")"
@@ -2766,9 +2827,11 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
                 sec_log.warning(
                     "video screened out (%s) for user %s",
                     verdict, author_id)
-                log_security_event(None, "screen_reject",
-                                   actor_id=author_id, detail=
-                                   f"video screened out ({verdict})")
+                # Phase 354: sync DB write off the event loop.
+                await asyncio.to_thread(
+                    log_security_event, None, "screen_reject",
+                    author_id, None,
+                    f"video screened out ({verdict})")
                 if not stage_only:
                     await notify.send_message(
                         send_chat_id,
@@ -2786,20 +2849,25 @@ async def _finish_video_post(author_id, send_chat_id, src_path,
         # Phase 186 (RLS H4): the background job runs outside any
         # request, so it binds its own session to the acting member
         # — register_post inserts into posts (RLS-filtered).
-        with rls_session(author_id) as db:
-            user = db.get(models.User, author_id)
-            if user is None or user.is_banned:
-                raise HTTPException(
-                    403, "Your video could not be posted")
-            post, _, _ = register_post(db, user, "video", file_id,
-                                       caption,
-                                       thumb_file_id=thumb_id,
-                                       category=category)
-            notify.record(db, author_id, "post_live",
-                          post_id=post.id,
-                          text="Your video is now live on "
-                               "Nexora Social")
-            body = post_dict(db, post)
+        # Phase 354: the whole sync register + post_dict runs in a
+        # worker thread — Neon latency here must not stall the
+        # event loop (every other request waits behind it).
+        def _register_video():
+            with rls_session(author_id) as db:
+                user = db.get(models.User, author_id)
+                if user is None or user.is_banned:
+                    raise HTTPException(
+                        403, "Your video could not be posted")
+                post, _, _ = register_post(
+                    db, user, "video", file_id, caption,
+                    thumb_file_id=thumb_id, category=category)
+                notify.record(db, author_id, "post_live",
+                              post_id=post.id,
+                              text="Your video is now live on "
+                                   "Nexora Social")
+                return post_dict(db, post)
+
+        body = await asyncio.to_thread(_register_video)
         await notify.send_message(
             send_chat_id, "✅ Your video is now live on Nexora Social!")
         return body
@@ -2909,9 +2977,11 @@ async def _telegram_upload_or_400(user, file: UploadFile, caption=""):
                 sec_log.warning(
                     "media screened out (%s) for user %s",
                     verdict, user.telegram_id)
-                log_security_event(None, "screen_reject",
-                                   actor_id=user.telegram_id, detail=
-                                   f"photo screened out ({verdict})")
+                # Phase 354: sync DB write off the event loop.
+                await asyncio.to_thread(
+                    log_security_event, None, "screen_reject",
+                    user.telegram_id, None,
+                    f"photo screened out ({verdict})")
                 raise HTTPException(
                     400, moderation.block_message("photo", verdict))
         return await _send_to_telegram(
@@ -2990,12 +3060,61 @@ def _failed_hit(user_id, upload_id):
     return None
 
 
+# Phase 354: upload diagnostics write on ONE dedicated daemon
+# thread fed by a queue. Before, _upload_diag did a synchronous
+# DB write from async contexts (_shielded_upload and its _done
+# callback) — with Neon latency that blocked the event loop for
+# every concurrent request, three times per upload. The queue
+# keeps the received/done/failed order, the write can never break
+# or stall an upload, and the thread outlives any single request
+# loop. Rows still land in Admin Health as upload_attempt.
+import queue as _queue
+_diag_queue = _queue.Queue()
+_diag_thread = None
+_diag_lock = threading.Lock()
+
+
+def _diag_worker():
+    while True:
+        item = _diag_queue.get()
+        try:
+            user_id, detail = item
+            log_security_event(None, "upload_attempt",
+                               actor_id=user_id, detail=detail)
+        except Exception:
+            pass
+        finally:
+            _diag_queue.task_done()
+
+
 def _upload_diag(stage, user_id, path, nbytes=0, ms=0, err=""):
     detail = f"stage={stage} path={path} bytes={nbytes} ms={ms}"
     if err:
         detail += f" err={err}"
-    log_security_event(None, "upload_attempt", actor_id=user_id,
-                       detail=detail[:250])
+    global _diag_thread
+    try:
+        with _diag_lock:
+            if _diag_thread is None or not _diag_thread.is_alive():
+                _diag_thread = threading.Thread(
+                    target=_diag_worker, daemon=True,
+                    name="nexora-upload-diag")
+                _diag_thread.start()
+        _diag_queue.put_nowait((user_id, detail[:250]))
+    except Exception:
+        pass  # diagnostics must never break an upload
+
+
+def _upload_diag_flush(timeout=5.0):
+    """Phase 354: wait until queued diagnostics have landed
+    (tests / shutdown evidence); True when the queue drained."""
+    done = threading.Event()
+
+    def _wait():
+        _diag_queue.join()
+        done.set()
+
+    threading.Thread(target=_wait, daemon=True).start()
+    return done.wait(timeout)
 
 
 def _pending_mark(user_id, upload_id):
@@ -3138,6 +3257,25 @@ def _staged_drop(user_id, file_id):
     _staged_media.pop((user_id, file_id), None)
 
 
+def _release_request_db(db, user):
+    """Phase 354: hand the request session's pool connection back
+    BEFORE the shielded Telegram-send wait. The handlers capture
+    plain ids/caption/category first and the job opens its own
+    rls_session — holding the request connection (plus its open
+    transaction) across the up-to-25 s ack wait starved the small
+    pool under Neon latency. Expunging the user first means no
+    lazy attribute access can resurrect the closed session; the
+    FastAPI dependency teardown closing it again is a no-op."""
+    try:
+        db.expunge(user)
+    except Exception:
+        pass
+    try:
+        db.close()
+    except Exception:
+        pass
+
+
 @app.post("/posts/upload-media")
 async def upload_media_staged(file: UploadFile = File(...),
                               x_upload_id: Optional[str] = Header(None),
@@ -3167,6 +3305,10 @@ async def upload_media_staged(file: UploadFile = File(...),
             400, "Only photos (JPG, PNG, WebP, HEIC) and videos "
                  "(MP4, MOV, WebM) are supported")
     _enforce_rate("upload", f"u{user.telegram_id}")
+    # Phase 354: capture plain ids, then release the request DB
+    # session before the byte read + shielded send wait.
+    author_id, send_chat = user.telegram_id, _send_chat_id(user)
+    _release_request_db(db, user)
     # Phase 348: capped read in the handler (Phase 28), like
     # /posts/upload — a staged video can be 60 MB.
     cap_bytes = tgupload.MAX_MEDIA_BYTES if kind == "photo" \
@@ -3184,7 +3326,6 @@ async def upload_media_staged(file: UploadFile = File(...),
         chunks.append(chunk)
     data = b"".join(chunks)
     mem = _MemUpload(file.filename, file.content_type, data)
-    author_id, send_chat = user.telegram_id, _send_chat_id(user)
 
     async def _job():
         import types as _types
@@ -3215,7 +3356,7 @@ async def upload_media_staged(file: UploadFile = File(...),
         _dedupe_put(author_id, x_upload_id, 200, body)
         return body
 
-    return await _shielded_upload(user.telegram_id, x_upload_id,
+    return await _shielded_upload(author_id, x_upload_id,
                                   _job(), "/posts/upload-media",
                                   len(data))
 
@@ -3248,6 +3389,12 @@ async def upload_post(caption: str = Form(""),
     if category not in POST_CATEGORIES:
         raise HTTPException(400, "Pick a category from the list")
     _enforce_rate("upload", f"u{user.telegram_id}")
+    # Phase 354: capture plain ids/caption/category, then release
+    # the request DB session before the byte read + shielded
+    # send wait (the job opens its own rls_session).
+    author_id, send_chat = user.telegram_id, _send_chat_id(user)
+    cap = caption.strip()[:2000]
+    _release_request_db(db, user)
     # Phase 343/347: read the bytes now (capped, Phase 28 — the
     # read aborts past the kind's cap instead of buffering an
     # unbounded body), then validate + send + register in a
@@ -3271,8 +3418,6 @@ async def upload_post(caption: str = Form(""),
         chunks.append(chunk)
     data = b"".join(chunks)
     mem = _MemUpload(file.filename, file.content_type, data)
-    author_id, send_chat = user.telegram_id, _send_chat_id(user)
-    cap = caption.strip()[:2000]
 
     async def _job():
         import types as _types
@@ -3297,16 +3442,21 @@ async def upload_post(caption: str = Form(""),
                 category=category, filename=_name,
                 content_type=_ctype)
         else:
-            with rls_session(author_id) as jdb:
-                author = jdb.get(models.User, author_id)
-                post, _, _ = register_post(jdb, author, kind,
-                                           file_id, cap,
-                                           category=category)
-                body = post_dict(jdb, post)
+            # Phase 354: sync register + post_dict in a worker
+            # thread — Neon latency must not stall the loop.
+            def _register_photo():
+                with rls_session(author_id) as jdb:
+                    author = jdb.get(models.User, author_id)
+                    post, _, _ = register_post(
+                        jdb, author, kind, file_id, cap,
+                        category=category)
+                    return post_dict(jdb, post)
+
+            body = await asyncio.to_thread(_register_photo)
         _dedupe_put(author_id, x_upload_id, 200, body)
         return body
 
-    return await _shielded_upload(user.telegram_id, x_upload_id,
+    return await _shielded_upload(author_id, x_upload_id,
                                   _job(), "/posts/upload",
                                   len(data))
 
@@ -12737,6 +12887,10 @@ def admin_maintenance_set(body: MaintenanceIn,
     row.value = "1" if body.on else "0"
     _audit(db, admin, "maintenance_on" if body.on else "maintenance_off")
     db.commit()
+    # Phase 354: the toggle updates the middleware cache itself,
+    # so the flip takes effect on the very next request despite
+    # the 20 s cache.
+    _maintenance_cache_set(body.on)
     return {"maintenance": settings.MAINTENANCE_MODE == "1"
             or _maintenance_on_db(),
             "env_locked": settings.MAINTENANCE_MODE == "1"}

@@ -50,11 +50,11 @@ from app import models
 from app.db import SessionLocal
 
 # 1 version pins
-assert HTML.count("?v=353") == 5
+assert HTML.count("?v=354") == 5
 assert ("?v=35" + "0") not in HTML
-assert JS.count("?v=353") == 10, JS.count("?v=353")
-assert 'menu_url.rstrip("/") + "/?v=353"' in BOT
-assert _health_version() == 353
+assert JS.count("?v=354") == 10, JS.count("?v=354")
+assert 'menu_url.rstrip("/") + "/?v=354"' in BOT
+assert _health_version() == 354
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())

@@ -8279,3 +8279,42 @@ cards, sky-blue accents, mascot avatar).
   backup-file accept includes .enc. Commit a9cc6a0b.
   Owner phone check pending: pick the .json.enc backup,
   type RESTORE, Restore now.
+
+## Phase 354 — Upload Connection Cut after Neon migration (Dec 24, 2026)
+- Owner Dec 24 19:39 Dhaka: photo AND video uploads both get
+  Connection Cut after the Render->Neon Free DB migration
+  (DATABASE_URL pasted by owner himself; pooled vs direct
+  unknown — not changed, not guessed). Live v353 /health 200,
+  unauthenticated upload-media 401 fast: server up, uploads
+  stall under Neon latency / scale-to-zero wake.
+- Root causes fixed (behaviour identical otherwise):
+  (1) security_middleware ran a synchronous DB query
+  (_maintenance_on_db) on EVERY API request inside the async
+  event loop. Now: 20 s cache, single-flight refresh in a
+  worker thread, exempt paths (/health, /webapp,
+  /admin/maintenance) skip the flag entirely, POST
+  /admin/maintenance updates the cache so the owner's toggle
+  is immediate, env flag still wins.
+  (2) /posts/upload + /posts/upload-media held the request DB
+  session (pool connection + open transaction) across the
+  byte read and the shielded Telegram-send wait (25 s ack).
+  Now: plain ids/caption/category captured, user expunged,
+  session closed before the read/wait; the job's own
+  rls_session is the only session during the send.
+  (3) _upload_diag did a sync DB write from async contexts
+  three times per upload. Now: one dedicated daemon thread +
+  queue (order kept, never breaks/stalls an upload),
+  upload_attempt rows still land in Admin Health.
+  (4) db.py Postgres: pool_recycle 1800 -> 240 (under Neon's
+  ~5 min scale-to-zero), connect_timeout=10, and
+  prepare_threshold=None when "-pooler" is in the URL
+  (PgBouncer transaction mode vs prepared statements;
+  verified vs installed psycopg 3.3.6). SQLite unchanged.
+  (5) Photo/video register_post + post_dict in the upload job
+  and screen-reject/server-error log writes run via
+  asyncio.to_thread — sync DB never blocks the loop on the
+  upload path.
+- test_phase354.py (cache/toggle/env, Neon args, photo +
+  staged + video land, diag rows, negative control on the
+  v353 tree). No new routes (240), backup 69, app.js
+  unchanged apart from ?v=354.

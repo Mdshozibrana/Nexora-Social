@@ -104,17 +104,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=353, routes 236, backup 69, health 233. --------
-assert HTML.count("?v=353") == 5, HTML.count("?v=353")
+# --- 1. Version pins: ?v=354, routes 236, backup 69, health 233. --------
+assert HTML.count("?v=354") == 5, HTML.count("?v=354")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=353") == 10, JS.count("?v=353")
+assert JS.count("?v=354") == 10, JS.count("?v=354")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=353"' in BOT
-assert _health_version() == 353, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=354"' in BOT
+assert _health_version() == 354, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("1. version ?v=353, routes 236, backup 69, health 233 OK")
+print("1. version ?v=354, routes 236, backup 69, health 233 OK")
 
 # --- 2. Shell: plain Settings title, sprite 52 incl. 7 new symbols. -----
 SETTINGS = HTML[HTML.index('id="view-settings"'):]
@@ -336,7 +336,7 @@ r = c.get("/me/wallet", headers=ALICE)
 assert r.status_code == 200, r.text
 assert set(r.json()) == {"wallet_network", "wallet_address"}, r.json()
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 353, r.text
+assert r.status_code == 200 and r.json()["version"] == 354, r.text
 print("5. behaviour: notif prefs, PIN status, theme, wallet endpoints OK")
 
 # --- 6. Node harness: positive + negative control. -------------------------
@@ -368,7 +368,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=353") == 5, html.count("?v=353")
+assert html.count("?v=354") == 5, html.count("?v=354")
 assert ("?v=27" + "0") not in html
 assert '<h2 class="view-title">Settings</h2>' in html
 served_js = c.get("/webapp/app.js").text

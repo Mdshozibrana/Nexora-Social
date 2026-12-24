@@ -248,7 +248,7 @@ assert "clear_rls_context()" in proxy, \
 assert 'headers["cache-control"] = "private, max-age=3600, immutable"' \
     in proxy, "media_proxy lost its cache header (Phase 111)"
 assert "def short_session" in DB_SRC, "short_session missing in db.py"
-assert "pool_recycle=1800" in DB_SRC, "pool_recycle missing in db.py"
+assert "pool_recycle=240" in DB_SRC, "pool_recycle missing in db.py"  # Phase 354: Neon recycle
 assert "pool_size=5" in DB_SRC and "max_overflow=10" in DB_SRC, \
     "explicit pool sizing missing in db.py"
 assert "def pool_status" in DB_SRC, "pool_status missing in db.py"
@@ -283,10 +283,10 @@ for f in ("webapp/app.js", "webapp/games.js"):
                        capture_output=True, text=True,
                        cwd=os.path.join(ROOT, "code"))
     assert r.returncode == 0, (f, r.stderr)
-assert HTML.count("?v=353") == 5, HTML.count("?v=353")
-assert "app.js?v=353" in HTML and "games.js?v=353" in HTML
+assert HTML.count("?v=354") == 5, HTML.count("?v=354")
+assert "app.js?v=354" in HTML and "games.js?v=354" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=353"' in BOT
-assert h["version"] == 353, h["version"]
-print("version ?v=353 + routes 184 + backup 52 OK")
+assert 'menu_url.rstrip("/") + "/?v=354"' in BOT
+assert h["version"] == 354, h["version"]
+print("version ?v=354 + routes 184 + backup 52 OK")
 print("PHASE 191 ALL OK")

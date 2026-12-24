@@ -42,11 +42,11 @@ assert r.status_code == 200, r.text
 
 
 # 1 version pins
-assert HTML.count("?v=353") == 5
+assert HTML.count("?v=354") == 5
 assert ("?v=34" + "6") not in HTML
-assert JS.count("?v=353") == 10, JS.count("?v=353")
-assert 'menu_url.rstrip("/") + "/?v=353"' in BOT
-assert _health_version() == 353
+assert JS.count("?v=354") == 10, JS.count("?v=354")
+assert 'menu_url.rstrip("/") + "/?v=354"' in BOT
+assert _health_version() == 354
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -78,7 +78,7 @@ for bit in ("bot will message you", "Video received",
 for bit in ("body = await _finish_video_post(",
             "moderation.screen_video",
             'moderation.block_message("video", verdict)',
-            "_shielded_upload(user.telegram_id, x_upload_id,"):
+            "_shielded_upload(author_id, x_upload_id,"):
     assert bit in MAIN, bit
 assert "_schedule_video_job(_finish_video_post(" not in MAIN
 assert "i < 240" in JS and "/posts/upload-status/" in JS
