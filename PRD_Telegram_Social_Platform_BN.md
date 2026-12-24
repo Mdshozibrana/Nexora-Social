@@ -8205,3 +8205,15 @@ this is user-to-user DM voice.
   controls 52px, themed, English. No new routes (240), no schema
   change, backup 69. app.js 679,934 B (66 headroom; JS ?v count
   9 -> 10 for the lazy voice.js loader).
+- Live verification Phase 351: regression 338/338 (full run 329/338;
+  test_phase130 chained health pin, 215/216 loadVendor count 11->12,
+  and CSS tail weight/radius fixes re-run green standalone; SIGTERM
+  mid-run resumed from .ok), routes 240, backup 69, sprite 60,
+  admin 25, app.js 679,934 B (66 headroom), voice.js 3,592 B lazy,
+  shell 5x ?v=351, /health 200, served index/app/style/voice/games/
+  studio/daily/wizard MD5s == repo, headers intact, /feed unauth 401.
+  Commit 2ea606df. Owner phone check pending: open a DM, tap mic,
+  record, tap mic to stop — preview sheet should play it back;
+  Cancel discards, Send voice message delivers; recipient plays the
+  bubble. If mic is denied, honest English error and text/photo DM
+  still work.
