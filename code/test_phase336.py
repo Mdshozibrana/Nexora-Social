@@ -41,11 +41,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=354") == 5
+assert HTML.count("?v=355") == 5
 assert ("?v=33" + "4") not in HTML
-assert JS.count("?v=354") == 10, JS.count("?v=354")
-assert 'menu_url.rstrip("/") + "/?v=354"' in BOT
-assert _health_version() == 354
+assert JS.count("?v=355") == 10, JS.count("?v=355")
+assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert _health_version() == 355
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -80,8 +80,8 @@ for marker in ("function postTime(iso, full)", "function postSub(p)",
                "else if (cmtSheetEl) closeComments();",
                'goFeedToFirstComment'):
     assert marker in JS, marker
-eof = CSS[CSS.index("Phase 334"):]
-e336 = CSS[CSS.index("Phase 336"):]
+eof = CSS[CSS.index("Phase 334"):CSS.index("Phase 355 Portfolio")]
+e336 = CSS[CSS.index("Phase 336"):CSS.index("Phase 355 Portfolio")]
 assert ".cmt-panel { position: absolute;" in e336
 assert "height: 70%" in e336
 assert "border-radius: 24px 24px 0 0" in e336

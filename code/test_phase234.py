@@ -97,18 +97,18 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=354, routes 236, backup 69, health 234. --------
-assert HTML.count("?v=354") == 5, HTML.count("?v=354")
+# --- 1. Version pins: ?v=355, routes 236, backup 69, health 234. --------
+assert HTML.count("?v=355") == 5, HTML.count("?v=355")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=354") == 10, JS.count("?v=354")
+assert JS.count("?v=355") == 10, JS.count("?v=355")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=354"' in BOT
-assert "games.js?v=354" in HTML
-assert _health_version() == 354, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert "games.js?v=355" in HTML
+assert _health_version() == 355, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("1. version ?v=354, routes 236, backup 69, health 234 OK")
+print("1. version ?v=355, routes 236, backup 69, health 234 OK")
 
 # --- 2. Shell: plain Games title, lamp hint icon, sprite 60. -------------
 _gi = HTML.index('<section id="view-games"')
@@ -185,7 +185,7 @@ print("3. client Games chrome plain, in-game content + behaviour markers OK")
 
 # --- 4. CSS: Phase 234 block; 226 block updated; scoped. ------------------
 assert CSS.count("Phase 234 — Games unslop") == 1
-BLK234 = CSS[CSS.index("Phase 234 — Games unslop"):]
+BLK234 = CSS[CSS.index("Phase 234 — Games unslop"):CSS.index("Phase 355 Portfolio")]
 BLK234 = BLK234[:BLK234.index("Phase 236")]
 assert "linear-gradient" not in BLK234 and "radial-gradient" not in BLK234
 assert not re.search(r"font-weight:\s*[789]00", BLK234), "weight > 700"
@@ -200,7 +200,7 @@ for chunk in stripped.split("}"):
     assert any(k in sel for k in ("#view-games", "#view-game", ".game-card",
                                   ".g-play", ".lamp-hint")), sel
 # The 226 block carries the new radii/padding (still theme-var clean).
-_b226 = CSS[CSS.index("Phase 226"):]
+_b226 = CSS[CSS.index("Phase 226"):CSS.index("Phase 355 Portfolio")]
 _b226 = _b226[:_b226.index("Phase 209 — Island Plane Landing")]
 assert "#view-games { background: var(--t-bg, #F6F1E7);" in _b226
 assert "border-radius: 12px; padding: 16px 12px; }" in _b226
@@ -222,7 +222,7 @@ assert r.json()["me"]["score"] == 0, r.json()
 r = c.get("/me/pin/status", headers=ALICE)
 assert r.status_code == 200 and r.json() == {"pin_set": False}, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 354, r.text
+assert r.status_code == 200 and r.json()["version"] == 355, r.text
 print("5. behaviour: health, auth, plane leaderboard, PIN status OK")
 
 # --- 6. Node harness: positive + negative control. -------------------------
@@ -260,12 +260,12 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=354") == 5, html.count("?v=354")
+assert html.count("?v=355") == 5, html.count("?v=355")
 assert ("?v=27" + "0") not in html
 assert '<h2 class="view-title">Games</h2>' in html
 assert '<use href="#ic-bulb"/>' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=354") == 10, served_js.count("?v=354")
+assert served_js.count("?v=355") == 10, served_js.count("?v=355")
 served_games = c.get("/webapp/games.js").text
 assert "pl.innerHTML = '<svg" in served_games
 assert "ic-play" in served_games

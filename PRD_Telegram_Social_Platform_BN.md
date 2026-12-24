@@ -8330,3 +8330,13 @@ cards, sky-blue accents, mascot avatar).
   Owner phone check pending: retry the SAME photo and the
   SAME video upload; then Admin Health upload_attempt rows
   (received/done) should show the landed attempts.
+
+## Phase 355 — Portfolio redesign (owner Dec 24)
+- Owner approved full-image layout, name ONE line. Cream
+  #FFF6E9 / sky #7FC8F8 / navy #0B3C8C: hero cover photo,
+  name clamp(19px,6.4vw,30px) nowrap + ellipsis + verified
+  tick, role subtitle, About, Services chips + Skills bars
+  derived from real role tokens (no fake levels/stats),
+  real selected-works count, Hire me (visitor -> DM, owner
+  -> editor), Selected Works grid (3 cols desktop >=1024),
+  visiting card + nav untouched. ?v=355.

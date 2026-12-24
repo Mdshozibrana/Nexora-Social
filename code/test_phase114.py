@@ -195,8 +195,8 @@ with TestClient(app) as c:
     assert "openPhotoViewer" in js, "Phase 112 wiring gone"
     css = c.get("/webapp/style.css").text
     assert ".qr-card" in css and ".qr-img" in css, "QR CSS gone"
-    for asset in ("style.css?v=354", "app.js?v=354", "games.js?v=354"):
+    for asset in ("style.css?v=355", "app.js?v=355", "games.js?v=355"):
         assert asset in html, asset
-    print("client: sidebar, view, loaders, routing, ?v=354 OK")
+    print("client: sidebar, view, loaders, routing, ?v=355 OK")
 
 print("PHASE 114 OK")

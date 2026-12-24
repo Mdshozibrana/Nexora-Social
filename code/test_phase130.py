@@ -141,9 +141,9 @@ def test_source_guards():
 
 
 def test_client_markers():
-    assert HTML.count("?v=354") == 5, HTML.count("?v=354")
+    assert HTML.count("?v=355") == 5, HTML.count("?v=355")
     assert "?v=129" not in HTML
-    assert "app.js?v=354" in HTML and "style.css?v=354" in HTML
+    assert "app.js?v=355" in HTML and "style.css?v=355" in HTML
     for marker in ("loadHealth", "fmtUptime", "fmtBytes",
                    "/admin/health", "loadHealth()"):
         assert marker in JS, marker
@@ -158,7 +158,7 @@ def test_client_markers():
                    "decidePayout", "markPayoutPaid", "loadSecurityLog",
                    "loadAdminBrowse", "adminBrowse"):
         assert marker in JS, marker
-    print("client markers OK (?v=354, health UI, 123-129 intact)")
+    print("client markers OK (?v=355, health UI, 123-129 intact)")
 
 
 def test_health_values(c):

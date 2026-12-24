@@ -18,7 +18,7 @@ CONFIRMED MODEL (owner, Dec 7):
 - Effective tick = is_verified AND (verified_until is None or in
   the future), computed at every read site — no background job.
   Phase 260 (Weekly Challenge) reuses verified_until + this check.
-- 1. Versions ?v=354, routes 236, backup 69, health 354, size
+- 1. Versions ?v=355, routes 236, backup 69, health 355, size
    ceiling, sprite 60.
 - 2. Server + client markers (verified_until field + migration,
    _verified / _vbu_until / _add_months, duration selector).
@@ -147,16 +147,16 @@ def _set_until(uid, dt):
         db.close()
 
 
-# --- 1. Version pins: ?v=354, routes 236, backup 69, health 354. --------
-assert HTML.count("?v=354") == 5, HTML.count("?v=354")
+# --- 1. Version pins: ?v=355, routes 236, backup 69, health 355. --------
+assert HTML.count("?v=355") == 5, HTML.count("?v=355")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=354") == 10, JS.count("?v=354")
+assert JS.count("?v=355") == 10, JS.count("?v=355")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=354"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=354" in HTML
-assert "style.css?v=354" in HTML
-assert _health_version() == 354, _health_version()
+assert "games.js?v=355" in HTML
+assert "style.css?v=355" in HTML
+assert _health_version() == 355, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 for p in ("/services", "/services/request",
@@ -172,7 +172,7 @@ assert "service_requests" in [t[0] for t in _BACKUP_TABLES], \
     [t[0] for t in _BACKUP_TABLES]
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=354, routes 236, backup 69, health 354, sprite 60 OK")
+print("1. version ?v=355, routes 236, backup 69, health 355, sprite 60 OK")
 
 # --- 2. Server + client markers. ------------------------------------------
 for bit in ("verified_until = Column(DateTime, nullable=True)",
@@ -432,16 +432,16 @@ assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL B1. unverified card has one duration select" in r.stdout, \
     r.stdout
 assert "FAIL I1. 259 markers in JS" in r.stdout, r.stdout
-assert "FAIL J1. shell 5x ?v=354, 0x ?v=353" in r.stdout, r.stdout
+assert "FAIL J1. shell 5x ?v=355, 0x ?v=354" in r.stdout, r.stdout
 print("4b. node harness fails on pre-259 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=354") == 5, html.count("?v=354")
+assert html.count("?v=355") == 5, html.count("?v=355")
 assert ("?v=27" + "0") not in html
 assert "Pick a duration next to Give blue tick" in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=354") == 10, served_js.count("?v=354")
+assert served_js.count("?v=355") == 10, served_js.count("?v=355")
 assert ("?v=27" + "0") not in served_js
 assert "const VBU_DURATIONS" in served_js
 assert "function vbuUntilText" in served_js

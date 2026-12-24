@@ -70,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=354");
+    const ok = await loadVendor("vendor/three/three.min.js?v=355");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=354");
+    const okGames = await loadVendor("games.js?v=355");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -825,8 +825,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=354"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=354")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=355"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=355")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -972,8 +972,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=354"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=354")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=355"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=355")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -5632,12 +5632,7 @@ async function openProfile(userId) {
   } catch (e) { box.textContent = "Could not load the profile."; }
 }
 // ---------- Phase 199: Portfolio ---
-// A member's showcase page (owner pick: sample #1 Organic Clay):
-// full-bleed cover photo + name/role below it on the theme card,
-// About, Work grid. Invisible until the owner turns it on in
-// Settings.
-// The portfolio renders inside the profile view — openProfile
-// stays the Profile tab and renderPortfolioTab the Portfolio tab.
+// Showcase inside profile view; invisible until enabled.
 function portfolioDropdownEl(userId, currentTab) {
   const wrap = document.createElement("div");
   wrap.className = "pf-dd-wrap";
@@ -5752,10 +5747,7 @@ async function renderPortfolioTab(userId) {
     const pf = await api("/users/" + userId + "/portfolio");
     box.innerHTML = "";
     box.appendChild(portfolioDropdownEl(userId, "portfolio"));
-    // Cover: the real photo, full-bleed, nothing over it.
-    // Phase 219 (owner): clean minimal, typography-first — the
-    // name sits BELOW the cover on the theme card, so the shade
-    // over the photo is gone; the photo is the one rich moment.
+    // Phase 355: hero photo, name one line below.
     const cover = document.createElement("div");
     cover.className = "pf-cover";
     if (pf.cover_file_id) {
@@ -5770,7 +5762,6 @@ async function renderPortfolioTab(userId) {
       note.textContent = "No cover photo yet";
       cover.appendChild(note);
     }
-    // Identity below the cover: name as hero type, role under it.
     const idEl = document.createElement("div");
     idEl.className = "pf-id";
     const nm = document.createElement("div");
@@ -5784,16 +5775,10 @@ async function renderPortfolioTab(userId) {
     role.className = "pf-role";
     role.textContent = pf.role || "";
     idEl.append(nm, role);
-    // Phase 207 (owner): Profile + Work are two cards with two
-    // colours/designs, like the Me section's profile. Phase 219
-    // restyled the Profile card clean-minimal and typography-
-    // first: cover photo, name as hero type below it, one main
-    // Follow action, About. The Work card holds the grid.
     const pcard = document.createElement("div");
     pcard.className = "pf-card pf-card-profile";
     pcard.appendChild(cover);
     pcard.appendChild(idEl);
-    // Follow / Message — the same actions as the profile hero.
     const ownPf = me && userId === me.telegram_id;
     if (!ownPf) {
       const row = document.createElement("div");
@@ -5839,7 +5824,6 @@ async function renderPortfolioTab(userId) {
       row.append(fBtn, mBtn);
       pcard.appendChild(row);
     }
-    // About.
     const aboutH = document.createElement("div");
     aboutH.className = "pf-sec-title";
     aboutH.textContent = "About";
@@ -5847,11 +5831,13 @@ async function renderPortfolioTab(userId) {
     about.className = "pf-about";
     about.textContent = pf.about || "No about yet.";
     pcard.append(aboutH, about);
+    const toks=(pf.role||"").split(/[\u00b7,|/]/).map(x=>x.trim()).filter(Boolean);
+    if(toks.length){const sh=document.createElement("div");sh.className="pf-sec-title";sh.textContent="Services";const chips=document.createElement("div");chips.className="pf-chips";toks.forEach(t=>{const c=document.createElement("span");c.textContent=t;chips.appendChild(c);});const kh=document.createElement("div");kh.className="pf-sec-title";kh.textContent="Skills";const sk=document.createElement("div");sk.className="pf-skills";toks.forEach(t=>{const r=document.createElement("div");r.className="pf-skill";const l=document.createElement("span");l.textContent=t;const b=document.createElement("i");r.append(l,b);sk.appendChild(r);});pcard.append(sh,chips,kh,sk);}
+    const st=document.createElement("div");st.className="pf-stats";st.textContent=(pf.items||[]).length+" selected works";const hire=document.createElement("button");hire.className="pf-hire";hire.type="button";hire.textContent=ownPf?"Edit portfolio":"Hire me";hire.onclick=()=>ownPf?openPortfolioEditor():openChat(userId);pcard.append(st,hire);
     box.appendChild(pcard);
-    // Work — 2-column grid of sample cards (title under each).
     const workH = document.createElement("div");
     workH.className = "pf-sec-title";
-    workH.textContent = "Work";
+    workH.textContent = "Selected Works";
     const wcard = document.createElement("div");
     wcard.className = "pf-card pf-card-work";
     wcard.appendChild(workH);
@@ -5878,9 +5864,7 @@ async function renderPortfolioTab(userId) {
     }
     wcard.appendChild(grid);
     box.appendChild(wcard);
-    // Phase 216 (owner): visiting card at the very bottom of
-    // the Portfolio, below the Work grid — one compact card in
-    // the member's selected template style.
+    // Visiting card below Work.
     const vcH = document.createElement("div");
     vcH.className = "pf-sec-title";
     vcH.textContent = "Visiting card";
@@ -9220,7 +9204,7 @@ async function downloadQr(btn, qrUrl) {
 
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=354");
+  const ok = await loadVendor("daily.js?v=355");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -9695,7 +9679,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=354");
+  const ok = await loadVendor("studio.js?v=355");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -9710,7 +9694,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=354") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=355") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -15713,7 +15697,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=354") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=355") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }

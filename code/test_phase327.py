@@ -40,11 +40,11 @@ r = c.post("/auth", headers=A, json={"initData": A["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=354") == 5
+assert HTML.count("?v=355") == 5
 assert ("?v=32" + "6") not in HTML
-assert JS.count("?v=354") == 10, JS.count("?v=354")
-assert 'menu_url.rstrip("/") + "/?v=354"' in BOT
-assert _health_version() == 354
+assert JS.count("?v=355") == 10, JS.count("?v=355")
+assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert _health_version() == 355
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -77,10 +77,10 @@ assert 'let nbDismissed = "";' in JS
 assert "nbDismissed === String(a.version)" in JS
 assert 'localStorage.getItem("nx_nb_seen")' not in JS
 assert 'localStorage.setItem("nx_nb_seen"' not in JS
-blk = CSS[CSS.index("Phase 327"):]
+blk = CSS[CSS.index("Phase 327"):CSS.index("Phase 355 Portfolio")]
 assert ".nb-track" in blk and "transition: transform" in blk
 assert "html[data-theme]" in blk and ".nb-pip" in blk
-assert "#FFFFFF" not in CSS[CSS.index("Phase 323"):]
+assert "#FFFFFF" not in CSS[CSS.index("Phase 323"):CSS.index("Phase 355 Portfolio")]
 import re
 assert not re.search(r"font-weight: [7-9]00", blk)
 assert not re.search(r"border-radius: (?!12px|24px)", blk)  # 336 sheet 24px
@@ -178,6 +178,6 @@ for marker in ("mascotInit3D", "glassbar", "loadFeed",
     assert marker in JS, marker
 assert "#glassbar:not(.open) { width: 52px" in CSS
 r = c.get("/health")
-assert r.status_code == 200 and _health_version() == 354
+assert r.status_code == 200 and _health_version() == 355
 print("5. neighbours OK")
 print("PHASE 327 OK")

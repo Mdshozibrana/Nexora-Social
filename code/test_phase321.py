@@ -42,11 +42,11 @@ assert r.status_code == 200, r.text
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 
 # 1 version pins
-assert HTML.count("?v=354") == 5
+assert HTML.count("?v=355") == 5
 assert ("?v=31" + "9") not in HTML
-assert JS.count("?v=354") == 10, JS.count("?v=354")
-assert 'menu_url.rstrip("/") + "/?v=354"' in BOT
-assert _health_version() == 354
+assert JS.count("?v=355") == 10, JS.count("?v=355")
+assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert _health_version() == 355
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000
@@ -64,7 +64,7 @@ assert "if (name === \"admin\") loadAdmin();" in JS
 for marker in ("CP_FOLD_LOADERS", "cpExpand", "cpToggle",
                "totpInline", "wireCpFold", "loadDashboard"):
     assert marker in JS, marker
-blk = CSS[CSS.index("Phase 321"):]
+blk = CSS[CSS.index("Phase 321"):CSS.index("Phase 355 Portfolio")]
 for marker in ('[data-aur="navy"]', '[data-aur="wine"]',
                "#2A4861", "#E8E4DC", "#477A61", "#7D3E4C",
                "border-radius: 0 0 12px 48px",
@@ -94,6 +94,6 @@ for marker in ("mascotInit3D", "glassbar", "openGamesLazy",
                "loadChallenge90"):
     assert marker in JS, marker
 r = c.get("/health")
-assert r.status_code == 200 and _health_version() == 354
+assert r.status_code == 200 and _health_version() == 355
 print("4. neighbours OK")
 print("PHASE 321 OK")

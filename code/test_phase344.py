@@ -41,11 +41,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=354") == 5
+assert HTML.count("?v=355") == 5
 assert ("?v=34" + "1") not in HTML
-assert JS.count("?v=354") == 10, JS.count("?v=354")
-assert 'menu_url.rstrip("/") + "/?v=354"' in BOT
-assert _health_version() == 354
+assert JS.count("?v=355") == 10, JS.count("?v=355")
+assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert _health_version() == 355
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -89,7 +89,7 @@ assert "if (cb) cb(file);" in STUDIO  # unreadable: keep original
 # composer Edit button + lazy load + apply path
 for bit in ('ed.className = "attach-edit"',
             "ed.onclick = () => openStudio()",
-            'loadVendor("studio.js?v=354")',
+            'loadVendor("studio.js?v=355")',
             "composerFile = f; composerFiles = [f];",
             "Photo Studio could not load — tap Edit to retry."):
     assert bit in JS, bit
@@ -98,7 +98,7 @@ assert 'if (!composerFile.type.startsWith("video"))' in JS
 print("3. studio wiring OK")
 
 # 4 themed CSS, EOF-quiet (weight<=600, radius 12, no gradient)
-tail = CSS[CSS.index("/* Phase 344: Photo Studio"):]
+tail = CSS[CSS.index("/* Phase 344: Photo Studio"):CSS.index("Phase 355 Portfolio")]
 for bit in (".nxst {", "html[data-theme] .nxst-btn",
             "html[data-theme] .nxst-chip.on",
             "html[data-theme] .attach-edit",

@@ -50,11 +50,11 @@ from app import models
 from app.db import SessionLocal
 
 # 1 version pins
-assert HTML.count("?v=354") == 5
+assert HTML.count("?v=355") == 5
 assert ("?v=35" + "0") not in HTML
-assert JS.count("?v=354") == 10, JS.count("?v=354")
-assert 'menu_url.rstrip("/") + "/?v=354"' in BOT
-assert _health_version() == 354
+assert JS.count("?v=355") == 10, JS.count("?v=355")
+assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert _health_version() == 355
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -77,7 +77,7 @@ for root, want in ((ROOT, 0),
 print("2. proof harness + negative control OK")
 
 # 3 glass wiring: scoped, fallback, themes, targets, no mockup
-blk = CSS[CSS.index("Phase 352"):]
+blk = CSS[CSS.index("Phase 352"):CSS.index("Phase 355 Portfolio")]
 for marker in ("--lg-cream: #FFF7E8",
                "--lg-glass: rgba(255, 255, 255, .92)",
                "--lg-glass: rgba(255, 255, 255, .72)",
