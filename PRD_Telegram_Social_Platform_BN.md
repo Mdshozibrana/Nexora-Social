@@ -8217,3 +8217,34 @@ this is user-to-user DM voice.
   Cancel discards, Send voice message delivers; recipient plays the
   bubble. If mic is denied, honest English error and text/photo DM
   still work.
+
+## Phase 352 — Admin Dashboard Liquid Glass + /health drip throttle (2026-12-24)
+Owner Dec 24 13:29 Dhaka picked C Cream Admin from the Liquid
+Glass reference (cream background, translucent white glass
+cards, sky-blue accents, mascot avatar).
+- Admin Panel ONLY (CSS, #view-admin.aurora-admin scoped):
+  existing 3-part layout kept (Part 1 name+search+stats,
+  Part 2 Dashboard big card, Part 3 remaining sections small
+  cards), all 25 sections reachable, search/fold/TOTP gate
+  unchanged, real data only (no mockup numbers/names).
+- Glass on header/search/controls/section cards; content
+  bodies near-opaque white glass (legible, no glass-on-glass).
+  backdrop-filter blur+saturate inside @supports; default
+  alpha .92 fallback for WebViews without it;
+  prefers-reduced-transparency goes solid. Mascot avatar =
+  original nexa/wave.webp in a glass circle; floating mascot,
+  slim free-drag sidebar, Feed/banner sizes untouched.
+- Aurora Navy/Wine keep their Part 1 band behind the glass
+  hero, cream Parts 2/3; other themes cream + sky. Middle
+  colour level (owner eyes rule); every text pair contrast
+  >= 4.5 (test-computed). Targets: search 52, cards >= 118,
+  content buttons >= 44. English UI. app.js untouched
+  (679,934 B, 66 headroom; JS ?v count stays 10).
+- /health onboarding-drip throttle (Neon prep): the DB-
+  touching drip check runs at most once per hour (in-memory
+  monotonic timestamp; a restart resets it, first ping after
+  boot checks). Throttled pings do zero DB work; /health
+  stays fast 200 always; drip exactly-once and the immediate
+  welcome DM unchanged. No new routes (240), no schema
+  change, backup 69.
+- Live verification Phase 352: PENDING.

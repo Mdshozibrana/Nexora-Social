@@ -5993,3 +5993,174 @@ html[data-theme] button.nxv-cancel{background:transparent;
   color:var(--ink,#3A2E33);border:1px solid var(--t-border,#D8E4EC)}
 html[data-theme] button.nxv-send{border:none;
   background:var(--accent,#3E8FD0);color:#fff}
+
+/* Phase 352: Admin Dashboard Liquid Glass (owner picked
+   C Cream Admin). Admin Panel ONLY: every selector scoped
+   #view-admin.aurora-admin; 3-part layout, 25 sections,
+   search, fold and TOTP gate unchanged; real data only.
+   Glass on header/search/controls/section cards; content
+   bodies near-opaque so text stays legible (no glass on
+   glass). Default alpha .92 = graceful fallback where
+   backdrop-filter is unsupported (Telegram WebView); the
+   @supports block lowers alpha and adds the blur. Cream
+   base + sky accents, middle colour level; Aurora Navy /
+   Wine keep their Part 1 band behind the glass hero with
+   cream Parts 2/3; other themes derive from the accent. */
+#view-admin.aurora-admin { --lg-ink: #17324A;
+  --lg-dim: #3E5C74; --lg-acc: #1F6FAE; --lg-accd: #175A8C;
+  --lg-cream: #FFF7E8; --lg-cream2: #FDF0DA;
+  --lg-glass: rgba(255, 255, 255, .92);
+  --lg-body: rgba(255, 255, 255, .96);
+  --lg-line: rgba(255, 255, 255, .9);
+  --lg-sh: 0 10px 26px rgba(31, 111, 174, .14),
+    inset 0 1px 0 rgba(255, 255, 255, .85);
+  background: var(--lg-cream); color: var(--lg-ink); }
+#view-admin.aurora-admin[data-aur="navy"] {
+  --lg-ink: #1E3448; --lg-dim: #40586E; --lg-acc: #2A4861;
+  --lg-accd: #1E3448; }
+#view-admin.aurora-admin[data-aur="wine"] {
+  --lg-ink: #4A2430; --lg-dim: #6B4250; --lg-acc: #7D3E4C;
+  --lg-accd: #4A2430; }
+#view-admin.aurora-admin .aur-p1 { background: rgba(255, 243, 220, 1);
+  color: var(--lg-ink); }
+#view-admin.aurora-admin[data-aur="navy"] .aur-p1 {
+  background: #2A4861; color: rgba(255, 255, 255, .97); }
+#view-admin.aurora-admin[data-aur="wine"] .aur-p1 {
+  background: #7D3E4C; color: rgba(255, 255, 255, .97); }
+#view-admin.aurora-admin .aur-p2 { background: rgba(255, 249, 238, 1);
+  color: var(--lg-ink); }
+#view-admin.aurora-admin .aur-p3 { background: var(--lg-cream2);
+  color: var(--lg-ink); }
+#view-admin.aurora-admin .aur-p::before { content: "";
+  position: absolute; z-index: -1; width: 220px; height: 220px;
+  border-radius: 24px; right: -70px; top: -90px;
+  background: rgba(127, 200, 248, .38);
+  filter: blur(38px); pointer-events: none; }
+#view-admin.aurora-admin .aur-lab { color: var(--lg-accd); }
+#view-admin.aurora-admin .aur-p2 .aur-lab { color: var(--lg-accd); }
+#view-admin.aurora-admin .admin-hero {
+  background: var(--lg-glass); color: var(--lg-ink);
+  border: 1px solid var(--lg-line); border-radius: 24px;
+  padding: 16px 14px 14px; box-shadow: var(--lg-sh); }
+#view-admin.aurora-admin .obs-head { position: relative;
+  padding-left: 70px; min-height: 58px; }
+#view-admin.aurora-admin .obs-head::before { content: "";
+  position: absolute; left: 0; top: 0; width: 58px; height: 58px;
+  border-radius: 24px; border: 2px solid rgba(255, 255, 255, .95);
+  background-color: #DCEFFB;
+  background-image: url("nexa/wave.webp");
+  background-size: cover; background-position: center;
+  box-shadow: 0 6px 16px rgba(31, 111, 174, .25); }
+#view-admin.aurora-admin .obs-greet { color: var(--lg-ink);
+  font-size: 24px; font-weight: 600; margin-top: 2px; }
+#view-admin.aurora-admin .aur-pill { background: #DCEFFB;
+  color: var(--lg-accd); border-radius: 24px; margin-left: 0;
+  display: inline-block; margin-top: 6px; }
+#view-admin.aurora-admin .obs-head .admin-live {
+  background: #DCEFFB; color: var(--lg-accd);
+  border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 24px; }
+#view-admin.aurora-admin .obs-dial-bg {
+  stroke: rgba(127, 200, 248, .45); }
+#view-admin.aurora-admin .obs-dial-arc { stroke: var(--lg-acc); }
+#view-admin.aurora-admin .obs-dial-num { color: var(--lg-ink);
+  font-weight: 600; }
+#view-admin.aurora-admin .obs-dial-lab { color: var(--lg-dim);
+  opacity: 1; }
+#view-admin.aurora-admin .obs-dial-sub { color: var(--lg-dim);
+  opacity: 1; }
+#view-admin.aurora-admin .obs-dial-sub span { color: var(--lg-accd); }
+#view-admin.aurora-admin .obs-qa { background: var(--lg-body);
+  color: var(--lg-accd); border: 1px solid var(--lg-line);
+  box-shadow: var(--lg-sh); }
+#view-admin.aurora-admin .obs-hero-strip .ah-cell {
+  background: rgba(255, 255, 255, .82);
+  border: 1px solid var(--lg-line); border-radius: 24px;
+  box-shadow: var(--lg-sh); padding: 10px 4px; }
+#view-admin.aurora-admin .obs-hero-strip .ah-num {
+  color: var(--lg-ink); font-weight: 600; }
+#view-admin.aurora-admin .obs-hero-strip .ah-lab {
+  color: var(--lg-dim); opacity: 1; }
+html[data-theme] #view-admin.aurora-admin .aur-search,
+#view-admin.aurora-admin .aur-search {
+  background: var(--lg-glass); color: var(--lg-ink);
+  border: 1px solid var(--lg-line); border-radius: 24px;
+  min-height: 52px; padding: 13px 18px; box-shadow: var(--lg-sh); }
+#view-admin.aurora-admin .aur-search::placeholder {
+  color: var(--lg-dim); opacity: 1; }
+#view-admin.aurora-admin .aur-p1 .dash-card,
+#view-admin.aurora-admin .aur-p1 .admin-attention {
+  background: var(--lg-glass); color: var(--lg-ink);
+  border: 1px solid var(--lg-line); border-radius: 24px;
+  box-shadow: var(--lg-sh); }
+#view-admin.aurora-admin .aur-p2 h3.admin-sec,
+#view-admin.aurora-admin .aur-grid h3.admin-sec {
+  background: var(--lg-glass); color: var(--lg-ink);
+  border: 1px solid var(--lg-line); border-radius: 24px;
+  box-shadow: var(--lg-sh); }
+#view-admin.aurora-admin .aur-grid h3.admin-sec {
+  min-height: 118px; }
+#view-admin.aurora-admin .aur-ic { background: var(--lg-acc);
+  color: rgba(255, 255, 255, .97); border-radius: 24px;
+  box-shadow: 0 6px 14px rgba(31, 111, 174, .3),
+    inset 0 1px 0 rgba(255, 255, 255, .55); }
+#view-admin.aurora-admin .aur-sub { color: var(--lg-dim);
+  opacity: 1; }
+#view-admin.aurora-admin h3.admin-sec.cp-open {
+  outline: 3px solid var(--lg-acc); outline-offset: -3px; }
+#view-admin.aurora-admin .cp-body,
+#view-admin.aurora-admin .aur-p2 .cp-body {
+  background: var(--lg-body); color: var(--lg-ink);
+  border: 1px solid var(--lg-line); border-radius: 24px;
+  box-shadow: var(--lg-sh); }
+#view-admin.aurora-admin .cp-body .card,
+#view-admin.aurora-admin .cp-body .bc-card,
+#view-admin.aurora-admin .cp-body .dash-card,
+#view-admin.aurora-admin .cp-body .admin-row,
+#view-admin.aurora-admin .cp-body .detail-card {
+  background: rgba(255, 253, 246, 1); color: var(--lg-ink);
+  border: 1px solid rgba(127, 200, 248, .35);
+  border-radius: 24px; box-shadow: none; }
+#view-admin.aurora-admin .cp-body .hint,
+#view-admin.aurora-admin .cp-body .admin-sub,
+#view-admin.aurora-admin .cp-body .dash-note,
+#view-admin.aurora-admin .cp-body .bar-label,
+#view-admin.aurora-admin .cp-body .detail-k {
+  color: var(--lg-dim); opacity: 1; }
+#view-admin.aurora-admin .cp-body input,
+#view-admin.aurora-admin .cp-body textarea,
+#view-admin.aurora-admin .cp-body select {
+  background: rgba(255, 255, 255, .97); color: var(--lg-ink);
+  border: 1px solid rgba(31, 111, 174, .35);
+  border-radius: 12px; min-height: 44px; }
+#view-admin.aurora-admin .cp-body button {
+  background: #EAF4FB; color: var(--lg-ink);
+  border: 1px solid rgba(127, 200, 248, .5);
+  border-radius: 12px; min-height: 44px; box-shadow: none; }
+#view-admin.aurora-admin .cp-body button.wide {
+  background: var(--lg-acc); color: rgba(255, 255, 255, .97);
+  border: none; }
+#view-admin.aurora-admin .cp-body .danger-btn {
+  background: #FFE0E6; color: #C2255C; }
+#view-admin.aurora-admin .cp-body .stat-num {
+  color: var(--lg-accd); }
+#view-admin.aurora-admin .cp-body .stat-label {
+  color: var(--lg-dim); }
+@supports ((backdrop-filter: blur(1px)) or
+  (-webkit-backdrop-filter: blur(1px))) {
+  #view-admin.aurora-admin { --lg-glass: rgba(255, 255, 255, .72);
+    --lg-body: rgba(255, 255, 255, .9); }
+  #view-admin.aurora-admin .admin-hero,
+  #view-admin.aurora-admin .aur-search,
+  #view-admin.aurora-admin .aur-p1 .dash-card,
+  #view-admin.aurora-admin .aur-p2 h3.admin-sec,
+  #view-admin.aurora-admin .aur-grid h3.admin-sec,
+  #view-admin.aurora-admin .cp-body {
+    -webkit-backdrop-filter: blur(14px) saturate(1.5);
+    backdrop-filter: blur(14px) saturate(1.5); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #view-admin.aurora-admin { --lg-glass: rgba(255, 255, 255, .98);
+    --lg-body: rgba(255, 255, 255, .99); }
+  #view-admin.aurora-admin .aur-p::before { display: none; }
+}

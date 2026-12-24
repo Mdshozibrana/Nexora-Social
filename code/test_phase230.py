@@ -332,16 +332,16 @@ assert "habit" in CSS.lower()
 print("8. client markers OK (page, router, sidebar, tips, no points call)")
 
 # --- 9. Version pins + routes + backup + health + role script. -----------
-assert HTML.count("?v=351") == 5, HTML.count("?v=351")
+assert HTML.count("?v=352") == 5, HTML.count("?v=352")
 assert "?v=27" + "0" not in HTML
-assert "app.js?v=351" in HTML and "games.js?v=351" in HTML
-assert "style.css?v=351" in HTML
-assert 'menu_url.rstrip("/") + "/?v=351"' in BOT
+assert "app.js?v=352" in HTML and "games.js?v=352" in HTML
+assert "style.css?v=352" in HTML
+assert 'menu_url.rstrip("/") + "/?v=352"' in BOT
 assert ("/?v=22" + "9") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 351, _health_version()
+assert _health_version() == 352, _health_version()
 models_src = open(os.path.join(ROOT, "code/app/models.py")).read()
 model_tables = set(re.findall(r'__tablename__ = "([a-z0-9_]+)"', models_src))
 assert len(model_tables) == 69, len(model_tables)
@@ -354,7 +354,7 @@ granted = {t.strip() for t in re.search(
 assert granted == model_tables, (
     sorted(model_tables - granted), sorted(granted - model_tables))
 assert granted == {name for name, _ in _BACKUP_TABLES}
-print("9. version ?v=351, routes 236, backup 69, health 230, role OK")
+print("9. version ?v=352, routes 236, backup 69, health 230, role OK")
 
 # --- 10. Node harness: positive + negative control. ------------------------
 r = subprocess.run(
@@ -385,7 +385,7 @@ print("10. harness OK (positive + negative control)")
 
 # --- 11. Served assets carry the feature. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=351") == 5, html.count("?v=351")
+assert html.count("?v=352") == 5, html.count("?v=352")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("async function loadHabits()",

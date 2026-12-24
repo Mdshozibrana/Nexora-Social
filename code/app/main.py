@@ -1335,17 +1335,34 @@ def root():
     return RedirectResponse(url="/webapp/", status_code=302)
 
 
+# Phase 352: /health drip-check throttle state (in-memory;
+# a restart resets it, so the first /health after boot checks).
+_DRIP_CHECK_INTERVAL = 3600.0
+# -interval, not 0: monotonic() origin is boot, so 0 would
+# throttle the first check on a freshly booted host.
+_DRIP_LAST_CHECK = -_DRIP_CHECK_INTERVAL
+
+
 @app.get("/health")
 def health():
     # Phase 295: onboarding drip delivery piggybacks on the
-    # keepalive health check (every ~10 min) — no external
-    # cron. A drip failure must never take /health down.
-    try:
-        from .users import deliver_due_drips
-        with system_session() as _db:
-            deliver_due_drips(_db)
-    except Exception:
-        pass
+    # keepalive health check — no external cron. Phase 352:
+    # the DB-touching drip check runs at most once an hour
+    # (Neon migration prep: keepalive pings must not wake the
+    # DB every ~10 min); throttled pings do zero DB work.
+    # Exactly-once is unchanged (conditional-UPDATE claim in
+    # deliver_due_drips); the welcome DM path is immediate and
+    # untouched. A drip failure must never take /health down.
+    global _DRIP_LAST_CHECK
+    _now = time.monotonic()
+    if _now - _DRIP_LAST_CHECK >= _DRIP_CHECK_INTERVAL:
+        _DRIP_LAST_CHECK = _now
+        try:
+            from .users import deliver_due_drips
+            with system_session() as _db:
+                deliver_due_drips(_db)
+        except Exception:
+            pass
     return {"ok": True, "app": settings.APP_NAME}
 
 

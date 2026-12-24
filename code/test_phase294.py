@@ -12,7 +12,7 @@ orange filled, mute 44px with sprite volume-x/volume-2
 icons (sprite 59 -> 60). Cinema auto-hide (282), watch
 counting (288), member-reels-only (292) unchanged.
 Routes 235, backup 69, admin sections 25 unchanged.
-1. Versions ?v=351, routes 236, backup 69, health 351, size
+1. Versions ?v=352, routes 236, backup 69, health 352, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: chrome overrides + mute icons present,
    neighbours intact.
@@ -93,16 +93,16 @@ def H(uid, name):
 ALICE = H(701, "Alice")
 MEMBER = ALICE
 
-# --- 1. Version pins: ?v=351, routes 236, backup 69, health 351. --------
-assert HTML.count("?v=351") == 5, HTML.count("?v=351")
+# --- 1. Version pins: ?v=352, routes 236, backup 69, health 352. --------
+assert HTML.count("?v=352") == 5, HTML.count("?v=352")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=351") == 10, JS.count("?v=351")
+assert JS.count("?v=352") == 10, JS.count("?v=352")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=351"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=352"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=351" in HTML
-assert "style.css?v=351" in HTML
-assert _health_version() == 351, _health_version()
+assert "games.js?v=352" in HTML
+assert "style.css?v=352" in HTML
+assert _health_version() == 352, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
@@ -111,7 +111,7 @@ assert HTML.count('<symbol id="ic-') == 60, \
     HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=351, routes 236, backup 69, health 351, sprite 60, "
+print("1. version ?v=352, routes 236, backup 69, health 352, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: chrome overrides + mute icons, neighbours intact. -------
@@ -188,12 +188,12 @@ print("4b. node harness fails on pre-294 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the fix. --------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=351") == 5, html.count("?v=351")
+assert html.count("?v=352") == 5, html.count("?v=352")
 assert ("?v=30" + "6") not in html
 assert html.count('<symbol id="ic-') == 60
 assert '<symbol id="ic-volume-2"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=351") == 10, served_js.count("?v=351")
+assert served_js.count("?v=352") == 10, served_js.count("?v=352")
 assert 'icon(reelMuted ? "volume-x" : "volume-2")' in served_js
 served_css = c.get("/webapp/style.css").text
 assert "html[data-theme] .reel-tabs button.active" in served_css
