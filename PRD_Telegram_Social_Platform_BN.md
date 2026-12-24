@@ -8318,3 +8318,15 @@ cards, sky-blue accents, mascot avatar).
   staged + video land, diag rows, negative control on the
   v353 tree). No new routes (240), backup 69, app.js
   unchanged apart from ?v=354.
+- Live verification Phase 354: regression 341/341 (full run
+  339/341 after a runtime restart resumed from .ok at 79;
+  test_phase130 chained health pin and test_phase231
+  video-live indent pin re-pinned, both re-run green
+  standalone), routes 240, backup 69, sprite 60, admin 25,
+  app.js 679,934 B (66 headroom), shell 5x ?v=354, /health
+  200 (~0.62 s), served backup-file accept includes .enc,
+  served app.js MD5 == repo, /feed unauth 401,
+  /posts/upload-media unauth 401. Commit db4da9a6.
+  Owner phone check pending: retry the SAME photo and the
+  SAME video upload; then Admin Health upload_attempt rows
+  (received/done) should show the landed attempts.
