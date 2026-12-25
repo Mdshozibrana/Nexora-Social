@@ -8402,3 +8402,8 @@ cards, sky-blue accents, mascot avatar).
   auto rollbacks (paid infra/owner decision); stateless partial
   (in-memory caches, single instance); RLS enable still owner
   word only.
+- Live verification Phase 357: regression 344/344 (full run
+  340/344; 38/130/346/348 pin re-pins re-run green standalone),
+  routes 240, backup 69, sprite 60, admin 25, app.js 679,970 B,
+  shell 5x ?v=357, /health 200, live app.js Content-Encoding:
+  br + X-Request-Id present. Commit 40b019b5.
