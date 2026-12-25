@@ -8449,3 +8449,11 @@ cards, sky-blue accents, mascot avatar).
   Settings beside My insights. Bot theme cream/sky/navy,
   phone 2-col / desktop >=1024px 4-col, 44px targets.
 - ?v=359, app.js ?v count 11->12 (analytics stub).
+- Live verification Phase 359: regression 346/346 (full run
+  interrupted by runtime restart at 308, resumed from .ok;
+  20 pin/harness re-pins re-run green, 275 label fix last),
+  routes 240, backup 69, sprite 60, admin 25, app.js
+  574,688 B, analytics.js 4,918 B, shell 5x ?v=359,
+  /health 200, live analytics.js 200. Commit 2acd42f3.
+  Owner phone check pending: own profile -> Creator
+  Analytics, 7/30 toggle, charts, top posts.
