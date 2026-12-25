@@ -8,7 +8,7 @@ HTML = open("webapp/index.html").read()
 JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 
-assert 'id="gb-dot"' in HTML and "?v=358" in HTML
+assert 'id="gb-dot"' in HTML and "?v=359" in HTML
 print("markup OK")
 
 for marker in ("#glassbar:not(.open) .gb-item",

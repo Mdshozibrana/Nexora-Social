@@ -9054,11 +9054,20 @@ def post_insights(post_id: int,
 
 
 @app.get("/me/insights")
-def my_insights(user: models.User = Depends(current_user),
+def my_insights(days: int = 30,
+                user: models.User = Depends(current_user),
                 db: Session = Depends(get_db)):
-    """The author's own overview: totals across their original
-    posts + the top 5 posts by views."""
+    """Phase 359 Creator Analytics: author's own dashboard.
+
+    Real rows only: PostView/Like/Comment/PostShare/SavedPost/
+    Follow/ProfileView/Tip, all with created_at. Views and
+    profile views are unique-viewer rows (first-seen day).
+    days is 7 or 30; period is compared with the equal-length
+    period before it. Totals/top_posts keys from Phase 134 are
+    kept for compatibility."""
     _enforce_rate("insights", f"u{user.telegram_id}")
+    if days not in (7, 30):
+        raise HTTPException(400, "days must be 7 or 30")
     mine = db.query(models.Post).filter(
         models.Post.user_id == user.telegram_id,
         models.Post.is_deleted == False,
@@ -9075,24 +9084,108 @@ def my_insights(user: models.User = Depends(current_user),
     views = _counts(models.PostView)
     likes = _counts(models.Like)
     comments = _counts(models.Comment)
+    shares = _counts(models.PostShare)
+    saves = _counts(models.SavedPost)
+    followers = db.query(models.Follow).filter_by(
+        following_id=user.telegram_id).count()
+    following = db.query(models.Follow).filter_by(
+        follower_id=user.telegram_id).count()
+    profile_views = db.query(models.ProfileView).filter_by(
+        profile_id=user.telegram_id).count()
+    eng = (sum(likes.values()) + sum(comments.values())
+           + sum(shares.values()) + sum(saves.values()))
     totals = {
         "views": sum(views.values()),
         "likes": sum(likes.values()),
         "comments": sum(comments.values()),
+        "shares": sum(shares.values()),
+        "saves": sum(saves.values()),
         "posts": len(mine),
+        "followers": followers,
+        "following": following,
+        "profile_views": profile_views,
+        "engagement_rate": (round(eng * 100.0 / totals_views, 1)
+                            if (totals_views := sum(views.values()))
+                            else 0.0),
         "tips_stars": int(db.query(func.coalesce(
             func.sum(models.Tip.amount_stars), 0)).filter(
             models.Tip.to_user_id == user.telegram_id).scalar() or 0),
     }
-    top = sorted(mine, key=lambda p: views.get(p.id, 0),
+    # Daily series for current + previous period in one pass.
+    today = datetime.utcnow().date()
+    start = today - timedelta(days=days - 1)
+    prev_start = start - timedelta(days=days)
+    series = {prev_start + timedelta(days=i): {
+        "date": (prev_start + timedelta(days=i)).isoformat(),
+        "views": 0, "likes": 0, "comments": 0,
+        "followers": 0, "profile_views": 0}
+        for i in range(days * 2)}
+    start_dt = datetime(prev_start.year, prev_start.month,
+                        prev_start.day)
+
+    def _fill(query, key):
+        for (ts,) in query.all():
+            if ts is not None and ts.date() in series:
+                series[ts.date()][key] += 1
+
+    if ids:
+        for model, key in ((models.PostView, "views"),
+                           (models.Like, "likes"),
+                           (models.Comment, "comments")):
+            _fill(db.query(model.created_at).filter(
+                model.post_id.in_(ids),
+                model.created_at >= start_dt), key)
+    _fill(db.query(models.Follow.created_at).filter(
+        models.Follow.following_id == user.telegram_id,
+        models.Follow.created_at >= start_dt), "followers")
+    _fill(db.query(models.ProfileView.created_at).filter(
+        models.ProfileView.profile_id == user.telegram_id,
+        models.ProfileView.created_at >= start_dt),
+        "profile_views")
+    ordered = [series[prev_start + timedelta(days=i)]
+               for i in range(days * 2)]
+    daily, prev_daily = ordered[days:], ordered[:days]
+
+    def _sum(rows, key):
+        return sum(r[key] for r in rows)
+
+    period = {k: _sum(daily, k) for k in
+              ("views", "likes", "comments", "followers",
+               "profile_views")}
+    previous = {k: _sum(prev_daily, k) for k in period}
+    period["posts"] = sum(
+        1 for p in mine if p.created_at
+        and start <= p.created_at.date() <= today)
+    previous["posts"] = sum(
+        1 for p in mine if p.created_at
+        and prev_start <= p.created_at.date() < start)
+    # Cumulative follower count at each day end (real Follow rows;
+    # unfollows delete rows, so history before today is net of
+    # still-present follows — labelled "Followers gained" in UI).
+    running = followers - _sum(ordered, "followers")
+    for row in ordered:
+        running += row["followers"]
+        row["followers_total"] = running
+    best = max(daily, key=lambda d: d["views"], default=None)
+    top = sorted(mine, key=lambda p: (views.get(p.id, 0),
+                                      likes.get(p.id, 0)),
                  reverse=True)[:5]
-    return {"totals": totals,
-            "top_posts": [{"id": p.id,
-                           "caption_excerpt": (p.caption or "")[:60],
-                           "views": views.get(p.id, 0),
-                           "likes": likes.get(p.id, 0),
-                           "comments": comments.get(p.id, 0)}
-                          for p in top]}
+    return {"days": days, "totals": totals, "period": period,
+            "previous": previous, "daily": daily,
+            "best_day": ({"date": best["date"],
+                          "views": best["views"]}
+                         if best and best["views"] else None),
+            "top_posts": [{
+                "id": p.id,
+                "caption_excerpt": (p.caption or "")[:60],
+                "type": p.type,
+                "created_at": (p.created_at.isoformat()
+                               if p.created_at else None),
+                "views": views.get(p.id, 0),
+                "likes": likes.get(p.id, 0),
+                "comments": comments.get(p.id, 0),
+                "shares": shares.get(p.id, 0),
+                "saves": saves.get(p.id, 0)} for p in top]}
 
 
 @app.get("/posts/{post_id}")

@@ -19,5 +19,5 @@ assert "margin-left: auto" in rule
 assert '#design-post::before { content: "✦ "; }' in CSS
 assert "#design-post:active { transform: scale(.96); }" in CSS
 assert 'id="design-post"' in HTML
-assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
+assert "app.js?v=359" in HTML and "style.css?v=359" in HTML
 print("PHASE 85 OK")

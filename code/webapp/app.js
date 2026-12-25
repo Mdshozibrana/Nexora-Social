@@ -70,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=358");
+    const ok = await loadVendor("vendor/three/three.min.js?v=359");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=358");
+    const okGames = await loadVendor("games.js?v=359");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -105,6 +105,13 @@ async function openGamesLazy() {
       + '<button type="button" class="stats-link">Retry</button></p>';
     const rb = grid.querySelector("button"); if (rb) rb.onclick = openGamesLazy;
   }
+}
+// Phase 359: Creator Analytics lazy module.
+async function openAnalyticsLazy() {
+  const ok = await loadVendor("analytics.js?v=359");
+  if (ok && window.openCreatorAnalytics)
+    window.openCreatorAnalytics();
+  else setStatus("Analytics could not load — tap again.");
 }
 let tab = "explore";
 let feedCursor = null;
@@ -825,8 +832,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=358"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=358")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=359"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=359")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -972,8 +979,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=358"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=358")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=359"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=359")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -5614,6 +5621,12 @@ async function openProfile(userId) {
       }
       eBtn.onclick = () => { form.hidden = !form.hidden; };
       box.append(eBtn, form);
+      // Phase 359: Creator Analytics entry on own profile.
+      const caBtn = document.createElement("button");
+      caBtn.className = "wide btn";
+      caBtn.innerHTML = icon("chart-bar") + " Creator Analytics";
+      caBtn.onclick = openAnalyticsLazy;
+      box.appendChild(caBtn);
     }
     // Phase 188 (Job 3): the Settings button lived here (Me) — it
     // moved to the sidebar (ACCOUNT section). Me keeps only name,
@@ -6646,6 +6659,12 @@ async function myExtras() {
       } catch (e) { insBox.textContent = "Could not load insights."; }
     };
     wrap.append(insBtn, insBox);
+    // Phase 359: full Creator Analytics dashboard.
+    const caBtn2 = document.createElement("button");
+    caBtn2.className = "wide";
+    caBtn2.innerHTML = icon("trending-up") + " Creator Analytics";
+    caBtn2.onclick = openAnalyticsLazy;
+    wrap.appendChild(caBtn2);
     // Phase 137: My level — current level, progress to the
     // next, and the full badge list (earned + locked). Fetched
     // fresh from your own profile so points earned this session
@@ -9218,7 +9237,7 @@ async function downloadQr(btn, qrUrl) {
 
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=358");
+  const ok = await loadVendor("daily.js?v=359");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -9693,7 +9712,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=358");
+  const ok = await loadVendor("studio.js?v=359");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -9708,7 +9727,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=358") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=359") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -11719,7 +11738,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=358")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=359")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13023,7 +13042,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=358") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=359") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }

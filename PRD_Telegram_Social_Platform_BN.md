@@ -8428,3 +8428,24 @@ cards, sky-blue accents, mascot avatar).
   routes 240, backup 69, sprite 60, admin 25, app.js
   573,854 B, admin.js 107,394 B, shell 5x ?v=358, /health
   200, live admin.js 200. Commit 4be343a2.
+
+## Phase 359 — Creator Analytics (owner picked #5, Dec 25)
+- Research-first: core creator metrics are audience growth,
+  reach (views) and engagement (likes/comments/shares/saves);
+  period-vs-previous comparison beats raw totals. Built on the
+  existing Phase 134 insights data — no new tables.
+- GET /me/insights?days=7|30 (default 30, other values 400):
+  totals (views/likes/comments/shares/saves/posts/followers/
+  following/profile_views/engagement_rate/tips_stars), period
+  vs previous period, daily series (views/likes/comments/
+  followers gained/profile views + cumulative followers_total),
+  best day, top 5 posts enriched. Real rows only; views and
+  profile views are unique-viewer rows; follower growth counts
+  follows still active (unfollow deletes the row) — labelled
+  in the UI. Phase 134 totals/top_posts keys kept.
+- UI: lazy webapp/analytics.js dashboard (7/30-day toggle,
+  stat grid with deltas, views chart, followers-gained chart,
+  top posts tap-to-open), entry buttons on own profile and in
+  Settings beside My insights. Bot theme cream/sky/navy,
+  phone 2-col / desktop >=1024px 4-col, 44px targets.
+- ?v=359, app.js ?v count 11->12 (analytics stub).

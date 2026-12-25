@@ -6,7 +6,7 @@ days, 15-day-old activity outside the window); best_day is the
 highest-view day; author 200 / other member 403 / unknown 404 /
 unauthenticated 401; /me/insights totals + top-5 ordering;
 GET /posts/{id} single-post fetch; backup still 39 tables;
-?v=358 x5, no ?v=133; insights client markers + Phase 123-133
+?v=359 x5, no ?v=133; insights client markers + Phase 123-133
 markers intact.
 """
 import hashlib, hmac, json, os, time, urllib.parse
@@ -174,8 +174,13 @@ with TestClient(app) as c:
     r = c.get("/me/insights", headers=ALICE)
     assert r.status_code == 200, r.text
     mine = r.json()
-    assert mine["totals"] == {"views": 6, "likes": 5, "comments": 4,
-                              "posts": 2, "tips_stars": 150}, mine["totals"]
+    # Phase 359: totals grew (shares/saves/followers/profile
+    # views/engagement) — original keys/values unchanged.
+    assert mine["totals"]["views"] == 6
+    assert mine["totals"]["likes"] == 5
+    assert mine["totals"]["comments"] == 4
+    assert mine["totals"]["posts"] == 2
+    assert mine["totals"]["tips_stars"] == 150
     assert len(mine["top_posts"]) == 2, mine["top_posts"]
     assert mine["top_posts"][0]["id"] == post1
     assert mine["top_posts"][0]["views"] == 5
@@ -204,7 +209,7 @@ with TestClient(app) as c:
 
     # 7. Client markers + asset version.
     html = open("webapp/index.html").read()
-    assert html.count("?v=358") == 5, html.count("?v=358")
+    assert html.count("?v=359") == 5, html.count("?v=359")
     assert "?v=133" not in html
     js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     for m in ("openInsights", "openTopPost", "My insights",
@@ -221,6 +226,6 @@ with TestClient(app) as c:
               "loadBackupStatus", "openTipSheet", "My tips",
               "loadMyQr"):
         assert m in js, m
-    print("client markers + ?v=358 OK")
+    print("client markers + ?v=359 OK")
 
 print("PHASE-134 TESTS PASSED")
