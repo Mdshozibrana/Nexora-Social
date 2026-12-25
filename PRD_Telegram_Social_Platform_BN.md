@@ -8423,3 +8423,8 @@ cards, sky-blue accents, mascot avatar).
 - ?v=358. Test suites/harnesses re-pinned: JS text = app.js +
   admin.js, ceiling asserts measure app.js only, vm harnesses
   evaluate app.js + admin.js (negative controls unchanged).
+- Live verification Phase 358: regression 345/345 (full run
+  318/345; 27 pin/harness re-pins re-run green standalone),
+  routes 240, backup 69, sprite 60, admin 25, app.js
+  573,854 B, admin.js 107,394 B, shell 5x ?v=358, /health
+  200, live admin.js 200. Commit 4be343a2.
