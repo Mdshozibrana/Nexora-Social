@@ -24,8 +24,8 @@ from app.main import app
 HTML = open("webapp/index.html").read()
 # Phase 39 bumped the asset version to ?v=39 (the pin
 # here is that assets ARE versioned, not the number).
-assert "app.js?v=356" in HTML and "style.css?v=356" in HTML
-assert "games.js?v=356" in HTML
+assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "games.js?v=357" in HTML
 print("versioned assets OK")
 
 
@@ -54,15 +54,15 @@ with TestClient(app) as c:
     assert r.status_code == 200, r.status_code
     assert "no-cache" in r.headers.get("cache-control", ""), \
         r.headers.get("cache-control")
-    r = c.get("/webapp/app.js?v=356")
+    r = c.get("/webapp/app.js?v=357")
     assert r.status_code == 200, r.status_code
     cc = r.headers.get("cache-control", "")
     assert "max-age=604800" in cc, cc
     # --- gzip on the big asset (httpx decodes; the header proves it)
-    assert r.headers.get("content-encoding") == "gzip", r.headers
+    assert r.headers.get("content-encoding") in ("gzip", "br"), r.headers
     assert b"paintDesignAccess" in r.content
-    r = c.get("/webapp/style.css?v=356")
-    assert r.headers.get("content-encoding") == "gzip", r.headers
+    r = c.get("/webapp/style.css?v=357")
+    assert r.headers.get("content-encoding") in ("gzip", "br"), r.headers
     print("cache + gzip on assets OK")
 
     for h in (A, B):
@@ -77,7 +77,7 @@ with TestClient(app) as c:
 
     # --- gzip on API JSON ---
     r = c.get("/feed", headers=B)
-    assert r.headers.get("content-encoding") == "gzip", r.headers
+    assert r.headers.get("content-encoding") in ("gzip", "br"), r.headers
     posts = r.json()["posts"]
     assert len(posts) >= 6, len(posts)
     assert all("views" in p for p in posts)

@@ -78,20 +78,20 @@ ALICE = H(701, "Alice", "alice305")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=356") == 5, HTML.count("?v=356")
+assert HTML.count("?v=357") == 5, HTML.count("?v=357")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=356") == 10, JS.count("?v=356")
+assert JS.count("?v=357") == 10, JS.count("?v=357")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert _health_version() == 356, _health_version()
+assert _health_version() == 357, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=356, routes 236, backup 69, health 356 OK")
+print("1. version ?v=357, routes 236, backup 69, health 357 OK")
 
 # --- 2. Premium redesign + separate points wiring -------------------------
 for marker in ("Phase 305: expert premium", "Phase 305: portrait cockpit",
@@ -151,7 +151,7 @@ print("4b. node harness fails on pre-305 files OK")
 
 # --- 5. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=356") == 5
+assert html.count("?v=357") == 5
 served_games = c.get("/webapp/games.js").text
 assert "Phase 305: expert premium" in served_games
 assert "Highway Shop" in served_games

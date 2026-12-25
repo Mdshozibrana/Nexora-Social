@@ -8376,3 +8376,29 @@ cards, sky-blue accents, mascot avatar).
   served style.css carries pf356 block. Commit 2f9e4339.
   Owner phone check pending: Portfolio vs mockup, name one
   line, cream sheet on his yellow theme.
+
+## Phase 357 — 32-prompt audit pack (owner video Dec 25)
+- Owner video lists 32: Fast 7 (Redis, debounce search, lazy
+  images, WebP, paginate, N+1, Brotli), Look Good 6 (skeleton,
+  optimistic UI, layout shifts, responsive, empty states, page
+  transitions), Secure 6 (Argon2id, hide API keys, RBAC, SQL
+  injection, rate limiting, secure cookies), Scalable 6
+  (horizontal scaling, background queues, stateless, load
+  balancing, circuit breakers, idempotency), Reliable 7
+  (auto backups, structured logs, trace requests, API timeouts,
+  integration tests, auto rollbacks, p95 latency).
+- Audit: most already implemented (lazy/WebP/paginate/skeleton/
+  responsive/empty/transitions/keys-server-side/RBAC/SQLAlchemy
+  bound params/rate limits/HttpOnly+Secure cookie/background
+  tasks/idempotency dedupe/daily auto-backup/timeouts/343-suite
+  regression). Search is button/Enter (no per-letter request).
+- Built this phase (safe/free): Brotli compression preferred
+  over gzip (brotli==1.2.1), Argon2id PIN hashing
+  (argon2-cffi==25.1.0; legacy pbkdf2 still verifies), structured
+  JSON request logs + X-Request-Id tracing, p95 latency in
+  Admin Health (last 500), Gemini circuit breaker (5 fails ->
+  60 s rest). ?v=357.
+- Blocked/not done: Redis, horizontal scaling, load balancing,
+  auto rollbacks (paid infra/owner decision); stateless partial
+  (in-memory caches, single instance); RLS enable still owner
+  word only.

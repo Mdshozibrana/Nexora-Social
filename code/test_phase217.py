@@ -186,7 +186,7 @@ print("4. node PIN harness OK")
 
 # --- 5. Served assets: version + markers. -------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=356") == 5, html.count("?v=356")
+assert html.count("?v=357") == 5, html.count("?v=357")
 assert "?v=21" + "6" not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("pin-doorbrand", "showPinLock", "updatePinDots",
@@ -197,7 +197,7 @@ for marker in (".pin-doorbrand", ".pin-dot.success", ".pin-rose.pressed",
                "@media (max-height: 720px)"):
     assert marker in served_css, marker
 assert ".pin-brand {" not in served_css
-print("5. served assets ?v=356 + markers OK")
+print("5. served assets ?v=357 + markers OK")
 
 # --- 6. Server PIN guards unchanged. -------------------------------------
 r = c.get("/me/notification-prefs", headers=ALICE)
@@ -205,7 +205,7 @@ assert r.status_code == 200, r.text
 r = c.get("/me/pin/status", headers=ALICE)
 assert r.status_code == 200, r.text
 assert r.json().get("pin_set") is False, r.text
-for m in ("def _pin_hash", "def _pin_check", "pbkdf2$200000$",
+for m in ("def _pin_hash", "def _pin_check", "argon2",
           "PIN locked for 5 minutes", "Too many wrong tries"):
     assert m in MAIN, m
 assert '"app_pin": (30, 3600)' in CONFIG, "app-PIN rate bucket missing"
@@ -217,19 +217,19 @@ assert "pin-doorbrand" not in GAMES and "pin-lock" not in GAMES
 print("7. games untouched (4 kept games) OK")
 
 # --- 8. Version pins + routes + backup + health. --------------------------
-assert HTML.count("?v=356") == 5, HTML.count("?v=356")
+assert HTML.count("?v=357") == 5, HTML.count("?v=357")
 assert "?v=21" + "6" not in HTML, "shell still on the previous version"
-assert "app.js?v=356" in HTML and "games.js?v=356" in HTML
-assert "style.css?v=356" in HTML
-assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
+assert "app.js?v=357" in HTML and "games.js?v=357" in HTML
+assert "style.css?v=357" in HTML
+assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
 assert ("/?v=21" + "6") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 356, _health_version()
+assert _health_version() == 357, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
-print("8. version ?v=356, routes 196, backup 55, health 217 OK")
+print("8. version ?v=357, routes 196, backup 55, health 217 OK")
 
 # --- 9. Negative control: harness fails on pre-217 code. ------------------
 # Pinned to the fixed Phase 216 commit e89e69d (NOT HEAD — HEAD moves

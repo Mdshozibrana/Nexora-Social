@@ -356,6 +356,21 @@ except DBAPIError as exc:
 
 app = FastAPI(title=settings.APP_NAME)
 _GZ_CACHE = {}  # Phase 315: static gzip memo
+# Phase 357: structured request logs, request-id tracing and
+# p95 latency (in-memory ring of the last 500 API durations;
+# resets on restart, shown in Admin Health).
+from collections import deque as _deque
+_HTTP_DURATIONS = _deque(maxlen=500)
+_http_log = logging.getLogger("nexora.http")
+
+
+def _p95_ms():
+    if not _HTTP_DURATIONS:
+        return None
+    vals = sorted(_HTTP_DURATIONS)
+    return round(vals[min(len(vals) - 1,
+                          int(0.95 * len(vals)))] * 1000, 1)
+
 
 
 @app.middleware("http")
@@ -374,7 +389,19 @@ async def webapp_no_cache(request, call_next):
     data). Streaming responses outside /webapp (the /media proxy)
     are never touched, so video delivery keeps its range/streaming
     behaviour."""
+    import secrets as _sec357
+    _t357 = time.monotonic()
+    _rid357 = request.headers.get("x-request-id") or _sec357.token_hex(8)
     response = await call_next(request)
+    _dur357 = time.monotonic() - _t357
+    response.headers["X-Request-Id"] = _rid357
+    if request.url.path.startswith(("/api", "/admin", "/me")) or \
+            request.url.path in ("/health",):
+        _HTTP_DURATIONS.append(_dur357)
+    _http_log.info(
+        '{"rid":"%s","method":"%s","path":"%s","status":%d,'
+        '"ms":%.1f}', _rid357, request.method,
+        request.url.path, response.status_code, _dur357 * 1000)
     path = request.url.path
     if path.startswith("/webapp"):
         # Phase 280 (audit L3): the public Mini App shell is not
@@ -401,7 +428,8 @@ async def webapp_no_cache(request, call_next):
         # Phase 315: API JSON is per-member — never store it in a
         # shared cache; revalidate every time.
         response.headers["Cache-Control"] = "private, no-cache"
-    if "gzip" in request.headers.get("accept-encoding", "") \
+    _ae357 = request.headers.get("accept-encoding", "")
+    if ("br" in _ae357 or "gzip" in _ae357) \
             and request.method in ("GET", "POST") \
             and response.status_code == 200 \
             and "content-encoding" not in response.headers \
@@ -433,27 +461,37 @@ async def webapp_no_cache(request, call_next):
                 packed = None
                 if path.startswith("/webapp"):
                     import hashlib as _hl
-                    key = (path, len(body),
+                    _enc357 = "br" if "br" in _ae357 else "gzip"
+                    key = (path, len(body), _enc357,
                            _hl.md5(body).hexdigest())
                     packed = _GZ_CACHE.get(key)
                     if packed is None:
-                        import gzip as _gz
-                        packed = _gz.compress(body, compresslevel=9)
+                        if _enc357 == "br":
+                            import brotli as _br
+                            packed = _br.compress(body, quality=9)
+                        else:
+                            import gzip as _gz
+                            packed = _gz.compress(body, compresslevel=9)
                         if len(_GZ_CACHE) > 64:
                             _GZ_CACHE.clear()
                         _GZ_CACHE[key] = packed
                 else:
-                    import gzip as _gz
-                    packed = _gz.compress(body, compresslevel=6)
+                    _enc357 = "br" if "br" in _ae357 else "gzip"
+                    if _enc357 == "br":
+                        import brotli as _br
+                        packed = _br.compress(body, quality=5)
+                    else:
+                        import gzip as _gz
+                        packed = _gz.compress(body, compresslevel=6)
                 if len(packed) < len(body):
                     if "etag" in headers:
                         # Phase 315: keep the ETag a valid quoted
                         # string ("abc-gz", not "abc"-gz).
                         _et = headers["etag"]
-                        headers["etag"] = (_et[:-1] + '-gz"'
+                        headers["etag"] = (_et[:-1] + "-" + _enc357 + '"'
                                            if _et.endswith('"')
-                                           else _et + "-gz")
-                    headers["Content-Encoding"] = "gzip"
+                                           else _et + "-" + _enc357)
+                    headers["Content-Encoding"] = _enc357
                     headers["Content-Length"] = str(len(packed))
                     headers["Vary"] = "Accept-Encoding"
                     return _Resp(content=packed,
@@ -984,20 +1022,24 @@ def _media_token_ok(token: str):
 
 
 def _pin_hash(pin: str) -> str:
-    """Phase 210: salted PBKDF2-SHA256 hash of a 4-digit PIN —
-    stdlib only, 200k iterations, per-user random salt. The
+    """Phase 357: Argon2id hash of a 4-digit PIN (memory-hard,
+    per-user random salt). Legacy pbkdf2 hashes still verify in
+    _pin_check and are upgraded on next PIN change. The
     plaintext PIN is never stored, logged or returned."""
-    import hashlib as _hl
-    import secrets as _sc
-    salt = _sc.token_hex(16)
-    dk = _hl.pbkdf2_hmac("sha256", pin.encode(), salt.encode(), 200000)
-    return f"pbkdf2$200000${salt}${dk.hex()}"
+    from argon2 import PasswordHasher as _PH
+    return _PH().hash(pin)
 
 
 def _pin_check(pin: str, stored: str) -> bool:
     """Phase 210: verify a PIN against a _pin_hash value."""
     import hashlib as _hl
     import hmac as _hm
+    if (stored or "").startswith("$argon2id$"):
+        try:
+            from argon2 import PasswordHasher as _PH
+            return _PH().verify(stored, pin)
+        except Exception:
+            return False
     try:
         _alg, iters, salt, hexed = stored.split("$")
         dk = _hl.pbkdf2_hmac("sha256", pin.encode(), salt.encode(),
@@ -12774,6 +12816,9 @@ def admin_health(admin: models.User = Depends(admin_user),
         "version": _health_version(),
         "commit": commit,
         "uptime_seconds": int(time.time() - _STARTED_AT),
+        # Phase 357: p95 API latency over the last 500 requests.
+        "p95_ms": _p95_ms(),
+        "latency_samples": len(_HTTP_DURATIONS),
         "db_size_bytes": _health_db_size_bytes(),
         # Phase 191 (pool leak): live pool gauges — a future wedge
         # shows here as checkedout climbing toward size + overflow
@@ -15383,9 +15428,17 @@ _NEXA_CHAT_MODELS = ("gemini-3-flash-preview", "gemini-3.8-flash",
 _NEXA_CHAT_BUDGET_SECONDS = 25
 
 
+_GEMINI_BREAKER = {"fails": 0, "open_until": 0.0}
+
+
 def _gemini_chat(message, history):
     key = settings.GEMINI_API_KEY
     if not key:
+        return None
+    # Phase 357: circuit breaker — after 5 straight failures the
+    # chain rests 60 s instead of every Nexa message eating the
+    # full 25 s budget against a down provider.
+    if time.monotonic() < _GEMINI_BREAKER["open_until"]:
         return None
     deadline = time.monotonic() + _NEXA_CHAT_BUDGET_SECONDS
     contents = []
@@ -15445,8 +15498,13 @@ def _gemini_chat(message, history):
             except Exception:
                 break
             if out:
+                _GEMINI_BREAKER["fails"] = 0
                 return out[:900]
             break
+    _GEMINI_BREAKER["fails"] += 1
+    if _GEMINI_BREAKER["fails"] >= 5:
+        _GEMINI_BREAKER["open_until"] = time.monotonic() + 60
+        _GEMINI_BREAKER["fails"] = 0
     return None
 
 
