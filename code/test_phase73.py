@@ -13,7 +13,7 @@ she still remembers the conversation.
 """
 import os
 
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 MAIN = open("app/main.py").read()
 
 # --- her day: scenes exist and are wired ------------------------------
@@ -48,5 +48,5 @@ assert 'nexaHist.push({ role: "nexa", text: reply });' in JS
 print("ephemeral OK")
 
 HTML = open("webapp/index.html").read()
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("PHASE 73 OK")

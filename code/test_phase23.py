@@ -41,7 +41,7 @@ def make_init_data(user):
 with TestClient(app) as c:
     html = open("webapp/index.html").read()
     css = open("webapp/style.css").read()
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
 
     # --- (A) app shell ------------------------------------------------------
     assert "#app-scroll { position: fixed; inset: 0; overflow-y: auto;" in css
@@ -59,7 +59,7 @@ with TestClient(app) as c:
     assert i_open < html.index('id="status"') < i_close
     assert "disableVerticalSwipes" in js
     assert "sc.scrollTop = 0" in js
-    r = c.get("/webapp/app.js?v=357")  # Phase 315: only versioned assets cache hard
+    r = c.get("/webapp/app.js?v=358")  # Phase 315: only versioned assets cache hard
     assert r.status_code == 200, r.status_code
     # Phase 38 supersedes the blanket no-cache for ASSETS: the
     # shell loads them versioned (?v=N), so they cache hard...

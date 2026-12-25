@@ -67,7 +67,7 @@ h = H(42, "Member")
 
 # --- client markers ---------------------------------------------------
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 assert 'class="gb-item gb-nexa" data-go="assistant"' in HTML
 assert 'src="nexa/idle.webp"' in HTML
@@ -91,7 +91,7 @@ assert "@keyframes nexaTalk" not in CSS
 assert "@keyframes nexaBob" not in CSS
 for pose in ("idle", "talk", "wave", "think"):
     assert os.path.exists(f"webapp/nexa/{pose}.webp"), pose
-assert "style.css?v=357" in HTML and "app.js?v=357" in HTML
+assert "style.css?v=358" in HTML and "app.js?v=358" in HTML
 print("client markers OK")
 
 # --- auth + fallback brain (no key) ------------------------------------

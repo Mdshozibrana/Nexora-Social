@@ -66,7 +66,7 @@ def H(uid, name, auth_date=None):
 ADMIN = H(999, "Admin")
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 MAIN_SRC = open(os.path.join(ROOT, "code/app/main.py")).read()
 
 
@@ -101,16 +101,16 @@ with TestClient(app) as c:
                    "Write in the box at the top",
                    "Write something for Nexora Inbox"):
         assert marker not in JS and marker not in HTML, marker
-    assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+    assert HTML.count("?v=358") == 5, HTML.count("?v=358")
     assert "?v=16" + "8" not in HTML
-    assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+    assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
     assert "/inbox-posts" not in MAIN_SRC
     assert "via_inbox: bool = Field" not in MAIN_SRC
     assert '"via_inbox": bool(getattr' not in MAIN_SRC
     assert "via_inbox BOOLEAN DEFAULT FALSE" in MAIN_SRC, \
         "column DDL must be retained (data safety)"
     assert "BOOLEAN DEFAULT 0" not in MAIN_SRC
-    print("box removal OK (?v=357, no box/code/endpoint, column retained)")
+    print("box removal OK (?v=358, no box/code/endpoint, column retained)")
 
     # 3. Functional: /inbox-posts 404; via_inbox ignored on POST /posts.
     r = c.get("/inbox-posts", headers=H(115, "Dana"))
@@ -187,7 +187,7 @@ with TestClient(app) as c:
     print("rate limit OK (post bucket, 30/hour, 31st 429)")
 
     # 6. Neighbours + version + routes.
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
                    "refreshMediaToken", "bloodDistance", "photo_file_id",
                    "MASCOT_TIPS_BY_VIEW", "loadSkills", "totp-card",
@@ -199,10 +199,10 @@ with TestClient(app) as c:
     assert len(paths) == 240, len(paths)
     assert "/inbox-posts" not in paths and "/posts" in paths, paths
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 357, h
+    assert h["version"] == 358, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 69, len(r.json()["tables"])
-    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=357)")
+    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=358)")
 
 print("PHASE 168 REMOVAL GUARDS OK")

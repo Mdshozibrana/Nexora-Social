@@ -81,7 +81,7 @@ NOW = datetime.utcnow()
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 HTML = open(os.path.join(BASE, "webapp", "index.html")).read()
-JS = open(os.path.join(BASE, "webapp", "app.js")).read()
+JS = open(os.path.join(BASE, "webapp", "app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(BASE, "webapp", "admin.js")).read()
 SRC = open(os.path.join(BASE, "app", "main.py")).read()
 
 
@@ -147,7 +147,7 @@ def test_source_guards():
 
 
 def test_client_markers():
-    assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+    assert HTML.count("?v=358") == 5, HTML.count("?v=358")
     assert "?v=128" not in HTML
     for marker in ("admin-browse", "admin-browse-sort",
                    "admin-browse-chips", "admin-browse-more",
@@ -167,7 +167,7 @@ def test_client_markers():
                    "decidePayout", "markPayoutPaid",
                    "loadVerifications", "repost-banner"):
         assert marker in JS, marker
-    print("client markers OK (?v=357, browse controls, 123-128 intact)")
+    print("client markers OK (?v=358, browse controls, 123-128 intact)")
 
 
 def test_browse_points(c):

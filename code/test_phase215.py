@@ -53,7 +53,7 @@ from app.main import app, _health_version  # noqa: E402
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 GAMES = open(os.path.join(ROOT, "code/webapp/games.js")).read()
 
@@ -127,15 +127,15 @@ assert JS.count("classList.toggle(\"liked\"") >= 3, \
 print("existing like pop / press scale / switch slide intact")
 
 # --- 7. Phase 214 performance work intact ---------------------------
-assert JS.count("loadVendor") == 12, JS.count("loadVendor")
+assert JS.count("loadVendor") == 13, JS.count("loadVendor")
 assert JS.count("{thumb: true}") == 11, JS.count("{thumb: true}")
 assert "telegram-web-app.js" in HTML
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=21" + "4" not in HTML, "shell still on ?v=214"
-print("Phase 214 markers intact; shell on ?v=357 x5")
+print("Phase 214 markers intact; shell on ?v=358 x5")
 
 # --- 8. Live health version + routes --------------------------------
-assert _health_version() == 357, _health_version()
+assert _health_version() == 358, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
 print("/health 200, version 216")

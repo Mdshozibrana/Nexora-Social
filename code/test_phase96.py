@@ -29,7 +29,7 @@ from app.main import app
 
 MAIN = open("app/main.py", encoding="utf-8").read()
 MODELS = open("app/models.py", encoding="utf-8").read()
-JS = open("webapp/app.js", encoding="utf-8").read()
+JS = open("webapp/app.js", encoding="utf-8").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js", encoding="utf-8").read()
 HTML = open("webapp/index.html", encoding="utf-8").read()
 
 for bit in ('@app.post("/me/theme")', "_theme_picks",
@@ -41,7 +41,7 @@ for bit in ("loadAccountTheme", '"nx_theme_"', "/me/theme",
             'localStorage.removeItem("nx_theme")', "themeKey()"):
     assert bit in JS, bit
 assert 'getItem("nx_theme")' in JS  # legacy migration read only
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("static contract OK")
 
 def make_init_data(user):

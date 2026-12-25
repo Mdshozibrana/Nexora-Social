@@ -9,7 +9,7 @@ a NEW Museum (Nov 27, 2026); Phase 203 removed it again
 so the guards below are back to proving Museum is gone.
 """
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 BOT = open("app/bot.py").read()
 
@@ -28,5 +28,5 @@ assert "MUSEUM_THEMES" not in JS and "museumZoom" not in JS
 assert 'data-go="blood"' in HTML and 'id="view-blood"' in HTML
 assert 'data-go="designs"' in HTML and 'id="view-designs"' in HTML
 assert "loadDesigns" in JS and "design-grid" in HTML
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("PHASE 86 REMOVAL GUARD OK (Museum gone, neighbours intact)")

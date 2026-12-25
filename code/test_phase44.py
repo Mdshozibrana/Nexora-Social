@@ -26,12 +26,12 @@ from app.db import SessionLocal
 from app import models
 
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 for marker in ('class="earn-panel"', 'id="earn-ads-today"',
                'id="earn-est-month"', 'id="earn-rate-in"',
                'id="earn-chart"', 'id="earn-top-points"',
-               'id="earn-top-today"', "?v=357"):
+               'id="earn-top-today"', "?v=358"):
     assert marker in HTML, marker
 for marker in ("loadEarnings", "/admin/earnings", "fmtTk"):
     assert marker in JS, marker

@@ -69,7 +69,7 @@ ADMIN = H(999, "Admin")
 
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 
 c = TestClient(app)
@@ -446,10 +446,10 @@ assert bob_post in profile_ids(ALICE, 1783)
 print("8. normal reads + feed unchanged OK")
 
 # 9. Client markers, version, routes, backup tables, health.
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=17" + "7" not in HTML
-assert "/?v=357" in BOT and "/?v=17" + "7" not in BOT
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "/?v=358" in BOT and "/?v=17" + "7" not in BOT
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 paths = set()
 for route in app.routes:
     paths.add(route.path)
@@ -462,7 +462,7 @@ assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 r = c.get("/health")
 assert r.status_code == 200, r.text
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 357, h
+assert h["version"] == 358, h
 print("9. version + routes + backup + health OK")
 
 print("PHASE 178 OK")

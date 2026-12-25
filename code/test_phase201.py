@@ -69,7 +69,7 @@ OFFICIAL = H(1, "Nexora Social", "nexora")
 
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
@@ -105,7 +105,7 @@ for bit in ("openMuseum", "reloadMuseum", "loadMuseum",
 # page: loadHabits + calendar + mascot tips); the museum bits
 # above are still asserted absent, so the removal itself is
 # still proven here.
-assert len(JS) < 680000, len(JS)
+assert _APP358 < 680000, _APP358
 print("1. client museum-free + app.js smaller OK")
 
 # --- 2. Server: no museum routes, helpers, or text. ----------------------
@@ -147,12 +147,12 @@ assert "museum_items" not in RLS
 print("3. museum_items retained (backup compat) OK")
 
 # --- 4. Version. ----------------------------------------------------------
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=20" + "3" not in HTML
-assert "app.js?v=357" in HTML and "games.js?v=357" in HTML
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
+assert "app.js?v=358" in HTML and "games.js?v=358" in HTML
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
 assert ("/?v=20" + "2") not in BOT
-print("4. version ?v=357 OK")
+print("4. version ?v=358 OK")
 
 # --- 5. app.js still parses. ----------------------------------------------
 r = subprocess.run(["node", "--check",

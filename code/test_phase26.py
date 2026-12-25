@@ -154,7 +154,7 @@ with TestClient(app) as c:
 
     # --- frontend wiring ---------------------------------------------------------
     html = open("webapp/index.html").read()
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     assert 'id="composer-status"' in html
     for marker in ("composerStatus(", "xhr.timeout", "ontimeout",
                    "attach a photo/video first",

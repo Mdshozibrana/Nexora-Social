@@ -35,7 +35,7 @@ from app.main import app, _BACKUP_TABLES, _health_version  # noqa: E402
 
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 GAMES = open(os.path.join(ROOT, "code/webapp/games.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
@@ -213,21 +213,21 @@ assert "HARNESS OK" in r.stdout, r.stdout
 print("5. node harness OK (5 cards render SVG icons, each opens)")
 
 # --- 6. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=21" + "1" not in HTML, "stale ?v=211 in shell"
-assert "app.js?v=357" in HTML and "games.js?v=357" in HTML
-assert "style.css?v=357" in HTML
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
+assert "app.js?v=358" in HTML and "games.js?v=358" in HTML
+assert "style.css?v=358" in HTML
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
 assert ("/?v=21" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 357, _health_version()
-print("6. version ?v=357, routes 196, backup 55, health 212 OK")
+assert _health_version() == 358, _health_version()
+print("6. version ?v=358, routes 196, backup 55, health 212 OK")
 
 # --- 7. Served assets carry the removal. ------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=357") == 5, html.count("?v=357")
+assert html.count("?v=358") == 5, html.count("?v=358")
 assert ("?v=21" + "1") not in html
 served_games = c.get("/webapp/games.js").text
 for gid in REMOVED:
@@ -235,7 +235,7 @@ for gid in REMOVED:
 for gid in KEPT:
     assert f'id: "{gid}"' in served_games, gid
 assert "GX_CANVAS_BG" not in served_games
-served_js = c.get("/webapp/app.js").text
+served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 assert "6 games are built in" in served_js
 assert "14 games" not in served_js
 css = c.get("/webapp/style.css").text

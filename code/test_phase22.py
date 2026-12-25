@@ -149,7 +149,7 @@ with TestClient(app) as c:
 
     # --- frontend wiring ------------------------------------------------------
     html = open("webapp/index.html").read()
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     assert 'id="admin-verifications"' in html
     for marker in ("loadVerifications", "decideVerification",
                    "Apply for the Blue Tick", "/me/verification"):

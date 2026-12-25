@@ -15,7 +15,7 @@ os.environ["DATABASE_URL"] = "sqlite:///./test_phase83.db"
 os.environ["ADMIN_IDS"] = "777"
 os.environ["GEMINI_API_KEY"] = ""
 
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 HTML = open("webapp/index.html").read()
 CSS = open("webapp/style.css").read()
 BOT = open("app/bot.py").read()
@@ -35,7 +35,7 @@ assert 'apiFormProgress("/stories/upload", form, () => {}, null)' \
 for bit in (".up-progress", "#composer-progress-fill.busy",
             "@keyframes upslide"):
     assert bit in CSS, bit
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("client OK")
 
 # --- bot: one status message, edited into the outcome --------------

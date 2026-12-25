@@ -2,7 +2,7 @@
 the wide Change photo/cover buttons — put a camera icon ON
 the profile photo and ON the cover; and decorate the My
 Points section, it looked too plain)."""
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 
 assert 'cam.className = "cam-badge cover-cam"' in JS

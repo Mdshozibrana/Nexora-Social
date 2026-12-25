@@ -12,7 +12,7 @@ orange filled, mute 44px with sprite volume-x/volume-2
 icons (sprite 59 -> 60). Cinema auto-hide (282), watch
 counting (288), member-reels-only (292) unchanged.
 Routes 235, backup 69, admin sections 25 unchanged.
-1. Versions ?v=357, routes 236, backup 69, health 357, size
+1. Versions ?v=358, routes 236, backup 69, health 357, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: chrome overrides + mute icons present,
    neighbours intact.
@@ -64,7 +64,7 @@ from app.main import app, _BACKUP_TABLES, _health_version  # noqa: E402
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
@@ -93,25 +93,25 @@ def H(uid, name):
 ALICE = H(701, "Alice")
 MEMBER = ALICE
 
-# --- 1. Version pins: ?v=357, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+# --- 1. Version pins: ?v=358, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=357") == 10, JS.count("?v=357")
+assert JS.count("?v=358") == 11, JS.count("?v=358")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=357" in HTML
-assert "style.css?v=357" in HTML
-assert _health_version() == 357, _health_version()
+assert "games.js?v=358" in HTML
+assert "style.css?v=358" in HTML
+assert _health_version() == 358, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert len(JS.encode()) < 680000, len(JS.encode())
+assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, \
     HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=357, routes 236, backup 69, health 357, sprite 60, "
+print("1. version ?v=358, routes 236, backup 69, health 357, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: chrome overrides + mute icons, neighbours intact. -------
@@ -188,12 +188,12 @@ print("4b. node harness fails on pre-294 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the fix. --------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=357") == 5, html.count("?v=357")
+assert html.count("?v=358") == 5, html.count("?v=358")
 assert ("?v=30" + "6") not in html
 assert html.count('<symbol id="ic-') == 60
 assert '<symbol id="ic-volume-2"' in html
-served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=357") == 10, served_js.count("?v=357")
+served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
+assert served_js.count("?v=358") == 11, served_js.count("?v=358")
 assert 'icon(reelMuted ? "volume-x" : "volume-2")' in served_js
 served_css = c.get("/webapp/style.css").text
 assert "html[data-theme] .reel-tabs button.active" in served_css

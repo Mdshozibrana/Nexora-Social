@@ -2,7 +2,7 @@
 the Monetization section a beautiful card) + the profile
 stats line drops posts/points (owner circled them: no need
 for posts and Points there)."""
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 
 for marker in ("mon-card fancy", "mon-hero", "mon-overall",

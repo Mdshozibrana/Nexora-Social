@@ -159,7 +159,7 @@ ADMIN = H(999, "Admin")
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 
 c = TestClient(app)
@@ -266,20 +266,20 @@ assert len(body["dead"]) == 1, body
 print("designs health OK (live ok, dead reported with getFile 404)")
 
 # --- 7. Client markers, version, routes, backup --------------------
-assert "app.js?v=357" in HTML
+assert "app.js?v=358" in HTML
 assert ("?v=18" + "9") not in HTML
-assert "style.css?v=357" in HTML
-assert "games.js?v=357" in HTML
+assert "style.css?v=358" in HTML
+assert "games.js?v=358" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert "/admin/designs/health" in paths
 assert "/designs" in paths
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 357, h
+assert h["version"] == 358, h
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 69, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("client + version + routes + backup OK (184 routes, 52 tables, ?v=357)")
+print("client + version + routes + backup OK (184 routes, 52 tables, ?v=358)")
 
 print("PHASE 189 OK")

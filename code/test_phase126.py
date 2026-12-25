@@ -16,7 +16,7 @@ Tests: (a) source asserts the buggy pattern is gone and the ALTER
 carries DEFAULT FALSE; (b) functional — import app.main on a fresh
 sqlite file (create_all + _migrate run at import), assert the posts
 table has is_pinned, drop the column, re-run _migrate() directly
-and assert the patched ALTER re-adds it; (c) asset version ?v=357
+and assert the patched ALTER re-adds it; (c) asset version ?v=358
 (x5), ?v=125 gone; (d) Phase 123-125 client markers intact.
 No auth, no make_init_data — none needed here.
 """
@@ -40,7 +40,7 @@ from app.main import app  # noqa: E402
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 HTML = open(os.path.join(BASE, "webapp", "index.html")).read()
-JS = open(os.path.join(BASE, "webapp", "app.js")).read()
+JS = open(os.path.join(BASE, "webapp", "app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(BASE, "webapp", "admin.js")).read()
 SRC = open(os.path.join(BASE, "app", "main.py")).read()
 
 with TestClient(app) as c:
@@ -75,14 +75,14 @@ main_mod._migrate()
 cols = {c["name"] for c in inspect(engine).get_columns("posts")}
 assert "is_pinned" in cols
 
-# (c) Asset version bumped to ?v=357 (x5), ?v=125 gone from the shell.
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+# (c) Asset version bumped to ?v=358 (x5), ?v=125 gone from the shell.
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=125" not in HTML
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 
 # (d) Phase 123-125 client markers intact in the served files.
 for marker in ("topScroller", "pollBlock", "loadDrafts",
                "renderPh", "goFeedTo", "loadTrending"):
     assert marker in JS, marker
 
-print("phase126: source + migration + ?v=357 + markers OK")
+print("phase126: source + migration + ?v=358 + markers OK")

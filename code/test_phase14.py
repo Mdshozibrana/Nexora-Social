@@ -25,7 +25,7 @@ with TestClient(app) as c:
         assert marker in css, marker
     print("glass tokens + 4:5 media frame styles OK")
 
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     assert 'className = "post-media"' in js
     assert 'className = "play-badge"' in js
     print("media framing logic OK")

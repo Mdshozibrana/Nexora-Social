@@ -67,7 +67,7 @@ ADMIN = H(999, "Admin", "admin")
 
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 
 # Uploads never reach Telegram in tests: the sender is stubbed
@@ -114,11 +114,11 @@ assert len(paths) == 240, len(paths)
 for want in ("/me/portfolio/cover/upload", "/me/portfolio/items/upload"):
     assert want in paths, want
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=20" + "5" not in HTML
-assert "app.js?v=357" in HTML and "games.js?v=357" in HTML
+assert "app.js?v=358" in HTML and "games.js?v=358" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=357" in BOT and "/?v=20" + "3" not in BOT
+assert "/?v=358" in BOT and "/?v=20" + "3" not in BOT
 print("1. routes + version OK")
 
 # --- 2. Portfolio cover upload: fresh from the gallery. ---------

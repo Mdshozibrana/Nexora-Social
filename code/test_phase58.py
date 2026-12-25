@@ -7,7 +7,7 @@ values + the unlock scenario grants Carol 12 qualified
 referrals); these are the wiring pins."""
 CFG = open("app/config.py").read()
 MAIN = open("app/main.py").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 
 assert '"referrals": 12' in CFG
 assert '"key": "referrals", "label": "Referrals"' in MAIN

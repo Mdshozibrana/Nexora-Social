@@ -23,7 +23,7 @@ bot_mod.start_bot = _no_poll
 
 MAIN = open("app/main.py").read()
 USERS = open("app/users.py").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 
 assert "WHERE username LIKE '@%'" in MAIN

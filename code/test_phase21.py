@@ -63,7 +63,7 @@ with TestClient(app) as c:
     assert ".bottom-nav { z-index: 65; }" in css
     assert ".reel-shade { padding-bottom: 96px; }" in css
     assert ".reel .comments { padding-bottom: 96px; }" in css
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     assert "const activeBtn = navFor[name];" in js
     assert "const btn = navFor[v];" not in js  # old pill-killer is gone
     html = open("webapp/index.html").read()

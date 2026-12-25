@@ -29,7 +29,7 @@ already returns unlocked + the 6 checks); NO silent hiding —
 failed fetch shows a visible error + working Retry in the
 detail, the hub row reads "Couldn't load", never blank.
 
-1. Versions ?v=357, routes 236, backup 69, health 357, size ceiling,
+1. Versions ?v=358, routes 236, backup 69, health 357, size ceiling,
    sprite 60 (trophy already in the sprite — no new symbol).
 2. Client JS: hub row, loader, renderer, link card, detail,
    payout hoist, no silent hide, English-only, repointed hints.
@@ -85,7 +85,7 @@ from app.db import SessionLocal as _SessionLocal  # noqa: E402
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
@@ -113,22 +113,22 @@ ALICE = H(111, "Alice")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=357, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+# --- 1. Version pins: ?v=358, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=357") == 10, JS.count("?v=357")
+assert JS.count("?v=358") == 11, JS.count("?v=358")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=357" in HTML
-assert "style.css?v=357" in HTML
-assert _health_version() == 357, _health_version()
+assert "games.js?v=358" in HTML
+assert "style.css?v=358" in HTML
+assert _health_version() == 358, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert len(JS) < 680000, len(JS)
+assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=357, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=358, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2. Client JS: hub row, loader, renderer, link, detail, hoist. ------
 # Hub row (ACCOUNT group, after Payout wallet) with a live value.
@@ -156,13 +156,16 @@ assert JS.count("loadPayoutBox(card, mon)") == 2, \
     JS.count("loadPayoutBox(card, mon)")
 # THE HOIST: loadPayoutBox + loadPayoutList are top-level again —
 # after loadPayouts, before loadAdminReports, NOT inside loadAdmin.
-_admin_span = JS[JS.index("async function loadAdmin() {"):
+# Phase 358: JS = app.js + admin.js; the real loadAdmin is in
+# admin.js (after auroraAdmin), the payout box stayed in app.js.
+_admin_span = JS[JS.index("async function loadAdmin() {",
+                           JS.index("function auroraAdmin()")):
                  JS.index("async function loadPayouts() {")]
 assert "loadPayoutBox" not in _admin_span, "box still nested in loadAdmin"
 assert "loadPayoutList" not in _admin_span, "list still nested in loadAdmin"
-assert (JS.index("async function loadPayoutBox(card, mon) {") >
+assert (JS.index("async function loadPayoutBox(card, mon) {") <
         JS.index("async function loadPayouts() {"))
-assert (JS.index("async function loadPayoutList() {") >
+assert (JS.index("async function loadPayoutList() {") <
         JS.index("async function loadPayouts() {"))
 # The other payout helpers stay nested (only loadAdmin calls them).
 assert "loadPayouts();" in JS
@@ -260,16 +263,16 @@ print("4b. node harness fails on pre-245 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=357") == 5, html.count("?v=357")
+assert html.count("?v=358") == 5, html.count("?v=358")
 assert ("?v=27" + "0") not in html
-served_js = c.get("/webapp/app.js").text
+served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 for marker in ("function mkEl(t, c, x) {",
                "async function loadMonetization(force) {",
                "function renderMonetizationCard(mon) {",
                "Monetization Criteria",
                "Couldn't load monetization — tap to retry.",
                "async function loadPayoutBox(card, mon) {",
-               "vendor/mapillary/mapillary.js?v=357"):
+               "vendor/mapillary/mapillary.js?v=358"):
     assert marker in served_js, marker
 for gone in ("maplibre",
              "mapillary.js?v=24" + "4",

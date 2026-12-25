@@ -7,7 +7,7 @@ Phase 203 removed it again (Nov 28, 2026, owner order), so
 the guards below are back to proving Museum is gone.
 """
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 
 for bit in ("museumZ", "museumZoom", "paintMuseumPlan", "MUSEUM_THEMES",
@@ -26,5 +26,5 @@ assert "museum" not in CSS.lower()
 # Design gallery (the Museum's picture source) still works.
 assert "loadDesigns" in JS and "design-grid" in HTML
 assert "openDesignSheet" in JS
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("PHASE 87 REMOVAL GUARD OK (Museum zoom/rooms gone)")

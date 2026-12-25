@@ -13,7 +13,7 @@ points, over balance, gate locked, second pending); admin list +
 decide (approve needs amount + currency, deducts points, notifies,
 audits; reject costs nothing; non-admin 403; paid only from
 approved); backup carries 35 tables incl. payout_requests with a
-restore round-trip; ?v=357 (x5), ?v=357 gone; client markers; the
+restore round-trip; ?v=358 (x5), ?v=358 gone; client markers; the
 monetization endpoint still works after the gate-helper refactor.
 """
 import hashlib
@@ -101,7 +101,7 @@ def balance(db, uid):
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 HTML = open(os.path.join(BASE, "webapp", "index.html")).read()
-JS = open(os.path.join(BASE, "webapp", "app.js")).read()
+JS = open(os.path.join(BASE, "webapp", "app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(BASE, "webapp", "admin.js")).read()
 SRC = open(os.path.join(BASE, "app", "main.py")).read()
 MODELS_SRC = open(os.path.join(BASE, "app", "models.py")).read()
 CONFIG_SRC = open(os.path.join(BASE, "app", "config.py")).read()
@@ -357,9 +357,9 @@ with TestClient(app) as c:
     print("backup restore round-trip: payout rows back identical OK")
 
     # ------------------------------------------------------------- client --
-    assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+    assert HTML.count("?v=358") == 5, HTML.count("?v=358")
     assert "?v=126" not in HTML
-    assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+    assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
     for marker in ("loadPayoutBox", "loadPayoutList", "loadPayouts",
                    "decidePayout", "markPayoutPaid", "payout-network",
                    "payout-address", "payout-points", "payout-request",
@@ -372,6 +372,6 @@ with TestClient(app) as c:
     for marker in ("topScroller", "pollBlock", "loadDrafts",
                    "renderPh", "goFeedTo", "loadTrending"):
         assert marker in JS, marker
-    print("client: ?v=357 + payout markers + 123-126 markers OK")
+    print("client: ?v=358 + payout markers + 123-126 markers OK")
 
 print("phase127: wallet + request + admin + backup + client OK")

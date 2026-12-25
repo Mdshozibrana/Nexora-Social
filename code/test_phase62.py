@@ -16,7 +16,7 @@ Root causes fixed:
    .45s on a backdrop-filter panel (a full re-blur every frame).
    Only width + radius animate now, over .3s.
 """
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 
 # tap-to-open on the whole collapsed pill

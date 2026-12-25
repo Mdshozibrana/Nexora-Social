@@ -42,7 +42,7 @@ from app.main import app, _BACKUP_TABLES, _health_version  # noqa: E402
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 GAMES = open(os.path.join(ROOT, "code/webapp/games.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
@@ -74,29 +74,29 @@ BOB = H(702, "Bob", "bob308")
 CAROL = H(703, "Carol", "carol308")
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert ("?v=31" + "0") not in HTML
-assert JS.count("?v=357") == 10, JS.count("?v=357")
+assert JS.count("?v=358") == 11, JS.count("?v=358")
 assert ("?v=31" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
 assert ("/?v=31" + "0") not in BOT
-assert _health_version() == 357, _health_version()
+assert _health_version() == 358, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert ("profile_views",) and any(
     n == "profile_views" for n, _ in _BACKUP_TABLES)
-assert len(JS.encode()) < 680000, len(JS.encode())
+assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=357, routes 236, backup 69, health 357 OK")
+print("1. version ?v=358, routes 236, backup 69, health 357 OK")
 
 # --- 2. Lazy games wiring (loading speed) ---------------------------------
 assert '<script src="games.js' not in HTML
 assert '<script src="vendor/three' not in HTML
 for marker in ("function ensureGamesAssets()",
-               'loadVendor("vendor/three/three.min.js?v=357")',
-               'loadVendor("games.js?v=357")',
+               'loadVendor("vendor/three/three.min.js?v=358")',
+               'loadVendor("games.js?v=358")',
                "async function openGamesLazy()",
                'if (name === "games" || name === "game") openGamesLazy();',
                "requestIdleCallback",
@@ -213,9 +213,9 @@ print("5b. node harness fails on pre-308 files OK")
 
 # --- 6. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=357") == 5
+assert html.count("?v=358") == 5
 assert '<script src="games.js' not in html
-served_js = c.get("/webapp/app.js").text
+served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 assert "ensureGamesAssets" in served_js
 assert "loadProfileViews" in served_js
 print("6. served shell + app.js carry Phase 308 OK")

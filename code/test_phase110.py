@@ -39,7 +39,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.main import app  # noqa: E402
 
 with TestClient(app) as c:
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     hi = js.index('$("ds-download").onclick')
     handler = js[hi:js.index("\n};", hi)]
     # Native Telegram download first.
@@ -71,8 +71,8 @@ with TestClient(app) as c:
     assert "#app-scroll.sheet-open" in css, "Phase 108 lock gone"
     print("Phase 108/109 markers OK")
 
-    for asset in ("style.css?v=357", "app.js?v=357", "games.js?v=357"):
+    for asset in ("style.css?v=358", "app.js?v=358", "games.js?v=358"):
         assert asset in html, asset
-    print("asset version ?v=357 OK")
+    print("asset version ?v=358 OK")
 
 print("PHASE 110 OK")

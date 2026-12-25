@@ -2,7 +2,7 @@
 collapsed pill can be dragged anywhere, snaps to the nearer
 edge keeping its height, the panel opens from that side, and
 the spot persists across launches."""
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 
 for marker in ("nx_gb_pos", "gbRestorePos", "gbEndDrag",

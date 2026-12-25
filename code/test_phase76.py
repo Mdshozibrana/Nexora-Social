@@ -18,7 +18,7 @@ IMG or VIDEO up to 3 times with backoff and a cache-buster;
 (2) the boot chain retries once after 2s before showing the
 "open in Telegram" fallback.
 """
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 HTML = open("webapp/index.html").read()
 
 # --- image self-healing ----------------------------------------
@@ -44,5 +44,5 @@ assert JS.count("loadMe().then(bootOk)") == 2
 assert "Please open this app from inside Telegram." in JS
 print("boot retry OK")
 
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("PHASE 76 OK")

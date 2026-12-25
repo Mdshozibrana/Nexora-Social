@@ -26,7 +26,7 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
-JS = open("webapp/app.js", encoding="utf-8").read()
+JS = open("webapp/app.js", encoding="utf-8").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js", encoding="utf-8").read()
 HTML = open("webapp/index.html", encoding="utf-8").read()
 
 NEW = {
@@ -76,7 +76,7 @@ assert len(set(ids)) == 35
 import re as _re2
 for pid in NEW:
     assert _re2.match(r"^[a-z0-9][a-z0-9-]{0,39}$", pid)
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("static contract OK")
 
 def make_init_data(user):

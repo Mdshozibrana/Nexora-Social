@@ -42,7 +42,7 @@ with TestClient(app) as c:
     css = c.get("/webapp/style.css").text
     assert "backdrop-filter" in css and ".entry-disc" in css
     assert "entry-field" in css
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     assert "paintEntry" in js and "nx_remember" in js and "Sign Up" in js
     print("entry markup + glass stylesheet + entry logic served OK")
 

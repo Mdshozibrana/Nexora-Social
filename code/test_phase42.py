@@ -25,7 +25,7 @@ from app.main import app
 from app.db import SessionLocal
 from app import models
 
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 assert "name_locked_days" in JS and "60 days" in JS
 print("client contract OK")
 

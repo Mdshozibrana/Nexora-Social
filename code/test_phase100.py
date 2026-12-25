@@ -50,7 +50,7 @@ notify.send_message = fake_send
 from fastapi.testclient import TestClient
 from app.main import app
 
-JS = open("webapp/app.js", encoding="utf-8").read()
+JS = open("webapp/app.js", encoding="utf-8").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js", encoding="utf-8").read()
 CSS = open("webapp/style.css", encoding="utf-8").read()
 HTML = open("webapp/index.html", encoding="utf-8").read()
 MAIN = open("app/main.py", encoding="utf-8").read()
@@ -72,7 +72,7 @@ assert "async def send_document(" in open(
 assert "def _export_payload(" in MAIN
 assert '@app.post("/me/export/send")' in MAIN
 assert "Data Control card" in MAIN  # Nexa manual tells the truth now
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("static contract OK")
 
 def make_init_data(user):

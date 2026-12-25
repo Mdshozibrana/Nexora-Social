@@ -78,7 +78,7 @@ ALICE = H(2181, "Alice")
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
@@ -246,9 +246,9 @@ print("5. TOTP gate untouched OK")
 
 # --- 6. Served assets: version + markers. -------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=357") == 5, html.count("?v=357")
+assert html.count("?v=358") == 5, html.count("?v=358")
 assert "?v=21" + "7" not in html
-served_js = c.get("/webapp/app.js").text
+served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 for marker in ("deriveTheme", "THEME_PALETTES", "totpGateAdmin",
                "setBtnState", "CARD_DESIGNS"):
     assert marker in served_js, marker
@@ -258,7 +258,7 @@ for marker in ("Phase 218 — Admin Dashboard, themed", ".pin-doorbrand",
     assert marker in served_css, marker
 assert "#0D0D17" not in served_css and "#8B5CF6" not in served_css, \
     "Obsidian literals in served CSS"
-print("6. served assets ?v=357 + markers OK")
+print("6. served assets ?v=358 + markers OK")
 
 # --- 7. Server guards unchanged. -----------------------------------------
 r = c.get("/me/notification-prefs", headers=ALICE)
@@ -276,20 +276,20 @@ assert "Phase 218" not in GAMES and "totp" not in GAMES.lower()
 print("8. games untouched (4 kept games) OK")
 
 # --- 9. Version pins + routes + backup + health. --------------------------
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=21" + "7" not in HTML, "shell still on the previous version"
-assert "app.js?v=357" in HTML and "games.js?v=357" in HTML
-assert "style.css?v=357" in HTML
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
+assert "app.js?v=358" in HTML and "games.js?v=358" in HTML
+assert "style.css?v=358" in HTML
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
 assert ("/?v=21" + "7") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 357, _health_version()
+assert _health_version() == 358, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.text
 assert r.json().get("ok") is True, r.text
-print("9. version ?v=357, routes 236, backup 69, health 232 OK")
+print("9. version ?v=358, routes 236, backup 69, health 232 OK")
 
 # --- 10. Contact sheet exists. --------------------------------------------
 sheet = os.path.join(DESIGNS, "phase218_admin.html")

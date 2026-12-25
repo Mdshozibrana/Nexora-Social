@@ -54,7 +54,7 @@ with TestClient(app) as c:
     assert "img.avatar { cursor: pointer; }" in css
     print("viewer CSS OK")
 
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     # avatarEl: photo avatars open the viewer; taps and holds do not
     # leak to the parent card.
     ai = js.index("function avatarEl(")
@@ -95,8 +95,8 @@ with TestClient(app) as c:
         "Phase 111 cache gone"
     print("Phase 108/109/110/111 markers OK")
 
-    for asset in ("style.css?v=357", "app.js?v=357", "games.js?v=357"):
+    for asset in ("style.css?v=358", "app.js?v=358", "games.js?v=358"):
         assert asset in html, asset
-    print("asset version ?v=357 OK")
+    print("asset version ?v=358 OK")
 
 print("PHASE 112 OK")

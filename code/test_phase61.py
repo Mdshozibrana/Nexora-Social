@@ -141,7 +141,7 @@ with TestClient(app) as c:
 
 # --- frontend wiring: pull-to-refresh on the Design view ---------------
 html = open("webapp/index.html").read()
-js = open("webapp/app.js").read()
+js = open("webapp/app.js").read() + open("webapp/admin.js").read()
 css = open("webapp/style.css").read()
 assert 'id="design-ptr"' in html
 assert ".ptr-indicator" in css

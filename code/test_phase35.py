@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 CSS = open("webapp/style.css").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 
 # --- wordmark: deep, readable tones on the light clay hero ---
 assert "Phase 35" in CSS and "#app-name { color: #3A2E33; }" in CSS  # Phase 105: ink #472A3E -> #3A2E33

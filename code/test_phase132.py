@@ -6,7 +6,7 @@ after an admin backup download last_backup_at is set with kind
 (mocked) kind becomes "send"; after a restore last_restore_at is
 set and the last backup (from the restored audit rows) survives;
 non-admin 403, unauthenticated 401; backup still carries 39 tables;
-?v=357 x5, no ?v=357; backup-reminder client markers + Phase 123-131
+?v=358 x5, no ?v=358; backup-reminder client markers + Phase 123-131
 markers intact.
 """
 import hashlib, hmac, json, os, time, urllib.parse
@@ -132,11 +132,11 @@ with TestClient(app) as c:
 
     # 7. Client markers + asset version.
     html = open("webapp/index.html").read()
-    assert html.count("?v=357") == 5, html.count("?v=357")
+    assert html.count("?v=358") == 5, html.count("?v=358")
     assert "?v=131" not in html
     assert 'id="backup-reminder"' in html
     assert 'id="backup-warn"' in html
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     for m in ("loadBackupStatus", "/admin/backup-status",
               "Last backup: ", "Last restore: ",
               "No backup taken yet", "No backup in "):
@@ -148,6 +148,6 @@ with TestClient(app) as c:
               "loadSecurityLog", "loadPayouts", "loadBroadcasts",
               "BC_TARGET_LABELS"):
         assert m in js, m
-    print("client markers + ?v=357 OK")
+    print("client markers + ?v=358 OK")
 
 print("PHASE-132 TESTS PASSED")

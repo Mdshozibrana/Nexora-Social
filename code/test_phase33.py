@@ -26,7 +26,7 @@ bot_mod.start_bot = _no_poll
 from fastapi.testclient import TestClient
 from app.main import app
 
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 MAIN = open("app/main.py").read()
 
 # --- shrink helper contract ---

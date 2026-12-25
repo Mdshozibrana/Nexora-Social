@@ -48,7 +48,7 @@ from app.main import app, _BACKUP_TABLES, _health_version  # noqa: E402
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 GAMES = open(os.path.join(ROOT, "code/webapp/games.js")).read()
@@ -189,19 +189,19 @@ assert "#reel-sheet .sheet-row { padding: 12px 8px; font-size: 15px; }" in CSS, 
 print("2. Phase 222 CSS block OK")
 
 # --- 4. Version pins + routes + backup + health + sprite. --------------
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=357" in HTML and "games.js?v=357" in HTML
-assert "style.css?v=357" in HTML
-assert JS.count("?v=357") == 10, JS.count("?v=357")
+assert "app.js?v=358" in HTML and "games.js?v=358" in HTML
+assert "style.css?v=358" in HTML
+assert JS.count("?v=358") == 11, JS.count("?v=358")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
 assert ("/?v=22" + "1") not in BOT
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 357, _health_version()
+assert _health_version() == 358, _health_version()
 print("3. version pins + routes + backup + health + sprite OK")
 
 # --- 5. app.js parses + the Node harness proves the Me screen. ---------

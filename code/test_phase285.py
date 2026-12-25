@@ -14,7 +14,7 @@ GET /saved/collections; no new route (routes stay 232).
 Ceiling stays 680,000 (re-based in 282; app.js 661,064 B).
 
 Checks:
-- 1. Version pins: ?v=357, routes 236, backup 69, health 357,
+- 1. Version pins: ?v=358, routes 236, backup 69, health 357,
    app.js < 680,000 (bytes AND chars), sprite 60.
 - 2. 285 code markers: tiles + recent + empty + list preserved;
    server covers; CSS rules + 281 fixes hold + nesting + diagnostics.
@@ -83,7 +83,7 @@ from app.db import SessionLocal  # noqa: E402
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 GAMES = open(os.path.join(ROOT, "code/webapp/games.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
@@ -115,19 +115,19 @@ OTHER = H(2852, "Rafi", "rafi")
 THIRD = H(2853, "Sana", "sana")
 
 
-# --- 1. Version pins: ?v=357, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+# --- 1. Version pins: ?v=358, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=357") == 10, JS.count("?v=357")
+assert JS.count("?v=358") == 11, JS.count("?v=358")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=357" in HTML
-assert "style.css?v=357" in HTML
-assert _health_version() == 357, _health_version()
+assert "games.js?v=358" in HTML
+assert "style.css?v=358" in HTML
+assert _health_version() == 358, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert "/services" in paths
@@ -137,10 +137,10 @@ assert "/me/qr-card" in paths
 assert "/saved/collections" in paths
 assert "/me/saved" in paths
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert len(JS) < 680000, len(JS)
-assert len(JS.encode("utf-8")) < 680000, len(JS.encode("utf-8"))
+assert _APP358 < 680000, _APP358
+assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=357, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=358, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2a. Saved client markers: tiles + recent + empty + list kept. ------
 SV_START = JS.index("// ---------------------------------------------------------------- saved ---")
@@ -511,7 +511,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-285 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=357" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=358" in r.stdout, r.stdout
 assert "FAIL S1. loadSaved renders" in r.stdout, r.stdout
 assert "FAIL S2. client markers" in r.stdout, r.stdout
 assert "FAIL S3. CSS rules" in r.stdout, r.stdout
@@ -520,7 +520,7 @@ print("4b. node harness fails on pre-285 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=357") == 5, html.count("?v=357")
+assert html.count("?v=358") == 5, html.count("?v=358")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-qr"' in html
@@ -530,8 +530,8 @@ assert 'class="saved-tiles"' in html
 assert 'id="saved-recent-wrap"' in html
 assert "Nothing saved yet" in html
 assert "Posts and videos you saved" in html
-served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=357") == 10, served_js.count("?v=357")
+served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
+assert served_js.count("?v=358") == 11, served_js.count("?v=358")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "qr-profile-card" in served_js
@@ -593,7 +593,7 @@ served_games = c.get("/webapp/games.js").text
 assert "const GQP_SCENES = {" in served_games
 assert 'sc.className = "gqp-scene";' in served_games
 assert "card.append(ic, nm, ds, pl, sc);" in served_games
-assert "games.js?v=357" in html
+assert "games.js?v=358" in html
 assert '<div class="gqp-map">' in html
 assert "gqp-mascot-spot" in html
 assert ".gqp-mascot-spot" in served_css

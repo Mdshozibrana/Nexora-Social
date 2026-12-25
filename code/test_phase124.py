@@ -91,9 +91,9 @@ with TestClient(app) as c:
 
     # Client markers (files on disk).
     html = open("webapp/index.html").read()
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     css = open("webapp/style.css").read()
-    assert html.count("?v=357") == 5, html.count("?v=357")
+    assert html.count("?v=358") == 5, html.count("?v=358")
     assert "?v=123" not in html
     # Points history: grouping / chips / compact rows / paging.
     for bit in ("phState", "renderPh", "phDayLabel", "ph-chip",

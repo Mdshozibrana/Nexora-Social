@@ -156,7 +156,7 @@ with TestClient(app) as c:
 
 # --- client pins ------------------------------------------------------
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 for el in ("design-pop", "dp-similar", "dp-wa", "dp-share", "dp-save",
            "design-pop-backdrop", "design-similar-bar",

@@ -8,7 +8,7 @@ Enter -> preventDefault + runSearch(trimmed value) + blur (the
 mobile keyboard closes so the results are visible). The button
 path and hashtag-chip path (searchTag) are unchanged.
 """
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 
 at = JS.index('$("search-input").addEventListener("keydown"')
 block = JS[at:at + 420]

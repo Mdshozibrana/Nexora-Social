@@ -5,7 +5,7 @@ drawer: this suite pins the new markup, the expansion wiring,
 the glass styles, the badge hooks, and that no drawer markup or
 logic survives."""
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 
 for marker in ('id="glassbar"', 'id="gb-backdrop"', 'id="gb-toggle"',
@@ -15,7 +15,7 @@ for marker in ('id="glassbar"', 'id="gb-backdrop"', 'id="gb-toggle"',
                'id="gb-bell-badge"', 'id="gb-admin"',
                'id="gb-official"', 'id="gb-logout"',
                'id="gb-foot"', 'id="gb-foot-name"',
-               'class="gb-online"', "?v=357"):
+               'class="gb-online"', "?v=358"):
     assert marker in HTML, marker
 assert 'id="drawer-wrap"' not in HTML
 assert 'class="drawer-item"' not in HTML

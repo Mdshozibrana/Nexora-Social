@@ -32,7 +32,7 @@ with TestClient(app) as c:
     assert 'id="nav-pill"' in html
     print("nav pill element OK")
 
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     for marker in ("moveNavPill", "NAV_IDS", "nav-pill"):
         assert marker in js, marker
     print("nav pill mover OK")

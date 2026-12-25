@@ -35,7 +35,7 @@ from app.db import SessionLocal
 from app import models
 
 MAIN = open("app/main.py").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 HTML = open("webapp/index.html").read()
 
@@ -54,7 +54,7 @@ for bit in ("SUGGEST_AFTER_POSTS = 4", "suggestCard",
 for bit in (".suggest-card", ".suggest-scroll", ".suggest-person",
             ".suggest-follow", ".suggest-follow.on"):
     assert bit in CSS, bit
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("static contract OK")
 
 def make_init_data(user):

@@ -186,7 +186,7 @@ with TestClient(app) as c:
     html = c.get("/webapp/").text
     assert 'data-go="qr"' in html and "My QR" in html, "sidebar item gone"
     assert 'id="view-qr"' in html and 'id="qr-box"' in html, "view gone"
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     assert "async function loadMyQr()" in js, "loadMyQr gone"
     assert "async function downloadQr(btn, qrUrl)" in js, "downloadQr gone"
     assert "function routeStartParam()" in js, "routeStartParam gone"
@@ -195,8 +195,8 @@ with TestClient(app) as c:
     assert "openPhotoViewer" in js, "Phase 112 wiring gone"
     css = c.get("/webapp/style.css").text
     assert ".qr-card" in css and ".qr-img" in css, "QR CSS gone"
-    for asset in ("style.css?v=357", "app.js?v=357", "games.js?v=357"):
+    for asset in ("style.css?v=358", "app.js?v=358", "games.js?v=358"):
         assert asset in html, asset
-    print("client: sidebar, view, loaders, routing, ?v=357 OK")
+    print("client: sidebar, view, loaders, routing, ?v=358 OK")
 
 print("PHASE 114 OK")

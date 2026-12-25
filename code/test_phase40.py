@@ -32,7 +32,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 for marker in ('id="cover-file"',):
     assert marker in HTML, marker

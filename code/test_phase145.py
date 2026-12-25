@@ -102,7 +102,7 @@ with TestClient(app) as c:
 
     # 4. Profile render path: ONE openProfile for own, other and
     # official profiles — and it carries NEITHER removed element.
-    JS = open("webapp/app.js").read()
+    JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
     assert JS.count("async function openProfile") == 1, \
         "profile render path is not single"
     prof = JS[JS.index("async function openProfile"):
@@ -146,13 +146,13 @@ with TestClient(app) as c:
 
     # 6. Client markers + asset version.
     HTML = open("webapp/index.html").read()
-    assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+    assert HTML.count("?v=358") == 5, HTML.count("?v=358")
     assert "?v=14" + "4" not in HTML
     for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
               "loadProfilePosts", "openProfile", "loadMe",
               "loadDrafts", "loadScheduled", "loadFollowRequests",
               "themeCard", "dataCard", "loadBlocked"):
         assert m in JS, m
-    print("client markers + ?v=357 OK")
+    print("client markers + ?v=358 OK")
 
 print("PHASE-145 TESTS PASSED")

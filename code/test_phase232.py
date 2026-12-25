@@ -72,7 +72,7 @@ from app.db import SessionLocal as _SessionLocal  # noqa: E402
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
@@ -97,17 +97,17 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=357, routes 236, backup 69, health 232. --------
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+# --- 1. Version pins: ?v=358, routes 236, backup 69, health 232. --------
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=357") == 10, JS.count("?v=357")
+assert JS.count("?v=358") == 11, JS.count("?v=358")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
-assert _health_version() == 357, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
+assert _health_version() == 358, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("1. version ?v=357, routes 236, backup 69, health 232 OK")
+print("1. version ?v=358, routes 236, backup 69, health 232 OK")
 
 # --- 2. Shell: hero plain, nav 25 icon buttons in order, headers plain,
 # sprite 45 incl. the 5 new admin symbols. --------------------------------
@@ -309,7 +309,7 @@ for h in (ALICE, BOB, ADMIN):
     r = c.post("/auth", json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 357, r.text
+assert r.status_code == 200 and r.json()["version"] == 358, r.text
 r = c.get("/admin/stats", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert r.json()["users"] == 4, r.json()  # Alice + Bob + Admin + seeded official (id 1)
@@ -348,10 +348,10 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=357") == 5, html.count("?v=357")
+assert html.count("?v=358") == 5, html.count("?v=358")
 assert ("?v=27" + "0") not in html
 assert '<div class="obs-greet">Admin panel</div>' in html
-served_js = c.get("/webapp/app.js").text
+served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 for marker in ('["Country", u.country || "Unknown"],',
                "No open reports</p>", "totpGateAdmin",
                "🔐 Admin verification (TOTP)"):

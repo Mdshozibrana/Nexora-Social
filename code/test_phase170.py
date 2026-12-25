@@ -67,7 +67,7 @@ ADMIN = H(999, "Admin")
 
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 
 c = TestClient(app)
@@ -303,28 +303,28 @@ assert post_mentions(p["id"]) == []
 print("delete cleans mentions OK")
 
 # 12. Client markers, version, routes, backup.
-js = c.get("/webapp/app.js").text
+js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
 for marker in ("renderRichText", "attachMentionAutocomplete",
                "mention-drop", '["mention", "Mentions"',
                'mention: "user"', "loadSkills", "loadBlood",
                "MASCOT_TIPS_BY_VIEW", "totp-card"):
     assert marker in js, marker
-assert "app.js?v=357" in HTML
+assert "app.js?v=358" in HTML
 assert ("?v=16" + "9") not in HTML
-assert "style.css?v=357" in HTML
-assert "games.js?v=357" in HTML
+assert "style.css?v=358" in HTML
+assert "games.js?v=358" in HTML
 assert ".mention" in CSS
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert "/posts" in paths
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 357, h
+assert h["version"] == 358, h
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 69, len(r.json()["tables"])
 assert "mentions" in r.json()["tables"]
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("client + version + routes + backup OK (174 routes, 48 tables, ?v=357)")
+print("client + version + routes + backup OK (174 routes, 48 tables, ?v=358)")
 
 # 13. Phase 170 rider: stale /media token recovery.
 # (a) Foreground return refreshes the token (the 45-min tick

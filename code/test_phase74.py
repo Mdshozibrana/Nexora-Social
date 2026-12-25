@@ -13,7 +13,7 @@ webapp/app.js + the webp assets + the PRD text.
 import os
 
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 NEXA = os.path.join(ROOT, "code/webapp/nexa")
 PRD = open(os.path.join(ROOT, "PRD_Telegram_Social_Platform_BN.md")).read()
 

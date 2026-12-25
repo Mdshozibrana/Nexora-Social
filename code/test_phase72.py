@@ -65,7 +65,7 @@ client = TestClient(app)
 h = H(42, "Member")
 
 MAIN = open("app/main.py").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 HTML = open("webapp/index.html").read()
 
 # --- speed config + full manual in the source -------------------------
@@ -109,5 +109,5 @@ assert "ptr-global" in JS and "Pull to refresh" in JS
 assert 'id="design-ptr"' in HTML
 print("ptr OK")
 
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("PHASE 72 OK")

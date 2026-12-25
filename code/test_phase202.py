@@ -151,7 +151,7 @@ from app.db import SessionLocal  # noqa: E402
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 
 c = TestClient(app)
@@ -321,16 +321,16 @@ assert r.status_code == 404, r.status_code
 print("thumb auth OK (401 without token, 404 for dead file)")
 
 # --- 6. Version, routes, backup ------------------------------------
-assert "app.js?v=357" in HTML
+assert "app.js?v=358" in HTML
 assert ("?v=20" + "4") not in HTML
-assert "style.css?v=357" in HTML
-assert "games.js?v=357" in HTML
+assert "style.css?v=358" in HTML
+assert "games.js?v=358" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert "/media/{file_id}" in paths
 assert "/designs" in paths
-assert _health_version() == 357, _health_version()
+assert _health_version() == 358, _health_version()
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("version + routes + backup OK (191 routes, 55 tables, ?v=357)")
+print("version + routes + backup OK (191 routes, 55 tables, ?v=358)")
 
 print("PHASE 202 OK")

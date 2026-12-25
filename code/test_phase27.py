@@ -158,7 +158,7 @@ with TestClient(app) as c:
     print("design upload dedupe OK")
 
     # --- frontend wiring ---------------------------------------------------------
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     for marker in ("X-Upload-Id", "newUploadId", "fetchRetry",
                    "composerUploadId", "designUploadId"):
         assert marker in js, marker

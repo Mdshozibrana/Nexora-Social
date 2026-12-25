@@ -90,7 +90,7 @@ ADMIN = H(1809, "Admin")
 
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
 
 
@@ -585,13 +585,13 @@ with TestClient(app) as c:
     assert len(bk["tables"]) == 69, len(bk["tables"])
     assert "task_follow_events" in bk["tables"], list(bk["tables"])
     assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-    assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+    assert HTML.count("?v=358") == 5, HTML.count("?v=358")
     assert "?v=17" + "9" not in HTML
     for m in ("_find_adoptable_post", "ADS_PROVIDER_LIVE",
               "_stamp_auto_backup_attempt", "_last_manual_backup_at",
               "auto-backup loop failed", "scheduled-posts sweep failed",
               "_DHAKA_TZ", "TaskFollowEvent"):
         assert m in MAIN, m
-    print("backup 52 tables + markers + ?v=357 OK")
+    print("backup 52 tables + markers + ?v=358 OK")
 
 print("PHASE 180 OK")

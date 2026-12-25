@@ -88,7 +88,7 @@ with TestClient(app) as c:
     assert 'id="ds-related"' in html, "related section gone"
     assert 'id="ds-related-grid"' in html, "related grid gone"
     assert "MORE LIKE THIS" in html, "related label gone"
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     for bit in ("async function loadRelatedDesigns(d)",
                 "let dsRelatedSeq = 0",
                 '/designs?similar_to=" + d.id',
@@ -100,12 +100,12 @@ with TestClient(app) as c:
     assert "loadRelatedDesigns(d);" in js
     css = c.get("/webapp/style.css").text
     assert "#ds-related" in css and "#ds-related-grid" in css
-    for asset in ("style.css?v=357", "app.js?v=357", "games.js?v=357"):
+    for asset in ("style.css?v=358", "app.js?v=358", "games.js?v=358"):
         assert asset in html, asset
     # Earlier phases intact.
     assert "openPhotoViewer" in js, "Phase 112 wiring gone"
     assert "showTaskAd" in js, "Phase 113 wiring gone"
     assert "loadMyQr" in js, "Phase 114 wiring gone"
-    print("client: related section, loader, scroll-top, ?v=357 OK")
+    print("client: related section, loader, scroll-top, ?v=358 OK")
 
 print("PHASE 115 OK")

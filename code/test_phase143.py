@@ -17,7 +17,7 @@ no-wrap single line would overflow; all five controls present in
 index.html with labels; composer textarea, tip line and feed tabs
 unchanged; JS wiring for all five controls intact; Phase 123
 (drafts) and Phase 135 (scheduled) behaviour still works end to
-end; backup still 42 tables (no schema change); ?v=357 x5.
+end; backup still 42 tables (no schema change); ?v=358 x5.
 """
 import hashlib, hmac, json, os, re, time, urllib.parse
 from datetime import datetime, timedelta
@@ -66,7 +66,7 @@ def iso(dt):
 
 CSS = open("webapp/style.css").read()
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 
 # 1. CSS: the row wraps, buttons never squash, Post stays right.
 row_blocks = re.findall(r"\.composer-row\s*\{[^}]*\}", CSS)
@@ -152,9 +152,9 @@ for tid, tlabel in (("tab-explore", "Explore"),
     assert f'id="{tid}"' in HTML, tid
     assert tlabel in HTML, tlabel
 # Asset version.
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=14" + "2" not in HTML
-print("composer HTML OK (5 controls + textarea + tip + tabs + ?v=357)")
+print("composer HTML OK (5 controls + textarea + tip + tabs + ?v=358)")
 
 # 4. JS wiring for all five controls + Phase 123/135 markers intact.
 for expr in ('$("composer-media").onclick',

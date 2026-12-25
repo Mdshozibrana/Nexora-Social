@@ -99,7 +99,7 @@ def sec_events(kind=None):
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 HTML = open(os.path.join(BASE, "webapp", "index.html")).read()
-JS = open(os.path.join(BASE, "webapp", "app.js")).read()
+JS = open(os.path.join(BASE, "webapp", "app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(BASE, "webapp", "admin.js")).read()
 SRC = open(os.path.join(BASE, "app", "main.py")).read()
 MODELS_SRC = open(os.path.join(BASE, "app", "models.py")).read()
 
@@ -308,9 +308,9 @@ with TestClient(app) as c:
     print("backup restore round-trip: security rows back identical OK")
 
     # ------------------------------------------------------------- client --
-    assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+    assert HTML.count("?v=358") == 5, HTML.count("?v=358")
     assert "?v=127" not in HTML
-    assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+    assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
     for marker in ("loadSecurityLog", "renderSecLog", "secKind",
                    "secEntries", "/admin/security-log"):
         assert marker in JS, marker
@@ -324,6 +324,6 @@ with TestClient(app) as c:
                    "loadPayoutBox", "loadPayoutList", "loadPayouts",
                    "decidePayout", "markPayoutPaid"):
         assert marker in JS, marker
-    print("client: ?v=357 + security markers + 123-127 markers OK")
+    print("client: ?v=358 + security markers + 123-127 markers OK")
 
 print("ALL PHASE-128 CHECKS PASSED")

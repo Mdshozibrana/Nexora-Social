@@ -63,7 +63,7 @@ with TestClient(app) as c:
     # --- (A) visibility regression locks -------------------------------
     css = open("webapp/style.css").read()
     assert "[hidden] { display: none !important; }" in css
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     assert 'name === "admin" && !(me && me.is_admin)' in js
     assert '"notifications"' in js and "loadNotifications" in js
     assert 'id="gb-admin" data-go="admin" hidden' in \

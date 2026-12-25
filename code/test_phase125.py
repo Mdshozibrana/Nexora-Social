@@ -37,17 +37,17 @@ from app.main import app  # noqa: E402
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 HTML = open(os.path.join(BASE, "webapp", "index.html")).read()
-JS = open(os.path.join(BASE, "webapp", "app.js")).read()
+JS = open(os.path.join(BASE, "webapp", "app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(BASE, "webapp", "admin.js")).read()
 CSS = open(os.path.join(BASE, "webapp", "style.css")).read()
 
 with TestClient(app) as c:
     r = c.get("/health")
     assert r.status_code == 200, r.text
 
-# 1. Asset version bumped to ?v=357 (x5), ?v=124 gone from the shell.
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+# 1. Asset version bumped to ?v=358 (x5), ?v=124 gone from the shell.
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=124" not in HTML
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 
 # 2. The fix: topScroller helper picks the open view's scroller.
 assert 'const topScroller = () => current() === "videos"' in JS

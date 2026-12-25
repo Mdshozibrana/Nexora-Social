@@ -19,7 +19,7 @@ retry weight over 600; popup gap 10; similar bar radius 14 +
 margin 10, button padding 6 10, bold weight over 600; overlay
 chips pill radii; sheet action buttons base radius 10, no icon
 alignment; Close margin-top 10.
-1. Versions ?v=357, routes 236, backup 69, health 357, size ceiling.
+1. Versions ?v=358, routes 236, backup 69, health 357, size ceiling.
 2. Shell: design titles/labels are line icons or plain, sprite 60.
 3. Client JS: like buttons are icon("heart"), statuses plain,
    attach chip icon + text node, WhatsApp share text kept.
@@ -92,7 +92,7 @@ from app.db import SessionLocal as _SessionLocal  # noqa: E402
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
@@ -122,21 +122,21 @@ ADMIN = H(777, "Admin")
 PNG = ("poster.png", b"\x89PNG\r\n\x1a\n fakeimg", "image/png")
 
 
-# --- 1. Version pins: ?v=357, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+# --- 1. Version pins: ?v=358, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=357") == 10, JS.count("?v=357")
+assert JS.count("?v=358") == 11, JS.count("?v=358")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=357" in HTML
-assert "style.css?v=357" in HTML
-assert _health_version() == 357, _health_version()
+assert "games.js?v=358" in HTML
+assert "style.css?v=358" in HTML
+assert _health_version() == 358, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert len(JS) < 680000, len(JS)
-print("1. version ?v=357, routes 236, backup 69, health 357, size OK")
+assert _APP358 < 680000, _APP358
+print("1. version ?v=358, routes 236, backup 69, health 357, size OK")
 
 # --- 2. Shell: design titles/labels are icons or plain, sprite 60. ------
 assert '<h2 class="view-title"><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg> Design Gallery</h2>' in HTML
@@ -364,14 +364,14 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Design strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=357") == 5, html.count("?v=357")
+assert html.count("?v=358") == 5, html.count("?v=358")
 assert ("?v=27" + "0") not in html
 assert '<use href="#ic-palette"/></svg> Design Gallery</h2>' in html
 assert '<div class="ds-label">PROMPT</div>' in html
 assert '<div class="ds-label">MORE LIKE THIS</div>' in html
 assert "🎨 Design Gallery" not in html
 assert "✨ PROMPT" not in html
-served_js = c.get("/webapp/app.js").text
+served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 for marker in ('icon("heart") + " " + d.like_count',
                'chip.innerHTML = designFile ? icon("image") + " " : "";',
                'if (designFile) chip.appendChild(document.createTextNode(designFile.name));',

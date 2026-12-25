@@ -51,7 +51,7 @@ from app.db import SessionLocal
 GAMES = open("webapp/games.js").read()
 CSS = open("webapp/style.css").read()
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 
@@ -314,22 +314,22 @@ with TestClient(app) as c:
 
     # --- 4. version pins + routes + backup + health. ---
     html = c.get("/webapp/").text
-    assert html.count("?v=357") == 5, html.count("?v=357")
+    assert html.count("?v=358") == 5, html.count("?v=358")
     assert ("?v=27" + "0") not in html
-    assert "app.js?v=357" in html and "games.js?v=357" in html
-    assert "style.css?v=357" in html
-    js = c.get("/webapp/app.js").text
-    assert js.count("?v=357") == 10, js.count("?v=357")
+    assert "app.js?v=358" in html and "games.js?v=358" in html
+    assert "style.css?v=358" in html
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
+    assert js.count("?v=358") == 11, js.count("?v=358")
     assert ("?v=27" + "0") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
     assert ("/?v=22" + "9") not in BOT
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 240, len(paths)
     assert "/games/plane-landing/score" in paths
     assert "/games/plane-landing/leaderboard" in paths
     assert len(main_mod._BACKUP_TABLES) == 69, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 357, main_mod._health_version()
+    assert main_mod._health_version() == 358, main_mod._health_version()
     print("4. version pins + routes + backup + health OK")
 
     # --- 5. Node harness: drive the plane game. ---
@@ -350,7 +350,7 @@ with TestClient(app) as c:
 
     # --- 6. served assets. ---
     html = c.get("/webapp/").text
-    assert html.count("?v=357") == 5
+    assert html.count("?v=358") == 5
     assert ("?v=27" + "0") not in html
     served_games = c.get("/webapp/games.js").text
     for _m in ("plane-landing", "Island Plane Landing", "pl-mute",

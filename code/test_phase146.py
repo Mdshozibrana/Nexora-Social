@@ -33,7 +33,7 @@ restores after routeStartParam and the start param wins;
 sidebar + footer open self; private-profile posts stay locked
 for a non-follower after restore (server-side, via the same
 openProfile path); backup still 42 tables (no schema change);
-?v=357 x5, no older shell version.
+?v=358 x5, no older shell version.
 """
 import hashlib, hmac, json, os, re, subprocess, sys, tempfile, time, urllib.parse
 
@@ -121,7 +121,7 @@ with TestClient(app) as c:
     print("backup: 42 tables OK")
 
 # 4. Client: the helpers exist and are wired exactly as designed.
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 for m in ("function rememberProfile(id) {",
           "function forgetProfile() {",
           "function readRememberedProfile() {",
@@ -223,7 +223,7 @@ print("node harness: remember/restore behaviour OK")
 
 # 8. Client markers + asset version.
 HTML = open("webapp/index.html").read()
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=14" + "5" not in HTML
 for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "loadProfilePosts", "openProfile", "loadMe",
@@ -232,6 +232,6 @@ for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "loadFeed", "showView", "ptr-global", "Pull to refresh",
           "nx_profile", "restoreProfile", "rememberProfile"):
     assert m in JS, m
-print("client markers + ?v=357 OK")
+print("client markers + ?v=358 OK")
 
 print("PHASE-146 TESTS PASSED")

@@ -40,7 +40,7 @@ main_mod._telegram_upload_or_400 = fake_upload
 from fastapi.testclient import TestClient
 from app.main import app
 
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 HTML = open("webapp/index.html").read()
 

@@ -160,7 +160,7 @@ with TestClient(app) as c:
 
     # --- frontend wiring --------------------------------------------------------
     html = open("webapp/index.html").read()
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     for marker in ('id="actas-admin"', 'id="admin-comments"',
                    'id="off-name"', 'id="off-bio"', 'id="off-save"'):
         assert marker in html, marker

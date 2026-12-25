@@ -22,7 +22,7 @@ from app.main import app, _BACKUP_TABLES, _health_version
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
@@ -44,14 +44,14 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=357") == 5
+assert HTML.count("?v=358") == 5
 assert ("?v=33" + "4") not in HTML
-assert JS.count("?v=357") == 10, JS.count("?v=357")
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
-assert _health_version() == 357
+assert JS.count("?v=358") == 11, JS.count("?v=358")
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
+assert _health_version() == 358
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
-assert len(JS.encode()) < 680000, len(JS.encode())
+assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
 print("1. version/routes/backup/ceiling OK")
@@ -124,7 +124,7 @@ print("4. portfolio/announcement/banner flows OK")
 
 # 5 neighbours: banner carousel, mascot, sidebar, sheet, times
 bar = JS[JS.index("async function loadAnnouncementBar"):
-         JS.index("// Phase 164 (H1)")]
+         JS.index("// --- Phase 258: Services")]
 assert "}, 3000);" in bar and "nb-track" in bar
 assert "mascotInit3D" in JS and "glassbar" in JS
 assert "#glassbar:not(.open) { width: 52px" in CSS

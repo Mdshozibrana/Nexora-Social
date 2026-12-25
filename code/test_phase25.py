@@ -135,7 +135,7 @@ with TestClient(app) as c:
 
     # --- frontend wiring -------------------------------------------------------
     html = open("webapp/index.html").read()
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     css = open("webapp/style.css").read()
     for marker in ('id="nav-design"', 'id="view-designs"',
                    'id="design-grid"', 'id="design-upload"',

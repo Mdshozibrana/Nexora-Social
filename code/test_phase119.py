@@ -62,7 +62,7 @@ HB = H(882, "Bob")
 
 def test_client_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=357") == 5, html.count("?v=357")
+    assert html.count("?v=358") == 5, html.count("?v=358")
     assert "?v=118" not in html
     for marker in ("cp-nav", "cp-sec-overview", "cp-sec-site",
                    "cp-sec-backup", "cp-sec-earnings", "cp-sec-reports",
@@ -73,7 +73,7 @@ def test_client_markers():
                    "announce-slots", "audit-refresh", "cp-count-reports",
                    "cp-count-members", "cp-count-verifs"):
         assert marker in html, marker
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     for marker in ("wireControlPanel", "wireCpButtons", "loadSiteControls",
                    "toggleMaintenance", "saveAnnouncement",
                    "renderBannerSlots", "loadAuditLog", "loadAdminDesigns",
@@ -86,7 +86,7 @@ def test_client_markers():
     # Phase 118 markers intact — repost + comment replies untouched.
     assert "repost-banner" in js and "Replying to" in js
     assert "comment-replies" in css or "comment-reply-btn" in css
-    print("client markers OK (?v=357, nav, site controls, audit, designs)")
+    print("client markers OK (?v=358, nav, site controls, audit, designs)")
 
 
 def test_stats_gains_counts():

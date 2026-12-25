@@ -65,7 +65,7 @@ client = TestClient(app)
 h = H(42, "Member")
 
 MAIN = open("app/main.py").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 HTML = open("webapp/index.html").read()
 
 # --- the truncation fix is in the source ------------------------------
@@ -136,5 +136,5 @@ print("chat gemini OK")
 assert '"/assistant/chat"' in JS
 print("client markers OK")
 
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("PHASE 71 OK")

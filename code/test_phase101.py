@@ -19,7 +19,7 @@ os.environ["BOT_USERNAME"] = "NexoraSocial_bot"
 os.environ["DATABASE_URL"] = "sqlite:///./test_phase101.db"
 os.environ["ADMIN_IDS"] = "777"
 
-JS = open("webapp/app.js", encoding="utf-8").read()
+JS = open("webapp/app.js", encoding="utf-8").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js", encoding="utf-8").read()
 CSS = open("webapp/style.css", encoding="utf-8").read()
 HTML = open("webapp/index.html", encoding="utf-8").read()
 MAIN = open("app/main.py", encoding="utf-8").read()
@@ -70,7 +70,7 @@ assert "Rain Effect card" in MAIN
 print("nexa manual OK")
 
 # --- asset version -------------------------------------------------------
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("asset version OK")
 
 print("PHASE 101 OK")

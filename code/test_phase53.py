@@ -6,7 +6,7 @@ The hero keeps only the wordmark and the bell/message/
 search buttons; the same facts still live on profiles and
 in Tasks, and no code may reference the removed elements."""
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 
 for gone in ("hero-row", "profile-line", 'id="stats"',

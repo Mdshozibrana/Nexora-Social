@@ -13,7 +13,7 @@ logs a server_error security event + audit auto_backup_failed,
 leaves last_run unchanged, and retries fine on the next check;
 the auto run does NOT consume the manual backup 10/h budget
 (10 manual downloads still succeed, the 11th hits 429);
-backup-status reports last_auto_backup_at; ?v=357 x5;
+backup-status reports last_auto_backup_at; ?v=358 x5;
 auto-backup client markers + Phase 123-140 markers intact.
 
 Survey note: settings live in the AppSetting key-value table
@@ -224,9 +224,9 @@ with TestClient(app) as c:
 
     # 8. Client markers + asset version.
     html = open("webapp/index.html").read()
-    assert html.count("?v=357") == 5, html.count("?v=357")
+    assert html.count("?v=358") == 5, html.count("?v=358")
     assert "?v=14" + "0" not in html
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     for m in ("loadAutoBackup", "auto-backup-toggle", "auto-backup-line",
               "/admin/auto-backup", "Auto-backup"):
         assert m in js, m
@@ -256,6 +256,6 @@ with TestClient(app) as c:
               "search-tag-follow", "hashtag-card", "hashtag-row",
               "followedTags", "/me/hashtags", "/feed/hashtags"):
         assert m in js, m
-    print("client markers + ?v=357 OK")
+    print("client markers + ?v=358 OK")
 
 print("ALL PHASE 141 CHECKS PASSED")

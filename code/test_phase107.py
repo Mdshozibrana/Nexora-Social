@@ -187,7 +187,7 @@ with TestClient(app) as c:
                    "backup-pick", "backup-confirm", "backup-restore",
                    "Site Backup"):
         assert marker in html, marker
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     for marker in ("wireBackupCard", "/admin/backup",
                    "/admin/backup/send", "/admin/restore"):
         assert marker in js, marker

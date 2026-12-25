@@ -10,7 +10,7 @@ flex:none beside it, and "(You)" moves to the muted username
 line. .rank-name becomes a wrapping flex row with min-width: 0
 and the username line takes a full-width flex basis.
 """
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 
 # the old wrapping construction is gone

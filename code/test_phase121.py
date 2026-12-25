@@ -93,7 +93,7 @@ CP_TARGETS = ("cp-sec-overview", "cp-sec-site", "cp-sec-backup",
 
 def test_obsidian_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=357") == 5, html.count("?v=357")
+    assert html.count("?v=358") == 5, html.count("?v=358")
     assert "?v=120" not in html
     # Phase 232: the eyebrow, greeting, accent span and subtitle are
     # gone — the hero title is plain "Admin panel" and the dial
@@ -129,7 +129,7 @@ def test_obsidian_markers():
         assert 'id="%s"' % tgt in html, tgt
     print("obsidian hero + dial + frozen ids + 24 nav targets OK")
 
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     for marker in ("syncObsDial", "wireObsQuickActions",
                    '("obs-dial-arc")', "obs-qa-maint", "obs-qa-announce",
                    "obs-qa-backup", "obs-qa-refresh",

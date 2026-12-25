@@ -53,7 +53,7 @@ ALICE = H(111, "Alice")
 HTML = open("webapp/index.html").read()
 GAMES = open("webapp/games.js").read()
 CSS = open("webapp/style.css").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 BOT = open("app/bot.py").read()
 from app.db import SessionLocal
 from app import models
@@ -265,10 +265,10 @@ assert len(paths) == 240, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 10. Version.
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=16" + "2" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
 assert "Phase 163" in CSS and "Phase 163" in JS and "Phase 163" in MAIN
-print("version OK (?v=357 x10, no old-version literals)")
+print("version OK (?v=358 x10, no old-version literals)")
 
 print("PHASE 163 OK")

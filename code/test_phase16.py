@@ -239,7 +239,7 @@ with TestClient(app) as c:
     print("profile photo upload OK")
 
     # --- frontend wiring ---
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     for marker in ("/posts/upload", "/me/photo/upload", "composer-media",
                    "composerFile", "apiForm", "Change profile photo"):
         assert marker in js, marker

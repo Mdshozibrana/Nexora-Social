@@ -39,7 +39,7 @@ with TestClient(app) as c:
     assert html.index("ds-actions") < di, "button outside .ds-actions"
     print("Download button in sheet OK")
 
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     hi = js.index('$("ds-download").onclick')
     handler = js[hi:js.index("\n};", hi)]
     assert "mediaUrl(currentDesign.image_file_id)" in handler, handler
@@ -56,8 +56,8 @@ with TestClient(app) as c:
     assert 'classList.add("sheet-open")' in js[oi:ci2]
     print("Phase 108 markers OK")
 
-    for asset in ("style.css?v=357", "app.js?v=357", "games.js?v=357"):
+    for asset in ("style.css?v=358", "app.js?v=358", "games.js?v=358"):
         assert asset in html, asset
-    print("asset version ?v=357 OK")
+    print("asset version ?v=358 OK")
 
 print("PHASE 109 OK")

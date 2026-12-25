@@ -9,7 +9,7 @@ to her day. Phase 183 removed the server endpoints entirely —
 nothing in the client calls speak/reply any more, and the
 routes answer 404.
 """
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 HTML = open("webapp/index.html").read()
 MAIN = open("app/main.py").read()
 
@@ -47,5 +47,5 @@ assert "members chat with you by text" in MAIN
 assert "spoken aloud" not in JS
 print("server voice routes gone OK")
 
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("PHASE 75 OK")

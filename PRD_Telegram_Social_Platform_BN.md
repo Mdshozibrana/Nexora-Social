@@ -8407,3 +8407,19 @@ cards, sky-blue accents, mascot avatar).
   routes 240, backup 69, sprite 60, admin 25, app.js 679,970 B,
   shell 5x ?v=357, /health 200, live app.js Content-Encoding:
   br + X-Request-Id present. Commit 40b019b5.
+
+## Phase 358 — Admin lazy-split (owner approved Dec 25)
+- Admin Panel code moved from app.js to lazy webapp/admin.js
+  (107,394 B), loaded via loadVendor only when an admin opens
+  the panel (loadAdmin stub in app.js re-attaches #view-admin
+  first, Phase 271 wiring intact). Members never download it.
+- app.js 679,970 B -> 573,854 B (106,116 B freed; ceiling
+  680,000 B, headroom 106,146 B). No design/behaviour change:
+  all 25 admin sections, search, TOTP gate, fold engine kept.
+- Member neighbours that shared the old block stay in app.js:
+  announcement bar, Services, payout box, act-as entry points,
+  composer switch, relTime. auroraAdminTheme stub no-ops until
+  admin.js loads, then delegates.
+- ?v=358. Test suites/harnesses re-pinned: JS text = app.js +
+  admin.js, ceiling asserts measure app.js only, vm harnesses
+  evaluate app.js + admin.js (negative controls unchanged).

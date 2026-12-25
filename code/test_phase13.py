@@ -43,7 +43,7 @@ with TestClient(app) as c:
         assert marker in css, marker
     print("sidebar + pill-nav styles OK")
 
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     for marker in ("openSidebar", "closeSidebar", "toggleSidebar",
                    "syncSidebarActive", "gb-logout",
                    'removeItem("nx_remember")',

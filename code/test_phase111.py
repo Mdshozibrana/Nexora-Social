@@ -77,14 +77,14 @@ with TestClient(app) as c:
     # Phase 108/109/110 survive.
     html = c.get("/webapp/").text
     assert 'id="ds-download"' in html, "Phase 109 button gone"
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     assert "tg.downloadFile" in js, "Phase 110 wiring gone"
     css = c.get("/webapp/style.css").text
     assert "#app-scroll.sheet-open" in css, "Phase 108 lock gone"
     print("Phase 108/109/110 markers OK")
 
-    for asset in ("style.css?v=357", "app.js?v=357", "games.js?v=357"):
+    for asset in ("style.css?v=358", "app.js?v=358", "games.js?v=358"):
         assert asset in html, asset
-    print("asset version ?v=357 OK")
+    print("asset version ?v=358 OK")
 
 print("PHASE 111 OK")

@@ -10,7 +10,7 @@ oneself, and person cards with an explicit Route button.
 Behaviour from Phase 78 is untouched: opt-in, 500 m, fuzzing,
 routes, 20 s refresh.
 """
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 HTML = open("webapp/index.html").read()
 CSS = open("webapp/style.css").read()
 
@@ -43,5 +43,5 @@ for bit in (".nb-ring.r0", "conic-gradient(from 210deg",
 assert ".nb-wrap { background: transparent !important;" in CSS
 print("style OK")
 
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("PHASE 80 OK")

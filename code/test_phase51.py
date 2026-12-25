@@ -40,7 +40,7 @@ async def fake_dm(chat_id, text):
 notify.send_message = fake_dm
 videoutil_mod.transcode_to_mp4 = lambda s, d: shutil.copyfile(s, d)
 
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 assert JS.count("vid.poster = mediaUrl(p.thumb_file_id)") == 2
 assert "loadedmetadata" in JS and "currentTime = 0.1" in JS
 BOT = open("app/bot.py").read()

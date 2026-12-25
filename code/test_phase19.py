@@ -247,7 +247,7 @@ with TestClient(app) as c:
     print("member detail OK")
 
     # --- frontend wiring -------------------------------------------------
-    js = open("webapp/app.js").read()
+    js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     for marker in ("/admin/dashboard", "apiFormProgress", "startHeartbeat",
                    "/ads/shown", "openUserDetail", "/me/heartbeat"):
         assert marker in js, marker

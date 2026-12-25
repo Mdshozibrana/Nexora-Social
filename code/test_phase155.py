@@ -11,7 +11,7 @@ in depth by test_phase156.py.
 import os
 
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 CSS = open("webapp/style.css").read()
 
 # 1. The image is gone — file, markup, styles and code.
@@ -26,7 +26,7 @@ assert 'class="mascot-nexa-img"' in wrap, "Phase 309 Nexa waiting image"
 # 2. The 3D replacement is in place.
 assert 'id="mascot-canvas"' in HTML
 assert 'id="mascot-fallback"' in HTML
-assert "vendor/three/three.min.js?v=357" in HTML
+assert "vendor/three/three.min.js?v=358" in HTML
 assert os.path.exists("webapp/vendor/three/three.min.js")
 assert os.path.getsize("webapp/vendor/three/three.min.js") > 500 * 1024
 assert "Phase 156" in HTML and "Phase 156" in JS and "Phase 156" in CSS
@@ -34,7 +34,7 @@ assert "Phase 155" not in HTML and "Phase 155" not in JS \
     and "Phase 155" not in CSS
 
 # 3. Version.
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
 assert "?v=15" + "5" not in HTML
 
 print("PHASE 155 (removal guard) OK")

@@ -54,7 +54,7 @@ def H(uid, name):
 
 
 HTML = open("webapp/index.html").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 MAIN = open("app/main.py").read()
 
 # --- the caps themselves ---------------------------------------------
@@ -69,7 +69,7 @@ assert '[:1024]' not in MAIN.split("def edit_design")[1].split(
 assert "wireCharCount" in JS
 assert 'id="design-prompt-count"' in HTML
 assert 'id="ds-edit-count"' in HTML
-assert "app.js?v=357" in HTML and "style.css?v=357" in HTML
+assert "app.js?v=358" in HTML and "style.css?v=358" in HTML
 print("caps OK")
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64

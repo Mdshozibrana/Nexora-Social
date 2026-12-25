@@ -156,7 +156,7 @@ db_mod.SessionLocal = sessionmaker(bind=tiny, autoflush=False,
 
 ROOT = os.path.expanduser("~/workspace/friendline_tg_project")
 HTML = open(os.path.join(ROOT, "code/webapp/index.html")).read()
-JS = open(os.path.join(ROOT, "code/webapp/app.js")).read()
+JS = open(os.path.join(ROOT, "code/webapp/app.js")).read(); _APP358 = len(JS.encode()); JS += open(os.path.join(ROOT, "code/webapp/admin.js")).read()
 MAIN_SRC = open(os.path.join(ROOT, "code/app/main.py")).read()
 DB_SRC = open(os.path.join(ROOT, "code/app/db.py")).read()
 
@@ -283,10 +283,10 @@ for f in ("webapp/app.js", "webapp/games.js"):
                        capture_output=True, text=True,
                        cwd=os.path.join(ROOT, "code"))
     assert r.returncode == 0, (f, r.stderr)
-assert HTML.count("?v=357") == 5, HTML.count("?v=357")
-assert "app.js?v=357" in HTML and "games.js?v=357" in HTML
+assert HTML.count("?v=358") == 5, HTML.count("?v=358")
+assert "app.js?v=358" in HTML and "games.js?v=358" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=357"' in BOT
-assert h["version"] == 357, h["version"]
-print("version ?v=357 + routes 184 + backup 52 OK")
+assert 'menu_url.rstrip("/") + "/?v=358"' in BOT
+assert h["version"] == 358, h["version"]
+print("version ?v=358 + routes 184 + backup 52 OK")
 print("PHASE 191 ALL OK")

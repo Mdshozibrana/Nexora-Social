@@ -76,7 +76,7 @@ with TestClient(app) as c:
 
     html = c.get("/webapp/").text
     assert 'id="view-admin"' in html and 'id="gb-admin"' in html
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     for marker in ("loadAdmin", "applyAdminVisibility"):  # Phase 298: initAds/Adsgram/maybeShowAd removed (Videos ad gone)
         assert marker in js, marker
     css = c.get("/webapp/style.css").text

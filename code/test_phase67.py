@@ -12,7 +12,7 @@ lands on a plain element: gallery cards build image + shield in a
 way, and the sheet's long-press target moves from the <img> to
 the wrapper. Images are also marked not-draggable.
 """
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 HTML = open("webapp/index.html").read()
 CSS = open("webapp/style.css").read()
 

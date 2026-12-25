@@ -122,7 +122,7 @@ with TestClient(app) as c:
 
     # Client: seed, infinite scroll, no Load More.
     html = c.get("/webapp/").text
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     for bit in ("let designShuffleSeed = 0",
                 "let designLoading = false",
                 "designShuffleSeed = Math.floor(Math.random() * 1e9)",
@@ -133,12 +133,12 @@ with TestClient(app) as c:
                 "loadDesigns(false)"):
         assert bit in js, bit
     assert 'id="design-more"' in html, "button element must stay in DOM"
-    for asset in ("style.css?v=357", "app.js?v=357", "games.js?v=357"):
+    for asset in ("style.css?v=358", "app.js?v=358", "games.js?v=358"):
         assert asset in html, asset
     assert "loadRelatedDesigns" in js, "Phase 115 wiring gone"
     assert "loadMyQr" in js, "Phase 114 wiring gone"
     assert "showTaskAd" in js, "Phase 113 wiring gone"
     assert "openPhotoViewer" in js, "Phase 112 wiring gone"
-    print("client: seed, infinite scroll, Load More gone, ?v=357 OK")
+    print("client: seed, infinite scroll, Load More gone, ?v=358 OK")
 
 print("PHASE 116 OK")

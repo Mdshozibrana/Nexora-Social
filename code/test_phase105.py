@@ -59,14 +59,14 @@ with TestClient(app) as c:
     print("organic clay tokens + components OK")
 
     html = c.get("/webapp/").text
-    assert "app.js?v=357" in html and "style.css?v=357" in html
+    assert "app.js?v=358" in html and "style.css?v=358" in html
     assert 'id="composer-post" class="btn"' in html
     assert 'id="design-post" type="button" class="btn"' in html
     assert 'class="nexa-stage"' in html
     assert 'class="nexa-stage blob"' not in html  # Phase 227
     print("asset version + button wiring OK (stage lost its blob in 227)")
 
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     for marker in ("profile-hero", "wave-div", "wave-fill", "wave-line",
                    "suggest-card blob", "task-claim btn", "wide btn",
                    "is-success", '"#3E8FD0"',

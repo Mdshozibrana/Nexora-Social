@@ -196,7 +196,7 @@ with TestClient(app) as c:
 
     # Client markers + earlier phases intact.
     html = c.get("/webapp/").text
-    js = c.get("/webapp/app.js").text
+    js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     css = c.get("/webapp/style.css").text
     for bit in ("reposted_by_name", "Reposted to your feed",
                 "Replying to", "comment-replies", "repost-banner",
@@ -204,7 +204,7 @@ with TestClient(app) as c:
         assert bit in js, bit
     for bit in (".repost-banner", ".comment-replies", ".reply-chip"):
         assert bit in css, bit
-    for asset in ("style.css?v=357", "app.js?v=357", "games.js?v=357"):
+    for asset in ("style.css?v=358", "app.js?v=358", "games.js?v=358"):
         assert asset in html, asset
     for bit in ("maybeLoadMoreDesigns", "loadRelatedDesigns",
                 "loadMyQr", "showTaskAd", "openPhotoViewer", "pvZoomIn"):

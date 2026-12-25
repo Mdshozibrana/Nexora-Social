@@ -14,7 +14,7 @@ the Phase 67 shields are untouched and keep working.
 """
 HTML = open("webapp/index.html").read()
 CSS = open("webapp/style.css").read()
-JS = open("webapp/app.js").read()
+JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webapp/admin.js").read()
 
 # CSS shield
 for bit in ("-webkit-touch-callout: none",
@@ -43,8 +43,8 @@ assert ".img-shield" in CSS
 assert "attachLongPress" in JS
 print("phase-67 shield intact")
 
-assert "style.css?v=357" in HTML and "app.js?v=357" in HTML \
-    and "games.js?v=357" in HTML
+assert "style.css?v=358" in HTML and "app.js?v=358" in HTML \
+    and "games.js?v=358" in HTML
 print("asset pins OK")
 
 print("PHASE 70 OK")
