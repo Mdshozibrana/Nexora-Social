@@ -42,24 +42,23 @@ assert r.status_code == 200, r.text
 
 
 # 1 version pins
-assert HTML.count("?v=355") == 5
-assert ("?v=35" + "4") not in HTML
-assert JS.count("?v=355") == 10, JS.count("?v=355")
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
-assert _health_version() == 355
+assert HTML.count("?v=356") == 5
+assert ("?v=35" + "5") not in HTML
+assert JS.count("?v=356") == 10, JS.count("?v=356")
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
+assert _health_version() == 356
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
 print("1. version/routes/backup/ceiling OK")
-# 2 portfolio redesign wiring + one-line name
-for bit in ('"Services"','"Skills"','"Selected Works"','"Hire me"','pf-chips','pf-skills','pf-hire','pf-stats','selected works'):
+# 2 portfolio redesign wiring + one-line name (Phase 356 mockup)
+for bit in ('"Services"','"My Skills"','"Selected Works"','"Hire Me"','pf-chips','pf-skills','pf-hire','pf-stats','selected work'):
     assert bit in JS, bit
-for bit in ('Phase 355 Portfolio','#FFF6E9','#7FC8F8','#0B3C8C','white-space:nowrap','clamp(19px,6.4vw,30px)','text-overflow:ellipsis','.pf-hire{','@media(min-width:1024px){.pf-work-grid'):
+for bit in ('Phase 356 Portfolio','#FFF6E9','#7FC8F8','#0B3C8C','white-space:nowrap','clamp(16px,4.8vw,26px)','text-overflow:ellipsis','.pf-hire{','@media(min-width:1024px)'):
     assert bit in CSS, bit
-assert 'pf-name{display:flex' in CSS and 'flex-wrap:nowrap' in CSS
-# negative control: no fake stats/percent claims
+assert '.pf-name{display:flex' in CSS and 'flex-wrap:nowrap' in CSS
 assert '% selected' not in JS and 'followers selected' not in JS
 print("2. portfolio redesign OK")
 print("PHASE355 OK")

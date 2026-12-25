@@ -124,7 +124,7 @@ assert 'setStatus(r.pinned ? "Pinned to your profile." : "Pin removed.");' in JS
 assert 'draftsBox.textContent = "No drafts yet — write something in the composer and tap Save draft.";' in JS
 # Out of scope — the pass did not overreach into these.
 assert 'msg.innerHTML = icon("message-circle") + " Message";' in JS, "blood donor Message moved (239: line icon)"
-assert 'mBtn.textContent = "💬 Message";' in JS, "portfolio Message moved"
+assert 'E("button","pf-msg","💬 Message")' in JS, "portfolio Message moved"
 assert '" Tip " + (target.name || "this creator")' in JS, \
     "Tip sheet title moved (243: star is a line icon now)"
 assert '  title.innerHTML = kind === "followers" ? icon("users") + " Followers"\n    : icon("user") + " Following";' in JS, \
@@ -189,19 +189,19 @@ assert "#reel-sheet .sheet-row { padding: 12px 8px; font-size: 15px; }" in CSS, 
 print("2. Phase 222 CSS block OK")
 
 # --- 4. Version pins + routes + backup + health + sprite. --------------
-assert HTML.count("?v=355") == 5, HTML.count("?v=355")
+assert HTML.count("?v=356") == 5, HTML.count("?v=356")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=355" in HTML and "games.js?v=355" in HTML
-assert "style.css?v=355" in HTML
-assert JS.count("?v=355") == 10, JS.count("?v=355")
+assert "app.js?v=356" in HTML and "games.js?v=356" in HTML
+assert "style.css?v=356" in HTML
+assert JS.count("?v=356") == 10, JS.count("?v=356")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
 assert ("/?v=22" + "1") not in BOT
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 355, _health_version()
+assert _health_version() == 356, _health_version()
 print("3. version pins + routes + backup + health + sprite OK")
 
 # --- 5. app.js parses + the Node harness proves the Me screen. ---------

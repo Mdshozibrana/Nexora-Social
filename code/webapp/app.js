@@ -70,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=355");
+    const ok = await loadVendor("vendor/three/three.min.js?v=356");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=355");
+    const okGames = await loadVendor("games.js?v=356");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -825,8 +825,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=355"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=355")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=356"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=356")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -972,8 +972,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=355"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=355")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=356"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=356")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -5736,153 +5736,167 @@ function visitingCardEl(pf) {
   return card;
 }
 async function renderPortfolioTab(userId) {
-  const box = $("profile-box");
-  const postsEl = $("profile-posts");
-  const moreBtn = $("profile-more");
-  if (postsEl) postsEl.innerHTML = "";
-  if (moreBtn) moreBtn.hidden = true;
-  if (!box) return;
-  box.innerHTML = "Loading…";
-  try {
-    const pf = await api("/users/" + userId + "/portfolio");
-    box.innerHTML = "";
-    box.appendChild(portfolioDropdownEl(userId, "portfolio"));
-    // Phase 355: hero photo, name one line below.
-    const cover = document.createElement("div");
-    cover.className = "pf-cover";
-    if (pf.cover_file_id) {
-      const img = document.createElement("img");
-      img.src = mediaUrl(pf.cover_file_id);
-      img.alt = "";
-      cover.appendChild(img);
-    } else {
-      cover.classList.add("pf-cover-empty");
-      const note = document.createElement("div");
-      note.className = "pf-cover-empty-note";
-      note.textContent = "No cover photo yet";
-      cover.appendChild(note);
-    }
-    const idEl = document.createElement("div");
-    idEl.className = "pf-id";
-    const nm = document.createElement("div");
-    nm.className = "pf-name vname";
-    const nmText = document.createElement("span");
-    nmText.className = "vname-text";
-    nmText.textContent = pf.first_name || "";
-    nm.appendChild(nmText);
-    if (pf.is_verified) nm.appendChild(verifiedBadge());
-    const role = document.createElement("div");
-    role.className = "pf-role";
-    role.textContent = pf.role || "";
-    idEl.append(nm, role);
-    const pcard = document.createElement("div");
-    pcard.className = "pf-card pf-card-profile";
-    pcard.appendChild(cover);
-    pcard.appendChild(idEl);
-    const ownPf = me && userId === me.telegram_id;
-    if (!ownPf) {
-      const row = document.createElement("div");
-      row.className = "pf-actions";
-      const fBtn = document.createElement("button");
-      fBtn.className = "pf-follow";
-      fBtn.type = "button";
-      let prevPfFollow = !!(profileUser &&
-        (profileUser.following || profileUser.has_pending_request));
-      const paintF = () => {
-        fBtn.textContent = profileUser && profileUser.has_pending_request
-          ? "Requested ✓"
-          : (profileUser && profileUser.following ? "Unfollow" : "Follow");
-        const on = !!(profileUser &&
-          (profileUser.following || profileUser.has_pending_request));
-        if (on && !prevPfFollow) popOnce(fBtn);
-        prevPfFollow = on;
-      };
-      paintF();
-      fBtn.onclick = async () => {
-        try {
-          if (profileUser && profileUser.has_pending_request) {
-            await api("/users/" + userId + "/follow-request",
-                      { method: "DELETE" });
-            profileUser.has_pending_request = false;
-            paintF();
-            return;
-          }
-          const r = await api("/users/" + userId + "/follow",
-                              { method: "POST" });
-          if (profileUser) {
-            profileUser.following = r.following;
-            profileUser.has_pending_request = !!r.requested;
-          }
-          paintF();
-        } catch (e) { setStatus("Could not update follow."); }
-      };
-      const mBtn = document.createElement("button");
-      mBtn.className = "pf-msg";
-      mBtn.type = "button";
-      mBtn.textContent = "💬 Message";
-      mBtn.onclick = () => openChat(userId);
-      row.append(fBtn, mBtn);
-      pcard.appendChild(row);
-    }
-    const aboutH = document.createElement("div");
-    aboutH.className = "pf-sec-title";
-    aboutH.textContent = "About";
-    const about = document.createElement("p");
-    about.className = "pf-about";
-    about.textContent = pf.about || "No about yet.";
-    pcard.append(aboutH, about);
-    const toks=(pf.role||"").split(/[\u00b7,|/]/).map(x=>x.trim()).filter(Boolean);
-    if(toks.length){const sh=document.createElement("div");sh.className="pf-sec-title";sh.textContent="Services";const chips=document.createElement("div");chips.className="pf-chips";toks.forEach(t=>{const c=document.createElement("span");c.textContent=t;chips.appendChild(c);});const kh=document.createElement("div");kh.className="pf-sec-title";kh.textContent="Skills";const sk=document.createElement("div");sk.className="pf-skills";toks.forEach(t=>{const r=document.createElement("div");r.className="pf-skill";const l=document.createElement("span");l.textContent=t;const b=document.createElement("i");r.append(l,b);sk.appendChild(r);});pcard.append(sh,chips,kh,sk);}
-    const st=document.createElement("div");st.className="pf-stats";st.textContent=(pf.items||[]).length+" selected works";const hire=document.createElement("button");hire.className="pf-hire";hire.type="button";hire.textContent=ownPf?"Edit portfolio":"Hire me";hire.onclick=()=>ownPf?openPortfolioEditor():openChat(userId);pcard.append(st,hire);
-    box.appendChild(pcard);
-    const workH = document.createElement("div");
-    workH.className = "pf-sec-title";
-    workH.textContent = "Selected Works";
-    const wcard = document.createElement("div");
-    wcard.className = "pf-card pf-card-work";
-    wcard.appendChild(workH);
-    const grid = document.createElement("div");
-    grid.className = "pf-work-grid";
-    (pf.items || []).forEach(it => {
-      const card = document.createElement("div");
-      card.className = "pf-work-card";
-      const th = document.createElement("img");
-      th.src = mediaUrl(it.image_file_id, {thumb: true});
-      th.alt = "";
-      th.loading = "lazy";
-      const ti = document.createElement("div");
-      ti.className = "pf-work-title";
-      ti.textContent = it.title || "";
-      card.append(th, ti);
-      grid.appendChild(card);
-    });
-    if (!(pf.items || []).length) {
-      const none = document.createElement("p");
-      none.className = "hint";
-      none.textContent = "No work samples yet.";
-      grid.appendChild(none);
-    }
-    wcard.appendChild(grid);
-    box.appendChild(wcard);
-    // Visiting card below Work.
-    const vcH = document.createElement("div");
-    vcH.className = "pf-sec-title";
-    vcH.textContent = "Visiting card";
-    box.appendChild(vcH);
-    box.appendChild(visitingCardEl(pf));
-    if (ownPf) {
-      const eBtn = document.createElement("button");
-      eBtn.className = "wide";
-      eBtn.textContent = "✏️ Edit portfolio";
-      eBtn.onclick = () => openPortfolioEditor();
-      box.appendChild(eBtn);
-    }
-    fitVerifiedNames(box);
-    const sc = $("app-scroll");
-    if (sc) sc.scrollTop = 0;
-  } catch (e) {
-    box.textContent = "Portfolio is not available.";
+ const box=$("profile-box"),postsEl=$("profile-posts"),moreBtn=$("profile-more");
+ if (postsEl) postsEl.innerHTML="";
+ if (moreBtn) moreBtn.hidden=true;
+ if (!box) return;
+ box.innerHTML="Loading…";
+ const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;};
+ try {
+  const pf=await api("/users/"+userId+"/portfolio");
+  box.innerHTML="";
+  const ownPf=!!(me&&userId === me.telegram_id);
+  const items=pf.items||[];
+  const roleTxt=(pf.role||"").replace(/Markerter/g,"Marketer");
+  const toks=roleTxt.split(/[\u00b7,|/]/).map(x=>x.trim()).filter(Boolean);
+  const sheet=E("div","pf-card pf-card-profile pf356");
+  sheet.appendChild(portfolioDropdownEl(userId,"portfolio"));
+  const hero=E("div","pf-hero"),idEl=E("div","pf-id");
+  const loc=(pf.card_address||"").trim();
+  if (loc||pf.username) {
+   const pill=E("div","pf-loc");
+   pill.innerHTML=icon(loc?"pin":"user");
+   pill.appendChild(E("span","",loc||("@"+pf.username)));
+   idEl.appendChild(pill);
   }
+  const nm=E("div","pf-name vname"),nmText=E("span","vname-text",pf.first_name||"");
+  nm.appendChild(nmText);
+  if (pf.is_verified) nm.appendChild(verifiedBadge());
+  const role=E("div","pf-role",roleTxt);
+  idEl.append(nm,role);
+  if (pf.username&&loc)
+   idEl.appendChild(E("div","pf-handle","@"+pf.username));
+  const avail=E("div","pf-avail");
+  avail.innerHTML=icon("folder");
+  avail.appendChild(E("span","",
+   items.length+" selected work"+(items.length === 1?"":"s")));
+  const share=E("button","pf-share","Share");
+  share.type="button";
+  share.onclick=async () => {
+   const txt=(pf.first_name||"")+(roleTxt?" — "+roleTxt:"");
+   try { if (navigator.share) await navigator.share({text: txt});
+    else { await navigator.clipboard.writeText(txt);
+     setStatus("Copied ✓"); } }
+   catch(e){}
+  };
+  idEl.append(avail,share);
+  const cover=E("div","pf-cover");
+  if (pf.cover_file_id) {
+   const img=E("img"); img.src=mediaUrl(pf.cover_file_id);
+   img.alt=""; cover.appendChild(img);
+  } else {
+   cover.classList.add("pf-cover-empty");
+   cover.appendChild(E("div","pf-cover-empty-note",
+    "No cover photo yet"));
+  }
+  hero.append(idEl,cover);
+  sheet.appendChild(hero);
+  if (!ownPf) {
+   const row=E("div","pf-actions"),fBtn=E("button","pf-follow");
+   fBtn.type="button";
+   let prev=!!(profileUser&&(profileUser.following||profileUser.has_pending_request));
+   const paintF=() => {
+    fBtn.textContent=profileUser&&profileUser.has_pending_request?"Requested ✓":(profileUser&&profileUser.following?"Unfollow":"Follow");
+    const on=!!(profileUser&&(profileUser.following||profileUser.has_pending_request));
+    if (on&&!prev) popOnce(fBtn);
+    prev=on;
+   };
+   paintF();
+   fBtn.onclick=async () => {
+    try {
+     if (profileUser&&profileUser.has_pending_request) {
+      await api("/users/"+userId+"/follow-request",{method:"DELETE"});
+      profileUser.has_pending_request=false; paintF(); return;
+     }
+     const r=await api("/users/"+userId+"/follow",{method:"POST"});
+     if (profileUser) { profileUser.following=r.following;
+      profileUser.has_pending_request=!!r.requested; }
+     paintF();
+    } catch (e) { setStatus("Could not update follow."); }
+   };
+   const mBtn=E("button","pf-msg","💬 Message");
+   mBtn.type="button"; mBtn.onclick=() => openChat(userId);
+   row.append(fBtn,mBtn); sheet.appendChild(row);
+  }
+  const head=(t,link)=>{const h=E("div","pf-head");h.appendChild(E("div","pf-sec-title",t));if(link)h.appendChild(link);return h;};
+  sheet.appendChild(E("div","pf-about-pill","✦ ABOUT ME"));
+  sheet.appendChild(E("p","pf-about",pf.about||"No about yet."));
+  const svcIcon=t=>/design/i.test(t)?"palette":/brand/i.test(t)?"star":/market/i.test(t)?"megaphone":/develop|code/i.test(t)?"file-text":"check";
+  if (toks.length) {
+   sheet.appendChild(head("Services"));
+   const chips=E("div","pf-chips");
+   toks.forEach((t,i) => { const c=E("span",i?"":"on");
+    c.innerHTML=icon(svcIcon(t));
+    c.appendChild(E("span","",t)); chips.appendChild(c); });
+   sheet.appendChild(chips);
+  }
+  let viewAll=null;
+  if (items.length > 4) {
+   viewAll=E("button","pf-viewall","View All →");
+   viewAll.type="button";
+  }
+  sheet.appendChild(head("Selected Works",viewAll));
+  const grid=E("div","pf-work-grid");
+  items.forEach((it,i) => {
+   const card=E("div","pf-work-card"+(i > 3?" pf-more":""));
+   const th=E("img"); th.src=mediaUrl(it.image_file_id,{thumb: true});
+   th.alt=""; th.loading="lazy";
+   const meta=E("div","pf-work-meta");
+   meta.append(E("div","pf-work-title",it.title||""),
+    E("div","pf-work-kind",
+     it.kind === "design"?"Design":it.kind === "post"
+     ?"Post":"Project"));
+   card.append(th,meta); grid.appendChild(card);
+  });
+  if (!items.length)
+   grid.appendChild(E("p","pf-none","No work samples yet."));
+  if (viewAll) viewAll.onclick=() => {
+   grid.querySelectorAll(".pf-more").forEach(c=>c.classList.remove("pf-more"));
+   viewAll.remove();
+  };
+  sheet.appendChild(grid);
+  if (toks.length) {
+   sheet.appendChild(head("My Skills"));
+   const sk=E("div","pf-skills");
+   toks.forEach(t => { const r=E("div","pf-skill");
+    const l=E("div","pf-skill-l"); l.innerHTML=icon(svcIcon(t));
+    l.appendChild(E("span","",t));
+    const track=E("div","pf-track"); track.appendChild(E("i"));
+    r.append(l,track); sk.appendChild(r); });
+   sheet.appendChild(sk);
+  }
+  const stats=E("div","pf-stats");
+  [[items.length,"Selected Works","folder"],
+[pf.followers||0,"Followers","users"],[pf.posts||0,"Posts","image"],
+  [pf.following_count||0,"Following","user"]].forEach(([n,label,ic]) => {
+   const c=E("div","pf-stat"),b=E("div","pf-stat-ic");
+   b.innerHTML=icon(ic);
+   c.append(b,E("b","",String(n)),E("span","",label));
+   stats.appendChild(c);
+  });
+  sheet.appendChild(stats);
+  const hireRow=E("div","pf-hire-row");
+  const hire=E("button","pf-hire",ownPf?"Edit portfolio":"Hire Me");
+  hire.type="button";
+  hire.onclick=() => ownPf?openPortfolioEditor():openChat(userId);
+  hireRow.appendChild(hire);
+  if (!ownPf) {
+   const chat=E("button","pf-chat");
+   chat.type="button"; chat.setAttribute("aria-label","Message");
+   chat.innerHTML=icon("message-circle");
+   chat.onclick=() => openChat(userId);
+   hireRow.appendChild(chat);
+  }
+  sheet.appendChild(hireRow);
+  sheet.appendChild(head("Visiting card"));
+  sheet.appendChild(visitingCardEl(pf));
+  box.appendChild(sheet);
+  fitVerifiedNames(box);
+  const sc=$("app-scroll");
+  if (sc) sc.scrollTop=0;
+ } catch (e) {
+  box.textContent="Portfolio is not available.";
+ }
 }
 // Pickers — everything comes from the member's own content:
 async function openPortfolioEditor() {
@@ -9204,7 +9218,7 @@ async function downloadQr(btn, qrUrl) {
 
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=355");
+  const ok = await loadVendor("daily.js?v=356");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -9679,7 +9693,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=355");
+  const ok = await loadVendor("studio.js?v=356");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -9694,7 +9708,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=355") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=356") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -15697,7 +15711,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=355") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=356") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }

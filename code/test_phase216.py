@@ -185,10 +185,10 @@ assert "CARD_DESIGNS.forEach" in JS
 assert "paintVcPreview" in JS
 assert JS.count("card_design: vcSel.value") == 3, \
     JS.count("card_design: vcSel.value")  # preview + 2 save paths
-assert 'box.appendChild(visitingCardEl(pf))' in JS
-assert 'vcH.textContent = "Visiting card"' in JS
-assert JS.index("box.appendChild(visitingCardEl(pf))") > \
-    JS.index("box.appendChild(wcard)"), "card must sit below Work grid"
+assert 'sheet.appendChild(visitingCardEl(pf))' in JS
+assert 'head("Visiting card")' in JS
+assert JS.index("sheet.appendChild(visitingCardEl(pf))") > \
+    JS.index("sheet.appendChild(grid)"), "card must sit below Work grid"
 print("4. editor dropdown + preview + save paths + order OK")
 
 # --- 5. CSS: fixed palettes per template -------------------------------
@@ -218,19 +218,19 @@ assert JS.count("{thumb: true}") == 11, JS.count("{thumb: true}")
 print("7. Phase 214/215 markers intact OK")
 
 # --- 8. Version pins + routes + backup + health -------------------------
-assert HTML.count("?v=355") == 5, HTML.count("?v=355")
+assert HTML.count("?v=356") == 5, HTML.count("?v=356")
 assert "?v=21" + "5" not in HTML, "shell still on the previous version"
-assert "app.js?v=355" in HTML and "games.js?v=355" in HTML
-assert "style.css?v=355" in HTML
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert "app.js?v=356" in HTML and "games.js?v=356" in HTML
+assert "style.css?v=356" in HTML
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
 assert ("/?v=21" + "5") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 355, _health_version()
+assert _health_version() == 356, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
-print("8. version ?v=355, routes 196, backup 55, health 216 OK")
+print("8. version ?v=356, routes 196, backup 55, health 216 OK")
 
 # --- 9. Negative control: harness must fail on pre-216 app.js -----------
 # Pinned to the fixed Phase 215 commit eb47b4c (NOT HEAD — HEAD moves

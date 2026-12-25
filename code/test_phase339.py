@@ -41,11 +41,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=355") == 5
+assert HTML.count("?v=356") == 5
 assert ("?v=33" + "7") not in HTML
-assert JS.count("?v=355") == 10, JS.count("?v=355")
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
-assert _health_version() == 355
+assert JS.count("?v=356") == 10, JS.count("?v=356")
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
+assert _health_version() == 356
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -80,8 +80,8 @@ assert 'api("/trending/hashtags")' in JS
 assert 'b.onclick = () => $(b.dataset.nav).click()' in JS
 assert 'window.addEventListener("resize", loadDeskRails)' in JS
 assert "\nloadDeskRails();" in JS
-e339 = CSS[CSS.index("Phase 339"):CSS.index("Phase 355 Portfolio")]
-eof = CSS[CSS.index("Phase 334"):CSS.index("Phase 355 Portfolio")]
+e339 = CSS[CSS.index("Phase 339"):CSS.index("Phase 356 Portfolio")]
+eof = CSS[CSS.index("Phase 334"):CSS.index("Phase 356 Portfolio")]
 assert ".desk-rail { display: none; }" in e339
 assert "@media (min-width: 1024px)" in e339
 assert "left: 248px; right: 328px" in e339

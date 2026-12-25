@@ -116,20 +116,20 @@ def mk_habit(headers, name):
     return r.json()
 
 
-# --- 1. Version pins: ?v=355, routes 236, backup 69, health 355. --------
-assert HTML.count("?v=355") == 5, HTML.count("?v=355")
+# --- 1. Version pins: ?v=356, routes 236, backup 69, health 356. --------
+assert HTML.count("?v=356") == 5, HTML.count("?v=356")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=355") == 10, JS.count("?v=355")
+assert JS.count("?v=356") == 10, JS.count("?v=356")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=355" in HTML
-assert "style.css?v=355" in HTML
-assert _health_version() == 355, _health_version()
+assert "games.js?v=356" in HTML
+assert "style.css?v=356" in HTML
+assert _health_version() == 356, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-print("1. version ?v=355, routes 236, backup 69, health 355 OK")
+print("1. version ?v=356, routes 236, backup 69, health 356 OK")
 
 # --- 2. Shell: Focus Cards header (Phase 278 supersedes the A-frame). ------
 HSEC = HTML[HTML.index('<section id="view-habits"'):HTML.index(
@@ -248,7 +248,7 @@ assert len(r.json()["suggestions"]) == 7, r.json()["suggestions"]
 print("5. tick semantics unchanged + no points OK")
 
 # --- 6. CSS: the Phase 235 block (bounded at the next phase marker). ------
-CSS235 = CSS[CSS.index("/* ---------- Phase 235:"):CSS.index("Phase 355 Portfolio")]
+CSS235 = CSS[CSS.index("/* ---------- Phase 235:"):CSS.index("Phase 356 Portfolio")]
 CSS235 = CSS235[:CSS235.index("/* ===== Phase", 10)] if "/* ===== Phase" in CSS235[10:] else CSS235
 assert ".habit-hero-num" not in CSS235  # dead 235 block removed Phase 293
 assert ".habit-tick" not in CSS235
@@ -294,7 +294,7 @@ print("7. harness OK (positive + negative control)")
 
 # --- 8. Served assets carry the feature. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=355") == 5, html.count("?v=355")
+assert html.count("?v=356") == 5, html.count("?v=356")
 assert ("?v=27" + "0") not in html
 served_js = c.get("/webapp/app.js").text
 for marker in ("function renderHabits(d, popId)",

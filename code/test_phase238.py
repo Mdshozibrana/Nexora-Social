@@ -15,7 +15,7 @@ emoji buttons (gradient pills via .chat-bar button) -> quiet icon
 buttons; mic toggle record-dot/mic emoji -> ic-mic (new symbol,
 sprite 57 -> 58); story-posted status camera emoji -> plain text;
 mascot tip still described the preview as camera emoji + "Photo".
-1. Versions ?v=355, routes 236, backup 69, health 355, size ceiling.
+1. Versions ?v=356, routes 236, backup 69, health 356, size ceiling.
 2. Shell: plain Messages title, line-icon buttons, sprite 60.
 3. Client JS: plain previews, mic toggle is an icon, recording +
    story statuses plain, reactions + play glyphs kept.
@@ -110,21 +110,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=355, routes 236, backup 69, health 355. --------
-assert HTML.count("?v=355") == 5, HTML.count("?v=355")
+# --- 1. Version pins: ?v=356, routes 236, backup 69, health 356. --------
+assert HTML.count("?v=356") == 5, HTML.count("?v=356")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=355") == 10, JS.count("?v=355")
+assert JS.count("?v=356") == 10, JS.count("?v=356")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=355" in HTML
-assert "style.css?v=355" in HTML
-assert _health_version() == 355, _health_version()
+assert "games.js?v=356" in HTML
+assert "style.css?v=356" in HTML
+assert _health_version() == 356, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
-print("1. version ?v=355, routes 236, backup 69, health 355, size OK")
+print("1. version ?v=356, routes 236, backup 69, health 356, size OK")
 
 # --- 2. Shell: plain Messages title, line-icon buttons, sprite 60. ------
 # Phase 254: the Messages title is now the big hero title (same
@@ -174,7 +174,7 @@ print("3. client previews + mic toggle plain, reactions kept OK")
 # The block is last in style.css, so the slice runs to EOF — a later
 # phase appending after it must bound its own slice at "Phase 239".
 assert "Phase 238 — DMs unslop" in CSS
-CSS238 = CSS[CSS.index("Phase 238"):CSS.index("Phase 355 Portfolio")]
+CSS238 = CSS[CSS.index("Phase 238"):CSS.index("Phase 356 Portfolio")]
 assert "linear-gradient" not in CSS238, "no gradients in the DM chrome"
 assert "999px" not in CSS238, "no pill radii in the DM chrome"
 for w in ("font-weight: 700", "font-weight: 800", "font-weight: 900"):
@@ -271,7 +271,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the DM strings. --------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=355") == 5, html.count("?v=355")
+assert html.count("?v=356") == 5, html.count("?v=356")
 assert ("?v=27" + "0") not in html
 assert '<h2 class="view-title msg-hero-title">Messages</h2>' in html
 assert "💬 Messages" not in html

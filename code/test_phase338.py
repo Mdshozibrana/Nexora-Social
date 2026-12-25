@@ -41,11 +41,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=355") == 5
+assert HTML.count("?v=356") == 5
 assert ("?v=33" + "6") not in HTML
-assert JS.count("?v=355") == 10, JS.count("?v=355")
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
-assert _health_version() == 355
+assert JS.count("?v=356") == 10, JS.count("?v=356")
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
+assert _health_version() == 356
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -82,8 +82,8 @@ assert "if (reset) feedSkeleton();" in JS
 assert "if (seq === feedSeq && reset) feedRetry();" in JS
 assert "visualViewport" in JS and '"--kb"' in JS
 assert "prefers-reduced-motion" in JS
-e338 = CSS[CSS.index("Phase 338"):CSS.index("Phase 355 Portfolio")]
-eof = CSS[CSS.index("Phase 334"):CSS.index("Phase 355 Portfolio")]
+e338 = CSS[CSS.index("Phase 338"):CSS.index("Phase 356 Portfolio")]
+eof = CSS[CSS.index("Phase 334"):CSS.index("Phase 356 Portfolio")]
 assert ".skel-card" in e338 and "@keyframes heart-fly" in e338
 assert ".view-in" in e338 and "var(--kb, 0px)" in e338
 assert "html[data-theme] .skel-card" in e338

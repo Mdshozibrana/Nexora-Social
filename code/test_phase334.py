@@ -41,11 +41,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=355") == 5
+assert HTML.count("?v=356") == 5
 assert ("?v=33" + "3") not in HTML
-assert JS.count("?v=355") == 10, JS.count("?v=355")
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
-assert _health_version() == 355
+assert JS.count("?v=356") == 10, JS.count("?v=356")
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
+assert _health_version() == 356
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -80,7 +80,7 @@ for marker in ("function postTime(iso, full)", "function postSub(p)",
                "else if (cmtSheetEl) closeComments();",
                'goFeedToFirstComment'):
     assert marker in JS, marker
-eof = CSS[CSS.index("Phase 334"):CSS.index("Phase 355 Portfolio")]
+eof = CSS[CSS.index("Phase 334"):CSS.index("Phase 356 Portfolio")]
 assert ".cmt-sheet { position: fixed; inset: 0; z-index: 86;" in eof
 assert ".cmt-list { flex: 1; min-height: 0; overflow-y: auto;" in eof
 assert ".cmt-sheet .comment-form { flex: none;" in eof

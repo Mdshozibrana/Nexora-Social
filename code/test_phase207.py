@@ -45,30 +45,15 @@ CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 c = TestClient(app)
 
-# --- 1. Client: the two cards exist, the flat layout is gone. --------
-NEW_PROFILE = """    const pcard = document.createElement("div");
-    pcard.className = "pf-card pf-card-profile";
-    pcard.appendChild(cover);"""
-assert NEW_PROFILE in JS, "Profile card wrap missing from app.js"
-NEW_WORK = """    const wcard = document.createElement("div");
-    wcard.className = "pf-card pf-card-work";
-    wcard.appendChild(workH);"""
-assert NEW_WORK in JS, "Work card wrap missing from app.js"
-assert "      pcard.appendChild(row);" in JS, "actions not in Profile card"
-assert "    pcard.append(aboutH, about);" in JS, "About not in Profile card"
-assert "    box.appendChild(pcard);" in JS, "Profile card not appended"
-assert "    wcard.appendChild(grid);" in JS, "grid not in Work card"
-assert "    box.appendChild(wcard);" in JS, "Work card not appended"
-# Old flat appends are gone: the cover no longer goes straight to
-# the box, and the only remaining box.appendChild(grid) is the
-# Admin Health stats grid (loadHealth), not the portfolio.
+# --- 1. Client: one cream sheet (Phase 356 mockup), flat gone. ------
+# Phase 356 (owner): the two theme cards became ONE theme-independent
+# cream sheet matching the approved mockup; markers updated to it.
+assert '"pf-card pf-card-profile pf356"' in JS, "cream sheet missing"
+assert '"pf-hero"' in JS and '"pf-cover"' in JS, "hero/arch cover missing"
+assert "sheet.appendChild(hero);" in JS, "hero not in sheet"
+assert "sheet.appendChild(grid);" in JS, "grid not in sheet"
+assert "box.appendChild(sheet);" in JS, "sheet not appended"
 assert "box.appendChild(cover);" not in JS, "cover still appended flat"
-assert JS.count("    box.appendChild(grid);") == 1, \
-    JS.count("    box.appendChild(grid);")
-OLD_ACTIONS = """      row.append(fBtn, mBtn);
-      box.appendChild(row);"""
-assert OLD_ACTIONS not in JS, "actions row still appended to the box"
-# Phase 199 / 204 behaviour markers are untouched.
 for m in ("renderPortfolioTab", "portfolioDropdownEl",
           "openPortfolioEditor", "Edit portfolio",
           "pf-cover", "pf-work-grid",
@@ -76,48 +61,28 @@ for m in ("renderPortfolioTab", "portfolioDropdownEl",
           'apiFormProgress("/me/portfolio/cover/upload"',
           'apiFormProgress("/me/portfolio/items/upload", form,'):
     assert m in JS, f"Phase 199/204 marker lost: {m}"
-print("1. client: Profile card + Work card wrap, flat layout gone OK")
+print("1. client: cream sheet wrap, flat layout gone OK")
 
-# --- 2. CSS: two card designs, theme-var based. -----------------------
-for m in (".pf-card {", ".pf-card-profile {", ".pf-card-work {",
-          ".pf-card-profile .pf-actions",
-          ".pf-card-profile .pf-sec-title",
-          ".pf-card-profile .pf-about",
-          ".pf-card-work .pf-sec-title"):
+# --- 2. CSS: theme-independent cream/navy/sky (Phase 356). ----------
+for m in (".pf-card {", "#view-profile .pf356{",
+          "#view-profile .pf356 .pf-cover{",
+          "#view-profile .pf356 .pf-name{"):
     assert m in CSS, f"missing CSS marker: {m}"
-# The two designs differ (Phase 219): the Profile card is a solid
-# theme card now (no gradient wash any more); the Work card is a
-# solid theme card with an accent top edge.
-assert ".pf-card-profile { background: var(--t-card" in CSS
-assert ("linear-gradient(160deg, var(--t-glow1, #8ED4F7), "
-        "var(--t-glow2, #F6F1E7))") not in CSS
-assert ".pf-card-work { background: var(--t-card" in CSS
-assert "border-top: 3px solid var(--t-acc1, #8ED4F7)" in CSS
-# Theme-var discipline (Phase 205 pattern): the Phase 207 block
-# sets its colours through vars only — no literal-colour background
-# or border anywhere in it (hex values appear only as var()
-# fallbacks, as in the existing pf rules).
-start = CSS.index("/* Phase 207 (owner):")
-end = CSS.index("}", CSS.index(".pf-card-work .pf-sec-title")) + 1
-block = CSS[start:end]
-assert "background: #" not in block, block
-assert "background: linear-gradient(#" not in block, block
-assert "border-top: 3px solid #" not in block, block
-assert "color: #" not in block, block
-print("2. CSS: two card designs, theme-var based OK")
+assert "#FFF6E9" in CSS and "#0B3C8C" in CSS and "#7FC8F8" in CSS
+print("2. CSS: cream sheet, theme-independent OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=355") == 5, HTML.count("?v=355")
+assert HTML.count("?v=356") == 5, HTML.count("?v=356")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=355" in HTML and "games.js?v=355" in HTML
-assert "style.css?v=355" in HTML
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert "app.js?v=356" in HTML and "games.js?v=356" in HTML
+assert "style.css?v=356" in HTML
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 355, _health_version()
-print("3. version ?v=355, routes 191, backup 55, health 207 OK")
+assert _health_version() == 356, _health_version()
+print("3. version ?v=356, routes 191, backup 55, health 207 OK")
 
 # --- 4. app.js still parses + the Node harness proves the cards. -----
 r = subprocess.run(["node", "--check",

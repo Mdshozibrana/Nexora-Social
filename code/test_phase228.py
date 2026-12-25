@@ -107,7 +107,7 @@ print("1. games.js: Phase 228 pieces OK")
 
 
 # --- 2. CSS: the Phase 228 block (bounded slice). --------------------
-_b228 = CSS[CSS.index("Phase 228"):CSS.index("Phase 355 Portfolio")]
+_b228 = CSS[CSS.index("Phase 228"):CSS.index("Phase 356 Portfolio")]
 _b228 = _b228[:_b228.index("Phase 210: app PIN lock")]
 for _m in (".pl-mute { right: 12px; }", ".pl-topbtn { right: 60px; }",
            ".pl-mute .pl-spk-slash { display: none; }",
@@ -314,22 +314,22 @@ with TestClient(app) as c:
 
     # --- 4. version pins + routes + backup + health. ---
     html = c.get("/webapp/").text
-    assert html.count("?v=355") == 5, html.count("?v=355")
+    assert html.count("?v=356") == 5, html.count("?v=356")
     assert ("?v=27" + "0") not in html
-    assert "app.js?v=355" in html and "games.js?v=355" in html
-    assert "style.css?v=355" in html
+    assert "app.js?v=356" in html and "games.js?v=356" in html
+    assert "style.css?v=356" in html
     js = c.get("/webapp/app.js").text
-    assert js.count("?v=355") == 10, js.count("?v=355")
+    assert js.count("?v=356") == 10, js.count("?v=356")
     assert ("?v=27" + "0") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
     assert ("/?v=22" + "9") not in BOT
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 240, len(paths)
     assert "/games/plane-landing/score" in paths
     assert "/games/plane-landing/leaderboard" in paths
     assert len(main_mod._BACKUP_TABLES) == 69, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 355, main_mod._health_version()
+    assert main_mod._health_version() == 356, main_mod._health_version()
     print("4. version pins + routes + backup + health OK")
 
     # --- 5. Node harness: drive the plane game. ---
@@ -350,7 +350,7 @@ with TestClient(app) as c:
 
     # --- 6. served assets. ---
     html = c.get("/webapp/").text
-    assert html.count("?v=355") == 5
+    assert html.count("?v=356") == 5
     assert ("?v=27" + "0") not in html
     served_games = c.get("/webapp/games.js").text
     for _m in ("plane-landing", "Island Plane Landing", "pl-mute",

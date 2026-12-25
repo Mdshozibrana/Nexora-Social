@@ -4790,7 +4790,7 @@ def _portfolio_out(db, viewer_id, pf):
         "photo_file_id": owner.photo_file_id if owner else None,
         "is_verified": bool(owner) and _verified(owner),
         "about": pf.about or "",
-        "role": pf.role or "",
+        "role": (pf.role or "").replace("Markerter", "Marketer"),
         "cover_file_id": pf.cover_file_id,
         "enabled": bool(pf.enabled),
         "card_design": pf.card_design or "jalilian-gold",
@@ -4799,6 +4799,15 @@ def _portfolio_out(db, viewer_id, pf):
         "card_website": pf.card_website or "",
         "card_address": pf.card_address or "",
         "items": out_items,
+        # Phase 356: real stats for the mockup stat cards.
+        "followers": db.query(models.Follow).filter_by(
+            following_id=pf.user_id).count() + (
+            OFFICIAL_FOLLOWER_BASE if pf.user_id == OFFICIAL_ID else 0),
+        "following_count": db.query(models.Follow).filter_by(
+            follower_id=pf.user_id).count(),
+        "posts": db.query(models.Post).filter_by(
+            user_id=pf.user_id, is_deleted=False).filter(
+            models.Post.type != "repost").count(),
     }
 
 

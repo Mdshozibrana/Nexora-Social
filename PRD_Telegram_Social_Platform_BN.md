@@ -8346,3 +8346,25 @@ cards, sky-blue accents, mascot avatar).
   60, admin 25, app.js 679,888 B (112 headroom), shell 5x
   ?v=355, /health 200. Commit 1ca3acee. Owner phone check
   pending: Portfolio name one line, sections, Hire me.
+
+## Phase 356 — Portfolio matches approved mockup (owner Dec 25)
+- Owner complaint: shown mockup vs built 355 differed (full-width
+  hero, yellow theme washing the design). Rebuilt Portfolio ONLY
+  to the approved image: one theme-independent cream sheet
+  edge-to-edge (#FFF6E9/sky #7FC8F8/navy #0B3C8C, explicit
+  colours, no theme vars in the pf356 block), hero = name/role
+  left + arch photo right on sky blob with dot pattern, name
+  ONE line clamp(16px,4.8vw,26px) nowrap, location/@handle pill,
+  real selected-works pill, Share, Follow/Message (visitor),
+  ABOUT ME pill + About heading with sky underline, Services
+  chips (first navy), Selected Works 2-col white cards
+  (View All reveals >4), My Skills 2-col bars, 4 real stat
+  cards (works/followers/posts/following from DB), Hire Me
+  navy + chat circle (owner: Edit portfolio), visiting card.
+  No mockup fake claims (Top Rated, 120+, clients, awards,
+  skill %, Dhaka) — real data only. Role typo Markerter ->
+  Marketer corrected in portfolio output. ?v=356.
+- Rendered proof before deploy: real renderPortfolioTab + CSS
+  at 390px on yellow theme background and 1280px desktop
+  (~/workspace/nexora_designs/phase356_proof/shot390.png);
+  name full on one line, chips fit, icons render.

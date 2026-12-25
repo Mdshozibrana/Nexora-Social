@@ -15,7 +15,7 @@ The overlay itself stays for admins (still needed to verify the
 Phase 274 ghost fix; removal is a later phase). Detach, TOTP gate,
 fold, sidebar, ghost fix and all features untouched. Design unchanged.
 
-- 1. Versions ?v=355, routes 236, backup 69, health 355, size
+- 1. Versions ?v=356, routes 236, backup 69, health 356, size
    ceiling stays 640,000 (app.js ~636,000 B on disk), sprite 60.
    ?v=272 was never shipped (Phase 272 was an audit with no deploy).
 - 2. Admin-only gating (row gated on me.is_admin, overlay guard,
@@ -115,19 +115,19 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=355, routes 236, backup 69, health 355. --------
-assert HTML.count("?v=355") == 5, HTML.count("?v=355")
+# --- 1. Version pins: ?v=356, routes 236, backup 69, health 356. --------
+assert HTML.count("?v=356") == 5, HTML.count("?v=356")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=355") == 10, JS.count("?v=355")
+assert JS.count("?v=356") == 10, JS.count("?v=356")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=355" in HTML
-assert "style.css?v=355" in HTML
-assert _health_version() == 355, _health_version()
+assert "games.js?v=356" in HTML
+assert "style.css?v=356" in HTML
+assert _health_version() == 356, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert "/services" in paths
@@ -136,7 +136,7 @@ assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert len(JS) < 680000, len(JS)
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=355, routes 236, backup 69, health 355, sprite 60 OK")
+print("1. version ?v=356, routes 236, backup 69, health 356, sprite 60 OK")
 
 # --- 2. Diagnostics overlay markers (read-only, temporary). --------------
 # --- 2a. Nesting proof: the root cause, verified by PARSING. --------
@@ -275,7 +275,7 @@ assert JS.index('settingsHubRow("search", "Diagnostics",') > \
     JS.index('settingsHubRow("info", "About",')
 # CSS block (appended at EOF): bottom-docked, 46vh, z-index 120,
 # monospace, unslop weights <= 600 and 12px radii only.
-dcss = CSS[CSS.index("/* Phase 273: temporary diagnostics overlay"):CSS.index("Phase 355 Portfolio")]
+dcss = CSS[CSS.index("/* Phase 273: temporary diagnostics overlay"):CSS.index("Phase 356 Portfolio")]
 assert "#diag-panel { position: fixed;" in dcss
 assert "height: 46vh;" in dcss
 assert "z-index: 120;" in dcss
@@ -352,25 +352,25 @@ r = subprocess.run(
 assert r.returncode != 0, "harness must FAIL on pre-275 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 # D1b/D5d are NOT asserted here: the harness stub supplies the
-# script src ('app.js?v=355'), so settingsVersion() reads v275 even
+# script src ('app.js?v=356'), so settingsVersion() reads v275 even
 # on pre-275 files and those checks pass there. The version
 # discrimination is F1/F2/F3; the gating discrimination is S3/S4.
-assert "FAIL F1. shell 5x ?v=355, 0x ?v=354" in r.stdout, r.stdout
-assert "FAIL F2. app.js 10x ?v=355, 0x ?v=354" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=356, 0x ?v=354" in r.stdout, r.stdout
+assert "FAIL F2. app.js 10x ?v=356, 0x ?v=354" in r.stdout, r.stdout
 assert "FAIL S3. member hub has NO Diagnostics row (16 rows, rest intact)" in r.stdout, r.stdout
 assert "FAIL S4. diagOpenOverlay() no-ops for a member (no panel created)" in r.stdout, r.stdout
 print("4b. node harness fails on pre-275 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=355") == 5, html.count("?v=355")
+assert html.count("?v=356") == 5, html.count("?v=356")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'class="admin-ghost-guard"' in html
 assert 'inert aria-hidden="true" hidden' in html
 assert 'id="view-admin"' in html
 served_js = c.get("/webapp/app.js").text
-assert served_js.count("?v=355") == 10, served_js.count("?v=355")
+assert served_js.count("?v=356") == 10, served_js.count("?v=356")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "function diagCollect() {" in served_js

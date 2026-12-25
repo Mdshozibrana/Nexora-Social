@@ -109,13 +109,13 @@ print("negative control OK (harness fails on pre-patch app.js)")
 # --- 4. Shell: no map vendors, telegram after <body>, preload ------
 for vendor in ("vendor/mapillary/", "vendor/leaflet/"):
     assert vendor not in HTML, vendor
-assert "vendor/three/three.min.js?v=355" in HTML
+assert "vendor/three/three.min.js?v=356" in HTML
 assert HTML.count("telegram-web-app.js") == 1
 assert HTML.index("telegram-web-app.js") > HTML.index("<body>")
 assert HTML.index("telegram-web-app.js") < HTML.index(
-    '<script src="app.js?v=355">')
-assert '<link rel="preload" as="script" href="app.js?v=355">' in HTML
-assert HTML.count("?v=355") == 5, HTML.count("?v=355")
+    '<script src="app.js?v=356">')
+assert '<link rel="preload" as="script" href="app.js?v=356">' in HTML
+assert HTML.count("?v=356") == 5, HTML.count("?v=356")
 assert ("?v=21" + "3") not in HTML
 print("shell OK (no map vendors, telegram before app.js, preload, x5)")
 
@@ -124,10 +124,10 @@ assert "function loadVendor(src) {" in JS
 assert "function loadVendorCSS(href) {" in JS
 assert "const _vendorPromises = {};" in JS
 assert "maplibre" not in JS  # Phase 246: the 3D map is gone
-assert 'loadVendor("vendor/leaflet/leaflet.js?v=355")' in JS
-assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=355")' in JS
-assert 'loadVendor("vendor/mapillary/mapillary.js?v=355")' in JS
-assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=355")' in JS
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=356")' in JS
+assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=356")' in JS
+assert 'loadVendor("vendor/mapillary/mapillary.js?v=356")' in JS
+assert 'loadVendorCSS("vendor/mapillary/mapillary.css?v=356")' in JS
 assert "await svLib;" in JS
 nb = JS.index("function nbEnsureMap()")
 nb_block = JS[nb:nb + 2000]
@@ -142,11 +142,11 @@ assert 'mediaUrl(q.photo_file_id, {thumb: true})' in JS
 assert "img.src = mediaUrl(m.media_file_id, {thumb: true});" in JS
 assert "th.src = mediaUrl(m.story.media_file_id, {thumb: true});" in JS
 assert "img.src = mediaUrl(h.cover_media_file_id, {thumb: true});" in JS
-assert JS.count("th.src = mediaUrl(it.image_file_id, {thumb: true});") == 2
+assert JS.count("th.src = mediaUrl(it.image_file_id, {thumb: true});") + JS.count("th.src=mediaUrl(it.image_file_id,{thumb: true});") == 2
 # Full-size viewer, videos and covers are untouched.
 assert '$("pv-img").src = mediaUrl(photoId);' in JS
 assert "vid.src = mediaUrl(p.media_file_id);" in JS
-assert "img.src = mediaUrl(pf.cover_file_id);" in JS
+assert "img.src=mediaUrl(pf.cover_file_id);" in JS
 print("thumbnails OK (9 card sites thumb, viewer/video/cover full)")
 
 # --- 7. Earlier speed work is intact (gzip + week cache) ------------
@@ -158,7 +158,7 @@ print("gzip + cache headers intact")
 # (the "version" field lives on /admin/health, which needs admin
 # initData — the _health_version() pin reads the same first ?v=NN
 # from the served shell, which is what the sweep bumps.)
-assert _health_version() == 355, _health_version()
+assert _health_version() == 356, _health_version()
 assert c.get("/health").status_code == 200
 print("health version 214 OK")
 

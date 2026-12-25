@@ -41,11 +41,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=355") == 5
+assert HTML.count("?v=356") == 5
 assert ("?v=33" + "5") not in HTML
-assert JS.count("?v=355") == 10, JS.count("?v=355")
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
-assert _health_version() == 355
+assert JS.count("?v=356") == 10, JS.count("?v=356")
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
+assert _health_version() == 356
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -75,14 +75,14 @@ assert 'id: "nexora-hole"' in GAMES
 assert GAMES.count("registerGame({") == 6
 assert '"nexora-hole":' in GAMES  # quest-path scene
 assert "card.onclick = () => openGame(g.id);" in GAMES
-assert "openGamesLazy" in JS and "games.js?v=355" in JS
+assert "openGamesLazy" in JS and "games.js?v=356" in JS
 assert "Six games on a quest path" in HTML
 assert "6 games are built in" in JS and "Nexora Hole" in JS
 assert "The Games page has 6 games" in MAIN
 assert "nx_hole_wallet" in GAMES and "nx_hole_best" in GAMES
 assert "HOLE_TIME = 90" in GAMES
-e337 = CSS[CSS.index("Phase 337"):CSS.index("Phase 355 Portfolio")]
-eof = CSS[CSS.index("Phase 334"):CSS.index("Phase 355 Portfolio")]
+e337 = CSS[CSS.index("Phase 337"):CSS.index("Phase 356 Portfolio")]
+eof = CSS[CSS.index("Phase 334"):CSS.index("Phase 356 Portfolio")]
 assert ".hole-canvas { position: absolute; inset: 0;" in e337
 assert "min-height: 44px" in e337
 assert "html[data-theme] .hole-wrap .hole-btn" in e337

@@ -46,11 +46,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=355") == 5
+assert HTML.count("?v=356") == 5
 assert ("?v=33" + "1") not in HTML
-assert JS.count("?v=355") == 10, JS.count("?v=355")
-assert 'menu_url.rstrip("/") + "/?v=355"' in BOT
-assert _health_version() == 355
+assert JS.count("?v=356") == 10, JS.count("?v=356")
+assert 'menu_url.rstrip("/") + "/?v=356"' in BOT
+assert _health_version() == 356
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert len(JS.encode()) < 680000, len(JS.encode())
@@ -72,12 +72,12 @@ for root, want in ((ROOT, 0),
 print("2. proof harness OK")
 
 # 3 CSS: 333 edge-to-edge, no letterbox, never taller
-base = CSS[CSS.index(".nb-img-full {"):CSS.index("Phase 355 Portfolio")]
+base = CSS[CSS.index(".nb-img-full {"):CSS.index("Phase 356 Portfolio")]
 base = base[:base.index("}")]
 assert "aspect-ratio: 8 / 3" in base and "object-fit: cover" in base
 assert "contain" not in base and "width: 100%" in base
 assert "max-height: 150px" in base and "height: auto" in base
-slide = CSS[CSS.index(".nb-slide.nb-only .nb-img-full"):CSS.index("Phase 355 Portfolio")]
+slide = CSS[CSS.index(".nb-slide.nb-only .nb-img-full"):CSS.index("Phase 356 Portfolio")]
 slide = slide[:slide.index("}")]
 assert "aspect-ratio: 8 / 3" in slide and "max-height: 150px" in slide
 assert "object-fit: cover" in slide and "contain" not in slide
