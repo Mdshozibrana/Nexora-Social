@@ -8368,3 +8368,11 @@ cards, sky-blue accents, mascot avatar).
   at 390px on yellow theme background and 1280px desktop
   (~/workspace/nexora_designs/phase356_proof/shot390.png);
   name full on one line, chips fit, icons render.
+- Live verification Phase 356: regression 343/343 (full run
+  337/343, runtime restart mid-run resumed from .ok; 6 pin
+  re-pins 214/216/222/273/274/275 re-run green standalone),
+  routes 240, backup 69, sprite 60, admin 25, app.js
+  679,970 B (30 headroom), shell 5x ?v=356, /health 200,
+  served style.css carries pf356 block. Commit 2f9e4339.
+  Owner phone check pending: Portfolio vs mockup, name one
+  line, cream sheet on his yellow theme.
