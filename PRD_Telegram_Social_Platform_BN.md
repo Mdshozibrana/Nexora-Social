@@ -8482,3 +8482,24 @@ cards, sky-blue accents, mascot avatar).
   /health 200, live app.js carries RX360. Commit a207f0fd.
   Owner phone check pending: long-press a post/comment heart,
   pick a reaction.
+
+## Phase 361 — Retention psychology (owner: "এসব করো", Dec 26)
+- Streak freeze/repair (ethical, limited): one missed check-in
+  day is bridged automatically on the next claim when a real
+  streak stood before it and no freeze was used in 30 days.
+  Freeze row is DailyClaim task_key "checkin-freeze" (no new
+  table); the frozen day earns no points and does not count
+  toward the streak number. Tasks UI shows "freeze ready";
+  claim response carries streak_frozen + streak.
+- Following presence: coarse bucket only (active_now <=10m,
+  active_today <=24h) from real last_seen_at, shown only to
+  members who follow that person (or themself) in /me/following
+  and follow lists; never an exact time, never to strangers.
+  People list shows "Active now / Active today".
+- Fast first comment: followed author's fresh (<=2h)
+  zero-comment post gets +15 in personalized Explore; new post
+  sends an in-app "be the first to comment" heads-up to
+  recently-active (7d) followers, capped 50, pref-gated by the
+  follows toggle, blocked excluded, official excluded. No fake
+  engagement is created.
+- ?v=361, routes 240, backup 69, sprite 60, admin 25.

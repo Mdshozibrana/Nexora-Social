@@ -13,7 +13,7 @@ preserved with no cropping. Tap still opens the full photo
 reactions and voice bubbles unchanged; Feed/Design/Videos image
 sizing untouched (.bubble-photo is DM-only, assigned once in
 buildChatBubble).
-1. Versions ?v=360, routes 236, backup 69, health 357, size
+1. Versions ?v=361, routes 236, backup 69, health 357, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: CSS cap present, tap handler wired, neighbours
    intact, bubble-photo assigned exactly once.
@@ -97,16 +97,16 @@ def H(uid, name):
 ALICE = H(701, "Alice")
 BOB = H(702, "Bob")
 
-# --- 1. Version pins: ?v=360, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=360") == 5, HTML.count("?v=360")
+# --- 1. Version pins: ?v=361, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=361") == 5, HTML.count("?v=361")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=360") == 12, JS.count("?v=360")
+assert JS.count("?v=361") == 12, JS.count("?v=361")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=360"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=361"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=360" in HTML
-assert "style.css?v=360" in HTML
-assert _health_version() == 360, _health_version()
+assert "games.js?v=361" in HTML
+assert "style.css?v=361" in HTML
+assert _health_version() == 361, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 for p in ("/messages/{uid}", "/messages/{uid}/upload",
@@ -118,7 +118,7 @@ assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 25, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=360, routes 236, backup 69, health 357, sprite 60, "
+print("1. version ?v=361, routes 236, backup 69, health 357, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: cap present, tap wired, neighbours intact. --------------
@@ -236,17 +236,17 @@ r = subprocess.run(
 assert r.returncode != 0, "harness must FAIL on pre-289 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. .bubble-photo capped" in r.stdout, r.stdout
-assert "FAIL V1. shell 5x ?v=360" in r.stdout, r.stdout
+assert "FAIL V1. shell 5x ?v=361" in r.stdout, r.stdout
 print("4b. node harness fails on pre-289 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=360") == 5, html.count("?v=360")
+assert html.count("?v=361") == 5, html.count("?v=361")
 assert ("?v=30" + "6") not in html
 served_css = c.get("/webapp/style.css").text
 assert "max-height: 300px" in served_css
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=360") == 12, served_js.count("?v=360")
+assert served_js.count("?v=361") == 12, served_js.count("?v=361")
 assert ("?v=30" + "6") not in served_js
 assert 'img.className = "bubble-photo";' in served_js
 print("5. served shell + style.css + app.js carry the markers OK")

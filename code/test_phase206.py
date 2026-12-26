@@ -235,7 +235,7 @@ assert '"post_id": n.post_id' in MAIN, "API does not return post_id"
 # post-carrying type is routed by the same post_id rule, and no
 # person-targeting record smuggles a post_id in. (Chunk scan: each
 # record() call fits in 400 chars; the type is its 3rd argument.)
-POST_TYPES = {"like", "comment", "reply", "repost", "mention",
+POST_TYPES = {"new_post", "like", "comment", "reply", "repost", "mention",
               "share", "post_live"}
 for _src in (MAIN, SERVICES):
     for m2 in re.finditer(r"notify\.record\(", _src):
@@ -247,17 +247,17 @@ for _src in (MAIN, SERVICES):
 print("3. API returns post_id; record() post_id inventory clean OK")
 
 # --- 4. Version pins + routes + backup + health. -----------------------
-assert HTML.count("?v=360") == 5, HTML.count("?v=360")
+assert HTML.count("?v=361") == 5, HTML.count("?v=361")
 assert "?v=20" + "7" not in HTML
-assert "app.js?v=360" in HTML and "games.js?v=360" in HTML
-assert "style.css?v=360" in HTML
-assert 'menu_url.rstrip("/") + "/?v=360"' in BOT
+assert "app.js?v=361" in HTML and "games.js?v=361" in HTML
+assert "style.css?v=361" in HTML
+assert 'menu_url.rstrip("/") + "/?v=361"' in BOT
 assert ("/?v=20" + "7") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
-assert _health_version() == 360, _health_version()
-print("4. version ?v=360, routes 191, backup 55, health 206 OK")
+assert _health_version() == 361, _health_version()
+print("4. version ?v=361, routes 191, backup 55, health 206 OK")
 
 # --- 5. app.js still parses + the Node harness proves the tap routing. -
 r = subprocess.run(["node", "--check",

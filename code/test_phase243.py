@@ -43,11 +43,11 @@ padding 2/6, search white wash, foot margin-top 14 + padding
 10/8/4, foot name weight over 600; mascot button shadow, bubble
 radius 14 + padding 10/30/10/12 + heavy shadow. New symbol
 ic-log-out — sprite 60 -> 61.
-1. Versions ?v=360, routes 236, backup 69, health 357, size ceiling.
+1. Versions ?v=361, routes 236, backup 69, health 357, size ceiling.
 2. Shell: sidebar items are line icons, Blood/Skills stay, sprite 60.
 3. Client JS: composer statuses plain, attach chip + reelCard +
    Tip / Insights / follow-list titles are icons, mascot tips plain,
-   vendor URLs ?v=360.
+   vendor URLs ?v=361.
 4. CSS 243 block: no wash/pills/heavy weights, key rules; old
    Phase 143/150/221 rules byte-identical; kept items stay.
 5. Live composer probe: draft save/list/delete + schedule
@@ -153,21 +153,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=360, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=360") == 5, HTML.count("?v=360")
+# --- 1. Version pins: ?v=361, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=361") == 5, HTML.count("?v=361")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=360") == 12, JS.count("?v=360")
+assert JS.count("?v=361") == 12, JS.count("?v=361")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=360"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=361"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=360" in HTML
-assert "style.css?v=360" in HTML
-assert _health_version() == 360, _health_version()
+assert "games.js?v=361" in HTML
+assert "style.css?v=361" in HTML
+assert _health_version() == 361, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
-print("1. version ?v=360, routes 236, backup 69, health 357, size OK")
+print("1. version ?v=361, routes 236, backup 69, health 357, size OK")
 
 # --- 2. Shell: sidebar items are line icons, sprite 60. ------------------
 _gb = HTML[HTML.index('<aside id="glassbar">'):HTML.index("</aside>", HTML.index('<aside id="glassbar">'))]
@@ -310,10 +310,10 @@ assert '    "The rail on the right is for liking and commenting — tap ❤️ o
 assert '"Tap 🤝 Connect on a card — the member is notified and a DM opens to arrange the swap.",' in JS
 # Vendor URLs ride the new version (4: Leaflet x2, Mapillary x2);
 # vendor loading itself is untouched (214).
-for _u in ("vendor/leaflet/leaflet.js?v=360",
-           "vendor/leaflet/leaflet.css?v=360",
-           "vendor/mapillary/mapillary.js?v=360",
-           "vendor/mapillary/mapillary.css?v=360"):
+for _u in ("vendor/leaflet/leaflet.js?v=361",
+           "vendor/leaflet/leaflet.css?v=361",
+           "vendor/mapillary/mapillary.js?v=361",
+           "vendor/mapillary/mapillary.css?v=361"):
     assert _u in JS, _u
 print("3. client statuses plain, chips/rails/sheets are icons OK")
 
@@ -482,7 +482,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the composer strings. -------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=360") == 5, html.count("?v=360")
+assert html.count("?v=361") == 5, html.count("?v=361")
 assert ("?v=27" + "0") not in html
 assert '<use href="#ic-log-out"/></svg></span><span class="gb-label">Log out</span></button>' in html
 assert '<use href="#ic-search"/></svg></span><span class="gb-label">Search pages</span></button>' in html
@@ -500,7 +500,7 @@ for marker in ('    rxPaint(likeBtn, p, false);',
                '  title.innerHTML = kind === "followers" ? icon("users") + " Followers"',
                'composerStatus("Write something first, then save it as a draft");',
                'composerStatus("Draft saved ✓ — find it under My drafts in Settings.");',
-               "vendor/mapillary/mapillary.js?v=360"):
+               "vendor/mapillary/mapillary.js?v=361"):
     assert marker in served_js, marker
 for gone in ('    likeBtn.textContent = p.liked ? "❤️" : "🤍";',
              '  cBtn.textContent = "💬";',

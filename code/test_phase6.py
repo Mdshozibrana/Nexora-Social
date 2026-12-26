@@ -64,7 +64,7 @@ with TestClient(app) as c:
     r = c.post("/me/tasks/nope/claim", headers=CAROL)
     assert r.status_code == 404
     r = c.post("/me/tasks/checkin/claim", headers=CAROL)
-    assert r.json() == {"ok": True, "points_awarded": 20, "balance": 20}, r.json()
+    assert r.json() == {"ok": True, "points_awarded": 20, "balance": 20, "streak_frozen": False, "streak": 1}, r.json()
     r = c.post("/me/tasks/checkin/claim", headers=CAROL)
     assert r.status_code == 400, "second check-in claim must be refused"
     t = {x["key"]: x for x in c.get("/me/tasks", headers=CAROL).json()["tasks"]}

@@ -1772,6 +1772,12 @@ def _personalized_feed(db, q, user, cursor, type_, hidden, muted,
         if src.user_id != uid:
             if src.user_id in sig["followed"]:
                 s += 25.0
+                # Phase 361 first-comment window: a followed
+                # author's fresh post with no comments yet gets a
+                # temporary boost so the first real comment can
+                # land fast. No fake engagement is created.
+                if age_h <= 2.0 and not (src.comment_count or 0):
+                    s += 15.0
             s += min(20.0, 3.0 * sig["author"].get(src.user_id, 0))
             if src.category and src.category != "General":
                 s += min(15.0, 2.0 * sig["category"].get(
@@ -2662,9 +2668,36 @@ async def create_post(body: PostIn,
             db, uid, "mention",
             f"📣 @{user.username or user.first_name} mentioned you "
             f"in a post: {(body.caption or '')[:80]}")
+    # Phase 361 first-comment reach: in-app heads-up to recently
+    # active followers (capped, pref-gated, no bot spam) so a
+    # real first comment can arrive while the post is fresh.
+    if user.telegram_id != OFFICIAL_ID:
+        _notify_followers361(db, user, post)
     out = post_dict(db, post, viewer_id=user.telegram_id)
     _dedupe_put(user.telegram_id, x_upload_id, 200, out)
     return out
+
+
+def _notify_followers361(db, author, post):
+    since = datetime.utcnow() - timedelta(days=7)
+    rows = db.query(models.User).join(
+        models.Follow,
+        models.Follow.follower_id == models.User.telegram_id).filter(
+        models.Follow.following_id == author.telegram_id,
+        models.User.last_seen_at >= since,
+        models.User.telegram_id != author.telegram_id,
+    ).order_by(models.User.last_seen_at.desc()).limit(50).all()
+    hidden = _block_related_ids(db, author.telegram_id)
+    n = 0
+    for f in rows:
+        if f.telegram_id in hidden:
+            continue
+        notify.record(db, f.telegram_id, "new_post",
+                      actor_id=author.telegram_id, post_id=post.id,
+                      text=f"{author.first_name} posted — be the "
+                           f"first to comment.")
+        n += 1
+    return n
 
 
 def _screen_file_id(kind, file_id):
@@ -5168,6 +5201,21 @@ def reorder_portfolio_items(body: PortfolioReorderIn,
     return {"reordered": True, "count": len(ids)}
 
 
+def _presence361(u):
+    """Phase 361: coarse, privacy-safe presence bucket from the
+    real last_seen_at — never an exact time. Only shown to
+    members who follow this person (see callers)."""
+    seen = getattr(u, "last_seen_at", None)
+    if not seen:
+        return None
+    age = (datetime.utcnow() - seen).total_seconds()
+    if age <= 600:
+        return "active_now"
+    if age <= 86400:
+        return "active_today"
+    return None
+
+
 @app.get("/me/following")
 def my_following(user: models.User = Depends(current_user),
                  db: Session = Depends(get_db)):
@@ -5181,6 +5229,7 @@ def my_following(user: models.User = Depends(current_user),
         "telegram_id": u.telegram_id, "first_name": u.first_name,
         "username": u.username, "is_verified": _verified(u),
         "photo_file_id": u.photo_file_id,
+        "presence": _presence361(u),
     } for u in rows]}
 
 
@@ -5211,9 +5260,13 @@ def _follow_list_user(db, viewer_id, u):
             "username": u.username, "is_verified": _verified(u),
             "verified": _verified(u),
             "photo_file_id": u.photo_file_id,
-            "following": db.query(models.Follow).filter_by(
+            "following": (foll := db.query(models.Follow).filter_by(
                 follower_id=viewer_id,
-                following_id=u.telegram_id).first() is not None,
+                following_id=u.telegram_id).first() is not None),
+            # Phase 361: presence only for people the viewer
+            # follows (or themself) — never for strangers.
+            "presence": _presence361(u) if (
+                foll or u.telegram_id == viewer_id) else None,
             "is_self": u.telegram_id == viewer_id}
 
 
@@ -7667,12 +7720,26 @@ def _task_progress(db, user_id, task, day, day_start, claimed):
     return 0
 
 
+def _freeze361_used(db, user_id, today):
+    """Phase 361: freeze rows in the last 30 Dhaka days."""
+    from datetime import date as _d
+    start = (_d.fromisoformat(today) - timedelta(days=29)).isoformat()
+    return db.query(models.DailyClaim).filter(
+        models.DailyClaim.user_id == user_id,
+        models.DailyClaim.task_key == "checkin-freeze",
+        models.DailyClaim.day >= start,
+        models.DailyClaim.day <= today).count()
+
+
 def _checkin_streak(db, user_id):
     """Consecutive days with a check-in claim, ending today (or yesterday
     if today is not claimed yet — the streak is still alive until the day
-    ends). One missed day breaks it: the count simply stops there."""
+    ends). Phase 361: a freeze row bridges ONE missed day without
+    counting as a check-in day (no points, max 1 per 30 days)."""
     days = {r[0] for r in db.query(models.DailyClaim.day).filter_by(
         user_id=user_id, task_key="checkin").all()}
+    frozen = {r[0] for r in db.query(models.DailyClaim.day).filter_by(
+        user_id=user_id, task_key="checkin-freeze").all()}
     # Phase 180 (audit M22): the streak walks Dhaka dates, so a
     # 05:00-Dhaka Monday + 07:00-Dhaka Tuesday check-in keeps the
     # streak (UTC saw Sun 23:00 + Tue 01:00 and reset it).
@@ -7680,8 +7747,13 @@ def _checkin_streak(db, user_id):
     if cur.isoformat() not in days:
         cur -= timedelta(days=1)
     streak = 0
-    while cur.isoformat() in days:
-        streak += 1
+    while True:
+        if cur.isoformat() in days:
+            streak += 1
+        elif cur.isoformat() in frozen and streak:
+            pass  # bridged miss: streak survives, day not counted
+        else:
+            break
         cur -= timedelta(days=1)
     return streak
 
@@ -7812,6 +7884,9 @@ def _task_state(db, user, task):
     }
     if task["metric"] == "checkin":
         state["streak"] = _checkin_streak(db, user.telegram_id)
+        # Phase 361: one ethical freeze per 30 days.
+        state["freeze_available"] = _freeze361_used(
+            db, user.telegram_id, day) == 0
     return state
 
 
@@ -7833,6 +7908,22 @@ def claim_task(key: str, user: models.User = Depends(current_user),
     if not state["claimable"]:
         raise HTTPException(400, "Task not completed yet")
     day, _ = _today()
+    froze = False
+    if key == "checkin":
+        # Phase 361 repair: exactly one missed day (yesterday),
+        # a real streak before it, and no freeze in 30 days ->
+        # bridge yesterday with a freeze row (no points for it).
+        from datetime import date as _d
+        yday = (_d.fromisoformat(day) - timedelta(days=1)).isoformat()
+        before = (_d.fromisoformat(day) - timedelta(days=2)).isoformat()
+        have = {r[0] for r in db.query(models.DailyClaim.day).filter_by(
+            user_id=user.telegram_id, task_key="checkin").all()}
+        if (yday not in have and before in have
+                and _freeze361_used(db, user.telegram_id, day) == 0):
+            db.add(models.DailyClaim(
+                user_id=user.telegram_id, task_key="checkin-freeze",
+                day=yday))
+            froze = True
     try:
         db.add(models.DailyClaim(user_id=user.telegram_id, task_key=key,
                                  day=day))
@@ -7846,7 +7937,10 @@ def claim_task(key: str, user: models.User = Depends(current_user),
         raise HTTPException(400, "Already claimed today")
     db.refresh(user)
     return {"ok": True, "points_awarded": task["points"],
-            "balance": user.points_balance}
+            "balance": user.points_balance,
+            "streak_frozen": froze,
+            "streak": _checkin_streak(db, user.telegram_id)
+            if key == "checkin" else None}
 
 
 # Phase 346: Daily Challenge — ONE challenge per day, same for

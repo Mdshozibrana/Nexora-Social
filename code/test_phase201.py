@@ -147,12 +147,12 @@ assert "museum_items" not in RLS
 print("3. museum_items retained (backup compat) OK")
 
 # --- 4. Version. ----------------------------------------------------------
-assert HTML.count("?v=360") == 5, HTML.count("?v=360")
+assert HTML.count("?v=361") == 5, HTML.count("?v=361")
 assert "?v=20" + "3" not in HTML
-assert "app.js?v=360" in HTML and "games.js?v=360" in HTML
-assert 'menu_url.rstrip("/") + "/?v=360"' in BOT
+assert "app.js?v=361" in HTML and "games.js?v=361" in HTML
+assert 'menu_url.rstrip("/") + "/?v=361"' in BOT
 assert ("/?v=20" + "2") not in BOT
-print("4. version ?v=360 OK")
+print("4. version ?v=361 OK")
 
 # --- 5. app.js still parses. ----------------------------------------------
 r = subprocess.run(["node", "--check",

@@ -36,6 +36,8 @@ NOTIF_TYPE_MAP = {
     "skill_connect": "skills",
     # Phase 170: @mentions (10th toggle).
     "mention": "mention",
+    # Phase 361: new-post heads-up rides the follows toggle.
+    "new_post": "follows",
 }
 
 

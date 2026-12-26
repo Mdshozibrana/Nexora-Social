@@ -14,7 +14,7 @@ invented samples — never built as data. Route count 231 -> 232.
 Ceiling stays 680,000 (re-based in 282; app.js 656,580 B).
 
 Checks:
-- 1. Version pins: ?v=360, routes 236, backup 69, health 357,
+- 1. Version pins: ?v=361, routes 236, backup 69, health 357,
    app.js < 680,000 (bytes AND chars), sprite 60.
 - 2. 284 code markers: profile card + real stats + QR card + link
    pill + Download/Share + card download + share; server qr-card
@@ -151,19 +151,19 @@ def _close_to(px, rgb, tol=30):
     return all(abs(int(a) - int(b)) <= tol for a, b in zip(px, rgb))
 
 
-# --- 1. Version pins: ?v=360, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=360") == 5, HTML.count("?v=360")
+# --- 1. Version pins: ?v=361, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=361") == 5, HTML.count("?v=361")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=360") == 12, JS.count("?v=360")
+assert JS.count("?v=361") == 12, JS.count("?v=361")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=360"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=361"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=360" in HTML
-assert "style.css?v=360" in HTML
-assert _health_version() == 360, _health_version()
+assert "games.js?v=361" in HTML
+assert "style.css?v=361" in HTML
+assert _health_version() == 361, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert "/services" in paths
@@ -174,7 +174,7 @@ assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=360, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=361, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2a. QR client markers: profile card + real stats + QR card + pill. ---
 QR_START = JS.index("async function loadMyQr() {")
@@ -509,7 +509,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-284 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=360" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=361" in r.stdout, r.stdout
 assert "FAIL Q1. loadMyQrInto renders" in r.stdout, r.stdout
 assert "FAIL Q2. client markers" in r.stdout, r.stdout
 assert "FAIL Q3. CSS rules" in r.stdout, r.stdout
@@ -518,13 +518,13 @@ print("4b. node harness fails on pre-284 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=360") == 5, html.count("?v=360")
+assert html.count("?v=361") == 5, html.count("?v=361")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-qr"' in html
 assert 'id="qr-box"' in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=360") == 12, served_js.count("?v=360")
+assert served_js.count("?v=361") == 12, served_js.count("?v=361")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "qr-profile-card" in served_js
@@ -579,7 +579,7 @@ served_games = c.get("/webapp/games.js").text
 assert "const GQP_SCENES = {" in served_games
 assert 'sc.className = "gqp-scene";' in served_games
 assert "card.append(ic, nm, ds, pl, sc);" in served_games
-assert "games.js?v=360" in html
+assert "games.js?v=361" in html
 assert '<div class="gqp-map">' in html
 assert "gqp-mascot-spot" in html
 assert ".gqp-mascot-spot" in served_css
