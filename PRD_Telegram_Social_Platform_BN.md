@@ -8503,3 +8503,9 @@ cards, sky-blue accents, mascot avatar).
   follows toggle, blocked excluded, official excluded. No fake
   engagement is created.
 - ?v=361, routes 240, backup 69, sprite 60, admin 25.
+- Live verification Phase 361: regression 348/348 (full run
+  342/348; 6 pin/harness re-pins re-run green), routes 240,
+  backup 69, sprite 60, admin 25, app.js 577,785 B, shell
+  5x ?v=361, /health 200, live app.js carries RT361.
+  Commit 3552c713. Owner phone check pending: Tasks freeze
+  note, People Active now, new post first-comment heads-up.
