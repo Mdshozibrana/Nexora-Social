@@ -8475,4 +8475,10 @@ cards, sky-blue accents, mascot avatar).
   opens a cream/sky picker (44px targets) on feed cards,
   reels and comments; button shows my emoji or top reactions
   + total. English UI, bot theme.
-- ?v=360. Live verification pending.
+- ?v=360. Live verification Phase 360: regression 347/347
+  (full run interrupted by runtime restart at 259, resumed;
+  pin/harness re-pins re-run green), routes 240, backup 69,
+  sprite 60, admin 25, app.js 577,328 B, shell 5x ?v=360,
+  /health 200, live app.js carries RX360. Commit a207f0fd.
+  Owner phone check pending: long-press a post/comment heart,
+  pick a reaction.
