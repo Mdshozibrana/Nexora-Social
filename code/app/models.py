@@ -128,6 +128,9 @@ class Like(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     post_id = Column(Integer, ForeignKey("posts.id"), index=True)
     user_id = Column(BigInteger, ForeignKey("users.telegram_id"))
+    # Phase 360: reaction kind (love/like/haha/wow/sad/angry);
+    # pre-360 hearts read love via the column default.
+    reaction = Column(String(16), default="love")
     created_at = Column(DateTime, default=datetime.utcnow)
     __table_args__ = (UniqueConstraint("post_id", "user_id"),)
 
@@ -198,6 +201,7 @@ class CommentLike(Base):
     id = Column(Integer, primary_key=True, autoincrement=True)
     comment_id = Column(Integer, ForeignKey("comments.id"), index=True)
     user_id = Column(BigInteger, ForeignKey("users.telegram_id"))
+    reaction = Column(String(16), default="love")  # Phase 360
     created_at = Column(DateTime, default=datetime.utcnow)
     __table_args__ = (UniqueConstraint("comment_id", "user_id"),)
 

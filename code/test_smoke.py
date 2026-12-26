@@ -130,11 +130,11 @@ with TestClient(app) as c:
 
     # Like toggle by Carol, then a like by Alice.
     r = c.post(f"/posts/{pid1}/like", headers=H3); assert r.status_code == 200, r.text
-    assert r.json() == {"liked": True, "like_count": 1}, r.json()
+    assert r.json() == {"liked": True, "like_count": 1, "my_reaction": "love", "reactions": {"love": 1}}, r.json()
     r = c.post(f"/posts/{pid1}/like", headers=H3)
-    assert r.json() == {"liked": False, "like_count": 0}, r.json()
+    assert r.json() == {"liked": False, "like_count": 0, "my_reaction": None, "reactions": {}}, r.json()
     r = c.post(f"/posts/{pid1}/like", headers=H1)
-    assert r.json() == {"liked": True, "like_count": 1}, r.json()
+    assert r.json() == {"liked": True, "like_count": 1, "my_reaction": "love", "reactions": {"love": 1}}, r.json()
     print("like toggle on/off with counts: OK")
 
     # Comments: add two, list them back chronologically with author names.

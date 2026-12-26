@@ -64,7 +64,7 @@ with TestClient(app) as c:
     pid = post["id"]
 
     c.post(f"/posts/{pid}/like", headers=HB)
-    assert len(SENT) == 1 and SENT[0][0] == 111 and "liked" in SENT[0][1], SENT
+    assert len(SENT) == 1 and SENT[0][0] == 111 and "reacted" in SENT[0][1], SENT
     c.post(f"/posts/{pid}/like", headers=HB)  # unlike: silent
     assert len(SENT) == 1
     c.post(f"/posts/{pid}/comments", headers=HB, json={"text": "Nice!"})

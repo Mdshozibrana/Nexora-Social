@@ -324,6 +324,16 @@ def _migrate():
             if name not in pf_cols:
                 conn.execute(text(
                     f"ALTER TABLE portfolios ADD COLUMN {name} {ddl}"))
+    # Phase 360: reaction kind on likes + comment_likes.
+    # VARCHAR with a 'love' default — Postgres- and SQLite-legal;
+    # every pre-360 heart reads as a love reaction.
+    for _tbl in ("likes", "comment_likes"):
+        _cols = {c["name"] for c in inspect(engine).get_columns(_tbl)}
+        if "reaction" not in _cols:
+            with engine.begin() as conn:
+                conn.execute(text(
+                    f"ALTER TABLE {_tbl} ADD COLUMN "
+                    "reaction VARCHAR(16) DEFAULT 'love'"))
     # Phase 330: app_settings.value was VARCHAR(256); the
     # nb_banners JSON passes that at banner 2 (270 chars) and
     # Postgres raised StringDataRightTruncation -> generic
@@ -2224,8 +2234,30 @@ def _comment_mention_list(db, cm):
     return out
 
 
+# Phase 360: Reactions — one row per member per post/comment,
+# kind stored on the like row. Tap = love toggle (as before);
+# long-press picks another kind; picking the same kind removes.
+REACTIONS = {"love": "\u2764\ufe0f", "like": "\U0001F44D",
+             "haha": "\U0001F602", "wow": "\U0001F62E",
+             "sad": "\U0001F622", "angry": "\U0001F621"}
+
+
+def _reaction_counts(db, model, fk, ids):
+    out = {}
+    if not ids:
+        return out
+    rows = db.query(getattr(model, fk), model.reaction,
+                    func.count()).filter(
+        getattr(model, fk).in_(ids)).group_by(
+        getattr(model, fk), model.reaction).all()
+    for oid, kind, n in rows:
+        out.setdefault(oid, {})[kind or "love"] = n
+    return out
+
+
 def post_dict(db, p, liked=False, saved=False, views=None,
-              reposted_by_me=False, viewer_id=None):
+              reposted_by_me=False, viewer_id=None,
+              my_reaction=None, reactions=None):
     # Phase 118: a repost row shows its ORIGINAL — the card's
     # id, likes, comments and views all belong to the original;
     # the repost itself only adds who shared it and when.
@@ -2245,7 +2277,8 @@ def post_dict(db, p, liked=False, saved=False, views=None,
             return None
         d = post_dict(db, orig, liked=liked, saved=saved,
                       views=views, reposted_by_me=reposted_by_me,
-                      viewer_id=viewer_id)
+                      viewer_id=viewer_id, my_reaction=my_reaction,
+                      reactions=reactions)
         reposter = db.get(models.User, p.user_id)
         d["reposted"] = True
         d["repost_id"] = p.id
@@ -2275,6 +2308,8 @@ def post_dict(db, p, liked=False, saved=False, views=None,
         "poll": _poll_dict(db, p, viewer_id),
         "views": views,
         "liked": liked,
+        "my_reaction": my_reaction,
+        "reactions": reactions or {},
         "saved": saved,
         "reposted": False,
         "repost_of_id": None,
@@ -2317,6 +2352,14 @@ def _post_list(db, rows, viewer_id, counts=None):
     """post_dict for a page of rows: reposts resolve to their
     originals, and reposts whose original is gone are dropped."""
     liked = liked_ids(db, viewer_id, rows)
+    _ids = [_eff_id(p) for p in rows]
+    _mine = {}
+    if _ids:
+        _mine = {r[0]: (r[1] or "love") for r in db.query(
+            models.Like.post_id, models.Like.reaction).filter(
+            models.Like.user_id == viewer_id,
+            models.Like.post_id.in_(_ids)).all()}
+    _rcounts = _reaction_counts(db, models.Like, "post_id", _ids)
     saved = saved_ids(db, viewer_id, rows)
     reposted = reposted_ids(db, viewer_id, rows)
     out = []
@@ -2326,7 +2369,9 @@ def _post_list(db, rows, viewer_id, counts=None):
                       views=(counts.get(_eff_id(p), 0)
                              if counts is not None else None),
                       reposted_by_me=_eff_id(p) in reposted,
-                      viewer_id=viewer_id)
+                      viewer_id=viewer_id,
+                      my_reaction=_mine.get(_eff_id(p)),
+                      reactions=_rcounts.get(_eff_id(p), {}))
         if d is not None:
             out.append(d)
     return out
@@ -3586,34 +3631,46 @@ async def edit_post(post_id: int, body: PostEditIn,
     return post_dict(db, p)
 
 
+class ReactionIn(BaseModel):
+    reaction: Optional[str] = None
+
+
 @app.post("/posts/{post_id}/like")
-async def toggle_like(post_id: int, user: models.User = Depends(current_user),
+async def toggle_like(post_id: int, body: ReactionIn = ReactionIn(),
+                      user: models.User = Depends(current_user),
                       db: Session = Depends(get_db)):
     _enforce_rate("like", f"u{user.telegram_id}")
+    kind = body.reaction or "love"
+    if kind not in REACTIONS:
+        raise HTTPException(400, "Unknown reaction")
     p = get_live_post(db, post_id)
-    # Phase 179 (audit H2): liking needs the same visibility as
-    # reading — blocked either way, muted, or private-and-not-
-    # followed (effective author: a repost resolves to its
-    # original). Self-likes still pass: own posts are visible.
     _require_post_visible(db, user.telegram_id, p)
     existing = db.query(models.Like).filter_by(
         post_id=p.id, user_id=user.telegram_id).first()
-    if existing:
+    changed = False
+    if existing and (existing.reaction or "love") == kind:
         db.delete(existing)
         p.like_count = max(0, (p.like_count or 0) - 1)
-        liked = False
+        liked, my = False, None
+    elif existing:
+        existing.reaction = kind
+        liked, my, changed = True, kind, True
     else:
-        db.add(models.Like(post_id=p.id, user_id=user.telegram_id))
+        db.add(models.Like(post_id=p.id, user_id=user.telegram_id,
+                           reaction=kind))
         p.like_count = (p.like_count or 0) + 1
-        liked = True
+        liked, my, changed = True, kind, True
     db.commit()
-    if liked and p.user_id != user.telegram_id:
+    if changed and p.user_id != user.telegram_id:
         await notify.notify_user(
             db, p.user_id, "like",
-            f"\u2764\ufe0f {user.first_name} liked your post.")
+            f"{REACTIONS[kind]} {user.first_name} reacted to your post.")
         notify.record(db, p.user_id, "like",
                       actor_id=user.telegram_id, post_id=p.id)
-    return {"liked": liked, "like_count": p.like_count}
+    return {"liked": liked, "like_count": p.like_count,
+            "my_reaction": my,
+            "reactions": _reaction_counts(
+                db, models.Like, "post_id", [p.id]).get(p.id, {})}
 
 
 @app.post("/posts/{post_id}/repost")
@@ -5288,11 +5345,13 @@ class CommentIn(BaseModel):
 
 
 def comment_dict(db, cm, reply_count=0, replies=None,
-                 like_count=0, liked_by_me=False):
+                 like_count=0, liked_by_me=False,
+                 my_reaction=None, reactions=None):
     author = db.get(models.User, cm.user_id)
     return {
         "id": cm.id, "post_id": cm.post_id, "user_id": cm.user_id,
         "like_count": like_count, "liked_by_me": liked_by_me,
+        "my_reaction": my_reaction, "reactions": reactions or {},
         "parent_id": getattr(cm, "parent_id", None),
         "author_name": author.first_name if author else "",
         "author_username": author.username if author else None,
@@ -5370,17 +5429,30 @@ def list_comments(post_id: int, user: models.User = Depends(current_user),
             models.CommentLike.comment_id).filter(
             models.CommentLike.comment_id.in_(all_ids),
             models.CommentLike.user_id == user.telegram_id).all()}
+    _cmine = {}
+    _crcounts = {}
+    if all_ids:
+        _cmine = {r[0]: (r[1] or "love") for r in db.query(
+            models.CommentLike.comment_id,
+            models.CommentLike.reaction).filter(
+            models.CommentLike.comment_id.in_(all_ids),
+            models.CommentLike.user_id == user.telegram_id).all()}
+        _crcounts = _reaction_counts(
+            db, models.CommentLike, "comment_id", all_ids)
     out = []
     for cm in tops:
         rs = by_parent.get(cm.id, [])
         out.append(comment_dict(
             db, cm, reply_count=len(rs),
-            replies=[comment_dict(db, r,
-                                  like_count=like_counts.get(r.id, 0),
-                                  liked_by_me=r.id in liked_cm)
-                     for r in rs[:50]],
+            replies=[comment_dict(
+                db, r, like_count=like_counts.get(r.id, 0),
+                liked_by_me=r.id in liked_cm,
+                my_reaction=_cmine.get(r.id),
+                reactions=_crcounts.get(r.id, {})) for r in rs[:50]],
             like_count=like_counts.get(cm.id, 0),
-            liked_by_me=cm.id in liked_cm))
+            liked_by_me=cm.id in liked_cm,
+            my_reaction=_cmine.get(cm.id),
+            reactions=_crcounts.get(cm.id, {})))
     return {"comments": out}
 
 
@@ -5445,6 +5517,7 @@ async def add_comment(post_id: int, body: CommentIn,
 
 @app.post("/posts/{post_id}/comments/{comment_id}/like")
 def toggle_comment_like(post_id: int, comment_id: int,
+                        body: ReactionIn = ReactionIn(),
                         user: models.User = Depends(current_user),
                         db: Session = Depends(get_db)):
     """Phase 123: like/unlike one comment (toggle). Same blocked-
@@ -5459,20 +5532,30 @@ def toggle_comment_like(post_id: int, comment_id: int,
             _blocked_by(db, p.user_id, user.telegram_id)
             or _blocked_by(db, user.telegram_id, p.user_id)):
         raise HTTPException(403, "This member is not available")
+    kind = body.reaction or "love"
+    if kind not in REACTIONS:
+        raise HTTPException(400, "Unknown reaction")
     existing = db.query(models.CommentLike).filter_by(
         comment_id=cm.id, user_id=user.telegram_id).first()
-    if existing:
+    if existing and (existing.reaction or "love") == kind:
         db.delete(existing)
-        liked = False
+        liked, my = False, None
+    elif existing:
+        existing.reaction = kind
+        liked, my = True, kind
     else:
         db.add(models.CommentLike(comment_id=cm.id,
-                                  user_id=user.telegram_id))
-        liked = True
+                                  user_id=user.telegram_id,
+                                  reaction=kind))
+        liked, my = True, kind
     db.commit()
     count = db.query(models.CommentLike).filter_by(
         comment_id=cm.id).count()
     return {"liked": liked, "like_count": count,
-            "comment_id": cm.id}
+            "comment_id": cm.id, "my_reaction": my,
+            "reactions": _reaction_counts(
+                db, models.CommentLike, "comment_id",
+                [cm.id]).get(cm.id, {})}
 
 
 # ---------------------------------------------------------------------------

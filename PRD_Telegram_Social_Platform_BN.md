@@ -8457,3 +8457,22 @@ cards, sky-blue accents, mascot avatar).
   /health 200, live analytics.js 200. Commit 2acd42f3.
   Owner phone check pending: own profile -> Creator
   Analytics, 7/30 toggle, charts, top posts.
+
+## Phase 360 — Reactions (owner picked #2, Dec 26)
+- Upload confirmed OK by owner Dec 26.
+- Reactions extend likes: love/like/haha/wow/sad/angry, one
+  per member per post/comment, kind stored on the existing
+  like/comment-like row (reaction VARCHAR(16) DEFAULT 'love',
+  Postgres-legal migration; pre-360 hearts read love). No new
+  table (backup stays 69), no new route (routes stay 240):
+  POST /posts/{id}/like and .../comments/{id}/like accept
+  {reaction}; same kind removes, different kind changes in
+  place (count unchanged), unknown kind 400.
+- post_dict/comment_dict carry my_reaction + reactions counts
+  (batched in _post_list / list_comments, no N+1). Notification
+  shows the reaction emoji.
+- UI: tap = love toggle as before; long-press/right-click
+  opens a cream/sky picker (44px targets) on feed cards,
+  reels and comments; button shows my emoji or top reactions
+  + total. English UI, bot theme.
+- ?v=360. Live verification pending.

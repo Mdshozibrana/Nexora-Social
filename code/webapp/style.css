@@ -6250,3 +6250,12 @@ html[data-theme] #view-admin.aurora-admin .aur-search,
 .ca-top-meta{font-size:12px;opacity:.7}
 .ca-note{margin-top:12px}
 @media(min-width:1024px){.ca-grid{grid-template-columns:repeat(4,1fr)}}
+
+/* Phase 360: reaction picker (bot theme cream/sky/navy) */
+.rx-picker{position:fixed;z-index:9999;display:flex;gap:2px;
+  background:#FFF6E9;border:1px solid #7FC8F8;border-radius:999px;
+  padding:6px 8px;box-shadow:0 10px 30px rgba(11,60,140,.28)}
+.rx-picker button{width:44px;height:44px;border:0;background:transparent;
+  font-size:24px;border-radius:50%;cursor:pointer;line-height:1}
+.rx-picker button:hover,.rx-picker button.rx-on{background:#D8EFFF;
+  transform:scale(1.15)}

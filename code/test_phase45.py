@@ -7,7 +7,7 @@ JS = open("webapp/app.js").read(); _APP358 = len(JS.encode()); JS += open("webap
 
 assert 'id="hero-menu"' not in HTML
 assert "hero-menu" not in JS
-assert 'id="glassbar"' in HTML and "?v=359" in HTML
+assert 'id="glassbar"' in HTML and "?v=360" in HTML
 for marker in ('$("gb-toggle").onclick = toggleSidebar',
                "function toggleSidebar", "function openSidebar"):
     assert marker in JS, marker

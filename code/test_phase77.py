@@ -48,5 +48,5 @@ print("back order OK")
 assert JS.count("updateBackButton();") >= 10
 print("visibility hooks OK")
 
-assert "app.js?v=359" in HTML and "style.css?v=359" in HTML
+assert "app.js?v=360" in HTML and "style.css?v=360" in HTML
 print("PHASE 77 OK")

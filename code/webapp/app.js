@@ -70,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=359");
+    const ok = await loadVendor("vendor/three/three.min.js?v=360");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=359");
+    const okGames = await loadVendor("games.js?v=360");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -108,7 +108,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=359");
+  const ok = await loadVendor("analytics.js?v=360");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -237,6 +237,65 @@ throw e;
 }
 }
 async function api(p, o) { return withTotp(() => apiOnce(p, o)); }
+
+// Phase 360: Reactions. Tap = love toggle (as before);
+// long-press (or right-click) opens the picker. The button
+// shows my reaction emoji, or the top reactions + total.
+const RX360 = [["love","\u2764\ufe0f","Love"],["like","\uD83D\uDC4D","Like"],
+  ["haha","\uD83D\uDE02","Haha"],["wow","\uD83D\uDE2E","Wow"],
+  ["sad","\uD83D\uDE22","Sad"],["angry","\uD83D\uDE21","Angry"]];
+const rxEmoji = k => (RX360.find(r => r[0] === k) || RX360[0])[1];
+function rxSummary(obj) {
+  const top = Object.entries(obj.reactions || {})
+    .sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([k]) => rxEmoji(k)).join("");
+  return top;
+}
+function rxPaint(btn, obj, withCount) {
+  const mine = obj.my_reaction;
+  const face = mine && mine !== "love" ? rxEmoji(mine) : icon("heart");
+  const sum = rxSummary(obj);
+  btn.innerHTML = face + (sum && !mine ? " " + sum : "") +
+    (withCount ? " " + (obj.like_count || 0) : "");
+  btn.classList.toggle("liked", !!mine || !!obj.liked);
+  btn.title = "React — long-press for more";
+}
+let rxPickerEl = null;
+function rxClose() { if (rxPickerEl) { rxPickerEl.remove(); rxPickerEl = null; } }
+function rxPick(btn, current, onPick) {
+  rxClose();
+  const bar = document.createElement("div");
+  bar.className = "rx-picker";
+  RX360.forEach(([k, e, label]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = e; b.title = label;
+    b.setAttribute("aria-label", label);
+    if (k === current) b.className = "rx-on";
+    b.onclick = ev => { ev.stopPropagation(); rxClose(); onPick(k); };
+    bar.appendChild(b);
+  });
+  document.body.appendChild(bar);
+  const r = btn.getBoundingClientRect();
+  bar.style.left = Math.max(8, Math.min(r.left,
+    window.innerWidth - bar.offsetWidth - 8)) + "px";
+  bar.style.top = Math.max(8, r.top - bar.offsetHeight - 8) + "px";
+  rxPickerEl = bar;
+  setTimeout(() => document.addEventListener("click", rxClose,
+    { once: true }), 0);
+}
+function rxWire(btn, getObj, send) {
+  let timer = null, long = false;
+  const start = () => { long = false;
+    timer = setTimeout(() => { long = true;
+      rxPick(btn, getObj().my_reaction, k => send(k)); }, 450); };
+  const stop = () => clearTimeout(timer);
+  btn.addEventListener("pointerdown", start);
+  btn.addEventListener("pointerup", stop);
+  btn.addEventListener("pointerleave", stop);
+  btn.addEventListener("contextmenu", e => { e.preventDefault();
+    rxPick(btn, getObj().my_reaction, k => send(k)); });
+  return () => long;
+}
 function apiFormProgress(p, f, cb, id) {
 const mk = typeof f === "function" ? f : () => f;
 return withTotp(() => apiFormProgressOnce(p, mk(), cb || (() => {}), id));
@@ -832,8 +891,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=359"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=359")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=360"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=360")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -979,8 +1038,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=359"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=359")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=360"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=360")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1922,23 +1981,20 @@ function postCard(p) {
   const actions = document.createElement("div");
   actions.className = "actions";
   const likeBtn = document.createElement("button");
-  const paintLike = () => {
-    likeBtn.innerHTML = icon("heart") + " " + p.like_count;
-    likeBtn.classList.toggle("liked", !!p.liked);
-  };
+  const paintLike = () => rxPaint(likeBtn, p, true);
   paintLike();
-  likeBtn.onclick = async () => {
-    const was = !!p.liked;
-    p.liked = !was; p.like_count += was ? -1 : 1; paintLike();
-    if (p.liked) { popOnce(likeBtn); heartBurst(likeBtn); }
+  const sendRx = async kind => {
     try {
-      const r = await api("/posts/" + p.id + "/like", { method: "POST" });
-      p.liked = r.liked; p.like_count = r.like_count; paintLike();
-    } catch (e) {
-      p.liked = was; p.like_count += was ? 1 : -1; paintLike();
-      setStatus("Could not update like.");
-    }
+      const r = await api("/posts/" + p.id + "/like",
+        { method: "POST", body: JSON.stringify({ reaction: kind }) });
+      p.liked = r.liked; p.like_count = r.like_count;
+      p.my_reaction = r.my_reaction; p.reactions = r.reactions;
+      paintLike();
+      if (r.liked) { popOnce(likeBtn); heartBurst(likeBtn); }
+    } catch (e) { setStatus("Could not update reaction."); }
   };
+  const wasLong = rxWire(likeBtn, () => p, sendRx);
+  likeBtn.onclick = () => { if (!wasLong()) sendRx("love"); };
   actions.appendChild(likeBtn);
   const cBtn = document.createElement("button");
   cBtn.className = "cmt-btn";
@@ -2041,19 +2097,23 @@ function commentRow(cm, onReply) {
   row.appendChild(body);
   const lb = mkEl("button", "comment-like-btn");
   const paintCl = () => {
-    lb.innerHTML = icon("heart") + "<span>" + (cm.like_count || 0) + "</span>";
-    lb.classList.toggle("liked", !!cm.liked_by_me);
+    cm.liked = cm.liked_by_me;
+    rxPaint(lb, cm, true);
   };
   paintCl();
-  lb.onclick = async () => {
+  const sendCRx = async kind => {
     try {
       const r = await api("/posts/" + cm.post_id + "/comments/" +
-        cm.id + "/like", { method: "POST" });
+        cm.id + "/like",
+        { method: "POST", body: JSON.stringify({ reaction: kind }) });
       cm.liked_by_me = r.liked;
       cm.like_count = r.like_count;
+      cm.my_reaction = r.my_reaction; cm.reactions = r.reactions;
       paintCl();
-    } catch (e) { setStatus("Could not like the comment."); }
+    } catch (e) { setStatus("Could not react to the comment."); }
   };
+  const cLong = rxWire(lb, () => cm, sendCRx);
+  lb.onclick = () => { if (!cLong()) sendCRx("love"); };
   row.appendChild(lb);
   row._repliesBox = replies;
   fitVerifiedNamesSoon(row);
@@ -3207,23 +3267,22 @@ function reelCard(p) {
   const likeBtn = document.createElement("button");
   const likeCount = document.createElement("span");
   const paintLike = () => {
-    likeBtn.innerHTML = icon("heart");
-    likeBtn.classList.toggle("liked", !!p.liked);
+    rxPaint(likeBtn, p, false);
     likeCount.textContent = p.like_count;
   };
   paintLike();
-  likeBtn.onclick = async () => {
-    const was = !!p.liked;
-    p.liked = !was; p.like_count += was ? -1 : 1; paintLike();
-    if (p.liked) { popOnce(likeBtn); heartBurst(likeBtn); }
+  const sendRx = async kind => {
     try {
-      const r = await api("/posts/" + p.id + "/like", { method: "POST" });
-      p.liked = r.liked; p.like_count = r.like_count; paintLike();
-    } catch (e) {
-      p.liked = was; p.like_count += was ? 1 : -1; paintLike();
-      setStatus("Could not update like.");
-    }
+      const r = await api("/posts/" + p.id + "/like",
+        { method: "POST", body: JSON.stringify({ reaction: kind }) });
+      p.liked = r.liked; p.like_count = r.like_count;
+      p.my_reaction = r.my_reaction; p.reactions = r.reactions;
+      paintLike();
+      if (r.liked) { popOnce(likeBtn); heartBurst(likeBtn); }
+    } catch (e) { setStatus("Could not update reaction."); }
   };
+  const wasLong = rxWire(likeBtn, () => p, sendRx);
+  likeBtn.onclick = () => { if (!wasLong()) sendRx("love"); };
   likeWrap.append(likeBtn, likeCount);
   const cWrap = document.createElement("div");
   cWrap.className = "reel-act";
@@ -9237,7 +9296,7 @@ async function downloadQr(btn, qrUrl) {
 
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=359");
+  const ok = await loadVendor("daily.js?v=360");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -9712,7 +9771,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=359");
+  const ok = await loadVendor("studio.js?v=360");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -9727,7 +9786,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=359") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=360") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -11738,7 +11797,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=359")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=360")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13042,7 +13101,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=359") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=360") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
