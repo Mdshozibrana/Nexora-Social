@@ -6281,7 +6281,17 @@ html[data-theme] #view-admin.aurora-admin .aur-search,
 .rx-grid button:hover,.rx-grid button.rx-on{background:#D8EFFF;
   transform:scale(1.08)}
 .rx-picker button:hover,.rx-picker button.rx-on{background:#D8EFFF;
-  transform:scale(1.15)}
+  transform:scale(1.08)}
+/* Phase 364 RX364: owner said reaction emojis grew too big.
+   Keep 44px tap targets, shrink glyphs to UI scale:
+   picker 23px, more-grid 22px, plus 22px; painted button
+   emoji matches its line icon (post 16, comment 14, reel 22). */
+.rx-picker button{font-size:23px}
+.rx-picker button.rx-plus{font-size:22px}
+.rx-grid button{font-size:22px}
+.post .actions .rx-emo{font-size:16px;vertical-align:-2px}
+.comment-like-btn .rx-emo{font-size:14px;vertical-align:-2px}
+.reel-act button .rx-emo{font-size:22px}
 
 /* Phase 363 item 10: edge motion-blur vignette at speed.
    Governor-gated in games.js (auto-off when FPS drops). */

@@ -8571,3 +8571,22 @@ cards, sky-blue accents, mascot avatar).
   GFX363. Commit 3ac84710. Owner phone check pending:
   Highway neon night (moon/string lights/wet road/rain),
   Forest village dusk, smoothness at speed.
+
+## Phase 364 — Reaction emoji size fix (RX364)
+- Owner Dec 27: reaction emojis became big. Tap targets stay
+  44px; glyphs shrink to UI scale: picker 26->23px, more-grid
+  25->22px, plus 26->22px, hover scale 1.15->1.08.
+- Painted button emoji matches its line icon: post actions
+  16px, comment like 14px, reel rail 22px.
+- ?v=364, routes 240, backup 69, sprite 60, admin 25.
+- Proof: phase364_proof/shot390.png (390px render at the new
+  glyph sizes; owner phone check pending).
+- SND364 layered procedural sound (same method as graphics,
+  applied to audio): exhaust breath, tyre/road roar, drift
+  screech, rain patter, night ambience (cricket pulse + low
+  air), wind; generated-impulse convolver reverb, StereoPanner
+  spatial drift, master compressor. Dynamic with speed/gas/
+  drift/rain/night/steer in Highway + Forest; FPS governor
+  sheds rain/reverb (tier1) then night (tier2), engine+tyre
+  stay. No samples/copyrighted audio; mute via existing sound
+  menu Off + volume. Other games unchanged.

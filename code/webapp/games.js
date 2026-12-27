@@ -167,12 +167,53 @@ function driveModeGains(mode) {
   if (mode === "both") return { engine: 0.55, music: 0.8 };
   return { engine: 0, music: 0 };
 }
+
+// Phase 364 SND364: layered procedural sound (same method as
+// the Phase 363 graphics list, applied to audio). No samples,
+// no copyrighted audio, no cheap beeps: every layer is shaped
+// noise / harmonic stacks through filters, a generated-impulse
+// convolver (space), StereoPanner (spatial) and a compressor.
+// Layers: exhaust breath, tyre/road roar, drift screech, rain
+// patter, night ambience (cricket pulse + low air), wind.
+// Dynamic with speed/gas/drift/rain/night; quality governor
+// sheds rain/night/reverb first when FPS drops (like gfx363
+// items 7/8/10), engine+tyre always stay. Mute = existing
+// sound menu Off mode + volume.
+function snd364Tier(fps, cur) {
+  const c = Math.max(0, Math.min(3, cur | 0));
+  if (!Number.isFinite(fps) || fps <= 0) return c;
+  if (fps < 24) return 3;
+  if (fps < 32) return Math.max(c, 2);
+  if (fps < 45) return Math.max(c, 1);
+  if (fps > 58 && c > 0) return c - 1;
+  return c;
+}
+function snd364Mix(o) {
+  const n = Math.max(0, Math.min(1, Number(o.norm) || 0));
+  const rpm = Math.max(0, Math.min(1, Number(o.rpm) || 0));
+  const drift = o.drift ? 1 : 0;
+  const rain = Math.max(0, Math.min(1, Number(o.rain) || 0));
+  const night = Math.max(0, Math.min(1, Number(o.night) || 0));
+  const tier = Math.max(0, Math.min(3, o.tier | 0));
+  const eng = o.engine ? 1 : 0;
+  return {
+    exhaust: eng * (0.010 + rpm * 0.030 + (o.gas ? 0.012 : 0)),
+    tyre: eng * n * n * 0.055,
+    drift: eng * drift * Math.min(1, n * 1.6) * 0.050,
+    rain: tier >= 1 ? 0 : eng * rain * 0.045,
+    night: tier >= 2 ? 0 : eng * night * (1 - n * 0.7) * 0.020,
+    reverb: tier >= 1 ? 0 : 0.16,
+    pan: Math.max(-0.7, Math.min(0.7, (Number(o.steer) || 0) * 0.55)),
+  };
+}
 function createDriveAudio(kind) {
   let pref = drivePrefLoad();
   let ctx = null, master = null, engineGain = null, musicGain = null;
   let windGain = null, lp = null, oscs = [], noiseBuf = null;
   let schedTimer = 0, stepIdx = 0, nextStep = 0, curNorm = 0, curGas = false;
   let curGear = 1, formant = null;
+  let snd = null, scene = { drift: false, rain: 0, night: 0,
+    steer: 0, fps: 60 }, sndTier = 0;
   let chipBtn = null, menuEl = null, stopped = false;
   const track = () => DRIVE_TRACKS.find((t) => t.id === pref.track) ||
                       DRIVE_TRACKS[0];
@@ -258,7 +299,9 @@ function createDriveAudio(kind) {
         if (!AC) return;
         ctx = new AC();
         master = ctx.createGain();
-        master.connect(ctx.destination);
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -18; comp.ratio.value = 6;
+        master.connect(comp); comp.connect(ctx.destination);
         engineGain = ctx.createGain(); engineGain.gain.value = 0;
         engineGain.connect(master);
         musicGain = ctx.createGain(); musicGain.gain.value = 0;
@@ -304,6 +347,63 @@ function createDriveAudio(kind) {
         windGain = ctx.createGain(); windGain.gain.value = 0;
         noise.connect(bp); bp.connect(windGain); windGain.connect(master);
         noise.start();
+        // SND364 layers: shaped-noise sources, spatial panner,
+        // generated-impulse convolver reverb send.
+        const mkNoise = (type, freq, q) => {
+          const src = ctx.createBufferSource();
+          src.buffer = noiseBuf; src.loop = true;
+          src.playbackRate.value = 0.7 + Math.random() * 0.6;
+          const f = ctx.createBiquadFilter();
+          f.type = type; f.frequency.value = freq; f.Q.value = q;
+          const g = ctx.createGain(); g.gain.value = 0;
+          src.connect(f); f.connect(g); g.connect(master);
+          src.start();
+          return { f, g };
+        };
+        const pan = ctx.createStereoPanner
+          ? ctx.createStereoPanner() : null;
+        if (pan) pan.connect(master);
+        const driftL = mkNoise("bandpass", 2400, 7);
+        if (pan) { driftL.g.disconnect(); driftL.g.connect(pan); }
+        const rev = ctx.createConvolver();
+        const irLen = Math.floor(ctx.sampleRate * 1.4);
+        const ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const d = ir.getChannelData(ch);
+          for (let i = 0; i < irLen; i++)
+            d[i] = (Math.random() * 2 - 1) *
+              Math.pow(1 - i / irLen, 2.6);
+        }
+        rev.buffer = ir;
+        const revGain = ctx.createGain(); revGain.gain.value = 0.16;
+        rev.connect(revGain); revGain.connect(master);
+        engineGain.connect(rev);
+        // Night crickets: pulsed high sine, gain follows scene.
+        const cricket = ctx.createOscillator();
+        cricket.type = "sine"; cricket.frequency.value = 4300;
+        const cricketGain = ctx.createGain(); cricketGain.gain.value = 0;
+        const lfo = ctx.createOscillator();
+        lfo.type = "square"; lfo.frequency.value = 13;
+        const lfoGain = ctx.createGain(); lfoGain.gain.value = 0.5;
+        const lfoBase = ctx.createConstantSource
+          ? ctx.createConstantSource() : null;
+        if (lfoBase) {
+          lfoBase.offset.value = 0.5;
+          lfo.connect(lfoGain); lfoGain.connect(cricketGain.gain);
+          lfoBase.connect(cricketGain.gain);
+          cricket.connect(cricketGain); cricketGain.connect(master);
+          cricket.start(); lfo.start(); lfoBase.start();
+        }
+        snd = {
+          exhaust: mkNoise("bandpass", 480, 0.8),
+          tyre: mkNoise("lowpass", 700, 0.4),
+          drift: driftL,
+          rain: mkNoise("highpass", 3800, 0.3),
+          nightAir: mkNoise("lowpass", 320, 0.3),
+          cricketGain: lfoBase ? cricketGain : null,
+          cricketBase: lfoBase, cricketLfo: lfoGain,
+          revGain, pan,
+        };
       }
       if (ctx.state === "suspended") ctx.resume();
       applyPref();
@@ -330,6 +430,36 @@ function createDriveAudio(kind) {
         (shifted ? 0.55 : 1), t, shifted ? 0.02 : 0.09);
     windGain.gain.setTargetAtTime(
       gains.engine * curNorm * curNorm * 0.045, t, 0.15);
+    applySnd364(rr.rpm);
+  }
+  function applySnd364(rpm) {
+    if (!ctx || !snd) return;
+    const t = ctx.currentTime;
+    sndTier = snd364Tier(scene.fps, sndTier);
+    const m = snd364Mix({ norm: curNorm, rpm: rpm || 0,
+      gas: curGas, drift: scene.drift, rain: scene.rain,
+      night: scene.night, steer: scene.steer, tier: sndTier,
+      engine: driveModeGains(pref.mode).engine > 0 });
+    snd.exhaust.g.gain.setTargetAtTime(m.exhaust, t, 0.09);
+    snd.exhaust.f.frequency.setTargetAtTime(
+      320 + (rpm || 0) * 900, t, 0.09);
+    snd.tyre.g.gain.setTargetAtTime(m.tyre, t, 0.15);
+    snd.drift.g.gain.setTargetAtTime(m.drift, t, 0.06);
+    snd.drift.f.frequency.setTargetAtTime(
+      2100 + curNorm * 900, t, 0.08);
+    snd.rain.g.gain.setTargetAtTime(m.rain, t, 0.3);
+    snd.nightAir.g.gain.setTargetAtTime(m.night, t, 0.4);
+    if (snd.cricketBase) {
+      const amp = m.night * 0.35;
+      snd.cricketBase.offset.setTargetAtTime(amp / 2, t, 0.4);
+      snd.cricketLfo.gain.setTargetAtTime(amp / 2, t, 0.4);
+    }
+    snd.revGain.gain.setTargetAtTime(m.reverb, t, 0.2);
+    if (snd.pan) snd.pan.pan.setTargetAtTime(m.pan, t, 0.08);
+  }
+  function setScene(s) {
+    if (s) scene = { ...scene, ...s };
+    if (ctx) applySnd364(driveRpm(curNorm).rpm);
   }
   function event(name) {
     if (!ctx || stopped) return;
@@ -492,7 +622,8 @@ function createDriveAudio(kind) {
     return menuEl;
   }
   return {
-    ensure, setSpeed, event, menu,
+    ensure, setSpeed, setScene, event, menu,
+    sndState: () => ({ tier: sndTier, scene: { ...scene } }),
     pref: () => ({ ...pref }),
     suspend: () => { if (ctx && ctx.state === "running") ctx.suspend(); },
     resume: () => { if (ctx && !stopped && ctx.state === "suspended") ctx.resume(); },
@@ -3327,6 +3458,10 @@ registerGame({
       for (const g of steerGroups) g.rotation.y = steer * 0.9;
       const spdRatio = Math.min(1, Math.abs(speed) / (300 / 3.6));
       fdDriveAudio.setSpeed(spdRatio, input.gas);
+      { const fs = fdFx.state();
+        fdDriveAudio.setScene && fdDriveAudio.setScene({ drift: drifting, rain: fs.rain,
+          night: fs.night, fps: fs.fps,
+          steer: (input.left ? 1 : 0) - (input.right ? 1 : 0) }); }
       const camDist = 9.5 + spdRatio * 2.2;
       camTarget.set(pos.x - fx * camDist, gy + 4.6 + spdRatio * 0.7, pos.z - fz * camDist);
       camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
@@ -7121,6 +7256,10 @@ registerGame({
       }
       // Kawasaki inline-4 follows speed (Phase 306 shared audio).
       hwDriveAudio.setSpeed(speedRatio, input.gas);
+      { const hs = hwFx.state();
+        hwDriveAudio.setScene && hwDriveAudio.setScene({ drift: drifting, rain: hs.rain,
+          night: hs.night, fps: hs.fps,
+          steer: (input.right ? 1 : 0) - (input.left ? 1 : 0) }); }
       const distShown = Math.round(distKm * 10);
       if (kmh !== lastKmh || distShown !== lastDistShown) {
         lastKmh = kmh;
