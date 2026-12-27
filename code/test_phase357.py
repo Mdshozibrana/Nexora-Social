@@ -42,23 +42,23 @@ assert r.status_code == 200, r.text
 
 
 # 1 version pins
-assert HTML.count("?v=364") == 5
+assert HTML.count("?v=365") == 5
 assert ("?v=35" + "7") not in HTML
-assert JS.count("?v=364") == 12, JS.count("?v=364")
-assert 'menu_url.rstrip("/") + "/?v=364"' in BOT
-assert _health_version() == 364
-assert len({r.path for r in app.routes}) == 240
-assert len(_BACKUP_TABLES) == 69
+assert JS.count("?v=365") == 12, JS.count("?v=365")
+assert 'menu_url.rstrip("/") + "/?v=365"' in BOT
+assert _health_version() == 365
+assert len({r.path for r in app.routes}) == 245
+assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
 print("1. version/routes/backup/ceiling OK")
 
 # 2 brotli preferred, gzip fallback, request-id + structured log
-r = c.get("/webapp/app.js?v=364", headers={"Accept-Encoding": "br, gzip"})
+r = c.get("/webapp/app.js?v=365", headers={"Accept-Encoding": "br, gzip"})
 assert r.status_code == 200 and r.headers.get("content-encoding") == "br", r.headers
 assert r.headers.get("x-request-id"), "request id missing"
-r2 = c.get("/webapp/app.js?v=364", headers={"Accept-Encoding": "gzip"})
+r2 = c.get("/webapp/app.js?v=365", headers={"Accept-Encoding": "gzip"})
 assert r2.headers.get("content-encoding") == "gzip", r2.headers
 print("2. brotli/gzip/request-id OK")
 

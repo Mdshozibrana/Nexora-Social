@@ -41,13 +41,13 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=364") == 5
+assert HTML.count("?v=365") == 5
 assert ("?v=33" + "5") not in HTML
-assert JS.count("?v=364") == 12, JS.count("?v=364")
-assert 'menu_url.rstrip("/") + "/?v=364"' in BOT
-assert _health_version() == 364
-assert len({r.path for r in app.routes}) == 240
-assert len(_BACKUP_TABLES) == 69
+assert JS.count("?v=365") == 12, JS.count("?v=365")
+assert 'menu_url.rstrip("/") + "/?v=365"' in BOT
+assert _health_version() == 365
+assert len({r.path for r in app.routes}) == 245
+assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
@@ -75,7 +75,7 @@ assert 'id: "nexora-hole"' in GAMES
 assert GAMES.count("registerGame({") == 6
 assert '"nexora-hole":' in GAMES  # quest-path scene
 assert "card.onclick = () => openGame(g.id);" in GAMES
-assert "openGamesLazy" in JS and "games.js?v=364" in JS
+assert "openGamesLazy" in JS and "games.js?v=365" in JS
 assert "Six games on a quest path" in HTML
 assert "6 games are built in" in JS and "Nexora Hole" in JS
 assert "The Games page has 6 games" in MAIN

@@ -70,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=364");
+    const ok = await loadVendor("vendor/three/three.min.js?v=365");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=364");
+    const okGames = await loadVendor("games.js?v=365");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -108,7 +108,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=364");
+  const ok = await loadVendor("analytics.js?v=365");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -942,8 +942,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=364"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=364")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=365"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=365")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1089,8 +1089,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=364"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=364")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=365"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=365")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9350,7 +9350,7 @@ async function downloadQr(btn, qrUrl) {
 
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=364");
+  const ok = await loadVendor("daily.js?v=365");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -9825,7 +9825,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=364");
+  const ok = await loadVendor("studio.js?v=365");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -9840,7 +9840,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=364") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=365") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -11851,7 +11851,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=364")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=365")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13159,7 +13159,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=364") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=365") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
@@ -13228,6 +13228,7 @@ async function loadStories() {
   try {
     const r = await api("/stories");
     storyGroups = r.groups;
+    collabList = r.collabs || [];  // CS365
     storyGroups.forEach((g, gi) => {
       if (me && g.author.telegram_id === me.telegram_id) {
         ownStoryGroup = g;
@@ -13247,6 +13248,7 @@ async function loadStories() {
       item.onclick = () => openStory(gi, 0);
       strip.appendChild(item);
     });
+    renderCollabCircles(strip);  // CS365
   } catch (e) { /* strip keeps just your own circle */ }
 }
 $("story-file").addEventListener("change", async () => {
@@ -13285,13 +13287,25 @@ function paintStory() {
   if (!g) { closeStory(); return; }
   const s = g.stories[storyPos.s];
   if (!s) { nextStory(); return; }
-  $("story-img").src = mediaUrl(s.media_file_id);
+  const isVideo = s.media_kind === "video";  // CS365
+  $("story-img").hidden = isVideo;
+  const sv = $("story-video");
+  sv.hidden = !isVideo;
+  if (isVideo) {
+    sv.src = mediaUrl(s.media_file_id);
+    sv.muted = false;
+    sv.play().catch(() => { sv.muted = true; sv.play().catch(() => {}); });
+  } else {
+    sv.pause(); sv.removeAttribute("src");
+    $("story-img").src = mediaUrl(s.media_file_id);
+  }
   const sa = $("story-author");
   sa.classList.add("vname");
   sa.innerHTML = "";
   const saText = document.createElement("span");
   saText.className = "vname-text";
-  saText.textContent = g.author.first_name;
+  saText.textContent = (g.collab && s.contributor)
+    ? s.contributor.first_name : g.author.first_name;  // CS365
   sa.appendChild(saText);
   if (g.author.verified) sa.appendChild(verifiedBadge());
   fitVerifiedNames(sa);
@@ -13310,7 +13324,8 @@ function paintStory() {
     const inp = $("story-reply-input");
     if (document.activeElement !== inp) inp.value = "";
   }
-  $("story-del").hidden = hlMode || (!s.mine && !(me && me.is_admin));
+  $("story-del").hidden = hlMode || (!s.mine
+    && !(g.collab && g.collab.mine) && !(me && me.is_admin));  // CS365
   const fill = $("story-progress-fill");
   fill.style.transition = "none";
   fill.style.width = "0%";
@@ -13318,6 +13333,27 @@ function paintStory() {
     fill.style.transition = "width 6s linear";
     fill.style.width = "100%";
   });
+  const cbar = $("story-collab-bar");  // CS365
+  if (g.collab) {
+    cbar.hidden = false;
+    const names = g.collab.members
+      .filter(m => m.status === "joined")
+      .map(m => m.user.first_name.split(" ")[0]).join(", ");
+    $("story-collab-info").textContent = "👥 "
+      + (g.collab.title || "Collaborative story") + " · " + names;
+    $("story-collab-join").hidden =
+      g.collab.my_status !== "invited";
+    $("story-collab-join").onclick = () => {
+      closeStory(); joinCollab(g.collab.id); };
+    $("story-collab-add").hidden = !g.collab.can_add;
+    $("story-collab-add").onclick = () => {
+      collabAddTarget = g.collab.id;
+      closeStory();
+      $("collab-file").click();
+    };
+  } else {
+    cbar.hidden = true;
+  }
   if (!hlMode && !s.mine && !s.viewed) {
     api("/stories/" + s.id + "/view", { method: "POST" })
       .then(r => { s.views = r.views; s.viewed = true; })
@@ -13350,6 +13386,7 @@ function prevStory() {
 }
 function closeStory() {
   stopStoryTimer();
+  const sv = $("story-video"); if (sv) sv.pause();  // CS365
   hlMode = false;
   storyPos = null;
   $("story-wrap").hidden = true;
@@ -13468,6 +13505,117 @@ $("story-reply-input").addEventListener("blur", () => {
   }
 });
 $("story-viewers-close").onclick = closeStoryViewers;
+// --- Phase 365: collaborative stories (CS365) ---
+let collabList = [];
+let collabAddTarget = null;
+function collabGroup(c) {
+  return { author: c.owner, stories: c.stories,
+           has_unviewed: c.has_unviewed, collab: c };
+}
+function renderCollabCircles(strip) {
+  collabList.forEach(c => {
+    if (!c.owner) return;
+    const item = document.createElement("div");
+    item.className = "story-item collab-item";
+    const ring = document.createElement("div");
+    ring.className = "story-ring collab-ring"
+      + (c.has_unviewed ? " unviewed" : "");
+    ring.appendChild(avatarEl(c.owner.first_name,
+                              c.owner.telegram_id, true,
+                              c.owner.photo_file_id));
+    const label = document.createElement("div");
+    label.className = "story-label";
+    label.textContent = "👥 " + (c.title
+      || c.owner.first_name.split(" ")[0]);
+    item.append(ring, label);
+    item.onclick = () => {
+      if (c.stories.length) {
+        storyGroups.push(collabGroup(c));
+        openStory(storyGroups.length - 1, 0);
+      } else if (c.can_add) {
+        collabAddTarget = c.id;
+        $("collab-file").click();
+      } else if (c.my_status === "invited") {
+        joinCollab(c.id);
+      } else {
+        setStatus("No moments in this story yet.");
+      }
+    };
+    strip.appendChild(item);
+  });
+}
+async function joinCollab(cid) {
+  try {
+    await api("/stories/collab/" + cid + "/join",
+      { method: "POST", body: JSON.stringify({ accept: true }) });
+    setStatus("You joined the story — add your moment!");
+    collabAddTarget = cid;
+    $("collab-file").click();
+    loadStories();
+  } catch (e) { setStatus("Could not join this story."); }
+}
+$("collab-new").onclick = async () => {
+  const panel = $("collab-panel");
+  panel.hidden = !panel.hidden;
+  if (panel.hidden) return;
+  const box = $("collab-people");
+  box.innerHTML = "";
+  try {
+    const r = await api("/me/following");
+    const people = (r.users || []).filter(u =>
+      !me || u.telegram_id !== me.telegram_id);
+    $("collab-empty").hidden = people.length > 0;
+    people.forEach(u => {
+      const row = document.createElement("label");
+      row.className = "collab-person";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.value = u.telegram_id;
+      cb.className = "collab-invite-cb";
+      const nm = document.createElement("span");
+      nm.textContent = u.first_name
+        + (u.username ? " \u0040" + String(u.username).replace(/^@+/, "") : "");
+      row.append(cb, nm);
+      box.appendChild(row);
+    });
+  } catch (e) { $("collab-empty").hidden = false; }
+};
+$("collab-close").onclick = () => { $("collab-panel").hidden = true; };
+$("collab-create").onclick = async () => {
+  const ids = [...document.querySelectorAll(".collab-invite-cb:checked")]
+    .map(cb => Number(cb.value));
+  try {
+    const c = await api("/stories/collab", { method: "POST",
+      body: JSON.stringify({ title: $("collab-title").value.trim(),
+                             invite_ids: ids }) });
+    $("collab-panel").hidden = true;
+    $("collab-title").value = "";
+    setStatus("Collaborative story started — add your first moment!");
+    collabAddTarget = c.id;
+    $("collab-file").click();
+    loadStories();
+  } catch (e) { setStatus("Could not start the story."); }
+};
+$("collab-file").addEventListener("change", async () => {
+  const f = $("collab-file").files[0];
+  $("collab-file").value = "";
+  if (!f || !collabAddTarget) return;
+  const cid = collabAddTarget;
+  collabAddTarget = null;
+  const form = new FormData();
+  form.append("file", f.type.startsWith("image/")
+    ? await shrinkForUpload(f) : f);
+  try {
+    setStatus("Adding your moment…");
+    await apiFormProgress("/stories/collab/" + cid + "/upload",
+      form, pct => setStatus(pct === null
+        ? "Adding your moment… finishing"
+        : "Adding your moment… " + pct + "%"), newUploadId());
+    setStatus("Added — it stays up for 24 hours.");
+    loadStories();
+  } catch (e) { setStatus("Could not add that moment."); }
+});
+
 // ---------- Phase 69: Nexa, the AI assistant ---
 // She lives behind the sidebar: her chat opens only from her
 // sidebar card. Replies are TEXT ONLY (Phase 183: the voice

@@ -6296,3 +6296,31 @@ html[data-theme] #view-admin.aurora-admin .aur-search,
 /* Phase 363 item 10: edge motion-blur vignette at speed.
    Governor-gated in games.js (auto-off when FPS drops). */
 .gfx363-blur{position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:12px;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(230,242,255,.28) 82%,rgba(210,230,250,.55) 100%),repeating-linear-gradient(90deg,transparent 0 26px,rgba(255,255,255,.10) 26px 28px);-webkit-mask-image:radial-gradient(ellipse at center,transparent 46%,#000 88%);mask-image:radial-gradient(ellipse at center,transparent 46%,#000 88%);filter:blur(1.5px)}
+
+/* Phase 365: collaborative stories (CS365) */
+#collab-bar { padding: 2px 14px 8px; }
+#collab-new { min-height: 44px; padding: 10px 16px; border-radius: 999px;
+  border: 1px solid rgba(11,60,140,.18);
+  background: #FFF6E9; color: #0B3C8C; font-weight: 700; cursor: pointer; }
+#collab-panel { margin: 0 14px 10px; padding: 14px; border-radius: 18px;
+  background: #FFF6E9; color: #0B3C8C;
+  border: 1px solid rgba(127,200,248,.55); }
+.collab-head { display: flex; align-items: center; justify-content: space-between; }
+.collab-head h3 { margin: 0; font-size: 17px; }
+#collab-title { width: 100%; box-sizing: border-box; min-height: 44px;
+  margin: 8px 0; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid rgba(11,60,140,.25); font-size: 15px; }
+.collab-person { display: flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 6px 2px; cursor: pointer; }
+.collab-person input { width: 20px; height: 20px; }
+.story-ring.collab-ring { background: linear-gradient(45deg,#7FC8F8,#0B3C8C); }
+#story-video { max-width: 100%; max-height: 100%; object-fit: contain; }
+#story-collab-bar { position: absolute; left: 12px; right: 12px; bottom: 92px;
+  display: flex; align-items: center; gap: 8px; z-index: 3;
+  background: rgba(255,246,233,.94); color: #0B3C8C;
+  border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 600; }
+#story-collab-info { flex: 1; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+#story-collab-bar button { min-height: 44px; padding: 8px 14px;
+  border-radius: 999px; border: 0; background: #0B3C8C; color: #fff;
+  font-weight: 700; cursor: pointer; }

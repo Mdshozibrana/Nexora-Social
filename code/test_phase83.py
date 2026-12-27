@@ -35,7 +35,7 @@ assert 'apiFormProgress("/stories/upload", form, () => {}, null)' \
 for bit in (".up-progress", "#composer-progress-fill.busy",
             "@keyframes upslide"):
     assert bit in CSS, bit
-assert "app.js?v=364" in HTML and "style.css?v=364" in HTML
+assert "app.js?v=365" in HTML and "style.css?v=365" in HTML
 print("client OK")
 
 # --- bot: one status message, edited into the outcome --------------

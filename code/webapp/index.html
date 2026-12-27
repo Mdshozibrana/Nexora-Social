@@ -19,8 +19,8 @@
 <meta name="twitter:title" content="Nexora Social — Connect Anywhere">
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-xfg0.onrender.com/webapp/og-image.png">
-<link rel="stylesheet" href="style.css?v=364">
-<link rel="preload" as="script" href="app.js?v=364">
+<link rel="stylesheet" href="style.css?v=365">
+<link rel="preload" as="script" href="app.js?v=365">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -470,6 +470,22 @@
   </div>
   <div id="stories-strip"></div>
   <input id="story-file" type="file" accept="image/*" hidden>
+  <!-- Phase 365: collaborative stories -->
+  <div id="collab-bar">
+    <button id="collab-new" type="button">👥 Start a collaborative story</button>
+  </div>
+  <div id="collab-panel" hidden>
+    <div class="collab-head">
+      <h3>Collaborative story</h3>
+      <button id="collab-close" class="icon-btn" type="button" aria-label="Close">×</button>
+    </div>
+    <p class="hint">Start a story and invite friends — everyone who joins can add their own photo or video. It stays up for 24 hours.</p>
+    <input id="collab-title" type="text" maxlength="80" placeholder="Story title (optional)" autocomplete="off">
+    <div id="collab-people"></div>
+    <p id="collab-empty" class="hint" hidden>Follow someone first, then you can invite them.</p>
+    <button id="collab-create" type="button" class="wide">Start story</button>
+  </div>
+  <input id="collab-file" type="file" accept="image/*,video/*" hidden>
   <main id="conv-list"></main>
   <p id="conv-empty" class="empty" hidden>No chats yet — tap + to start one, or message from any profile.</p>
   <p id="conv-nomatch" class="empty" hidden>No chats match your search.</p>
@@ -1035,6 +1051,12 @@
       <button id="story-close" title="Close" aria-label="Close">✕</button>
     </div>
     <img id="story-img" alt="Story">
+    <video id="story-video" hidden playsinline></video>
+    <div id="story-collab-bar" hidden>
+      <span id="story-collab-info"></span>
+      <button id="story-collab-join" type="button" hidden>Join</button>
+      <button id="story-collab-add" type="button" hidden>＋ Add yours</button>
+    </div>
     <div class="story-tap story-tap-l" id="story-prev"></div>
     <div class="story-tap story-tap-r" id="story-next"></div>
     <div class="story-foot">
@@ -1256,8 +1278,8 @@ window.__nxBootWatchdog = setTimeout(function () {
 }, 60000);
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=364"></script>
-<!-- Phase 308: vendor/three/three.min.js?v=364 + games.js?v=364
+<script src="app.js?v=365"></script>
+<!-- Phase 308: vendor/three/three.min.js?v=365 + games.js?v=365
      load lazily on first Games open (or idle preload) via
      ensureGamesAssets() in app.js - not eager script tags. -->
 </body>

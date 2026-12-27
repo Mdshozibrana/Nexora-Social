@@ -38,6 +38,8 @@ NOTIF_TYPE_MAP = {
     "mention": "mention",
     # Phase 361: new-post heads-up rides the follows toggle.
     "new_post": "follows",
+    # Phase 365: collaborative-story invites/joins/new items.
+    "collab_story": "follows",
 }
 
 

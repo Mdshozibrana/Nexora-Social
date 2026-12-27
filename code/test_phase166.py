@@ -290,9 +290,9 @@ with TestClient(app) as c:
 
     # 4. Neighbours + version + routes.
     html = c.get("/webapp/").text
-    assert html.count("?v=364") == 5, html.count("?v=364")
+    assert html.count("?v=365") == 5, html.count("?v=365")
     assert "?v=16" + "6" not in html
-    assert "app.js?v=364" in html and "style.css?v=364" in html
+    assert "app.js?v=365" in html and "style.css?v=365" in html
     assert "qrcode" not in html, "no QR library must be referenced"
     js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     for marker in ("vname-text", "fitVerifiedNames", "totpGateAdmin",
@@ -317,15 +317,15 @@ with TestClient(app) as c:
     css = c.get("/webapp/style.css").text
     assert "composer-row" in css
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 240, len(paths)
+    assert len(paths) == 245, len(paths)
     for p in ("/admin/totp/status", "/admin/totp/setup",
               "/admin/totp/verify"):
         assert p in paths, p
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 364, h
+    assert h["version"] == 365, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 69, len(r.json()["tables"])
-    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=364)")
+    assert len(r.json()["tables"]) == 71, len(r.json()["tables"])
+    print("neighbours + version + routes OK (174 routes, 48 tables, ?v=365)")
 
 print("PHASE 166 OK")

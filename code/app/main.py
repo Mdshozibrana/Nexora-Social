@@ -334,6 +334,18 @@ def _migrate():
                 conn.execute(text(
                     f"ALTER TABLE {_tbl} ADD COLUMN "
                     "reaction VARCHAR(16) DEFAULT 'love'"))
+    # Phase 365: collaborative stories — collab_id + media_kind on
+    # stories (plain types, Postgres-legal; new tables come from
+    # create_all).
+    story_cols = {c["name"] for c in inspect(engine).get_columns("stories")}
+    with engine.begin() as conn:
+        if "collab_id" not in story_cols:
+            conn.execute(text(
+                "ALTER TABLE stories ADD COLUMN collab_id INTEGER"))
+        if "media_kind" not in story_cols:
+            conn.execute(text(
+                "ALTER TABLE stories ADD COLUMN "
+                "media_kind VARCHAR(16) DEFAULT 'photo'"))
     # Phase 330: app_settings.value was VARCHAR(256); the
     # nb_banners JSON passes that at banner 2 (270 chars) and
     # Postgres raised StringDataRightTruncation -> generic
@@ -1203,6 +1215,31 @@ def _media_visible(db, viewer_id: int, file_id: str) -> bool:
             return _can_see_posts(db, viewer_id, post.user_id)
     story = db.query(models.Story).filter_by(
         media_file_id=file_id).first()
+    if story is not None and getattr(story, "collab_id", None):
+        # Phase 365: collab item media — visible exactly when the
+        # collab is (member/invited, or owner's audience), never
+        # across a block/mute with owner or contributor, and only
+        # while the collab is live (highlight rule after expiry).
+        collab = db.get(models.CollabStory, story.collab_id)
+        if collab is None:
+            return False
+        for other in (collab.owner_id, story.user_id):
+            if _blocked_by(db, other, viewer_id) or _blocked_by(
+                    db, viewer_id, other):
+                return False
+            if other != viewer_id and _muted_by(db, viewer_id, other):
+                return False
+        if collab.created_at is not None and (
+                datetime.utcnow() - collab.created_at
+                ).total_seconds() > 86400:
+            return _story_in_visible_highlight(db, viewer_id, story.id)
+        member = db.query(models.CollabMember).filter_by(
+            collab_id=collab.id, user_id=viewer_id).first()
+        if member is not None and member.status in ("invited", "joined"):
+            return True
+        if not _can_see_posts(db, viewer_id, collab.owner_id):
+            return False
+        return _can_see_posts(db, viewer_id, story.user_id)
     if story is not None:
         if _blocked_by(db, story.user_id, viewer_id) or _blocked_by(
                 db, viewer_id, story.user_id):
@@ -12164,6 +12201,22 @@ def _wipe_member(db, target):
         db.query(models.Message).filter(
             models.Message.story_id.in_(story_ids)) \
             .update({"story_id": None}, synchronize_session=False)
+    # Phase 365: collabs the member owns go whole (members +
+    # items of other contributors included) before the sweep
+    # deletes the collab_stories row itself.
+    _own_collabs = [c.id for c in db.query(
+        models.CollabStory).filter_by(owner_id=tid).all()]
+    if _own_collabs:
+        _item_ids = [s.id for s in db.query(models.Story).filter(
+            models.Story.collab_id.in_(_own_collabs)).all()]
+        if _item_ids:
+            _del(models.HighlightStory,
+                 models.HighlightStory.story_id.in_(_item_ids))
+            _del(models.StoryView,
+                 models.StoryView.story_id.in_(_item_ids))
+            _del(models.Story, models.Story.id.in_(_item_ids))
+        _del(models.CollabMember,
+             models.CollabMember.collab_id.in_(_own_collabs))
     # Plain-int decided_by / created_by pointing at the member.
     for model in (models.VerificationRequest, models.PayoutRequest,
                   models.ServiceRequest):
@@ -13771,6 +13824,9 @@ _BACKUP_TABLES = [
     ("onboarding_drips", models.OnboardingDrip),
     # Phase 308: profile-view rows (who viewed whose profile).
     ("profile_views", models.ProfileView),
+    # Phase 365: collaborative stories + members.
+    ("collab_stories", models.CollabStory),
+    ("collab_members", models.CollabMember),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
 _BACKUP_MAX_BYTES = 50 * 1024 * 1024
@@ -15007,7 +15063,12 @@ def _story_dict(db, s, viewer_id):
             "views": views, "viewed": viewed,
             # Phase 139: the viewer count is the owner's alone.
             "viewer_count": views if s.user_id == viewer_id else None,
-            "mine": s.user_id == viewer_id}
+            "mine": s.user_id == viewer_id,
+            # Phase 365: collab items carry kind + contributor.
+            "media_kind": getattr(s, "media_kind", None) or "photo",
+            "collab_id": getattr(s, "collab_id", None),
+            "contributor": _brief_user(db.get(models.User, s.user_id))
+            if db.get(models.User, s.user_id) else None}
 
 
 @app.post("/stories/upload")
@@ -15073,7 +15134,9 @@ def list_stories(user: models.User = Depends(current_user),
     author_ids -= _muted_ids(db, me)
     rows = db.query(models.Story).filter(
         models.Story.created_at > cutoff,
-        models.Story.user_id.in_(author_ids)
+        models.Story.user_id.in_(author_ids),
+        # Phase 365: collab items live in their collab group.
+        models.Story.collab_id.is_(None)
     ).order_by(models.Story.id.asc()).all()
     groups = {}
     for s in rows:
@@ -15091,7 +15154,9 @@ def list_stories(user: models.User = Depends(current_user),
     out.sort(key=lambda g: (g["author"]["telegram_id"] != me,
                             not g["has_unviewed"],
                             -g["stories"][-1]["id"]))
-    return {"groups": out}
+    # Phase 365: live collabs ride along for the strip.
+    collabs = _list_collabs(db, me)
+    return {"groups": out, "collabs": collabs}
 
 
 @app.post("/stories/{sid}/view")
@@ -15112,7 +15177,13 @@ def view_story(sid: int, user: models.User = Depends(current_user),
                 or _blocked_by(db, user.telegram_id, s.user_id)
                 or _muted_by(db, user.telegram_id, s.user_id)):
             raise HTTPException(404, "Story not found")
-        if not _can_see_posts(db, user.telegram_id, s.user_id):
+        if getattr(s, "collab_id", None):
+            # Phase 365: collab visibility decides, not the
+            # contributor's own audience alone.
+            collab = db.get(models.CollabStory, s.collab_id)
+            if not _collab_visible(db, user.telegram_id, collab):
+                raise HTTPException(404, "Story not found")
+        elif not _can_see_posts(db, user.telegram_id, s.user_id):
             raise HTTPException(403, "This account is private")
     _enforce_rate("view", f"u{user.telegram_id}")
     counted = False
@@ -15139,9 +15210,15 @@ def delete_story(sid: int, request: Request,
     real_id = getattr(user, "_real_id", user.telegram_id)
     admin_own = user.telegram_id in settings.ADMIN_IDS \
         and real_id == user.telegram_id
-    if s.user_id != user.telegram_id and not admin_own:
+    collab_own = False
+    if getattr(s, "collab_id", None):
+        _c = db.get(models.CollabStory, s.collab_id)
+        collab_own = _c is not None \
+            and _c.owner_id == user.telegram_id
+    if s.user_id != user.telegram_id and not admin_own \
+            and not collab_own:
         raise HTTPException(403, "Not your story")
-    if s.user_id != user.telegram_id:
+    if s.user_id != user.telegram_id and not collab_own:
         # Phase 312 (audit #4): admin deleting another member's
         # story needs TOTP + freshness.
         _require_totp(user.telegram_id)
@@ -15222,6 +15299,301 @@ async def reply_story(sid: int, body: StoryReplyIn,
     return _message_dict(m, me, {"reactions": {}, "my_reaction": None},
                          previews)
 
+
+
+# ---------------------------------------------------------------------------
+# Phase 365: Collaborative Stories — owner starts a story, invites
+# friends, joined contributors add photo/video items to the SAME
+# story; viewers see every item with its contributor's name.
+# Expires 24h after creation (STORY_TTL), like stories. Privacy:
+# members/invitees always see it; everyone else only through the
+# owner's audience (private owner = followers only), and never
+# across a block/mute with the owner or an item's contributor.
+# ---------------------------------------------------------------------------
+class CollabIn(BaseModel):
+    title: str = Field(default="", max_length=80)
+    invite_ids: list = Field(default_factory=list)
+
+
+class CollabJoinIn(BaseModel):
+    accept: bool = True
+
+
+class CollabInviteIn(BaseModel):
+    user_id: int = 0
+
+
+def _collab_live(collab):
+    return collab is not None and collab.created_at is not None \
+        and collab.created_at > datetime.utcnow() - STORY_TTL
+
+
+def _collab_member(db, cid, uid):
+    return db.query(models.CollabMember).filter_by(
+        collab_id=cid, user_id=uid).first()
+
+
+def _collab_visible(db, viewer_id, collab):
+    """May viewer see this (live) collab at all?"""
+    if not _collab_live(collab):
+        return False
+    if viewer_id == collab.owner_id:
+        return True
+    if collab.owner_id in _block_related_ids(db, viewer_id):
+        return False
+    if _muted_by(db, viewer_id, collab.owner_id):
+        return False
+    m = _collab_member(db, collab.id, viewer_id)
+    if m is not None and m.status in ("invited", "joined"):
+        return True
+    return _can_see_posts(db, viewer_id, collab.owner_id)
+
+
+def _collab_out(db, collab, viewer_id):
+    members = db.query(models.CollabMember).filter_by(
+        collab_id=collab.id).order_by(
+            models.CollabMember.id.asc()).all()
+    my = next((m for m in members if m.user_id == viewer_id), None)
+    blocked = _block_related_ids(db, viewer_id)
+    muted = _muted_ids(db, viewer_id)
+    items = []
+    for s in db.query(models.Story).filter_by(
+            collab_id=collab.id).order_by(
+                models.Story.id.asc()).all():
+        # A blocked/muted contributor's items never show; a
+        # private contributor's items show only to their
+        # followers and to joined members.
+        if s.user_id != viewer_id and (
+                s.user_id in blocked or s.user_id in muted):
+            continue
+        if not _can_see_posts(db, viewer_id, s.user_id) and not (
+                my is not None and my.status == "joined"):
+            continue
+        items.append(_story_dict(db, s, viewer_id))
+    owner = db.get(models.User, collab.owner_id)
+    return {"id": collab.id, "title": collab.title or "",
+            "owner": _brief_user(owner) if owner else None,
+            "created_at": collab.created_at.isoformat()
+            if collab.created_at else None,
+            "mine": collab.owner_id == viewer_id,
+            "my_status": my.status if my else None,
+            "can_add": bool(my is not None
+                            and my.status == "joined"),
+            "members": [{"user": _brief_user(db.get(
+                models.User, m.user_id)), "status": m.status}
+                for m in members
+                if db.get(models.User, m.user_id) is not None],
+            "stories": items,
+            "has_unviewed": any(not d["viewed"] and not d["mine"]
+                                for d in items)}
+
+
+def _collab_invite_one(db, collab, owner, uid):
+    """Invite uid if eligible; returns True when a row was made."""
+    if not uid or uid == owner.telegram_id or uid == OFFICIAL_ID:
+        return False
+    target = db.get(models.User, uid)
+    if target is None or getattr(target, "is_banned", False):
+        return False
+    if uid in _block_related_ids(db, owner.telegram_id):
+        return False
+    if _collab_member(db, collab.id, uid) is not None:
+        return False
+    db.add(models.CollabMember(collab_id=collab.id, user_id=uid,
+                               status="invited"))
+    db.commit()
+    notify.record(db, uid, "collab_story",
+                  actor_id=owner.telegram_id,
+                  text=f"{owner.first_name} invited you to a "
+                       "collaborative story")
+    return True
+
+
+@app.post("/stories/collab")
+async def create_collab(body: CollabIn,
+                        user: models.User = Depends(current_user),
+                        db: Session = Depends(get_db)):
+    _enforce_rate("stories", f"u{user.telegram_id}")
+    collab = models.CollabStory(
+        owner_id=user.telegram_id,
+        title=(body.title or "").strip()[:80])
+    db.add(collab)
+    db.commit()
+    db.refresh(collab)
+    db.add(models.CollabMember(collab_id=collab.id,
+                               user_id=user.telegram_id,
+                               status="joined"))
+    db.commit()
+    invited = []
+    for raw in (body.invite_ids or [])[:20]:
+        try:
+            uid = int(raw)
+        except (TypeError, ValueError):
+            continue
+        if _collab_invite_one(db, collab, user, uid):
+            invited.append(uid)
+    for uid in invited:
+        await notify.notify_user(
+            db, uid, "collab_story",
+            f"👥 {user.first_name} invited you to a "
+            "collaborative story — open Nexora to join")
+    return _collab_out(db, collab, user.telegram_id)
+
+
+@app.get("/stories/collab")
+def list_collabs(user: models.User = Depends(current_user),
+                 db: Session = Depends(get_db)):
+    _enforce_rate("stories", f"u{user.telegram_id}")
+    return {"collabs": _list_collabs(db, user.telegram_id)}
+
+
+def _list_collabs(db, me):
+    cutoff = datetime.utcnow() - STORY_TTL
+    author_ids = {me, OFFICIAL_ID}
+    author_ids.update(f.following_id for f in
+                      db.query(models.Follow).filter_by(
+                          follower_id=me).all())
+    author_ids -= _block_related_ids(db, me)
+    author_ids -= _muted_ids(db, me)
+    mine_ids = {m.collab_id for m in db.query(
+        models.CollabMember).filter_by(user_id=me).all()
+        if m.status in ("invited", "joined")}
+    rows = db.query(models.CollabStory).filter(
+        models.CollabStory.created_at > cutoff).order_by(
+            models.CollabStory.id.desc()).limit(100).all()
+    out = []
+    for collab in rows:
+        if collab.owner_id not in author_ids \
+                and collab.id not in mine_ids:
+            continue
+        if not _collab_visible(db, me, collab):
+            continue
+        out.append(_collab_out(db, collab, me))
+    out.sort(key=lambda c: (not c["has_unviewed"], -c["id"]))
+    return out
+
+
+@app.post("/stories/collab/{cid}/join")
+async def join_collab(cid: int, body: CollabJoinIn,
+                      user: models.User = Depends(current_user),
+                      db: Session = Depends(get_db)):
+    collab = db.get(models.CollabStory, cid)
+    if not _collab_live(collab):
+        raise HTTPException(404, "Story not found")
+    m = _collab_member(db, cid, user.telegram_id)
+    if m is None or m.status == "declined":
+        raise HTTPException(403, "You were not invited to this story")
+    if collab.owner_id in _block_related_ids(db, user.telegram_id):
+        raise HTTPException(404, "Story not found")
+    if body.accept:
+        if m.status != "joined":
+            m.status = "joined"
+            db.commit()
+            notify.record(db, collab.owner_id, "collab_story",
+                          actor_id=user.telegram_id,
+                          text=f"{user.first_name} joined your "
+                               "collaborative story")
+    else:
+        m.status = "declined"
+        db.commit()
+    return _collab_out(db, collab, user.telegram_id)
+
+
+@app.post("/stories/collab/{cid}/invite")
+async def invite_collab(cid: int, body: CollabInviteIn,
+                        user: models.User = Depends(current_user),
+                        db: Session = Depends(get_db)):
+    collab = db.get(models.CollabStory, cid)
+    if not _collab_live(collab):
+        raise HTTPException(404, "Story not found")
+    if collab.owner_id != user.telegram_id:
+        raise HTTPException(403, "Only the story owner can invite")
+    if not _collab_invite_one(db, collab, user, int(body.user_id or 0)):
+        raise HTTPException(400, "That member cannot be invited")
+    await notify.notify_user(
+        db, int(body.user_id), "collab_story",
+        f"👥 {user.first_name} invited you to a "
+        "collaborative story — open Nexora to join")
+    return _collab_out(db, collab, user.telegram_id)
+
+
+@app.post("/stories/collab/{cid}/upload")
+async def upload_collab_item(cid: int, request: Request,
+                             file: UploadFile = File(...),
+                             x_upload_id: Optional[str] = Header(None),
+                             user: models.User = Depends(current_user),
+                             db: Session = Depends(get_db)):
+    hit = _dedupe_get(user.telegram_id, x_upload_id)
+    if hit:
+        return JSONResponse(status_code=hit[0], content=hit[1])
+    collab = db.get(models.CollabStory, cid)
+    if not _collab_live(collab):
+        raise HTTPException(404, "Story not found")
+    m = _collab_member(db, cid, user.telegram_id)
+    if m is None or m.status != "joined":
+        raise HTTPException(
+            403, "Join this story first to add your moment")
+    if collab.owner_id in _block_related_ids(db, user.telegram_id):
+        raise HTTPException(404, "Story not found")
+    kind = tgupload.classify(file.content_type or "",
+                             file.filename or "")
+    if kind not in ("photo", "video"):
+        raise HTTPException(
+            400, "Collaborative stories take photos and videos")
+    _enforce_rate("upload", f"u{user.telegram_id}")
+    kind2, payload = await _telegram_upload_or_400(user, file)
+    if kind2 == "video":
+        src, fname, ctype = payload
+        staged = await _finish_video_post(
+            user.telegram_id, user.telegram_id, src, "",
+            stage_only=True, filename=fname, content_type=ctype)
+        file_id = staged["file_id"]
+    else:
+        file_id = payload
+    s = models.Story(user_id=user.telegram_id,
+                     media_file_id=file_id, collab_id=cid,
+                     media_kind=kind2)
+    db.add(s)
+    db.commit()
+    db.refresh(s)
+    body = _story_dict(db, s, user.telegram_id)
+    _dedupe_put(user.telegram_id, x_upload_id, 200, body)
+    for other in db.query(models.CollabMember).filter_by(
+            collab_id=cid, status="joined").all():
+        if other.user_id != user.telegram_id:
+            notify.record(
+                db, other.user_id, "collab_story",
+                actor_id=user.telegram_id,
+                text=f"{user.first_name} added to the "
+                     "collaborative story")
+    return body
+
+
+@app.delete("/stories/collab/{cid}")
+def delete_collab(cid: int,
+                  user: models.User = Depends(current_user),
+                  db: Session = Depends(get_db)):
+    collab = db.get(models.CollabStory, cid)
+    if collab is None:
+        raise HTTPException(404, "Story not found")
+    if collab.owner_id != user.telegram_id:
+        raise HTTPException(403, "Only the story owner can delete it")
+    item_ids = [s.id for s in db.query(models.Story).filter_by(
+        collab_id=cid).all()]
+    if item_ids:
+        db.query(models.StoryView).filter(
+            models.StoryView.story_id.in_(item_ids)).delete(
+                synchronize_session=False)
+        db.query(models.HighlightStory).filter(
+            models.HighlightStory.story_id.in_(item_ids)).delete(
+                synchronize_session=False)
+        db.query(models.Story).filter_by(collab_id=cid).delete(
+            synchronize_session=False)
+    db.query(models.CollabMember).filter_by(collab_id=cid).delete(
+        synchronize_session=False)
+    db.delete(collab)
+    db.commit()
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------------------

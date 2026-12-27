@@ -8597,3 +8597,24 @@ cards, sky-blue accents, mascot avatar).
   /health 200, live games.js carries SND364, live style.css
   carries RX364. Commit fc869c49. Owner phone check pending:
   reaction emoji size, Highway/Forest layered sound + mute.
+
+## Phase 365 — Collaborative Stories (CS365)
+- Owner Dec 27 approved #6: start a story, invite friends,
+  joined contributors add photo/video to the SAME story, viewer
+  sees every item with contributor name.
+- New tables collab_stories + collab_members (invited/joined/
+  declined); Story gains collab_id + media_kind (Postgres-legal
+  migration). Backup tables 69->71, routes 240->245. RLS grant
+  list updated; RLS enablement still owner-word only.
+- Expiry 24h from collab creation (STORY_TTL). Privacy: owner +
+  invited/joined always; others only via owner's audience
+  (private owner = followers); blocked/muted contributor items
+  hidden; private contributor items followers + joined only.
+  Media visibility collab-aware. Notifications on invite, join,
+  new item (follows toggle). Owner deletes whole collab or any
+  item; contributor deletes own item.
+- UI: "Start a collaborative story" in Messages, invite picker
+  from following, collab circles in stories strip, viewer shows
+  contributor name, video playback, Join / Add yours bar.
+- ?v=365, routes 245, backup 71, sprite 60, admin 25.
+- Live verification Phase 365: pending.

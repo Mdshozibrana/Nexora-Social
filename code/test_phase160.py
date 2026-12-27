@@ -16,7 +16,7 @@ Members browse, admin detail, Nearby list, story author +
 viewers); the old text-" ✓" ticks are gone (blue badge
 everywhere); 360px geometry for the 6 main sites with the
 owner's long name; Trending reuses postCard; neighbours; backup
-44 tables; routes 163; ?v=364 x10, no old-version literals.
+44 tables; routes 163; ?v=365 x10, no old-version literals.
 """
 import hashlib, hmac, json, os, re, subprocess, time, urllib.parse
 
@@ -291,19 +291,19 @@ print("neighbours OK")
 with TestClient(app) as c:
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 69, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 71, len(r.json()["tables"])
     print("backup: 44 tables OK")
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 240, len(paths)
+assert len(paths) == 245, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 12. Version.
-assert HTML.count("?v=364") == 5, HTML.count("?v=364")
+assert HTML.count("?v=365") == 5, HTML.count("?v=365")
 assert "?v=15" + "9" not in HTML
-assert "app.js?v=364" in HTML and "games.js?v=364" in HTML
-assert 'menu_url.rstrip("/") + "/?v=364"' in BOT
+assert "app.js?v=365" in HTML and "games.js?v=365" in HTML
+assert 'menu_url.rstrip("/") + "/?v=365"' in BOT
 assert "Phase 160" in CSS and "Phase 160" in JS and "Phase 160" in HTML
-print("version OK (?v=364 x10, no old-version literals)")
+print("version OK (?v=365 x10, no old-version literals)")
 
 # 13. Phase 162: the tick HUGS the name (owner: "blu tick naam
 # theke dure keno?"). Phase 160's .vname-text had flex-grow 1,
@@ -358,8 +358,8 @@ assert size == 12, size
 assert tick_left == 139, tick_left
 # Resize re-fit: a wider line re-grows the name to its base size.
 assert fit_size(em_width(LONG), 16, 300) == 16, "re-grow on resize"
-# Version: shell on ?v=364, no ?v=364 literal left anywhere.
-assert HTML.count("?v=364") == 5, HTML.count("?v=364")
+# Version: shell on ?v=365, no ?v=365 literal left anywhere.
+assert HTML.count("?v=365") == 5, HTML.count("?v=365")
 assert "?v=16" + "1" not in HTML
 print("Phase 162 hug OK (tick 5px after the name at all 6 sites)")
 

@@ -759,6 +759,36 @@ class Story(Base):
                      index=True)
     media_file_id = Column(String(256))
     created_at = Column(DateTime, default=datetime.utcnow)
+    # Phase 365: collaborative stories — an item may belong to a
+    # CollabStory (collab_id set) and may be a video.
+    collab_id = Column(Integer, index=True, nullable=True)
+    media_kind = Column(String(16), default="photo", nullable=False)
+
+
+class CollabStory(Base):
+    """Phase 365: a collaborative story — owner starts it, invited
+    friends join and add their own photo/video items (Story rows
+    with collab_id set). Expires 24h after creation, like stories."""
+    __tablename__ = "collab_stories"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    owner_id = Column(BigInteger, ForeignKey("users.telegram_id"),
+                      index=True, nullable=False)
+    title = Column(String(80), default="", nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class CollabMember(Base):
+    """Phase 365: one row per (collab, member); status invited /
+    joined / declined. The owner has a joined row from creation."""
+    __tablename__ = "collab_members"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    collab_id = Column(Integer, ForeignKey("collab_stories.id"),
+                       index=True, nullable=False)
+    user_id = Column(BigInteger, ForeignKey("users.telegram_id"),
+                     index=True, nullable=False)
+    status = Column(String(16), default="invited", nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    __table_args__ = (UniqueConstraint("collab_id", "user_id"),)
 
 
 class StoryView(Base):
