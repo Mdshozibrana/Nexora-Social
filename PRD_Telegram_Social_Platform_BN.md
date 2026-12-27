@@ -8523,3 +8523,10 @@ cards, sky-blue accents, mascot avatar).
   comments; backend REACTIONS allowlist extended, same like
   row, counts/my_reaction/notification unchanged.
 - ?v=362, routes 240, backup 69, sprite 60, admin 25.
+- Live verification Phase 362: regression 349/349 (runtime
+  restart interrupted, resumed from .ok; 8 pin/harness
+  re-pins re-run green), routes 240, backup 69, sprite 60,
+  admin 25, app.js 580,614 B, shell 5x ?v=362, /health 200,
+  live app.js carries RX_MORE362. Commit 6bed0e41. Proof
+  phase362_proof/shot390.png. Owner phone check pending:
+  long-press heart, 6 reactions + "+" categories.
