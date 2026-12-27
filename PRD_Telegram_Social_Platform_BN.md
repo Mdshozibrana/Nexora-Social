@@ -8564,3 +8564,10 @@ cards, sky-blue accents, mascot avatar).
 - Proof: phase363_proof/highway_night390.png +
   forest_village390.png (390px software preview renders,
   labelled; real phone check pending) + hw.html harness page.
+- Live verification Phase 363: regression 350/350 (full run
+  338/350; 12 pin/harness re-pins re-run green), routes 240,
+  backup 69, sprite 60, admin 25, app.js 580,614 B, shell
+  5x ?v=363, /health 200, live games.js 354,219 B carries
+  GFX363. Commit 3ac84710. Owner phone check pending:
+  Highway neon night (moon/string lights/wet road/rain),
+  Forest village dusk, smoothness at speed.
