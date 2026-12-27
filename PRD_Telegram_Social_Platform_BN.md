@@ -8617,4 +8617,9 @@ cards, sky-blue accents, mascot avatar).
   from following, collab circles in stories strip, viewer shows
   contributor name, video playback, Join / Add yours bar.
 - ?v=365, routes 245, backup 71, sprite 60, admin 25.
-- Live verification Phase 365: pending.
+- Live verification Phase 365: regression 352/352 (full run
+  342/352; 10 pin/harness re-pins re-run green), routes 245,
+  backup 71, sprite 60, admin 25, app.js 586,066 B, shell
+  5x ?v=365, /health 200, live app.js carries CS365.
+  Commit 771a8819. Owner phone check pending: start collab,
+  invite, join, add photo/video, contributor names.
