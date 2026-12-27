@@ -758,13 +758,25 @@ function _profileGeo(model, part, pts, wid) {
   if (_realGeoCache[key]) return _realGeoCache[key];
   let geo;
   if (THREE.ExtrudeGeometry && THREE.Shape) {
+    // Phase 363 item 1: Chaikin corner-cutting rounds the body
+    // and curved canopy instead of flat polygon facets.
+    let smooth = pts;
+    for (let pass = 0; pass < 2; pass++) {
+      const out = [];
+      for (let i = 0; i < smooth.length; i++) {
+        const a = smooth[i], b = smooth[(i + 1) % smooth.length];
+        out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25]);
+        out.push([a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+      }
+      smooth = out;
+    }
     const shape = new THREE.Shape();
-    pts.forEach((p, i) => i ? shape.lineTo(p[0], p[1]) : shape.moveTo(p[0], p[1]));
+    smooth.forEach((p, i) => i ? shape.lineTo(p[0], p[1]) : shape.moveTo(p[0], p[1]));
     shape.closePath();
     const depth = Math.max(0.3, wid - 0.14);
     geo = new THREE.ExtrudeGeometry(shape, { depth, steps: 1,
       bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06,
-      bevelSegments: 2 });
+      bevelSegments: 3, curveSegments: 6 });
     geo.rotateY(-Math.PI / 2);       // shape X -> world +Z (front)
     geo.translate(depth / 2, 0, 0);  // centre across width
   } else {
@@ -805,7 +817,7 @@ function buildRealCar(opts) {
     { color: 0x7A4A08, emissive: 0xB45309, emissiveIntensity: 0.25,
       roughness: 0.4 });
   const tailMat = opts.tail || new THREE.MeshStandardMaterial(
-    { color: 0x7A1414, emissive: 0xCC2222, emissiveIntensity: 0.7,
+    { color: 0x7A1414, emissive: 0xCC2222, emissiveIntensity: 1.25,
       roughness: 0.3 });
   const add = (geo, material, x, y, z, sx, sy, sz) => {
     const m = new THREE.Mesh(geo, material);
@@ -838,7 +850,7 @@ function buildRealCar(opts) {
   add(box(0.52, 0.15, 0.03), opts.chrome, 0, 0.46, rear - 0.015);
   // Glowing headlights + DRL strip, tail light bar, indicators.
   for (const s of [-1, 1]) {
-    const hl = add(new THREE.SphereGeometry(0.16, 12, 8), opts.light,
+    const hl = add(new THREE.SphereGeometry(0.16, 18, 12), opts.light,
       s * P.wid * 0.34, beltY - 0.16, front - 0.1);
     hl.scale.set(1.5, 0.62, 0.7);
     add(box(0.3, 0.07, 0.05), indMat, s * P.wid * 0.42, beltY - 0.3, front - 0.04);
@@ -899,15 +911,15 @@ function buildRealCar(opts) {
   // Detailed wheels: tyre torus, rim-spoke disc, brake disc, hub.
   const wheels = [], steer = [];
   const rimMat = new THREE.MeshStandardMaterial(
-    { map: _rimTexture(), roughness: 0.35, metalness: 0.55 });
+    { map: _rimTexture(), roughness: 0.28, metalness: 0.75, envMapIntensity: 1.1 });
   const discMat = new THREE.MeshStandardMaterial(
-    { color: 0x8A939E, roughness: 0.4, metalness: 0.8 });
+    { color: 0x8A939E, roughness: 0.32, metalness: 0.9, envMapIntensity: 1.1 });
   for (const s of [-1, 1]) for (const zz of [P.wheelZ, -P.wheelZ]) {
     const pivot = new THREE.Group();
     pivot.position.set(s * (P.wid / 2 - 0.1), P.wheelR * 1.08, zz);
     const spin = new THREE.Group();
     const tyre = new THREE.Mesh(
-      new THREE.TorusGeometry(P.wheelR * 0.78, P.wheelR * 0.3, 10, 24),
+      new THREE.TorusGeometry(P.wheelR * 0.78, P.wheelR * 0.3, 14, 32),
       opts.tyre);
     tyre.rotation.y = Math.PI / 2;
     tyre.castShadow = true;
@@ -918,7 +930,7 @@ function buildRealCar(opts) {
     disc.rotation.z = Math.PI / 2;
     spin.add(disc);
     const rim = new THREE.Mesh(
-      new THREE.CircleGeometry(P.wheelR * 0.72, 24), rimMat);
+      new THREE.CircleGeometry(P.wheelR * 0.72, 32), rimMat);
     rim.position.x = s * P.wheelR * 0.26;
     rim.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
     spin.add(rim);
@@ -978,6 +990,490 @@ function makeTyreSmoke() {
     } };
 }
 // --- end Phase 307 shared helpers ---
+
+// GFX363-BEGIN
+// Phase 363: Games graphics pack (owner screenshot list 1-10).
+// Honest browser limits: no HDRI file, no post-process bloom, no
+// true planar reflection in this stack. Instead: procedural
+// canvas textures, MeshStandardMaterial PBR values + a PMREM
+// environment generated from a tiny procedural scene, additive
+// glow sprites (fake bloom), translucent headlight cones (fake
+// volumetrics), emissive wet-road streaks (fake reflections),
+// InstancedMesh string lights + streaks, Points rain, and a CSS
+// edge motion-blur vignette at speed. Items 7 (beams), 8 (wet
+// streaks) and 10 (blur) auto-off when the FPS governor drops a
+// tier; pixel ratio steps down after that so phones stay smooth.
+function gfx363Tier(fps, cur) {
+  // Downgrade fast, upgrade only with real headroom (hysteresis,
+  // so the tier never flaps around one threshold).
+  const c = Math.max(0, Math.min(3, cur | 0));
+  if (!Number.isFinite(fps) || fps <= 0) return c;
+  if (fps < 24) return 3;
+  if (fps < 32) return Math.max(c, 2);
+  if (fps < 45) return Math.max(c, 1);
+  if (fps > 58 && c > 0) return c - 1;
+  return c;
+}
+function gfx363Blur(kmh, tier) {
+  if (tier >= 1) return 0;               // item 10 auto-off
+  const k = Math.max(0, Number(kmh) || 0);
+  return Math.max(0, Math.min(0.6, (k - 120) / 240));
+}
+function gfx363Wet(night, tier) {
+  if (tier >= 1) return 0;               // item 8 auto-off
+  return Math.max(0, Math.min(1, Number(night) || 0)) * 0.55;
+}
+function gfx363Beams(amt, tier) {
+  if (tier >= 1) return 0;               // item 7 auto-off
+  return Math.max(0, Math.min(1, Number(amt) || 0));
+}
+function gfx363Neon(aName, bName, t) {
+  const w = (n) => (n === "neon" ? 1 : 0);
+  const u = Math.max(0, Math.min(1, Number(t) || 0));
+  return w(aName) * (1 - u) + w(bName) * u;
+}
+const _gfx363Tex = {};
+function gfx363CanvasTex(key, w, h, draw, repeat) {
+  if (_gfx363Tex[key]) return _gfx363Tex[key];
+  if (typeof document === "undefined" ||
+      typeof THREE === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  tex.anisotropy = 4;
+  if (repeat) {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeat[0], repeat[1]);
+  }
+  _gfx363Tex[key] = tex;
+  return tex;
+}
+let _gfx363Seed = 363;
+const gfx363Rnd = () => {
+  _gfx363Seed = (_gfx363Seed * 1103515245 + 12345) & 0x7fffffff;
+  return _gfx363Seed / 0x7fffffff;
+};
+// Item 2: cracked asphalt (light grey base so biome tint works).
+function gfx363AsphaltTex() {
+  return gfx363CanvasTex("asphalt", 256, 256, (g) => {
+    g.fillStyle = "#8E959C"; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) {
+      const v = 118 + gfx363Rnd() * 62;
+      g.fillStyle = "rgb(" + v + "," + (v + 3) + "," + (v + 8) + ")";
+      g.fillRect(gfx363Rnd() * 256, gfx363Rnd() * 256, 2, 2);
+    }
+    for (let i = 0; i < 7; i++) {        // tar patches
+      g.fillStyle = "rgba(52,58,66,.55)";
+      g.fillRect(gfx363Rnd() * 200, gfx363Rnd() * 200,
+                 30 + gfx363Rnd() * 60, 22 + gfx363Rnd() * 44);
+    }
+    g.strokeStyle = "rgba(30,34,40,.8)"; // cracks: random walks
+    for (let i = 0; i < 9; i++) {
+      let x = gfx363Rnd() * 256, y = gfx363Rnd() * 256;
+      g.lineWidth = 1 + gfx363Rnd() * 1.6;
+      g.beginPath(); g.moveTo(x, y);
+      for (let s = 0; s < 14; s++) {
+        x += (gfx363Rnd() - 0.5) * 44; y += (gfx363Rnd() - 0.35) * 34;
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+    g.fillStyle = "rgba(240,240,230,.16)";  // worn paint ghost
+    g.fillRect(120, 0, 16, 256);
+  }, [1, 3]);
+}
+// Item 2: painted old wall — plaster, stains, peeling, brick foot.
+function gfx363WallTex() {
+  return gfx363CanvasTex("wall", 256, 256, (g) => {
+    g.fillStyle = "#E9E2D4"; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1500; i++) {
+      const v = 205 + gfx363Rnd() * 42;
+      g.fillStyle = "rgb(" + v + "," + (v - 8) + "," + (v - 26) + ")";
+      g.fillRect(gfx363Rnd() * 256, gfx363Rnd() * 256, 3, 3);
+    }
+    for (let i = 0; i < 12; i++) {       // rain stains
+      const x = gfx363Rnd() * 256;
+      const gr = g.createLinearGradient(x, 0, x, 256);
+      gr.addColorStop(0, "rgba(110,96,74,.34)");
+      gr.addColorStop(1, "rgba(110,96,74,0)");
+      g.fillStyle = gr;
+      g.fillRect(x, gfx363Rnd() * 90, 5 + gfx363Rnd() * 13, 190);
+    }
+    for (let i = 0; i < 10; i++) {       // peeling paint patches
+      g.fillStyle = "rgba(168,152,128,.65)";
+      g.beginPath();
+      g.ellipse(gfx363Rnd() * 256, gfx363Rnd() * 210,
+                12 + gfx363Rnd() * 30, 8 + gfx363Rnd() * 20,
+                gfx363Rnd() * 3, 0, 6.29);
+      g.fill();
+    }
+    g.fillStyle = "rgba(146,84,62,.85)"; // exposed brick foot
+    g.fillRect(0, 226, 256, 30);
+    g.strokeStyle = "rgba(90,52,38,.8)"; g.lineWidth = 2;
+    for (let y = 226; y < 256; y += 10) {
+      g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+      for (let x = (y % 20 ? 18 : 0); x < 256; x += 36) {
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 10); g.stroke();
+      }
+    }
+    g.fillStyle = "rgba(178,60,48,.5)";  // faded painted band
+    g.fillRect(0, 34, 256, 26);
+    g.fillStyle = "rgba(233,226,212,.55)";
+    for (let i = 0; i < 40; i++)
+      g.fillRect(gfx363Rnd() * 256, 34 + gfx363Rnd() * 26, 7, 3);
+  });
+}
+// Item 6: emissive window maps (warm homes / neon towers).
+function gfx363WindowsTex(neon) {
+  return gfx363CanvasTex(neon ? "winNeon" : "winWarm", 128, 256, (g) => {
+    g.fillStyle = "#000000"; g.fillRect(0, 0, 128, 256);
+    const cols = neon ? ["#67E8F9", "#F0ABFC", "#FFE9A8", "#7DD3FC"]
+                      : ["#FFD98A", "#FFC37A", "#FFF0C4"];
+    for (let y = 8; y < 244; y += 21)
+      for (let x = 7; x < 116; x += 21) {
+        const hsh = ((x * 37 + y * 19) % 13) / 13;
+        if (hsh < (neon ? 0.62 : 0.5)) {
+          g.fillStyle = cols[Math.floor(hsh * 97) % cols.length];
+          g.globalAlpha = 0.55 + hsh * 0.7;
+          g.fillRect(x, y, 15, 14);
+          g.globalAlpha = 1;
+        }
+      }
+  });
+}
+function gfx363GlowTex() {
+  return gfx363CanvasTex("glow", 128, 128, (g) => {
+    const gr = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+    gr.addColorStop(0, "rgba(255,255,255,1)");
+    gr.addColorStop(0.28, "rgba(255,255,255,.55)");
+    gr.addColorStop(0.62, "rgba(255,255,255,.16)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  });
+}
+function gfx363StreakTex() {
+  return gfx363CanvasTex("streak", 64, 128, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, "rgba(255,255,255,0)");
+    gr.addColorStop(0.35, "rgba(255,255,255,.85)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr;
+    const side = g.createLinearGradient(0, 0, 64, 0);
+    side.addColorStop(0, "rgba(0,0,0,1)");
+    side.addColorStop(0.5, "rgba(0,0,0,0)");
+    side.addColorStop(1, "rgba(0,0,0,1)");
+    g.fillRect(0, 0, 64, 128);
+    g.globalCompositeOperation = "destination-out";
+    g.fillStyle = side; g.fillRect(0, 0, 64, 128);
+  });
+}
+function gfx363RainTex() {
+  return gfx363CanvasTex("rain", 8, 32, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, 32);
+    gr.addColorStop(0, "rgba(255,255,255,0)");
+    gr.addColorStop(0.5, "rgba(255,255,255,.9)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(3, 0, 2, 32);
+  });
+}
+// Item 4/5: procedural environment (PMREM from a tiny scene —
+// sky, ground and neon strips). Not an HDRI file; it gives PBR
+// paint/chrome/glass something believable to reflect.
+function gfx363Env(renderer, neon) {
+  try {
+    if (!THREE.PMREMGenerator) return null;
+    const env = new THREE.Scene();
+    const box = (c, x, y, z, sx, sy, sz, i) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1),
+        new THREE.MeshBasicMaterial({ color: c }));
+      if (i) m.material.color.multiplyScalar(i);
+      m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+      env.add(m);
+    };
+    box(neon ? 0x16263F : 0x9FD4F2, 0, 18, 0, 60, 2, 60, neon ? 1 : 1.6);
+    box(neon ? 0x0B1220 : 0x6B7A5E, 0, -14, 0, 60, 2, 60, 1);
+    box(neon ? 0x22D3EE : 0xFFFFFF, -20, 6, 0, 2, 10, 44, neon ? 3.2 : 1.8);
+    box(neon ? 0xEC4899 : 0xFFE3B3, 20, 5, 0, 2, 8, 44, neon ? 2.6 : 1.4);
+    box(neon ? 0xFACC15 : 0xFFFFFF, 0, 7, -24, 34, 7, 2, neon ? 1.8 : 1.2);
+    const pm = new THREE.PMREMGenerator(renderer);
+    const tex = pm.fromScene(env, 0.06).texture;
+    pm.dispose();
+    return tex;
+  } catch (e) { return null; }
+}
+// Shared FX rig for the two driving games. opts: {scene, wrap,
+// renderer, roadX, roadY, half, segLen, baseRatio, onRatio}
+function gfx363MakeFx(opts) {
+  const scene = opts.scene;
+  const group = new THREE.Group();
+  scene.add(group);
+  let tier = 0, fpsEma = 60, evalAcc = 0, night = 0, rainAmt = 0;
+  let blurOp = 0, wetOp = 0, beamOp = 0, disposed = false;
+  const dummy = new THREE.Object3D();
+  const tmpCol = new THREE.Color();
+  // Item 4: stars + moon (opacity follows the night factor).
+  const starGeo = new THREE.BufferGeometry();
+  {
+    const N = 420, pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const a = gfx363Rnd() * Math.PI * 2;
+      const e = 0.14 + gfx363Rnd() * 1.25, r = 370;
+      pos[i * 3] = Math.cos(a) * Math.cos(e) * r;
+      pos[i * 3 + 1] = Math.sin(e) * r;
+      pos[i * 3 + 2] = Math.sin(a) * Math.cos(e) * r;
+    }
+    starGeo.setAttribute("position",
+      new THREE.BufferAttribute(pos, 3));
+  }
+  const starMat = new THREE.PointsMaterial({ color: 0xDCEBFF,
+    size: 1.7, sizeAttenuation: false, transparent: true,
+    opacity: 0, depthWrite: false, fog: false });
+  const stars = new THREE.Points(starGeo, starMat);
+  group.add(stars);
+  const moon = new THREE.Group();
+  const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(15, 32),
+    new THREE.MeshBasicMaterial({ color: 0xEFF4FF, fog: false,
+      transparent: true, opacity: 0, depthWrite: false }));
+  const moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: gfx363GlowTex(), color: 0xA9C6FF, transparent: true,
+    opacity: 0, blending: THREE.AdditiveBlending,
+    depthWrite: false, fog: false }));
+  moonGlow.scale.set(120, 120, 1);
+  moon.add(moonGlow); moon.add(moonDisc);
+  group.add(moon);
+  // Item 3: GPU-instanced string lights across the road.
+  const LIGHT_N = 240;
+  const lightMat = new THREE.MeshBasicMaterial({ transparent: true,
+    opacity: 0, toneMapped: false });
+  const stringLights = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.11, 8, 6), lightMat, LIGHT_N);
+  stringLights.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  stringLights.frustumCulled = false;
+  group.add(stringLights);
+  const BULB_COLS = [0xFFD98A, 0x67E8F9, 0xF0ABFC, 0xFCA5A5, 0xA7F3D0];
+  // Item 6: additive glow sprites (fake bloom) for lamps/tails.
+  const glows = [];
+  for (let i = 0; i < 44; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: gfx363GlowTex(), transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+    s.visible = false;
+    group.add(s); glows.push(s);
+  }
+  // Item 7: translucent headlight cones + road light pool.
+  const beams = new THREE.Group();
+  const beamMat = new THREE.MeshBasicMaterial({ color: 0xFFE9B8,
+    transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+    depthWrite: false, side: THREE.DoubleSide, fog: false });
+  for (const sx of [-0.68, 0.68]) {
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(1.75, 15, 20, 1, true), beamMat);
+    cone.rotation.x = -Math.PI / 2 + 0.055;
+    cone.position.set(sx, 0.62, 7.6);
+    beams.add(cone);
+  }
+  const pool = new THREE.Mesh(new THREE.CircleGeometry(3.4, 24),
+    new THREE.MeshBasicMaterial({ map: gfx363GlowTex(),
+      color: 0xFFE2A8, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false }));
+  pool.rotation.x = -Math.PI / 2;
+  pool.scale.set(1, 2.1, 1);
+  pool.position.set(0, 0.06, 10.5);
+  beams.add(pool);
+  group.add(beams);
+  // Item 8: wet-road emissive streaks (fake planar reflection).
+  const WET_N = 90;
+  const wetMat = new THREE.MeshBasicMaterial({
+    map: gfx363StreakTex(), transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+    toneMapped: false });
+  const wet = new THREE.InstancedMesh(
+    new THREE.PlaneGeometry(0.55, 7), wetMat, WET_N);
+  wet.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  wet.frustumCulled = false;
+  group.add(wet);
+  // Item 9: rain points around the player (tyre smoke already
+  // exists via makeTyreSmoke in both games).
+  const RAIN_N = 650;
+  const rainGeo = new THREE.BufferGeometry();
+  const rainPos = new Float32Array(RAIN_N * 3);
+  for (let i = 0; i < RAIN_N; i++) {
+    rainPos[i * 3] = (gfx363Rnd() - 0.5) * 38;
+    rainPos[i * 3 + 1] = gfx363Rnd() * 24;
+    rainPos[i * 3 + 2] = -12 + gfx363Rnd() * 54;
+  }
+  rainGeo.setAttribute("position",
+    new THREE.BufferAttribute(rainPos, 3));
+  const rainMat = new THREE.PointsMaterial({ map: gfx363RainTex(),
+    color: 0xCFE4F5, size: 0.85, transparent: true, opacity: 0,
+    depthWrite: false });
+  const rain = new THREE.Points(rainGeo, rainMat);
+  rain.frustumCulled = false;
+  group.add(rain);
+  // Item 10: CSS edge motion-blur vignette overlay.
+  let blurEl = null;
+  if (opts.wrap && typeof document !== "undefined") {
+    blurEl = document.createElement("div");
+    blurEl.className = "gfx363-blur";
+    blurEl.style.opacity = "0";
+    opts.wrap.appendChild(blurEl);
+  }
+  const applyTier = () => {
+    const base = opts.baseRatio || 1;
+    const ratio = tier === 0 ? base
+      : tier === 1 ? Math.min(base, 1.5)
+      : tier === 2 ? Math.min(base, 1.25) : 1;
+    if (opts.renderer && opts.renderer.setPixelRatio)
+      opts.renderer.setPixelRatio(ratio);
+    if (opts.onRatio) opts.onRatio();
+  };
+  return {
+    // FPS governor: call every frame with the RAW frame ms.
+    frame(rawMs) {
+      if (disposed || !(rawMs > 0) || rawMs > 250) return tier;
+      const fps = 1000 / rawMs;
+      fpsEma += (fps - fpsEma) * 0.06;
+      evalAcc += rawMs;
+      if (evalAcc >= 600) {
+        evalAcc = 0;
+        const next = gfx363Tier(fpsEma, tier);
+        if (next !== tier) { tier = next; applyTier(); }
+      }
+      return tier;
+    },
+    // state: {px,py,pz,absZ,origin,heading,kmh,night,rain,
+    //         lights,beamAmt,glows:[{x,y,z,c,s,o}],
+    //         wet:[{x,y,z,c,ry,s}]}
+    update(dt, st) {
+      if (disposed) return;
+      night = Math.max(0, Math.min(1, st.night || 0));
+      rainAmt = Math.max(0, Math.min(1, st.rain || 0));
+      stars.position.set(st.px, 0, st.pz);
+      starMat.opacity = night * 0.95;
+      moon.position.set(st.px - 150, 190, st.pz + 300);
+      moonDisc.material.opacity = night;
+      moonGlow.material.opacity = night * 0.75;
+      moon.visible = night > 0.02;
+      stars.visible = night > 0.02;
+      // String lights: rows across the road, catenary sag.
+      const lightsAmt = Math.max(0, Math.min(1, st.lights || 0));
+      lightMat.opacity = lightsAmt;
+      stringLights.visible = lightsAmt > 0.02;
+      if (stringLights.visible) {
+        const seg = opts.segLen || 30, half = (opts.half || 6) + 2.6;
+        const row0 = Math.floor(st.absZ / seg) - 1;
+        let n = 0;
+        for (let r = 0; r < 12 && n < LIGHT_N; r++) {
+          const zAbs = (row0 + r) * seg + seg * 0.5;
+          const cx = opts.roadX(zAbs), cy = opts.roadY(zAbs);
+          for (let i = 0; i < 20 && n < LIGHT_N; i++) {
+            const u = i / 19, x = (u - 0.5) * 2 * half;
+            const sag = 1.15 * (1 - Math.pow(u * 2 - 1, 2));
+            dummy.position.set(cx + x, cy + 6.4 - sag,
+                               zAbs - st.origin);
+            dummy.rotation.set(0, 0, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            stringLights.setMatrixAt(n, dummy.matrix);
+            stringLights.setColorAt(n,
+              tmpCol.setHex(BULB_COLS[(n + r) % BULB_COLS.length]));
+            n++;
+          }
+        }
+        stringLights.count = n;
+        stringLights.instanceMatrix.needsUpdate = true;
+        if (stringLights.instanceColor)
+          stringLights.instanceColor.needsUpdate = true;
+      }
+      // Glow sprites (fake bloom).
+      const gl = st.glows || [];
+      for (let i = 0; i < glows.length; i++) {
+        const s = glows[i], src = gl[i];
+        if (!src) { s.visible = false; continue; }
+        s.visible = true;
+        s.position.set(src.x, src.y, src.z);
+        s.scale.set(src.s || 2, src.s || 2, 1);
+        s.material.color.setHex(src.c || 0xFFFFFF);
+        s.material.opacity = src.o === undefined ? 0.7 : src.o;
+      }
+      // Headlight beams (item 7, governor-gated).
+      beamOp = gfx363Beams(st.beamAmt || 0, tier);
+      beams.visible = beamOp > 0.02;
+      if (beams.visible) {
+        beams.position.set(st.px, st.py, st.pz);
+        beams.rotation.y = st.heading || 0;
+        beamMat.opacity = beamOp * 0.13;
+        pool.material.opacity = beamOp * 0.34;
+      }
+      // Wet streaks (item 8, governor-gated).
+      wetOp = gfx363Wet(Math.max(night, rainAmt * 0.8), tier);
+      const wl = st.wet || [];
+      wet.visible = wetOp > 0.02 && wl.length > 0;
+      wetMat.opacity = wetOp;
+      if (wet.visible) {
+        let n = 0;
+        for (const wsrc of wl) {
+          if (n >= WET_N) break;
+          dummy.position.set(wsrc.x, wsrc.y, wsrc.z);
+          dummy.rotation.set(-Math.PI / 2, 0, wsrc.ry || 0);
+          const sc = wsrc.s || 1;
+          dummy.scale.set(sc, sc, 1);
+          dummy.updateMatrix();
+          wet.setMatrixAt(n, dummy.matrix);
+          wet.setColorAt(n, tmpCol.setHex(wsrc.c || 0x67E8F9));
+          n++;
+        }
+        wet.count = n;
+        wet.instanceMatrix.needsUpdate = true;
+        if (wet.instanceColor) wet.instanceColor.needsUpdate = true;
+      }
+      // Rain (item 9).
+      rain.visible = rainAmt > 0.02;
+      rainMat.opacity = rainAmt * 0.5;
+      if (rain.visible) {
+        rain.position.set(st.px, st.py, st.pz);
+        const fall = 27 * dt, drift = (st.kmh || 0) * 0.012 * dt;
+        for (let i = 0; i < RAIN_N; i++) {
+          rainPos[i * 3 + 1] -= fall;
+          rainPos[i * 3 + 2] -= drift;
+          if (rainPos[i * 3 + 1] < 0) rainPos[i * 3 + 1] += 24;
+          if (rainPos[i * 3 + 2] < -12) rainPos[i * 3 + 2] += 54;
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+      }
+      // Motion-blur vignette (item 10, governor-gated).
+      blurOp = gfx363Blur(st.kmh || 0, tier);
+      if (blurEl) blurEl.style.opacity = String(blurOp);
+    },
+    state() {
+      return { tier, fps: Math.round(fpsEma), night,
+               rain: rainAmt, blur: blurOp, wet: wetOp,
+               beams: beamOp,
+               lights: stringLights.visible ? stringLights.count : 0 };
+    },
+    dispose() {
+      disposed = true;
+      scene.remove(group);
+      group.traverse((o) => {
+        if (o.geometry && o.geometry.dispose) o.geometry.dispose();
+        if (o.material) {
+          const ms = Array.isArray(o.material) ? o.material
+                                               : [o.material];
+          // Material dispose does not kill the shared cached
+          // canvas textures (kept like the rim texture).
+          ms.forEach((m) => { if (m.dispose) m.dispose(); });
+        }
+      });
+      if (blurEl && blurEl.parentNode)
+        blurEl.parentNode.removeChild(blurEl);
+      blurEl = null;
+    },
+  };
+}
+// GFX363-END
+
 
 
 let gameCleanup = null;
@@ -1989,11 +2485,30 @@ registerGame({
     const sun = new THREE.DirectionalLight(0xFFE0B3, 0.85);
     sun.position.set(40, 60, 20);
     scene.add(sun);
+    // Phase 363: procedural PBR environment + shared FX rig.
+    const fdEnvTex = gfx363Env(renderer, false);
+    if (fdEnvTex) scene.environment = fdEnvTex;
+    const fdFx = gfx363MakeFx({ scene, wrap, renderer, roadX, roadY,
+      half: ROAD_W + 1.5, segLen: SEG_LEN,
+      baseRatio: Math.min(window.devicePixelRatio || 1, 2),
+      onRatio: () => sizeRenderer() });
+    // Gradient sky dome (tinted by biome sky each frame).
+    const fdSkyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(300, 24, 14),
+      new THREE.MeshBasicMaterial({ fog: false, depthWrite: false,
+        side: THREE.BackSide,
+        map: gfx363CanvasTex("skyGrad", 16, 256, (g) => {
+          const gr = g.createLinearGradient(0, 0, 0, 256);
+          gr.addColorStop(0, "#7E93AD"); gr.addColorStop(0.55, "#C7D3DE");
+          gr.addColorStop(0.82, "#F2EFE6"); gr.addColorStop(1, "#FFFFFF");
+          g.fillStyle = gr; g.fillRect(0, 0, 16, 256);
+        }) }));
+    scene.add(fdSkyDome);
     // Shared geometry + material cache (bounded, reused by recycling).
     const GEO = {
       trunk: new THREE.CylinderGeometry(0.22, 0.34, 1.5, 6),
-      blob: new THREE.IcosahedronGeometry(1.9, 0),
-      pine: new THREE.ConeGeometry(1.7, 3.4, 7),
+      blob: new THREE.IcosahedronGeometry(1.9, 1),
+      pine: new THREE.ConeGeometry(1.7, 3.4, 10),
       tuft: new THREE.ConeGeometry(0.4, 1.2, 4),
       box: new THREE.BoxGeometry(1, 1, 1),
       roof: new THREE.ConeGeometry(1, 1, 4),
@@ -2034,8 +2549,16 @@ registerGame({
       tex.encoding = THREE.sRGBEncoding;
       return tex;
     })();
+    // Phase 363 items 2/5/6: PBR walls, painted old-wall texture
+    // on houses/shops, warm emissive windows (intensity by biome).
     const buildingMats = [0x9AA5B1, 0xB08968, 0x7C8DA6, 0xA67C7C].map((c) =>
-      new THREE.MeshLambertMaterial({ color: c, map: winTex }));
+      new THREE.MeshStandardMaterial({ color: c, map: winTex,
+        roughness: 0.62, metalness: 0.08,
+        emissive: 0xFFC37A, emissiveMap: gfx363WindowsTex(false),
+        emissiveIntensity: 0 }));
+    const wallMats = [0xF2E3C6, 0xE8C39E, 0xD9E2EC, 0xF0D5C0, 0xCFE0C3]
+      .map((c) => new THREE.MeshStandardMaterial({ color: c,
+        map: gfx363WallTex(), roughness: 0.92, metalness: 0 }));
     const CANOPY = [0xD94F2B, 0xE8862E, 0xE9B949, 0xC23B22, 0x5A8C3C, 0x7BAE4A];
     const WALLS = [0xF2E3C6, 0xE8C39E, 0xD9E2EC, 0xF0D5C0, 0xCFE0C3];
     const ROOFS = [0xB5493A, 0x8A5A2E, 0x5B7C99, 0xA63D2F];
@@ -2081,7 +2604,7 @@ registerGame({
       }
       if (type === "house") {
         const w = 4.6 + h * 2, d = 4.2 + h * 1.6, ht = 2.8 + h * 0.8;
-        g.add(mesh(GEO.box, mat(pick(WALLS)), 0, ht / 2, 0, w, ht, d));
+        g.add(mesh(GEO.box, pick(wallMats), 0, ht / 2, 0, w, ht, d));
         const roof = mesh(GEO.roof, mat(pick(ROOFS), true), 0, ht + 1.0, 0,
           w * 0.78, 2.0, d * 0.78, Math.PI / 4);
         g.add(roof);
@@ -2092,7 +2615,7 @@ registerGame({
       }
       if (type === "shop") {
         const w = 5.6 + h * 2, d = 4.6, ht = 3.4;
-        g.add(mesh(GEO.box, mat(pick(WALLS)), 0, ht / 2, 0, w, ht, d));
+        g.add(mesh(GEO.box, pick(wallMats), 0, ht / 2, 0, w, ht, d));
         g.add(mesh(GEO.box, mat(pick(ROOFS)), 0, ht + 0.18, 0, w + 0.5, 0.36, d + 0.5));
         g.add(mesh(GEO.box, mat(pick(SIGNS)), 0, ht - 0.45, d / 2 + 0.16, w * 0.92, 0.85, 0.3));
         const awn = mesh(GEO.box, mat(pick(SIGNS)), 0, 2.15, d / 2 + 0.75, w * 0.9, 0.1, 1.7);
@@ -2209,8 +2732,11 @@ registerGame({
     const buildSegment = (idx) => {
       const seg = segPool.pop() || {
         group: new THREE.Group(),
-        groundMat: new THREE.MeshLambertMaterial({ color: 0x2E6B34 }),
-        roadMat: new THREE.MeshLambertMaterial({ color: 0x8A6B4A }),
+        groundMat: new THREE.MeshStandardMaterial(
+          { color: 0x2E6B34, roughness: 1 }),
+        roadMat: new THREE.MeshStandardMaterial(
+          { color: 0x8A6B4A, map: gfx363AsphaltTex(),
+            roughness: 0.58, metalness: 0.04, envMapIntensity: 0.7 }),
         edgeMat: new THREE.MeshLambertMaterial({ color: 0xF5E9C9 }),
       };
       while (seg.group.children.length) seg.group.remove(seg.group.children[0]);
@@ -2319,7 +2845,7 @@ registerGame({
     const darkMat = new THREE.MeshLambertMaterial({ color: 0x1F2937 });
     const blackMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
     const tyreMat = new THREE.MeshLambertMaterial({ color: 0x161616 });
-    const lightMat = new THREE.MeshLambertMaterial({ color: 0xFFE9A8, emissive: 0xAA7722 });
+    const lightMat = new THREE.MeshStandardMaterial({ color: 0xFFE9A8, emissive: 0xFFD27A, emissiveIntensity: 1.7, roughness: 0.3 });
     let wheels = [], steerGroups = [], wheelR = 0.42;
     // Speed streaks: pooled points rushing past at high speed.
     const streakGeo = new THREE.BufferGeometry();
@@ -2338,13 +2864,14 @@ registerGame({
       const model = garage.equip.models;
       const paint = new THREE.MeshStandardMaterial(
         { color: fdItem("colors", garage.equip.colors).hex,
-          roughness: 0.28, metalness: 0.55 });
+          roughness: 0.17, metalness: 0.68, envMapIntensity: 1.05 });
       const glass = new THREE.MeshStandardMaterial(
-        { color: 0x12222E, roughness: 0.12, metalness: 0.75,
-          emissive: 0x0A2A3A, emissiveIntensity: 0.35 });
+        { color: 0x12222E, roughness: 0.06, metalness: 0.9,
+          emissive: 0x0A2A3A, emissiveIntensity: 0.35,
+          envMapIntensity: 1.2 });
       const chrome = new THREE.MeshStandardMaterial(
         { color: garage.equip.extras === "rims" ? 0xD9A404 : 0xC8D2DC,
-          roughness: 0.25, metalness: 0.9 });
+          roughness: 0.12, metalness: 1, envMapIntensity: 1.25 });
       const accent = (model === "hyper")
         ? new THREE.MeshStandardMaterial({ color: 0x164E63,
             emissive: 0x22D3EE, emissiveIntensity: 1.1, roughness: 0.35 })
@@ -2395,7 +2922,7 @@ registerGame({
       const kind = seed % 1 > 0.72 ? "van" : seed % 1 > 0.4 ? "sedan" : "hatch";
       const paint = new THREE.MeshStandardMaterial(
         { color: TRAFFIC_COLS[Math.floor(seed * 8) % 8],
-          roughness: 0.3, metalness: 0.5 });
+          roughness: 0.19, metalness: 0.65, envMapIntensity: 1 });
       const built = buildRealCar({ model: kind, paint,
         glass: new THREE.MeshStandardMaterial({ color: 0x12222E,
           roughness: 0.14, metalness: 0.7 }),
@@ -2858,6 +3385,56 @@ registerGame({
           biomeAt(absZ / 1000).a.name + " · Best " + bestDist.toFixed(1) + " km";
       }
       fdSmoke.update(dt);
+      // Phase 363 FX: biome-driven rain/beams/string lights/
+      // glows/wet streaks/blur; governor gates 7/8/10.
+      {
+        const mix363 = biomeAt(absZ / 1000);
+        const fac = (map) => (map[mix363.a.name] || 0) * (1 - mix363.t) +
+                             (map[mix363.b.name] || 0) * mix363.t;
+        const beamAmt = fac({ city: 0.95, village: 0.6, snow: 0.55,
+          forest: 0.42, coast: 0.32, meadow: 0.16, desert: 0.1 });
+        const rainAmt = fac({ forest: 0.45, coast: 0.65, city: 0.35,
+          village: 0.2, meadow: 0.12 });
+        const lightsAmt = fac({ village: 0.95, city: 0.9,
+          coast: 0.75, forest: 0.22 });
+        const dusk = fac({ city: 0.4, village: 0.18, snow: 0.12 });
+        for (const bm of buildingMats)
+          bm.emissiveIntensity = dusk * 1.6;
+        fdSkyDome.position.set(pos.x, 0, pos.z);
+        if (fdSkyDome.material.color && fdSkyDome.material.color.setHex)
+          fdSkyDome.material.color.setHex(skyHex);
+        const glows363 = [], wet363 = [];
+        const fxFwd = { x: Math.sin(heading), z: Math.cos(heading) };
+        glows363.push({ x: pos.x + fxFwd.x * 2.4, y: gy + 0.75,
+          z: pos.z + fxFwd.z * 2.4, c: 0xFFE2A8, s: 2.6,
+          o: 0.5 * beamAmt });
+        for (const v of traffic) {
+          const dz = v.z - absZ;
+          if (dz < -14 || dz > 130) continue;
+          const vx = roadX(v.z) + v.lat, vz = v.z - origin;
+          glows363.push({ x: vx, y: roadY(v.z) + 0.8, z: vz - 2.3,
+            c: 0xFF3B30, s: 2.1, o: 0.55 * beamAmt });
+          glows363.push({ x: vx, y: roadY(v.z) + 0.8, z: vz + 2.3,
+            c: 0xFFE9B8, s: 1.9, o: 0.45 * beamAmt });
+          if (rainAmt > 0.05)
+            wet363.push({ x: vx, y: roadY(v.z) + 0.05, z: vz - 4,
+              c: 0xFF5040, s: 0.9 });
+        }
+        if (rainAmt > 0.05) {
+          wet363.push({ x: pos.x, y: gy + 0.05, z: pos.z - 3.4,
+            c: 0xFFD98A, s: 1 });
+          for (let i = 1; i <= 8; i++) {
+            const lz = absZ + i * 13;
+            wet363.push({ x: roadX(lz) - 3.4, y: roadY(lz) + 0.05,
+              z: lz - origin, c: 0xFFE9A8, s: 0.7 });
+            wet363.push({ x: roadX(lz) + 3.4, y: roadY(lz) + 0.05,
+              z: lz - origin, c: 0xFFE9A8, s: 0.7 });
+          }
+        }
+        fdFx.update(dt, { px: pos.x, py: gy, pz: pos.z, absZ, origin,
+          heading, kmh, night: dusk, rain: rainAmt,
+          lights: lightsAmt, beamAmt, glows: glows363, wet: wet363 });
+      }
       drawMinimap();
       renderer.render(scene, camera);
     };
@@ -2900,8 +3477,10 @@ registerGame({
     let raf = 0, dead = false, paused = false, last = 0;
     const loop = (t) => {
       if (dead || paused) return;
+      const rawMs = last ? t - last : 16.7;
       const dt = Math.min(0.05, Math.max(0, last ? (t - last) / 1000 : 0.016));
       last = t;
+      fdFx.frame(rawMs);
       if (!garageOpen) step(dt);
       raf = requestAnimationFrame(loop);
     };
@@ -2918,6 +3497,8 @@ registerGame({
       clearTimeout(popupTimer);
       cancelAnimationFrame(confRaf);
       cancelAnimationFrame(raf);
+      fdFx.dispose();
+      if (fdEnvTex && fdEnvTex.dispose) fdEnvTex.dispose();
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
@@ -2964,6 +3545,7 @@ registerGame({
         yieldT: v.yieldT, yieldLat: v.yieldLat })),
       drift: () => ({ drifting, points: driftPts }),
       carParts: () => jeep.children.length,
+      gfx: () => fdFx.state(),
     };
     return cleanup;
   }
@@ -5393,6 +5975,15 @@ registerGame({
     sun.shadow.bias = -0.0006;
     scene.add(sun);
     scene.add(sun.target);
+    // Phase 363: procedural PBR environment + shared FX rig
+    // (neon-night stars/moon, string lights, glow sprites,
+    // headlight cones, wet streaks, rain, blur, FPS governor).
+    const hwEnvTex = gfx363Env(renderer, true);
+    if (hwEnvTex) scene.environment = hwEnvTex;
+    const hwFx = gfx363MakeFx({ scene, wrap, renderer, roadX, roadY,
+      half: ROAD_HALF + 1.2, segLen: SEG_LEN,
+      baseRatio: Math.min(window.devicePixelRatio || 1, 2),
+      onRatio: () => sizeRenderer() });
     // Gradient sky dome + sun disc glow (canvas texture, fog-free).
     const skyTex = (() => {
       const c = document.createElement("canvas");
@@ -5427,8 +6018,8 @@ registerGame({
       post: new THREE.BoxGeometry(0.16, 0.72, 0.16),
       hill: new THREE.SphereGeometry(1, 12, 8),
       cloud: new THREE.IcosahedronGeometry(1, 1),
-      wheel: new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14),
-      hub: new THREE.CylinderGeometry(0.19, 0.19, 0.32, 10),
+      wheel: new THREE.CylinderGeometry(0.42, 0.42, 0.3, 20),
+      hub: new THREE.CylinderGeometry(0.19, 0.19, 0.32, 14),
     };
     const matCache = {};
     const mat = (c, rough, metal) => {
@@ -5460,6 +6051,23 @@ registerGame({
       g.fillRect(82, 14, 6, 104); g.fillRect(168, 14, 6, 104);
       g.fillRect(82, 150, 6, 60); g.fillRect(168, 150, 6, 60);
       g.shadowBlur = 0;
+      // Phase 363 item 2: cracks + tar patches on the asphalt.
+      g.strokeStyle = "rgba(12,16,22,.85)";
+      for (let i = 0; i < 8; i++) {
+        let x = Math.random() * 256, y = Math.random() * 256;
+        g.lineWidth = 1 + Math.random() * 1.6;
+        g.beginPath(); g.moveTo(x, y);
+        for (let s = 0; s < 12; s++) {
+          x += (Math.random() - 0.5) * 42;
+          y += (Math.random() - 0.35) * 32;
+          g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+      g.fillStyle = "rgba(18,24,32,.5)";
+      for (let i = 0; i < 5; i++)
+        g.fillRect(Math.random() * 200, Math.random() * 200,
+                   26 + Math.random() * 52, 18 + Math.random() * 36);
       g.fillStyle = "rgba(34,211,238,.5)";
       g.fillRect(16, 0, 3, 256); g.fillRect(237, 0, 3, 256);
       const tex = new THREE.CanvasTexture(c);
@@ -5470,7 +6078,8 @@ registerGame({
       return tex;
     })();
     const roadMat = new THREE.MeshStandardMaterial(
-      { map: asphaltTex, roughness: 0.94, metalness: 0 });
+      { map: asphaltTex, roughness: 0.48, metalness: 0.06,
+        envMapIntensity: 0.85 });
     const winTex = (() => {
       // Phase 305: deep glass facade — dark reflective windows,
       // warm lit rooms, cyan sky reflections, floor lines.
@@ -5499,8 +6108,19 @@ registerGame({
       tex.anisotropy = 4;
       return tex;
     })();
+    // Phase 363 items 5/6: glass PBR + neon emissive windows
+    // (emissiveIntensity follows the neon-night factor).
     const buildingMats = [0xB9DCEC, 0x9CC8DE, 0xCFE8F2, 0xA8D2E4].map((c) =>
-      new THREE.MeshStandardMaterial({ color: c, map: winTex, roughness: 0.22, metalness: 0.38 }));
+      new THREE.MeshStandardMaterial({ color: c, map: winTex,
+        roughness: 0.16, metalness: 0.5, envMapIntensity: 1.1,
+        emissive: 0xFFFFFF, emissiveMap: gfx363WindowsTex(true),
+        emissiveIntensity: 0 }));
+    const neonPink = new THREE.MeshStandardMaterial(
+      { color: 0x3B0A2A, emissive: 0xEC4899, emissiveIntensity: 0.7,
+        roughness: 0.35 });
+    const neonAmber = new THREE.MeshStandardMaterial(
+      { color: 0x3A2A08, emissive: 0xF59E0B, emissiveIntensity: 0.7,
+        roughness: 0.35 });
     // Solar panel texture: dark blue cells, cyan grid lines.
     const solarTex = (() => {
       const c = document.createElement("canvas");
@@ -5527,6 +6147,8 @@ registerGame({
     })();
     const solarMat = new THREE.MeshStandardMaterial(
       { map: solarTex, roughness: 0.3, metalness: 0.45 });
+    const solarMatD = solarMat.clone();
+    solarMatD.side = THREE.DoubleSide;
     const whiteMat = mat(0xF2F6F8, 0.5, 0.1);
     const cyanGlow = new THREE.MeshStandardMaterial(
       { color: 0x164E63, emissive: 0x22D3EE, emissiveIntensity: 1.15, roughness: 0.35 });
@@ -5629,6 +6251,11 @@ registerGame({
           vs, vs * 1.25, vs, h * 6.28 + i));
       }
       g.add(mesh(GEO.box, cyanGlow, 0, 2.6, d / 2 + 0.12, w * 0.78, 0.2, 0.08));
+      // Phase 363 item 6: neon sign bars on towers.
+      g.add(mesh(GEO.box, neonPink, -w * 0.22, ht * 0.62, d / 2 + 0.1,
+                 w * 0.34, 0.34, 0.08));
+      g.add(mesh(GEO.box, neonAmber, w * 0.18, ht * 0.5, d / 2 + 0.1,
+                 w * 0.42, 0.26, 0.08));
       g.add(mesh(GEO.box, mat(0x9FD8F0, 0.18, 0.45), 0, 1.2, d / 2 + 0.05, w * 0.7, 2.2, 0.08));
       return g;
     };
@@ -5706,10 +6333,13 @@ registerGame({
           brace.rotation.z = side * 0.72;
           arch.add(brace);
         }
-        const roof = new THREE.Mesh(GEO.box, solarMat);
-        roof.scale.set(ROAD_HALF * 2 + 6.4, 0.22, 8.5);
-        roof.position.set(0, 7.85, 0);
-        roof.rotation.x = 0.05;
+        // Phase 363 item 1: curved canopy sheet (cylinder arc)
+        // instead of a flat slab.
+        const roof = new THREE.Mesh(
+          new THREE.CylinderGeometry(30, 30, 8.5, 28, 1, true,
+            Math.PI - 0.298, 0.596), solarMatD);
+        roof.rotation.x = Math.PI / 2;
+        roof.position.set(0, -21.55, 0);
         roof.castShadow = true;
         arch.add(roof);
         const lip = new THREE.Mesh(GEO.box, whiteMat);
@@ -5795,9 +6425,9 @@ registerGame({
     const tyreMat = mat(0x14161A, 0.95);
     const hubMat = mat(0xC8D2DC, 0.3, 0.9);
     const headMat = new THREE.MeshStandardMaterial(
-      { color: 0xFFF3C4, emissive: 0xFFDD88, emissiveIntensity: 0.9, roughness: 0.3 });
+      { color: 0xFFF3C4, emissive: 0xFFDD88, emissiveIntensity: 1.9, roughness: 0.3 });
     const tailMat = () => new THREE.MeshStandardMaterial(
-      { color: 0x7A1414, emissive: 0xCC2222, emissiveIntensity: 0.5, roughness: 0.3 });
+      { color: 0x7A1414, emissive: 0xCC2222, emissiveIntensity: 0.9, roughness: 0.3 });
     const addWheels = (g, xs, zs, r) => {
       const wheels = [];
       for (const x of xs) for (const z of zs) {
@@ -5905,7 +6535,7 @@ registerGame({
       const tm = tailMat();
       const built = buildRealCar({
         model: kind === "pod" ? "pod" : "aeroev",
-        paint: mat(col, 0.24, 0.55), glass: glassMat, chrome: hubMat,
+        paint: mat(col, 0.17, 0.68), glass: glassMat, chrome: hubMat,
         black: mat(0x232A32, 0.65, 0.2), tyre: tyreMat, light: headMat,
         tail: tm, accent: cyanGlow, detail: false });
       return { group: built.group, len: built.len, wheels: built.wheels,
@@ -6116,7 +6746,7 @@ registerGame({
     cockpit.add(cabinLight);
     // --- Phase 305: player EV for chase camera + shop equip ---
     const hwPaintMat = new THREE.MeshStandardMaterial(
-      { color: hwItem("colors", hwWallet.equip.colors).hex, roughness: 0.24, metalness: 0.6 });
+      { color: hwItem("colors", hwWallet.equip.colors).hex, roughness: 0.15, metalness: 0.72, envMapIntensity: 1.1 });
     const playerCar = new THREE.Group();
     // Phase 306: each EV model a distinct silhouette in chase view.
     function buildPlayerCar() {
@@ -6506,6 +7136,51 @@ registerGame({
           district + " · Best " + bestDist.toFixed(1) + " km";
       }
       hwSmoke.update(dt);
+      // Phase 363 FX: neon-night factor drives stars/moon,
+      // string lights, emissive windows/signs, glow sprites,
+      // headlight cones, wet streaks, rain and blur; the FPS
+      // governor auto-offs beams/wet/blur (items 7/8/10).
+      {
+        const mix363 = hwBiomeAt(km);
+        const night363 = gfx363Neon(mix363.a.name, mix363.b.name,
+                                    mix363.t);
+        for (const bm of buildingMats)
+          bm.emissiveIntensity = night363 * 1.55;
+        cyanGlow.emissiveIntensity = 1.15 + night363 * 1.7;
+        neonPink.emissiveIntensity = 0.7 + night363 * 2.4;
+        neonAmber.emissiveIntensity = 0.7 + night363 * 2.0;
+        const glows363 = [], wet363 = [];
+        for (const v of traffic) {
+          const dz = v.z - absZ;
+          if (dz < -16 || dz > 150) continue;
+          const vx = roadX(v.z) +
+            (v.lat + (v.yieldT > 0 ? 0 : Math.sin(v.wander) * 0.14));
+          const vz = v.z - origin, vy = roadY(v.z);
+          const tailZ = vz - v.len / 2, headZ = vz + v.len / 2;
+          glows363.push({ x: vx, y: vy + 0.95, z: tailZ,
+            c: 0xFF3B30, s: 2.6, o: 0.16 + night363 * 0.62 });
+          glows363.push({ x: vx, y: vy + 0.85, z: headZ,
+            c: 0xFFE9B8, s: 2.3, o: 0.1 + night363 * 0.55 });
+          wet363.push({ x: vx, y: vy + 0.05, z: tailZ - 2.6,
+            c: 0xFF5040, s: 1.05 });
+          wet363.push({ x: vx, y: vy + 0.05, z: headZ + 2.2,
+            c: 0xFFD98A, s: 0.9 });
+        }
+        for (let i = 1; i <= 9; i++) {
+          const lz = absZ + i * 15;
+          wet363.push({ x: roadX(lz) - (ROAD_HALF - 0.4),
+            y: roadY(lz) + 0.05, z: lz - origin, c: 0x22D3EE, s: 0.8 });
+          wet363.push({ x: roadX(lz) + (ROAD_HALF - 0.4),
+            y: roadY(lz) + 0.05, z: lz - origin, c: 0xEC4899, s: 0.8 });
+        }
+        if (camMode === "chase")
+          glows363.push({ x: px, y: roadY(absZ) + 0.85, z: pz - 2.3,
+            c: 0xFF3B30, s: 2.6, o: 0.16 + night363 * 0.62 });
+        hwFx.update(dt, { px, py: roadY(absZ), pz, absZ, origin,
+          heading, kmh, night: night363, rain: night363 * 0.75,
+          lights: night363, beamAmt: 0.14 + night363 * 0.86,
+          glows: glows363, wet: wet363 });
+      }
       renderer.render(scene, camera);
       hwFrames++;
       if (veilAction(hwFrames, 0) === "lift" && loadEl.parentNode) {
@@ -6552,8 +7227,10 @@ registerGame({
     let raf = 0, dead = false, paused = false, last = 0;
     const loop = (t) => {
       if (dead || paused) return;
+      const rawMs = last ? t - last : 16.7;
       const dt = Math.min(0.05, Math.max(0, last ? (t - last) / 1000 : 0.016));
       last = t;
+      hwFx.frame(rawMs);
       try {
         if (!shopOpen) step(dt);
       } catch (e) {
@@ -6574,6 +7251,8 @@ registerGame({
     const cleanup = () => {
       dead = true;
       clearTimeout(veilWatch);
+      hwFx.dispose();
+      if (hwEnvTex && hwEnvTex.dispose) hwEnvTex.dispose();
       hwDriveAudio.stop();
       clearTimeout(popupTimer);
       clearTimeout(bannerTimer);
@@ -6624,6 +7303,7 @@ registerGame({
       drift: () => ({ drifting, points: driftPts, angle: driftAngle }),
       carParts: () => playerCar.userData.parts || 0,
       frames: () => hwFrames,
+      gfx: () => hwFx.state(),
       veil: () => !!loadEl.parentNode,
     };
     return cleanup;

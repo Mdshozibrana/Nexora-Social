@@ -6282,3 +6282,7 @@ html[data-theme] #view-admin.aurora-admin .aur-search,
   transform:scale(1.08)}
 .rx-picker button:hover,.rx-picker button.rx-on{background:#D8EFFF;
   transform:scale(1.15)}
+
+/* Phase 363 item 10: edge motion-blur vignette at speed.
+   Governor-gated in games.js (auto-off when FPS drops). */
+.gfx363-blur{position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:12px;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(230,242,255,.28) 82%,rgba(210,230,250,.55) 100%),repeating-linear-gradient(90deg,transparent 0 26px,rgba(255,255,255,.10) 26px 28px);-webkit-mask-image:radial-gradient(ellipse at center,transparent 46%,#000 88%);mask-image:radial-gradient(ellipse at center,transparent 46%,#000 88%);filter:blur(1.5px)}

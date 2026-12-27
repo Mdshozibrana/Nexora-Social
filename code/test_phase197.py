@@ -227,6 +227,21 @@ function hornShouldYield() { return false; }
 function hornYieldTarget(p, v, lo, hi) { return v; }
 function driftRate() { return 0; }
 function driftCoinsFor() { return 0; }
+// Phase 363: FD/HW start wires GFX363 (extracted slice does
+// not carry the shared helper) — stubs, same shape.
+function gfx363Env() { return null; }
+function gfx363CanvasTex() { return null; }
+function gfx363AsphaltTex() { return null; }
+function gfx363WallTex() { return null; }
+function gfx363WindowsTex() { return null; }
+function gfx363Neon(a, b, t) {
+  return a === "neon" ? 1 - t : b === "neon" ? t : 0;
+}
+function gfx363MakeFx() {
+  return { frame() { return 0; }, update() {}, dispose() {},
+           state() { return { tier: 0 }; } };
+}
+
 
 const GameRegistry = [];
 function registerGame(def) { GameRegistry.push(def); }
@@ -690,10 +705,10 @@ with TestClient(app) as c:
 
     # 6. Served assets: version + markers + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=362") == 5, html.count("?v=362")
+    assert html.count("?v=363") == 5, html.count("?v=363")
     assert "?v=19" + "6" not in html
-    assert "app.js?v=362" in html and "style.css?v=362" in html
-    assert "games.js?v=362" in html and "three.min.js?v=362" in html
+    assert "app.js?v=363" in html and "style.css?v=363" in html
+    assert "games.js?v=363" in html and "three.min.js?v=363" in html
     served_games = c.get("/webapp/games.js").text
     for marker in ("forest-drive", "runner-rush", "_imm197",
                    "wrap.clientHeight", "fd-map", "fd-speed", "fd-touch",
@@ -713,12 +728,12 @@ with TestClient(app) as c:
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 240, len(paths)
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 362, h
+    assert h["version"] == 363, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 69, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=362"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=362)")
+    assert 'menu_url.rstrip("/") + "/?v=363"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=363)")
 
 print("PHASE 197 OK")

@@ -8530,3 +8530,37 @@ cards, sky-blue accents, mascot avatar).
   live app.js carries RX_MORE362. Commit 6bed0e41. Proof
   phase362_proof/shot390.png. Owner phone check pending:
   long-press heart, 6 reactions + "+" categories.
+
+## Phase 363 — Games graphics pack (owner screenshot list 1-10, Dec 27)
+- Shared GFX363 helper in games.js wired into Highway Drive
+  (neon biome night) + Forest Drive; other games untouched.
+  Gameplay, wallets and points stay separate; portrait kept.
+- 1 High-poly/round: Chaikin-rounded car body + curved canopy
+  profiles, denser tyre/rim/headlight geometry, curved solar
+  canopy sheet on Highway, rounder trees/pines in Forest.
+- 2 Texture mapping: procedural canvas cracked asphalt (both
+  roads), painted old walls (plaster, stains, peeling, brick
+  foot, faded band) on Forest houses/shops.
+- 3 GPU instancing: InstancedMesh string lights (240 bulbs)
+  across the road + instanced wet streaks; people/stalls stay
+  pooled animated groups (partial).
+- 4 Night sky: moon + 420 stars + blue night in Highway neon
+  district, gradient sky dome in Forest. No HDRI file — a
+  PMREM environment is generated from a tiny procedural scene.
+- 5 PBR: MeshStandardMaterial glossy paint, chrome, glass and
+  rough/wet road values with envMapIntensity.
+- 6 Emissive + fake bloom: neon/warm emissive window maps,
+  neon tower signs, tail/head emissive, additive glow sprites.
+  No post-process bloom claim.
+- 7 Fake volumetrics: translucent additive headlight cones +
+  road light pool. 8 Fake planar reflection: emissive wet-road
+  streaks under traffic/lane edges. 9 Particles: Points rain
+  (Highway neon, Forest by biome) + existing tyre smoke.
+  10 Background motion blur: CSS edge vignette at speed.
+- FPS governor: below 45fps items 7/8/10 auto-off, below 32
+  pixel ratio <=1.25, below 24 ratio 1; recovery only above
+  58fps, one tier at a time (no flapping). Dispose on stop.
+- ?v=363, routes 240, backup 69, sprite 60, admin 25.
+- Proof: phase363_proof/highway_night390.png +
+  forest_village390.png (390px software preview renders,
+  labelled; real phone check pending) + hw.html harness page.

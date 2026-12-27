@@ -3,7 +3,7 @@
 string is English now; the member's own typed content, the Bengali
 input keywords Nexa matches on, the Bengali-digit normaliser, and
 comments/test quotes are untouched.
-1. Versions ?v=362, routes 236, backup 69, health 357, size ceiling.
+1. Versions ?v=363, routes 236, backup 69, health 357, size ceiling.
 2. No user-facing Bengali in app.js / index.html (comment-aware scan).
 3. No user-facing Bengali in main.py: the Nexa fallback holds Bengali
    only inside its has() input-match lists; elsewhere only comments,
@@ -100,21 +100,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=362, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=362") == 5, HTML.count("?v=362")
+# --- 1. Version pins: ?v=363, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=363") == 5, HTML.count("?v=363")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=362") == 12, JS.count("?v=362")
+assert JS.count("?v=363") == 12, JS.count("?v=363")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=362"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=363"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=362" in HTML
-assert "style.css?v=362" in HTML
-assert _health_version() == 362, _health_version()
+assert "games.js?v=363" in HTML
+assert "style.css?v=363" in HTML
+assert _health_version() == 363, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 240, len(paths)
 assert len(_BACKUP_TABLES) == 69, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
-print("1. version ?v=362, routes 236, backup 69, health 357, size OK")
+print("1. version ?v=363, routes 236, backup 69, health 357, size OK")
 
 # --- 2. No user-facing Bengali in app.js / index.html. -------------------
 # A Bengali line is allowed only as a comment: a //-led line, or inside
@@ -263,7 +263,7 @@ print("8. harness OK (positive + negative control)")
 
 # --- 9. Served assets carry the English strings. --------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=362") == 5, html.count("?v=362")
+assert html.count("?v=363") == 5, html.count("?v=363")
 assert ("?v=27" + "0") not in html
 assert "Rate per 1,000 ads (BDT)" in html
 assert "No ad provider is live" in html
