@@ -8590,3 +8590,10 @@ cards, sky-blue accents, mascot avatar).
   sheds rain/reverb (tier1) then night (tier2), engine+tyre
   stay. No samples/copyrighted audio; mute via existing sound
   menu Off + volume. Other games unchanged.
+- Live verification Phase 364: regression 351/351 (full run
+  339/351; 12 pin/harness re-pins + setScene mock guard
+  re-run green), routes 240, backup 69, sprite 60, admin 25,
+  app.js 580,614 B, games.js 360,579 B, shell 5x ?v=364,
+  /health 200, live games.js carries SND364, live style.css
+  carries RX364. Commit fc869c49. Owner phone check pending:
+  reaction emoji size, Highway/Forest layered sound + mute.
