@@ -44,11 +44,11 @@ assert r.status_code == 200, r.text
 # 1 version pins
 # 1 version pins
 # 1 version pins
-assert HTML.count("?v=361") == 5
+assert HTML.count("?v=362") == 5
 assert ("?v=35" + "9") not in HTML
-assert JS.count("?v=361") == 12, JS.count("?v=361")
-assert 'menu_url.rstrip("/") + "/?v=361"' in BOT
-assert _health_version() == 361
+assert JS.count("?v=362") == 12, JS.count("?v=362")
+assert 'menu_url.rstrip("/") + "/?v=362"' in BOT
+assert _health_version() == 362
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert HTML.count('<symbol id="ic-') == 60
@@ -89,7 +89,7 @@ assert r.json()["reactions"] == {"haha": 1, "wow": 1}, r.text
 r = c.post(f"/posts/{pid}/like", headers=F, json={"reaction": "haha"})
 j = r.json(); assert j["liked"] is False and j["like_count"] == 1, j
 # 5 invalid reaction + unauthenticated negative controls
-r = c.post(f"/posts/{pid}/like", headers=F, json={"reaction": "fire"})
+r = c.post(f"/posts/{pid}/like", headers=F, json={"reaction": "bogus362"})
 assert r.status_code == 400, r.text
 r = c.post(f"/posts/{pid}/like", json={"reaction": "love"})
 assert r.status_code in (401, 403), r.text

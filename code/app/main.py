@@ -2245,7 +2245,23 @@ def _comment_mention_list(db, cm):
 # long-press picks another kind; picking the same kind removes.
 REACTIONS = {"love": "\u2764\ufe0f", "like": "\U0001F44D",
              "haha": "\U0001F602", "wow": "\U0001F62E",
-             "sad": "\U0001F622", "angry": "\U0001F621"}
+             "sad": "\U0001F622", "angry": "\U0001F621",
+             # Phase 362: extended reactions (picker "+" categories)
+             "fire": "\U0001F525", "clap": "\U0001F44F",
+             "party": "\U0001F389", "hundred": "\U0001F4AF",
+             "pray": "\U0001F64F", "heart_eyes": "\U0001F60D",
+             "thinking": "\U0001F914", "eyes": "\U0001F440",
+             "muscle": "\U0001F4AA", "sparkles": "\u2728",
+             "rocket": "\U0001F680", "star": "\u2b50",
+             "crown": "\U0001F451", "gem": "\U0001F48E",
+             "cool": "\U0001F60E", "cry_laugh": "\U0001F923",
+             "blush": "\U0001F60A", "wink": "\U0001F609",
+             "salute": "\U0001FAE1", "ok_hand": "\U0001F44C",
+             "victory": "\u270c\ufe0f", "wave": "\U0001F44B",
+             "trophy": "\U0001F3C6", "medal": "\U0001F3C5",
+             "bulb": "\U0001F4A1", "check": "\u2705",
+             "rose": "\U0001F339", "sun": "\u2600\ufe0f",
+             "moon": "\U0001F319", "rainbow": "\U0001F308"}
 
 
 def _reaction_counts(db, model, fk, ids):

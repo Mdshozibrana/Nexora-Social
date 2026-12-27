@@ -44,11 +44,11 @@ assert r.status_code == 200, r.text
 # 1 version pins
 # 1 version pins
 # 1 version pins
-assert HTML.count("?v=361") == 5
+assert HTML.count("?v=362") == 5
 assert ("?v=36" + "0") not in HTML
-assert JS.count("?v=361") == 12, JS.count("?v=361")
-assert 'menu_url.rstrip("/") + "/?v=361"' in BOT
-assert _health_version() == 361
+assert JS.count("?v=362") == 12, JS.count("?v=362")
+assert 'menu_url.rstrip("/") + "/?v=362"' in BOT
+assert _health_version() == 362
 assert len({r.path for r in app.routes}) == 240
 assert len(_BACKUP_TABLES) == 69
 assert HTML.count('<symbol id="ic-') == 60

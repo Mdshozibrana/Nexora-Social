@@ -8509,3 +8509,17 @@ cards, sky-blue accents, mascot avatar).
   5x ?v=361, /health 200, live app.js carries RT361.
   Commit 3552c713. Owner phone check pending: Tasks freeze
   note, People Active now, new post first-comment heads-up.
+
+## Phase 362 — Reactions fix + more categories (owner screenshot, Dec 27)
+- Owner: picker icons looked broken/mismatched; fix the 6 main
+  reactions and add a "+" opening more reaction categories.
+- 6 main reactions are proper colour-emoji (heart, thumbs-up,
+  laugh, wow, sad, angry) in white circles with an explicit
+  colour-emoji font stack (.rx-emo), consistent on phone.
+- "+" opens a More reactions panel grouped Celebrate /
+  Feelings / Support / Shine (30 extra kinds: fire, clap,
+  party, hundred, trophy, crown, heart-eyes, thinking, eyes,
+  muscle, sparkles, rocket, etc.), all giveable on posts and
+  comments; backend REACTIONS allowlist extended, same like
+  row, counts/my_reaction/notification unchanged.
+- ?v=362, routes 240, backup 69, sprite 60, admin 25.

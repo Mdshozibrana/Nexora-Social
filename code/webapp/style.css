@@ -6255,7 +6255,30 @@ html[data-theme] #view-admin.aurora-admin .aur-search,
 .rx-picker{position:fixed;z-index:9999;display:flex;gap:2px;
   background:#FFF6E9;border:1px solid #7FC8F8;border-radius:999px;
   padding:6px 8px;box-shadow:0 10px 30px rgba(11,60,140,.28)}
-.rx-picker button{width:44px;height:44px;border:0;background:transparent;
-  font-size:24px;border-radius:50%;cursor:pointer;line-height:1}
+.rx-picker button{width:44px;height:44px;border:0;background:#fff;
+  font-size:26px;border-radius:50%;cursor:pointer;line-height:1;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(11,60,140,.15)}
+.rx-emo{font-family:"Noto Color Emoji","Apple Color Emoji",
+  "Segoe UI Emoji","Twemoji Mozilla",sans-serif;font-style:normal;
+  font-weight:400;line-height:1}
+.rx-picker button.rx-plus{font-size:26px;font-weight:800;color:#0B3C8C;
+  background:#D8EFFF}
+.rx-more362{position:fixed;z-index:9999;width:min(320px,92vw);
+  max-height:62vh;overflow:auto;background:#FFF6E9;color:#0B3C8C;
+  border:1px solid #7FC8F8;border-radius:20px;padding:12px 14px;
+  box-shadow:0 14px 40px rgba(11,60,140,.3)}
+.rx-more-head{display:flex;justify-content:space-between;align-items:center;
+  font-size:15px;margin-bottom:4px}
+.rx-more-x{width:36px;height:36px;border:0;border-radius:50%;
+  background:#D8EFFF;color:#0B3C8C;font-size:15px;cursor:pointer}
+.rx-cat{font-size:11px;font-weight:800;letter-spacing:.12em;
+  text-transform:uppercase;opacity:.6;margin:12px 0 6px}
+.rx-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.rx-grid button{height:46px;border:0;background:#fff;border-radius:14px;
+  font-size:25px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;box-shadow:0 2px 8px rgba(11,60,140,.12)}
+.rx-grid button:hover,.rx-grid button.rx-on{background:#D8EFFF;
+  transform:scale(1.08)}
 .rx-picker button:hover,.rx-picker button.rx-on{background:#D8EFFF;
   transform:scale(1.15)}
