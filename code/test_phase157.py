@@ -151,12 +151,12 @@ with TestClient(app) as c:
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 71, len(r.json()["tables"])
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 245, len(paths)
+    assert len(paths) == 246, len(paths)
     print("routes 158 + backup 43 tables OK (no new endpoints, no schema change)")
 
 # 7. Version.
-assert HTML.count("?v=365") == 5, HTML.count("?v=365")
+assert HTML.count("?v=366") == 5, HTML.count("?v=366")
 assert "?v=15" + "6" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=365"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=366"' in BOT
 assert "Phase 157" in CSS and "Phase 157" in HTML
 print("PHASE 157 OK")

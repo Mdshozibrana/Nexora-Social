@@ -24,7 +24,7 @@ returns exactly the same keys. The 235 test + harness were updated
 to pin the Focus Cards frame (246 precedent: a superseded design's
 test is rewritten, not left pinning the removed frame).
 
-- 1. Versions ?v=365, routes 236, backup 69, health 357, size
+- 1. Versions ?v=366, routes 236, backup 69, health 357, size
    ceiling 650,000 (bytes AND chars), sprite 60.
    ?v=272 was never shipped (Phase 272 was an audit with no deploy).
 - 2. Focus Cards markers (JS/CSS/shell) + hero gone + old flat
@@ -123,28 +123,28 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=365, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=365") == 5, HTML.count("?v=365")
+# --- 1. Version pins: ?v=366, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=366") == 5, HTML.count("?v=366")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=365") == 12, JS.count("?v=365")
+assert JS.count("?v=366") == 12, JS.count("?v=366")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=365"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=366"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=365" in HTML
-assert "style.css?v=365" in HTML
-assert _health_version() == 365, _health_version()
+assert "games.js?v=366" in HTML
+assert "style.css?v=366" in HTML
+assert _health_version() == 366, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 245, len(paths)
+assert len(paths) == 246, len(paths)
 assert "/services" in paths
 assert "/me/services" in paths
 assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=365, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=366, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2a. Focus Cards markers (JS). ---------------------------------------
 assert "function habitWeekFill(h)" in JS
@@ -397,7 +397,7 @@ print("4b. node harness fails on pre-278 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=365") == 5, html.count("?v=365")
+assert html.count("?v=366") == 5, html.count("?v=366")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'data-go="habits"' in html
@@ -406,7 +406,7 @@ assert 'id="habit-today"' in html
 assert 'id="habit-hero"' not in html
 assert 'habit-priv' not in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=365") == 12, served_js.count("?v=365")
+assert served_js.count("?v=366") == 12, served_js.count("?v=366")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "habit-focus" in served_js

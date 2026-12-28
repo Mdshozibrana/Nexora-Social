@@ -8,7 +8,7 @@ padding 4 10; msg/act padding 7; form padding/margin 10;
 profile badge base 999 pill + 800; donor card gap 6; top/bottom
 gap 10; loc hint padding 10; donor Message button speech emoji;
 h2 default bold on the Blood title.
-1. Versions ?v=365, routes 236, backup 69, health 357, size ceiling.
+1. Versions ?v=366, routes 236, backup 69, health 357, size ceiling.
 2. Shell: Blood title/tabs keep the drop, Requests + loc-hint are
    icons, sprite 60 (no new symbols).
 3. Client JS: Message button is an icon, drop + Fulfilled +
@@ -105,21 +105,21 @@ ALICE, BOB = H(111, "Alice"), H(222, "Bob")
 ADMIN = H(777, "Admin")
 
 
-# --- 1. Version pins: ?v=365, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=365") == 5, HTML.count("?v=365")
+# --- 1. Version pins: ?v=366, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=366") == 5, HTML.count("?v=366")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=365") == 12, JS.count("?v=365")
+assert JS.count("?v=366") == 12, JS.count("?v=366")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=365"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=366"' in BOT
 assert ("/?v=24" + "4") not in BOT
-assert "games.js?v=365" in HTML
-assert "style.css?v=365" in HTML
-assert _health_version() == 365, _health_version()
+assert "games.js?v=366" in HTML
+assert "style.css?v=366" in HTML
+assert _health_version() == 366, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 245, len(paths)
+assert len(paths) == 246, len(paths)
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
-print("1. version ?v=365, routes 236, backup 69, health 357, size OK")
+print("1. version ?v=366, routes 236, backup 69, health 357, size OK")
 
 # --- 2. Shell: Blood title keeps the drop, Requests + loc-hint are icons. --
 assert '<h2 class="view-title">🩸 Blood</h2>' in HTML
@@ -258,7 +258,7 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the Blood strings. -----------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=365") == 5, html.count("?v=365")
+assert html.count("?v=366") == 5, html.count("?v=366")
 assert ("?v=27" + "0") not in html
 assert '<h2 class="view-title">🩸 Blood</h2>' in html
 assert "📣 Requests" not in html

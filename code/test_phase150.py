@@ -27,7 +27,7 @@ tabs unchanged; JS wiring for all five controls intact;
 Phase 123 (drafts) and Phase 135 (scheduled) behaviour
 still works end to end; backup still 42 tables and the route
 count unchanged (no schema change, no new endpoints);
-?v=365 x9, no old-version literals.
+?v=366 x9, no old-version literals.
 """
 import hashlib, hmac, json, os, re, time, urllib.parse
 from datetime import datetime, timedelta
@@ -173,10 +173,10 @@ for tid, tlabel in (("tab-explore", "Explore"),
     assert f'id="{tid}"' in HTML, tid
     assert tlabel in HTML, tlabel
 # Asset version + menu URL.
-assert HTML.count("?v=365") == 5, HTML.count("?v=365")
+assert HTML.count("?v=366") == 5, HTML.count("?v=366")
 assert "?v=14" + "9" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=365"' in BOT
-print("composer HTML OK (5 controls + textarea + tip + tabs + ?v=365)")
+assert 'menu_url.rstrip("/") + "/?v=366"' in BOT
+print("composer HTML OK (5 controls + textarea + tip + tabs + ?v=366)")
 
 # 5. JS wiring for all five controls + Phase 123/135 markers intact.
 for expr in ('$("composer-media").onclick',
@@ -227,7 +227,7 @@ with TestClient(app) as c:
     assert len(r.json()["tables"]) == 71, len(r.json()["tables"])
     print("backup: 42 tables OK (no schema change)")
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 245, len(paths)
+    assert len(paths) == 246, len(paths)
     assert not any("150" in p for p in paths), paths
     print("routes: 158 OK (6 blood endpoints added in Phase 151)")
 

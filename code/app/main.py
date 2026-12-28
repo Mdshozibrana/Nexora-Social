@@ -346,6 +346,24 @@ def _migrate():
             conn.execute(text(
                 "ALTER TABLE stories ADD COLUMN "
                 "media_kind VARCHAR(16) DEFAULT 'photo'"))
+    # Phase 366: personal-information columns on users.
+    # BOOLEAN DEFAULT FALSE is Postgres-legal (Phase 126
+    # lesson); contact fields start private for everyone.
+    _p366 = {"phone": "VARCHAR(32)", "email": "VARCHAR(128)",
+             "show_phone": "BOOLEAN DEFAULT FALSE",
+             "show_email": "BOOLEAN DEFAULT FALSE",
+             "profession": "VARCHAR(100)",
+             "location": "VARCHAR(128)",
+             "show_location": "BOOLEAN DEFAULT FALSE",
+             "website": "VARCHAR(256)", "social_links": "TEXT",
+             "interests": "VARCHAR(256)",
+             "date_of_birth": "VARCHAR(10)",
+             "show_dob": "BOOLEAN DEFAULT FALSE"}
+    with engine.begin() as conn:
+        for _n, _ddl in _p366.items():
+            if _n not in existing:
+                conn.execute(text(
+                    f"ALTER TABLE users ADD COLUMN {_n} {_ddl}"))
     # Phase 330: app_settings.value was VARCHAR(256); the
     # nb_banners JSON passes that at banner 2 (270 chars) and
     # Postgres raised StringDataRightTruncation -> generic
@@ -5845,6 +5863,33 @@ def public_profile(telegram_id: int, user: models.User = Depends(current_user),
         # Phase 137: level (from lifetime points) + badges.
         "level": level_badges["level"],
         "badges": level_badges["badges"],
+        # Phase 366: personal information. Profession/website/
+        # social/interests/language are public profile fields;
+        # phone/Gmail/DOB/location ride ONLY when the member
+        # turned that field's show toggle on AND the viewer
+        # may see this profile (private strangers get None).
+        "profession": getattr(target, "profession", None),
+        "website": getattr(target, "website", None),
+        "social_links": getattr(target, "social_links", None),
+        "interests": getattr(target, "interests", None),
+        "language_code": target.language_code,
+        "phone": (getattr(target, "phone", None)
+                  if bool(getattr(target, "show_phone", False))
+                  and _can_see_posts(db, user.telegram_id,
+                                     telegram_id) else None),
+        "email": (getattr(target, "email", None)
+                  if bool(getattr(target, "show_email", False))
+                  and _can_see_posts(db, user.telegram_id,
+                                     telegram_id) else None),
+        "location": (getattr(target, "location", None)
+                     if bool(getattr(target, "show_location", False))
+                     and _can_see_posts(db, user.telegram_id,
+                                        telegram_id) else None),
+        "date_of_birth": (getattr(target, "date_of_birth", None)
+                          if bool(getattr(target, "show_dob", False))
+                          and _can_see_posts(db, user.telegram_id,
+                                             telegram_id)
+                          else None),
     }
 
 
@@ -7317,6 +7362,163 @@ def edit_my_profile(body: MyProfileIn,
         user.bio = body.bio.strip()
     db.commit()
     return {"first_name": user.first_name, "bio": user.bio or ""}
+
+
+# --------------------------------------------------------- Phase 366 --
+# Profile Completion / personal information (owner Dec 28:
+# photo, cover, name, bio, profession/role, location, website,
+# social links, interests/skills, date of birth, language,
+# phone, Gmail). Phone/Gmail/DOB/location are PRIVATE by
+# default — each has its own show toggle and the public
+# profile endpoint only sends a field when its toggle is on.
+class PersonalInfoIn(BaseModel):
+    phone: Optional[str] = Field(default=None, max_length=32)
+    email: Optional[str] = Field(default=None, max_length=128)
+    show_phone: Optional[bool] = None
+    show_email: Optional[bool] = None
+    profession: Optional[str] = Field(default=None, max_length=100)
+    location: Optional[str] = Field(default=None, max_length=128)
+    show_location: Optional[bool] = None
+    website: Optional[str] = Field(default=None, max_length=256)
+    social_links: Optional[str] = Field(default=None, max_length=1000)
+    interests: Optional[str] = Field(default=None, max_length=256)
+    date_of_birth: Optional[str] = Field(default=None, max_length=10)
+    show_dob: Optional[bool] = None
+    language: Optional[str] = Field(default=None, max_length=64)
+
+
+def _personal_info_payload(db, user):
+    pf = db.query(models.Portfolio).filter_by(
+        user_id=user.telegram_id).first()
+    skills = db.query(models.SkillEntry).filter_by(
+        user_id=user.telegram_id).count()
+    items = [
+        ("photo", "Profile photo", bool(user.photo_file_id)),
+        ("cover", "Cover photo", bool(user.cover_file_id)),
+        ("name", "Name", bool((user.first_name or "").strip())),
+        ("bio", "Bio", bool((user.bio or "").strip())),
+        ("profession", "Profession / role",
+         bool((getattr(user, "profession", None) or "").strip()
+              or (pf and (pf.role or "").strip()))),
+        ("location", "Location",
+         bool((getattr(user, "location", None) or "").strip())),
+        ("website", "Website",
+         bool((getattr(user, "website", None) or "").strip()
+              or (pf and (pf.card_website or "").strip()))),
+        ("social_links", "Social links",
+         bool((getattr(user, "social_links", None) or "").strip())),
+        ("interests", "Interests / skills",
+         bool((getattr(user, "interests", None) or "").strip()
+              or skills)),
+        ("date_of_birth", "Date of birth",
+         bool(getattr(user, "date_of_birth", None))),
+        ("language", "Language", bool(user.language_code)),
+        ("phone", "Phone number", bool(getattr(user, "phone", None))),
+        ("email", "Gmail (email)",
+         bool(getattr(user, "email", None))),
+    ]
+    done = sum(1 for _k, _l, d in items if d)
+    return {
+        "phone": getattr(user, "phone", None),
+        "email": getattr(user, "email", None),
+        "show_phone": bool(getattr(user, "show_phone", False)),
+        "show_email": bool(getattr(user, "show_email", False)),
+        "profession": getattr(user, "profession", None) or "",
+        "location": getattr(user, "location", None) or "",
+        "show_location": bool(getattr(user, "show_location", False)),
+        "website": getattr(user, "website", None) or "",
+        "social_links": getattr(user, "social_links", None) or "",
+        "interests": getattr(user, "interests", None) or "",
+        "date_of_birth": getattr(user, "date_of_birth", None) or "",
+        "show_dob": bool(getattr(user, "show_dob", False)),
+        "language": user.language_code or "",
+        "completion": {
+            "percent": round(100 * done / len(items)),
+            "done": done, "total": len(items),
+            "items": [{"key": k, "label": l, "done": d}
+                      for k, l, d in items],
+        },
+    }
+
+
+@app.get("/me/personal-info")
+def my_personal_info(user: models.User = Depends(current_user),
+                     db: Session = Depends(get_db)):
+    """Phase 366: the caller's own personal information +
+    profile-completion score. Own row only — contact fields
+    never ride any other member's payload by default."""
+    me = db.get(models.User, user.telegram_id)
+    return _personal_info_payload(db, me)
+
+
+@app.post("/me/personal-info")
+def save_personal_info(body: PersonalInfoIn,
+                       user: models.User = Depends(current_user),
+                       db: Session = Depends(get_db)):
+    me = db.get(models.User, user.telegram_id)
+    if body.phone is not None:
+        phone = re.sub(r"[\s\-()]", "", body.phone.strip())
+        if phone and not re.fullmatch(r"\+?[0-9]{7,15}", phone):
+            raise HTTPException(
+                400, "Enter a valid phone number "
+                     "(7-15 digits, +country code optional)")
+        me.phone = phone or None
+    if body.email is not None:
+        email = body.email.strip().lower()
+        if email and not re.fullmatch(
+                r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise HTTPException(400, "Enter a valid email address")
+        me.email = email or None
+    if body.website is not None:
+        site = body.website.strip()
+        if site and not site.lower().startswith(
+                ("http://", "https://")):
+            raise HTTPException(
+                400, "Website must start with http:// or https://")
+        me.website = site or None
+    if body.social_links is not None:
+        lines = [ln.strip() for ln in
+                 body.social_links.splitlines() if ln.strip()]
+        if len(lines) > 5:
+            raise HTTPException(
+                400, "At most 5 social links, one per line")
+        for ln in lines:
+            if not ln.lower().startswith(("http://", "https://")):
+                raise HTTPException(
+                    400, "Each social link must start with "
+                         "http:// or https://")
+        me.social_links = "\n".join(lines) or None
+    if body.date_of_birth is not None:
+        dob = body.date_of_birth.strip()
+        if dob:
+            try:
+                born = datetime.strptime(dob, "%Y-%m-%d").date()
+            except ValueError:
+                raise HTTPException(
+                    400, "Date of birth must be a real date")
+            if born.year < 1900 or born > datetime.utcnow().date():
+                raise HTTPException(
+                    400, "Date of birth must be a real date")
+        me.date_of_birth = dob or None
+    for field in ("profession", "location", "interests"):
+        val = getattr(body, field)
+        if val is not None:
+            if banned_word_in(db, val):
+                raise HTTPException(400, BANNED_WORD_MESSAGE)
+            setattr(me, field, val.strip() or None)
+    if body.language is not None:
+        lang = body.language.strip()
+        if lang and not re.fullmatch(r"[A-Za-z][A-Za-z \-]{0,63}",
+                                     lang):
+            raise HTTPException(400, "Enter a valid language")
+        me.language_code = lang or None
+    for field in ("show_phone", "show_email", "show_location",
+                  "show_dob"):
+        val = getattr(body, field)
+        if val is not None:
+            setattr(me, field, bool(val))
+    db.commit()
+    return _personal_info_payload(db, me)
 
 
 @app.get("/me/referrals")
@@ -13656,6 +13858,16 @@ def _export_payload(db: Session, user: models.User) -> dict:
             "points_balance": me.points_balance,
             "is_verified": _verified(me),
             "country": me.country, "language_code": me.language_code,
+            # Phase 366: the member's own personal information
+            # belongs in their own export (nobody else's).
+            "phone": getattr(me, "phone", None),
+            "email": getattr(me, "email", None),
+            "profession": getattr(me, "profession", None),
+            "location": getattr(me, "location", None),
+            "website": getattr(me, "website", None),
+            "social_links": getattr(me, "social_links", None),
+            "interests": getattr(me, "interests", None),
+            "date_of_birth": getattr(me, "date_of_birth", None),
             "created_at": me.created_at.isoformat()
             if me.created_at else None,
         },

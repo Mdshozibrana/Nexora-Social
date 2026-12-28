@@ -6324,3 +6324,12 @@ html[data-theme] #view-admin.aurora-admin .aur-search,
 #story-collab-bar button { min-height: 44px; padding: 8px 14px;
   border-radius: 999px; border: 0; background: #0B3C8C; color: #fff;
   font-weight: 700; cursor: pointer; }
+
+/* Phase 366: profile completion + personal info (PC366) */
+.pc366-bar-wrap{height:12px;border-radius:99px;background:rgba(127,200,248,.25);overflow:hidden;margin:8px 0 6px}
+.pc366-bar{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7fc8f8,#0b3c8c);transition:width .4s ease}
+.pc366-pct{font-weight:800;color:#0b3c8c}
+.pc366-label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}
+.pc366-toggle{min-height:44px}
+.pc366-lines{margin:6px 0;font-size:14px;line-height:1.5}
+.pc366-link{display:block;color:#0b3c8c;font-weight:600;word-break:break-all}

@@ -70,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=365");
+    const ok = await loadVendor("vendor/three/three.min.js?v=366");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=365");
+    const okGames = await loadVendor("games.js?v=366");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -108,7 +108,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=365");
+  const ok = await loadVendor("analytics.js?v=366");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -942,8 +942,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=365"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=365")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=366"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=366")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1089,8 +1089,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=365"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=365")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=366"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=366")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -5504,6 +5504,39 @@ async function openProfile(userId) {
       bb.textContent = "🩸 Blood donor · " + u.blood_group;
       hero.appendChild(bb);
     }
+    // Phase 366: personal information the member chose to
+    // show (the API sends phone/Gmail/DOB/location only when
+    // that field's show toggle is on).
+    const pcLines = [];
+    if (u.profession) pcLines.push(u.profession);
+    if (u.location) pcLines.push("📍 " + u.location);
+    if (u.interests) pcLines.push(u.interests);
+    if (u.date_of_birth) pcLines.push("🎂 " + u.date_of_birth);
+    if (u.phone) pcLines.push("📞 " + u.phone);
+    if (u.email) pcLines.push("✉️ " + u.email);
+    if (pcLines.length || u.website || u.social_links) {
+      const pc = document.createElement("div");
+      pc.className = "pc366-lines";
+      pcLines.forEach(ln => {
+        const d = document.createElement("div");
+        d.textContent = ln;
+        pc.appendChild(d);
+      });
+      const links = [];
+      if (u.website) links.push(u.website);
+      if (u.social_links) u.social_links.split("\n").forEach(
+        ln => { if (ln.trim()) links.push(ln.trim()); });
+      links.forEach(ln => {
+        const aEl = document.createElement("a");
+        aEl.className = "pc366-link";
+        aEl.href = ln;
+        aEl.target = "_blank";
+        aEl.rel = "noopener noreferrer";
+        aEl.textContent = ln.replace(/^https?:\/\//, "");
+        pc.appendChild(aEl);
+      });
+      hero.appendChild(pc);
+    }
     // Phase 158: skills the member teaches / wants to learn —
     // the API sends them only when the viewer may see this
     // profile (private strangers get empty lists).
@@ -7820,11 +7853,16 @@ async function loadSettings() {
     } catch (e) {
       settingsConsentAt = null;
     }
+    // Phase 366: personal info + completion for Profile.
+    let personal366 = null;
+    try {
+      personal366 = await api("/me/personal-info");
+    } catch (e) { personal366 = null; }
     if (seq !== settingsLoadSeq) return;
     // Phase 187: sections register under hub keys; a row tap
     // moves the node into the detail view (listeners/state keep).
     // Phase 247: legal pages from the owner-approved Dec 3 drafts.
-const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections": [["Who we are", ["Nexora Social is a social app that runs inside Telegram as a bot and a Mini App.", "• Bot: @NexoraSocial_bot", "• App: https://nexora-xfg0.onrender.com", "Nexora Social is run by an individual, not a registered company. There is no company address and no email address for the service. If you need to reach the admin, send a message to Nexora Social (the official account) inside the app — Settings → Help & Support explains how."]], ["What we collect", []], ["From Telegram when you open the app", ["When you log in with Telegram, Telegram gives us your Telegram ID, your first name, your username (if you have one) and your language. That is how we know who you are. We do not get your phone number from Telegram, and we never ask you for it."]], ["What you add yourself", ["• Your bio, profile photo and cover photo.", "• Your posts, photos, videos, stories, polls, comments and replies.", "• Your direct messages — text, photos and voice notes (voice notes are limited to 120 seconds and 5 MB).", "• Your follows, follow requests, saved posts and collections, albums and portfolio items.", "• Your habits, your skills (what you can teach or want to learn), and your game scores.", "• Your blood group, only if you choose to register as a blood donor, and any blood request you post (blood group, hospital, city, number of units, a note, and any contact details you choose to type in).", "• Your payout wallet address and network (TON, Gram or USDT), only if you save a wallet for payouts."]], ["Location — only if you turn it on", ["Location sharing is off by default. If you turn it on, we store your latitude and longitude. Turning it off deletes them straight away. We only show you to other members while your location is fresh (less than 10 minutes old), and only within 500 metres. People you follow back see your exact spot; everyone else sees a spot shifted by a fixed 50–100 metres, so your exact position is never shown to strangers. Blood donor cards never include coordinates — they show a distance in kilometres, and only when both you and the donor share location."]], ["What we record automatically", ["• When you were last seen, and how long the app was open each day (a heartbeat every 30 seconds while the app is open).", "• Your country, worked out once from your IP address through ipapi.co — only the country name is kept, never the IP itself. Your device timezone is also stored so daily tasks reset at your midnight.", "• Views: who viewed your profile (you can see your viewers on your own profile), and views of posts and stories.", "• Points you earn and spend (posting, check-ins, referrals, daily tasks).", "• If an upload fails, a diagnostic note (file name, size, type and the error) so the admin can fix upload problems.", "• Security, such as failed logins and rejected uploads. This log keeps at most 1,000 entries; older ones are deleted."]], ["What we do with it", ["We use your data only to run Nexora Social: to show your profile and posts, to deliver your messages, to run Nearby, blood donors, skill matching, habits, games, points and payouts, and to keep the service safe. We do not use your data for advertising, and we do not sell it or share it with data brokers."]], ["What we do NOT collect", ["• We do not collect your phone number, your home address, or your precise location unless you turn location sharing on.", "• We do not run ads. No ad provider is live, and no ad network receives your data.", "• We do not use third-party analytics or advertising trackers. The activity records above are our own, kept only to run the app."]], ["Who can see what", ["• Public posts can be seen by anyone using the app.", "• Private accounts: if you make your account private, only your followers can see your posts. Others must send a follow request first.", "• Direct messages are private between you and the person you message.", "• Stories leave the story row after 24 hours. If you put a story in a highlight, it stays visible there until you remove it.", "• Habits are private by default. They only appear on your profile if you choose to show them.", "• Saved posts and collections are only visible to you.", "• Your wallet address is only visible to you and the admin who handles your payout.", "You can block or mute other members, and you can report posts or members that break the rules."]], ["Photo and video checks", ["Videos, stories and photos sent in direct messages are checked by an automated system (Google Gemini) before they appear, when the checker is switched on. Videos are checked using three frames. Anything showing adult or sexual content, or graphic blood and violence, is rejected. Feed photos and official Design posts are not checked automatically — report anything that breaks the rules and the admin will remove it.", "Voice notes are not checked automatically, because the checker cannot hear audio. If a voice note breaks the rules, report it or block the sender.", "Messages you send to Nexa, the in-app assistant, are also processed by Google Gemini so Nexa can answer you."]], ["Third parties", ["Your data passes through a small number of services that help run Nexora Social:", "• Telegram — login, messages, and hosting of the photos and videos you upload. Telegram handles your Telegram account data under Telegram's own privacy policy.", "• Render — where the app is hosted.", "• OpenStreetMap — the map tiles and walking routes in Nearby. They receive map requests, not your name or account details.", "• Mapillary — Street View photos in Nearby.", "• ipapi.co — a one-time lookup of your IP address to work out your country; only the country name is kept.", "• Google Gemini — the photo and video checks described above, and Nexa's answers.", "These are the services your data passes through. We do not sell your data."]], ["How long we keep it", ["• Stories leave the story row after 24 hours. They stay in your account (and in any highlight you added them to) until you delete them or delete your account.", "• Everything else stays until you delete it. Posts, comments, messages and your profile remain until you remove them or delete your account.", "• Security log entries are deleted once the log passes 1,000 entries."]], ["Your choices", ["• Download your data: Settings → Data Control → Download. You get a file with your profile, posts, comments, points history and follow lists. You can also have the file sent to you through the bot chat.", "• Delete your account: Settings → Data Control → Delete account. Type DELETE to confirm. This permanently deletes your profile, posts, comments, likes, follows, messages, stories, points and referrals from our live database. The official Nexora Social account cannot be deleted.", "• Stop sharing location: turn location sharing off. Your saved location is deleted immediately.", "• Make your account private: Settings → Privacy.", "• Block, mute or report any member or post from inside the app."]], ["Security", ["We protect your data with the measures the app actually uses:", "• Login is checked against Telegram on every request, and a login is valid for at most one hour before you must log in again.", "• Photos and videos can only be opened with a short-lived token (one hour) that belongs to you and only works for things you are allowed to see.", "• Admin actions need a second step (a time-based code from the admin's own device).", "• An encrypted backup is sent to the admin once a day.", "• The app limits how often each action can be repeated, to slow down abuse.", "No system is perfect. If you think your account has been misused, tell the admin through the official Nexora Social account as soon as you can."]], ["Changes to this policy", ["If this policy changes, we will update the date at the top and show the new version in the app. If you keep using Nexora Social after a change, you accept the new version."]], ["Contact", ["There is no email address for Nexora Social. To ask about your data, report a problem, or request help, send a message to Nexora Social (the official account) inside the app — see Settings → Help & Support."]]]}, "consent": {"updated": null, "sections": [[null, ["Short agreement shown when you first use Nexora Social. By tapping \"I agree\" you accept it.", "Welcome to Nexora Social. Before you start, please read this short agreement. It is written in plain language."]], ["What you agree to", ["Your Telegram account. Nexora Social logs you in with Telegram. We receive your Telegram ID, your first name, your username and your language, and we store them so your profile, posts and messages work. We do not receive your phone number.", "What you post is public by default. Posts, photos, videos and stories you share can be seen by other members. If you make your account private, only your followers can see your posts. Direct messages stay private between you and the person you message.", "Videos, stories and direct-message photos are checked by an automated system (Google Gemini) for adult or graphic content when the checker is on, and anything that fails is not posted. Feed photos are not checked automatically — report anything that breaks the rules. Voice notes are not checked automatically — if one breaks the rules, report it or block the sender.", "Location is your choice. We only use your location if you turn location sharing on. You can turn it off at any time, and your saved location is deleted straight away. People you follow back see your exact spot; everyone else sees a spot shifted by 50–100 metres.", "Points and payouts. You earn points for posting, checking in and inviting others. Points have no cash value on their own. You can ask for a payout in crypto (TON, Gram or USDT) only after you meet all six monetisation targets, and only the admin can approve it. The admin decides the amount.", "The rules. You will follow the Terms & Conditions: no illegal or harmful content, no spam, no pretending to be someone else, and no harassing other members. If you break the rules, the admin can remove your content or suspend your account.", "Your data, your control. You can download a copy of your data and delete your account at any time from Settings → Data Control. Deleting your account permanently removes it from our live database.", "Please read the full Privacy Policy and Terms & Conditions in Settings before you continue. If you do not agree, do not use Nexora Social."]]]}, "terms": {"updated": "15 December 2026", "sections": [["1. What Nexora Social is", ["Nexora Social is a social app that runs inside Telegram as a bot (@NexoraSocial_bot) and a Mini App (https://nexora-xfg0.onrender.com). It is run by an individual, not a registered company. If you need to reach the admin, send a message to Nexora Social (the official account) inside the app — see Settings → Help & Support.", "By using Nexora Social you accept these terms and the Privacy Policy. If you do not accept them, do not use the app."]], ["2. Your account", ["• You log in with your Telegram account. You are responsible for keeping your Telegram account safe.", "• You may only use your own account. You may not use someone else's account, and you may not create accounts to pretend to be someone else.", "• You can protect your account with an app PIN in Settings. If you forget it, you will need to verify yourself with a fresh Telegram login.", "• We can suspend or delete your account if you break these terms. If your account is suspended, you will see a message saying so when you try to open the app.", "• The official Nexora Social account cannot be deleted or suspended."]], ["3. What you post", ["• You own what you post. By posting it on Nexora Social, you give us permission to show it to other members as the service needs — in feeds, search results, profiles, and anywhere else the app displays posts. You can delete your posts at any time, and they will stop being shown.", "• You are responsible for what you post. Do not post anything you do not have the right to share.", "• Your posts, photos and videos may be checked automatically before they appear (see the Privacy Policy). Anything showing adult or graphic content is rejected."]], ["4. Acceptable use", ["You must not:", "• Post or send anything illegal, or anything that encourages illegal activity.", "• Post or send adult or sexual content, graphic blood or violence, or anything that harasses, threatens or bullies another member.", "• Pretend to be another person, a company, or Nexora Social itself.", "• Send spam, or send the same message to many people who did not ask for it.", "• Try to break, overload or misuse the app, or try to access other members' private data.", "• Use the app to advertise or sell things that are illegal, or to run scams.", "We may remove any content that breaks these rules, without warning, and we may suspend or delete the account that posted it."]], ["5. Reports, blocks and moderation", ["• You can report any post or member, and you can block or mute any member, from inside the app.", "• The admin reviews reports and decides what happens. The admin can remove content, suspend accounts, and refuse payouts.", "• If you think a decision was wrong, message the official Nexora Social account and explain."]], ["6. Points and payouts", ["• You earn points for posting, checking in, inviting others, and completing daily tasks. The app shows how many points each action earns.", "• Points have no cash value. They are not money, and you cannot sell, transfer or exchange them except through a payout approved by the admin.", "• To ask for a payout you must meet all six monetisation targets: 500 followers, 12 qualified referrals (people you invited who have posted), 25 published posts, an account at least 14 days old, 5,000 lifetime points, and a 30-day unbroken check-in streak. You can see your progress in Settings → Monetization Criteria.", "• Payouts are paid in crypto (TON, Gram or USDT) to the wallet address you saved. The admin decides the amount and the currency when approving your request. There is no fixed exchange rate.", "• If your payout request is rejected, your points are not spent and you can ask again. If it is approved, the points are deducted.", "• We can change how points are earned or what the targets are. If we do, the app will show the new values."]], ["6A. Paid features, ticks and challenges", ["• Services (testing, bug hunting, feedback, promotion) are paid upfront in Telegram Stars or TON, at the price shown before you pay. The admin approves or rejects each request. There is no automatic refund in the app — if your paid request is rejected, message the official account and the admin will sort it out with you.", "• A blue tick can be earned permanently (1,000 followers, or the admin approving your application) or granted for a limited time, including as a Weekly Challenge or 90-Day Challenge prize. A timed tick ends by itself when its time runs out; an earned tick does not expire.", "• Weekly Challenge prizes are blue ticks only. The 90-Day Challenge gift is a 3-month blue tick while rewarded ads are not live; no money is promised or paid for check-ins until an ad provider is live and the app says so.", "• Stars tips go to the bot balance, not directly to the creator. Creators are paid through the crypto payout flow in section 6.", "• Prices and prizes can change. The price or prize shown when you pay or complete a challenge is the one that applies."]], ["7. Your data", ["• The Privacy Policy explains what we collect, how we use it, and how you can download or delete it.", "• You can download a copy of your data and delete your account at any time from Settings → Data Control. Deleting your account permanently removes it from our live database."]], ["8. The service as it is", ["• Nexora Social is provided \"as it is\". We work to keep it running, but we do not promise it will always be available, free of errors, or free of interruptions. The app runs on a free hosting plan, so it can be slow to start after being idle.", "• We can change, pause or stop any feature at any time, including points, games, Nearby and Nexa.", "• We are not responsible for what other members post, for messages other members send you, or for any loss caused by your use of the app, as far as the law allows.", "• If a feature depends on another service (for example Telegram, or the map provider), and that service stops working, the feature will stop working too. That is outside our control."]], ["9. Changes to these terms", ["If these terms change, we will update the date at the top and show the new version in the app. If you keep using Nexora Social after a change, you accept the new version."]], ["10. Contact", ["There is no email address for Nexora Social. To ask a question, report a problem, or appeal a decision, send a message to Nexora Social (the official account) inside the app — see Settings → Help & Support."]]]}};
+const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections": [["Who we are", ["Nexora Social is a social app that runs inside Telegram as a bot and a Mini App.", "• Bot: @NexoraSocial_bot", "• App: https://nexora-xfg0.onrender.com", "Nexora Social is run by an individual, not a registered company. There is no company address and no email address for the service. If you need to reach the admin, send a message to Nexora Social (the official account) inside the app — Settings → Help & Support explains how."]], ["What we collect", []], ["From Telegram when you open the app", ["When you log in with Telegram, Telegram gives us your Telegram ID, your first name, your username (if you have one) and your language. That is how we know who you are. We do not get your phone number from Telegram. In Settings you may optionally add a phone number and a Gmail address to complete your profile; both are private by default and shown on your profile only if you turn that field's switch on."]], ["What you add yourself", ["• Your bio, profile photo and cover photo.", "• Your posts, photos, videos, stories, polls, comments and replies.", "• Your direct messages — text, photos and voice notes (voice notes are limited to 120 seconds and 5 MB).", "• Your follows, follow requests, saved posts and collections, albums and portfolio items.", "• Your habits, your skills (what you can teach or want to learn), and your game scores.", "• Your blood group, only if you choose to register as a blood donor, and any blood request you post (blood group, hospital, city, number of units, a note, and any contact details you choose to type in).", "• Your payout wallet address and network (TON, Gram or USDT), only if you save a wallet for payouts."]], ["Location — only if you turn it on", ["Location sharing is off by default. If you turn it on, we store your latitude and longitude. Turning it off deletes them straight away. We only show you to other members while your location is fresh (less than 10 minutes old), and only within 500 metres. People you follow back see your exact spot; everyone else sees a spot shifted by a fixed 50–100 metres, so your exact position is never shown to strangers. Blood donor cards never include coordinates — they show a distance in kilometres, and only when both you and the donor share location."]], ["What we record automatically", ["• When you were last seen, and how long the app was open each day (a heartbeat every 30 seconds while the app is open).", "• Your country, worked out once from your IP address through ipapi.co — only the country name is kept, never the IP itself. Your device timezone is also stored so daily tasks reset at your midnight.", "• Views: who viewed your profile (you can see your viewers on your own profile), and views of posts and stories.", "• Points you earn and spend (posting, check-ins, referrals, daily tasks).", "• If an upload fails, a diagnostic note (file name, size, type and the error) so the admin can fix upload problems.", "• Security, such as failed logins and rejected uploads. This log keeps at most 1,000 entries; older ones are deleted."]], ["What we do with it", ["We use your data only to run Nexora Social: to show your profile and posts, to deliver your messages, to run Nearby, blood donors, skill matching, habits, games, points and payouts, and to keep the service safe. We do not use your data for advertising, and we do not sell it or share it with data brokers."]], ["What we do NOT collect", ["• We do not collect your phone number, Gmail, date of birth or home address unless you choose to add them in Settings to complete your profile — each is private by default, with its own show switch. Precise location is collected only if you turn location sharing on.", "• We do not run ads. No ad provider is live, and no ad network receives your data.", "• We do not use third-party analytics or advertising trackers. The activity records above are our own, kept only to run the app."]], ["Who can see what", ["• Public posts can be seen by anyone using the app.", "• Private accounts: if you make your account private, only your followers can see your posts. Others must send a follow request first.", "• Direct messages are private between you and the person you message.", "• Stories leave the story row after 24 hours. If you put a story in a highlight, it stays visible there until you remove it.", "• Habits are private by default. They only appear on your profile if you choose to show them.", "• Saved posts and collections are only visible to you.", "• Your wallet address is only visible to you and the admin who handles your payout.", "You can block or mute other members, and you can report posts or members that break the rules."]], ["Photo and video checks", ["Videos, stories and photos sent in direct messages are checked by an automated system (Google Gemini) before they appear, when the checker is switched on. Videos are checked using three frames. Anything showing adult or sexual content, or graphic blood and violence, is rejected. Feed photos and official Design posts are not checked automatically — report anything that breaks the rules and the admin will remove it.", "Voice notes are not checked automatically, because the checker cannot hear audio. If a voice note breaks the rules, report it or block the sender.", "Messages you send to Nexa, the in-app assistant, are also processed by Google Gemini so Nexa can answer you."]], ["Third parties", ["Your data passes through a small number of services that help run Nexora Social:", "• Telegram — login, messages, and hosting of the photos and videos you upload. Telegram handles your Telegram account data under Telegram's own privacy policy.", "• Render — where the app is hosted.", "• OpenStreetMap — the map tiles and walking routes in Nearby. They receive map requests, not your name or account details.", "• Mapillary — Street View photos in Nearby.", "• ipapi.co — a one-time lookup of your IP address to work out your country; only the country name is kept.", "• Google Gemini — the photo and video checks described above, and Nexa's answers.", "These are the services your data passes through. We do not sell your data."]], ["How long we keep it", ["• Stories leave the story row after 24 hours. They stay in your account (and in any highlight you added them to) until you delete them or delete your account.", "• Everything else stays until you delete it. Posts, comments, messages and your profile remain until you remove them or delete your account.", "• Security log entries are deleted once the log passes 1,000 entries."]], ["Your choices", ["• Download your data: Settings → Data Control → Download. You get a file with your profile, posts, comments, points history and follow lists. You can also have the file sent to you through the bot chat.", "• Delete your account: Settings → Data Control → Delete account. Type DELETE to confirm. This permanently deletes your profile, posts, comments, likes, follows, messages, stories, points and referrals from our live database. The official Nexora Social account cannot be deleted.", "• Stop sharing location: turn location sharing off. Your saved location is deleted immediately.", "• Make your account private: Settings → Privacy.", "• Block, mute or report any member or post from inside the app."]], ["Security", ["We protect your data with the measures the app actually uses:", "• Login is checked against Telegram on every request, and a login is valid for at most one hour before you must log in again.", "• Photos and videos can only be opened with a short-lived token (one hour) that belongs to you and only works for things you are allowed to see.", "• Admin actions need a second step (a time-based code from the admin's own device).", "• An encrypted backup is sent to the admin once a day.", "• The app limits how often each action can be repeated, to slow down abuse.", "No system is perfect. If you think your account has been misused, tell the admin through the official Nexora Social account as soon as you can."]], ["Changes to this policy", ["If this policy changes, we will update the date at the top and show the new version in the app. If you keep using Nexora Social after a change, you accept the new version."]], ["Contact", ["There is no email address for Nexora Social. To ask about your data, report a problem, or request help, send a message to Nexora Social (the official account) inside the app — see Settings → Help & Support."]]]}, "consent": {"updated": null, "sections": [[null, ["Short agreement shown when you first use Nexora Social. By tapping \"I agree\" you accept it.", "Welcome to Nexora Social. Before you start, please read this short agreement. It is written in plain language."]], ["What you agree to", ["Your Telegram account. Nexora Social logs you in with Telegram. We receive your Telegram ID, your first name, your username and your language, and we store them so your profile, posts and messages work. We do not receive your phone number from Telegram; you may optionally add one in Settings, private by default.", "What you post is public by default. Posts, photos, videos and stories you share can be seen by other members. If you make your account private, only your followers can see your posts. Direct messages stay private between you and the person you message.", "Videos, stories and direct-message photos are checked by an automated system (Google Gemini) for adult or graphic content when the checker is on, and anything that fails is not posted. Feed photos are not checked automatically — report anything that breaks the rules. Voice notes are not checked automatically — if one breaks the rules, report it or block the sender.", "Location is your choice. We only use your location if you turn location sharing on. You can turn it off at any time, and your saved location is deleted straight away. People you follow back see your exact spot; everyone else sees a spot shifted by 50–100 metres.", "Points and payouts. You earn points for posting, checking in and inviting others. Points have no cash value on their own. You can ask for a payout in crypto (TON, Gram or USDT) only after you meet all six monetisation targets, and only the admin can approve it. The admin decides the amount.", "The rules. You will follow the Terms & Conditions: no illegal or harmful content, no spam, no pretending to be someone else, and no harassing other members. If you break the rules, the admin can remove your content or suspend your account.", "Your data, your control. You can download a copy of your data and delete your account at any time from Settings → Data Control. Deleting your account permanently removes it from our live database.", "Please read the full Privacy Policy and Terms & Conditions in Settings before you continue. If you do not agree, do not use Nexora Social."]]]}, "terms": {"updated": "15 December 2026", "sections": [["1. What Nexora Social is", ["Nexora Social is a social app that runs inside Telegram as a bot (@NexoraSocial_bot) and a Mini App (https://nexora-xfg0.onrender.com). It is run by an individual, not a registered company. If you need to reach the admin, send a message to Nexora Social (the official account) inside the app — see Settings → Help & Support.", "By using Nexora Social you accept these terms and the Privacy Policy. If you do not accept them, do not use the app."]], ["2. Your account", ["• You log in with your Telegram account. You are responsible for keeping your Telegram account safe.", "• You may only use your own account. You may not use someone else's account, and you may not create accounts to pretend to be someone else.", "• You can protect your account with an app PIN in Settings. If you forget it, you will need to verify yourself with a fresh Telegram login.", "• We can suspend or delete your account if you break these terms. If your account is suspended, you will see a message saying so when you try to open the app.", "• The official Nexora Social account cannot be deleted or suspended."]], ["3. What you post", ["• You own what you post. By posting it on Nexora Social, you give us permission to show it to other members as the service needs — in feeds, search results, profiles, and anywhere else the app displays posts. You can delete your posts at any time, and they will stop being shown.", "• You are responsible for what you post. Do not post anything you do not have the right to share.", "• Your posts, photos and videos may be checked automatically before they appear (see the Privacy Policy). Anything showing adult or graphic content is rejected."]], ["4. Acceptable use", ["You must not:", "• Post or send anything illegal, or anything that encourages illegal activity.", "• Post or send adult or sexual content, graphic blood or violence, or anything that harasses, threatens or bullies another member.", "• Pretend to be another person, a company, or Nexora Social itself.", "• Send spam, or send the same message to many people who did not ask for it.", "• Try to break, overload or misuse the app, or try to access other members' private data.", "• Use the app to advertise or sell things that are illegal, or to run scams.", "We may remove any content that breaks these rules, without warning, and we may suspend or delete the account that posted it."]], ["5. Reports, blocks and moderation", ["• You can report any post or member, and you can block or mute any member, from inside the app.", "• The admin reviews reports and decides what happens. The admin can remove content, suspend accounts, and refuse payouts.", "• If you think a decision was wrong, message the official Nexora Social account and explain."]], ["6. Points and payouts", ["• You earn points for posting, checking in, inviting others, and completing daily tasks. The app shows how many points each action earns.", "• Points have no cash value. They are not money, and you cannot sell, transfer or exchange them except through a payout approved by the admin.", "• To ask for a payout you must meet all six monetisation targets: 500 followers, 12 qualified referrals (people you invited who have posted), 25 published posts, an account at least 14 days old, 5,000 lifetime points, and a 30-day unbroken check-in streak. You can see your progress in Settings → Monetization Criteria.", "• Payouts are paid in crypto (TON, Gram or USDT) to the wallet address you saved. The admin decides the amount and the currency when approving your request. There is no fixed exchange rate.", "• If your payout request is rejected, your points are not spent and you can ask again. If it is approved, the points are deducted.", "• We can change how points are earned or what the targets are. If we do, the app will show the new values."]], ["6A. Paid features, ticks and challenges", ["• Services (testing, bug hunting, feedback, promotion) are paid upfront in Telegram Stars or TON, at the price shown before you pay. The admin approves or rejects each request. There is no automatic refund in the app — if your paid request is rejected, message the official account and the admin will sort it out with you.", "• A blue tick can be earned permanently (1,000 followers, or the admin approving your application) or granted for a limited time, including as a Weekly Challenge or 90-Day Challenge prize. A timed tick ends by itself when its time runs out; an earned tick does not expire.", "• Weekly Challenge prizes are blue ticks only. The 90-Day Challenge gift is a 3-month blue tick while rewarded ads are not live; no money is promised or paid for check-ins until an ad provider is live and the app says so.", "• Stars tips go to the bot balance, not directly to the creator. Creators are paid through the crypto payout flow in section 6.", "• Prices and prizes can change. The price or prize shown when you pay or complete a challenge is the one that applies."]], ["7. Your data", ["• The Privacy Policy explains what we collect, how we use it, and how you can download or delete it.", "• You can download a copy of your data and delete your account at any time from Settings → Data Control. Deleting your account permanently removes it from our live database."]], ["8. The service as it is", ["• Nexora Social is provided \"as it is\". We work to keep it running, but we do not promise it will always be available, free of errors, or free of interruptions. The app runs on a free hosting plan, so it can be slow to start after being idle.", "• We can change, pause or stop any feature at any time, including points, games, Nearby and Nexa.", "• We are not responsible for what other members post, for messages other members send you, or for any loss caused by your use of the app, as far as the law allows.", "• If a feature depends on another service (for example Telegram, or the map provider), and that service stops working, the feature will stop working too. That is outside our control."]], ["9. Changes to these terms", ["If these terms change, we will update the date at the top and show the new version in the app. If you keep using Nexora Social after a change, you accept the new version."]], ["10. Contact", ["There is no email address for Nexora Social. To ask a question, report a problem, or appeal a decision, send a message to Nexora Social (the official account) inside the app — see Settings → Help & Support."]]]}};
     function buildLegalDoc(key) {
       const doc = LEGAL_DOCS[key];
       const card = document.createElement("div");
@@ -7955,6 +7993,126 @@ const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections"
     photoBtn.innerHTML = icon("user") + " Open my profile";
     photoBtn.onclick = () => openProfile(me.telegram_id);
     prof.append(photoHint, photoBtn);
+    // Phase 366: Profile Completion + personal information.
+    // Phone/Gmail/DOB/location are private by default; each
+    // has its own show toggle (PC366).
+    const pcHead = document.createElement("div");
+    pcHead.className = "settings-sub";
+    pcHead.textContent = "Profile completion";
+    const pcBarWrap = document.createElement("div");
+    pcBarWrap.className = "pc366-bar-wrap";
+    const pcBar = document.createElement("div");
+    pcBar.className = "pc366-bar";
+    pcBarWrap.appendChild(pcBar);
+    const pcPct = document.createElement("div");
+    pcPct.className = "pc366-pct";
+    const pcMissing = document.createElement("div");
+    pcMissing.className = "hint pc366-missing";
+    const pcFields = {};
+    const pcMk = (key, label, type, ph) => {
+      const lab = document.createElement("label");
+      lab.className = "pc366-label";
+      lab.textContent = label;
+      const inp = document.createElement(
+        type === "textarea" ? "textarea" : "input");
+      if (type !== "textarea") inp.type = type;
+      inp.id = "pc366-" + key;
+      inp.placeholder = ph || "";
+      pcFields[key] = inp;
+      prof.append(lab, inp);
+      return inp;
+    };
+    const pcToggle = (key, label) => {
+      const row = document.createElement("label");
+      row.className = "privacy-row pc366-toggle";
+      const chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.id = "pc366-" + key;
+      const tx = document.createElement("span");
+      tx.textContent = label;
+      row.append(chk, tx);
+      pcFields[key] = chk;
+      prof.appendChild(row);
+    };
+    prof.append(pcHead, pcBarWrap, pcPct, pcMissing);
+    pcMk("profession", "Profession / role", "text",
+         "e.g. Designer, Teacher, Student");
+    pcMk("location", "Location", "text", "Your city, country");
+    pcToggle("show_location", "Show my location on my profile");
+    pcMk("website", "Website", "url", "https://…");
+    pcMk("social_links", "Social links (one per line, up to 5)",
+         "textarea", "https://…");
+    pcMk("interests", "Interests / skills", "text",
+         "e.g. Photography, Coding, Football");
+    pcMk("date_of_birth", "Date of birth", "date", "");
+    pcToggle("show_dob", "Show my date of birth on my profile");
+    pcMk("language", "Language", "text", "e.g. Bengali, English");
+    pcMk("phone", "Phone number", "tel", "+8801…");
+    pcToggle("show_phone", "Show my phone number on my profile");
+    pcMk("email", "Gmail (email)", "email", "you@gmail.com");
+    pcToggle("show_email", "Show my Gmail on my profile");
+    const pcHint = document.createElement("p");
+    pcHint.className = "hint";
+    pcHint.textContent = "Phone, Gmail, date of birth and "
+      + "location are private by default — nobody sees them "
+      + "unless you turn that field's switch on.";
+    const pcSave = document.createElement("button");
+    pcSave.className = "wide";
+    pcSave.id = "pc366-save";
+    pcSave.textContent = "Save personal information";
+    const pcPaint = (d) => {
+      if (!d) {
+        pcPct.textContent = "Could not load your personal "
+          + "information — tap Save to retry.";
+        return;
+      }
+      ["profession", "location", "website", "social_links",
+       "interests", "date_of_birth", "language", "phone",
+       "email"].forEach(k => {
+        pcFields[k].value = d[k] || "";
+      });
+      ["show_location", "show_dob", "show_phone",
+       "show_email"].forEach(k => {
+        pcFields[k].checked = !!d[k];
+      });
+      const c = d.completion || { percent: 0, done: 0,
+                                  total: 0, items: [] };
+      pcBar.style.width = c.percent + "%";
+      pcPct.textContent = c.percent + "% complete ("
+        + c.done + " of " + c.total + ")";
+      const missing = (c.items || []).filter(i => !i.done)
+        .map(i => i.label);
+      pcMissing.textContent = missing.length
+        ? "Still missing: " + missing.join(", ") + "."
+        : "Your profile is complete. 🎉";
+    };
+    pcSave.onclick = async () => {
+      pcSave.disabled = true;
+      try {
+        const d = await api("/me/personal-info",
+          { method: "POST", body: JSON.stringify({
+            profession: pcFields.profession.value,
+            location: pcFields.location.value,
+            show_location: pcFields.show_location.checked,
+            website: pcFields.website.value,
+            social_links: pcFields.social_links.value,
+            interests: pcFields.interests.value,
+            date_of_birth: pcFields.date_of_birth.value,
+            show_dob: pcFields.show_dob.checked,
+            language: pcFields.language.value,
+            phone: pcFields.phone.value,
+            show_phone: pcFields.show_phone.checked,
+            email: pcFields.email.value,
+            show_email: pcFields.show_email.checked }) });
+        pcPaint(d);
+        setStatus("Personal information saved.");
+      } catch (e) {
+        setStatus((e && e.message)
+          || "Could not save — check the fields and retry.");
+      } finally { pcSave.disabled = false; }
+    };
+    prof.append(pcHint, pcSave);
+    pcPaint(personal366);
     // Phase 151: blood donor opt-in — group picker + toggle.
     // The group is shown to others ONLY while opted in.
     const bloodHead = document.createElement("div");
@@ -7995,7 +8153,7 @@ const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections"
     };
     const bloodHint = document.createElement("p");
     bloodHint.className = "hint";
-    bloodHint.textContent = "Your blood group is shown only while you opt in as a donor. Contact happens only by DM — no phone number is ever shown.";
+    bloodHint.textContent = "Your blood group is shown only while you opt in as a donor. Contact happens only by DM — your phone number is shown only if you added one and turned its switch on.";
     prof.append(bloodHead, bloodSel, bloodRow, bloodSave, bloodHint);
     // Phase 158: Skill Swap — list what you teach / want to learn.
     // No money, no scheduling: the swap is arranged in a DM after
@@ -9350,7 +9508,7 @@ async function downloadQr(btn, qrUrl) {
 
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=365");
+  const ok = await loadVendor("daily.js?v=366");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -9825,7 +9983,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=365");
+  const ok = await loadVendor("studio.js?v=366");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -9840,7 +9998,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=365") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=366") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -11851,7 +12009,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=365")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=366")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13159,7 +13317,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=365") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=366") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }

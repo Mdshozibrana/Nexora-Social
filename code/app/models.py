@@ -86,6 +86,22 @@ class User(Base):
     # the Monday 00:00 -> Sunday 23:59 week ends at
     # 11:59 PM where they live. NULL = Asia/Dhaka fallback.
     timezone = Column(String(64), nullable=True)
+    # Phase 366: personal information (Settings -> Profile).
+    # Phone/Gmail/DOB/location are private by default: the
+    # show_* flags start False and only the member can turn
+    # them on. NULL = not provided yet.
+    phone = Column(String(32), nullable=True)
+    email = Column(String(128), nullable=True)
+    show_phone = Column(Boolean, default=False)
+    show_email = Column(Boolean, default=False)
+    profession = Column(String(100), nullable=True)
+    location = Column(String(128), nullable=True)
+    show_location = Column(Boolean, default=False)
+    website = Column(String(256), nullable=True)
+    social_links = Column(Text, nullable=True)
+    interests = Column(String(256), nullable=True)
+    date_of_birth = Column(String(10), nullable=True)
+    show_dob = Column(Boolean, default=False)
     lat = Column(Float, nullable=True)
     lon = Column(Float, nullable=True)
     loc_at = Column(DateTime, nullable=True)

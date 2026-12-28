@@ -8623,3 +8623,25 @@ cards, sky-blue accents, mascot avatar).
   5x ?v=365, /health 200, live app.js carries CS365.
   Commit 771a8819. Owner phone check pending: start collab,
   invite, join, add photo/video, contributor names.
+
+## Phase 366 — Profile Completion + Personal Information (PC366)
+- Owner Dec 28: Settings profile completion across ALL fields:
+  photo, cover, name, bio, profession/role, location, website,
+  social links, interests/skills, date of birth, language,
+  phone number, Gmail (email) — 13 items, % bar + missing list
+  in Settings -> Profile.
+- New users columns (Postgres-legal migration, BOOLEAN DEFAULT
+  FALSE): phone, email, profession, location, website,
+  social_links, interests, date_of_birth + per-field show
+  toggles show_phone/show_email/show_location/show_dob.
+  Language reuses language_code (editable); profession/website
+  completion also counts portfolio role/card_website; interests
+  also counts Skill Swap entries.
+- Privacy: phone/Gmail/DOB/location PRIVATE by default. Public
+  profile sends a sensitive field only when its toggle is on
+  AND viewer may see the profile. GET/POST /me/personal-info
+  own-row only; validation phone 7-15 digits, email shape,
+  http(s) website/social (max 5), real non-future DOB.
+  Own data export includes own personal info. Legal docs
+  updated: phone/Gmail optional, private by default.
+- ?v=366, routes 246, backup 71, sprite 60, admin 25.

@@ -74,29 +74,29 @@ BOB = H(702, "Bob", "bob308")
 CAROL = H(703, "Carol", "carol308")
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=365") == 5, HTML.count("?v=365")
+assert HTML.count("?v=366") == 5, HTML.count("?v=366")
 assert ("?v=31" + "0") not in HTML
-assert JS.count("?v=365") == 12, JS.count("?v=365")
+assert JS.count("?v=366") == 12, JS.count("?v=366")
 assert ("?v=31" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=365"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=366"' in BOT
 assert ("/?v=31" + "0") not in BOT
-assert _health_version() == 365, _health_version()
+assert _health_version() == 366, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 245, len(paths)
+assert len(paths) == 246, len(paths)
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 assert ("profile_views",) and any(
     n == "profile_views" for n, _ in _BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=365, routes 236, backup 69, health 357 OK")
+print("1. version ?v=366, routes 236, backup 69, health 357 OK")
 
 # --- 2. Lazy games wiring (loading speed) ---------------------------------
 assert '<script src="games.js' not in HTML
 assert '<script src="vendor/three' not in HTML
 for marker in ("function ensureGamesAssets()",
-               'loadVendor("vendor/three/three.min.js?v=365")',
-               'loadVendor("games.js?v=365")',
+               'loadVendor("vendor/three/three.min.js?v=366")',
+               'loadVendor("games.js?v=366")',
                "async function openGamesLazy()",
                'if (name === "games" || name === "game") openGamesLazy();',
                "requestIdleCallback",
@@ -213,7 +213,7 @@ print("5b. node harness fails on pre-308 files OK")
 
 # --- 6. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=365") == 5
+assert html.count("?v=366") == 5
 assert '<script src="games.js' not in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 assert "ensureGamesAssets" in served_js

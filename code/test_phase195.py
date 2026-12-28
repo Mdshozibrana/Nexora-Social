@@ -467,10 +467,10 @@ with TestClient(app) as c:
 
     # 4. Served assets: version + markers + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=365") == 5, html.count("?v=365")
+    assert html.count("?v=366") == 5, html.count("?v=366")
     assert "?v=19" + "4" not in html
-    assert "app.js?v=365" in html and "style.css?v=365" in html
-    assert "games.js?v=365" in html and "three.min.js?v=365" in html
+    assert "app.js?v=366" in html and "style.css?v=366" in html
+    assert "games.js?v=366" in html and "three.min.js?v=366" in html
     served_games = c.get("/webapp/games.js").text
     for marker in ("forest-drive", "Forest Drive", "fd-map", "fd-speed",
                    "drawMinimap", "roadDist", "nx_forestdrive_best",
@@ -487,14 +487,14 @@ with TestClient(app) as c:
                    ".fd-brake", "@media (max-width: 380px)"):
         assert marker in css, f"forest-drive CSS missing {marker}"
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 245, len(paths)
+    assert len(paths) == 246, len(paths)
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 365, h
+    assert h["version"] == 366, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 71, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=365"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=365)")
+    assert 'menu_url.rstrip("/") + "/?v=366"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=366)")
 
 print("PHASE 195 OK")
