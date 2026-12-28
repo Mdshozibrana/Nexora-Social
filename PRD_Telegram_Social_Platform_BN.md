@@ -8653,3 +8653,16 @@ cards, sky-blue accents, mascot avatar).
   unauthenticated. Commit dcea2adb. Owner phone check
   pending: Settings -> Profile completion bar, fill phone/
   Gmail, toggles off = hidden, on = shown on profile.
+
+## Phase 367 — Profile Completion Facebook-Style Look (PC367)
+- Owner Dec 28: the Phase 366 screen looked basic; picked
+  design #3 Vibrant Gradient from the 13-design sheet.
+  Redesign look only to match #3: purple-pink-orange
+  gradient hero, overlapping avatar, white sheet, pink %
+  right, gradient bar + pill save, clean inputs, proper
+  switch toggles. Theme-independent explicit colours.
+- All 13 fields, per-field privacy toggles, validation and
+  save unchanged (test_phase367 re-runs the 366 behaviour).
+- Proof rendered at 390px on yellow background before deploy:
+  ~/workspace/nexora_designs/phase367_proof/shot390.png
+- ?v=367, routes 246, backup 71, sprite 60, admin 25.

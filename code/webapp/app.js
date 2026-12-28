@@ -70,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=366");
+    const ok = await loadVendor("vendor/three/three.min.js?v=367");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=366");
+    const okGames = await loadVendor("games.js?v=367");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -108,7 +108,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=366");
+  const ok = await loadVendor("analytics.js?v=367");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -942,8 +942,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=366"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=366")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=367"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=367")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1089,8 +1089,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=366"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=366")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=367"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=367")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -7943,6 +7943,7 @@ const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections"
     // in the profile view; after a photo change the app shows
     // your profile, as it does from Me today).
     const prof = reg("profile", sec("Profile"));
+    prof.classList.add("pc367-prof"); // Phase 367 FB look
     const nameIn = document.createElement("input");
     nameIn.type = "text";
     nameIn.maxLength = 128;
@@ -7996,8 +7997,17 @@ const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections"
     // Phase 366: Profile Completion + personal information.
     // Phone/Gmail/DOB/location are private by default; each
     // has its own show toggle (PC366).
+    // Phase 367 (PC367): owner-picked design #3 Vibrant Gradient
+    // look only — gradient hero, white sheet, switch toggles.
+    // Fields, privacy and save are unchanged.
+    const pcWrap = document.createElement("div");
+    pcWrap.className = "pc367";
+    const pcCard = document.createElement("div");
+    pcCard.className = "pc367-card pc367-complete";
+    const pcForm = document.createElement("div");
+    pcForm.className = "pc367-card pc367-form";
     const pcHead = document.createElement("div");
-    pcHead.className = "settings-sub";
+    pcHead.className = "settings-sub pc367-head";
     pcHead.textContent = "Profile completion";
     const pcBarWrap = document.createElement("div");
     pcBarWrap.className = "pc366-bar-wrap";
@@ -8010,31 +8020,57 @@ const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections"
     pcMissing.className = "hint pc366-missing";
     const pcFields = {};
     const pcMk = (key, label, type, ph) => {
+      const field = document.createElement("div");
+      field.className = "pc367-field";
       const lab = document.createElement("label");
-      lab.className = "pc366-label";
+      lab.className = "pc366-label pc367-label";
       lab.textContent = label;
+      lab.htmlFor = "pc366-" + key;
       const inp = document.createElement(
         type === "textarea" ? "textarea" : "input");
       if (type !== "textarea") inp.type = type;
       inp.id = "pc366-" + key;
+      inp.className = "pc367-input";
       inp.placeholder = ph || "";
       pcFields[key] = inp;
-      prof.append(lab, inp);
+      field.append(lab, inp);
+      pcForm.appendChild(field);
       return inp;
     };
     const pcToggle = (key, label) => {
       const row = document.createElement("label");
-      row.className = "privacy-row pc366-toggle";
+      row.className = "privacy-row pc366-toggle pc367-toggle";
       const chk = document.createElement("input");
       chk.type = "checkbox";
       chk.id = "pc366-" + key;
       const tx = document.createElement("span");
+      tx.className = "pc367-toggle-tx";
       tx.textContent = label;
-      row.append(chk, tx);
+      const sw = document.createElement("span");
+      sw.className = "pc367-switch";
+      sw.append(chk, document.createElement("i"));
+      row.append(tx, sw);
       pcFields[key] = chk;
-      prof.appendChild(row);
+      pcForm.appendChild(row);
     };
-    prof.append(pcHead, pcBarWrap, pcPct, pcMissing);
+    const pcHero = document.createElement("div");
+    pcHero.className = "pc367-hero";
+    const pcHeroT = document.createElement("div");
+    pcHeroT.className = "pc367-hero-t";
+    pcHeroT.textContent = "Complete Your Profile";
+    const pcHeroS = document.createElement("div");
+    pcHeroS.className = "pc367-hero-s";
+    pcHeroS.textContent = "Let's make your profile stand out!";
+    pcHero.append(pcHeroT, pcHeroS);
+    if (u) {
+      const pcAv = avatarEl(u.first_name, u.telegram_id, true,
+                            u.photo_file_id);
+      pcAv.classList.add("pc367-avatar");
+      pcHero.appendChild(pcAv);
+    }
+    pcCard.append(pcHead, pcBarWrap, pcPct, pcMissing);
+    pcWrap.append(pcHero, pcCard, pcForm);
+    prof.appendChild(pcWrap);
     pcMk("profession", "Profession / role", "text",
          "e.g. Designer, Teacher, Student");
     pcMk("location", "Location", "text", "Your city, country");
@@ -8052,12 +8088,12 @@ const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections"
     pcMk("email", "Gmail (email)", "email", "you@gmail.com");
     pcToggle("show_email", "Show my Gmail on my profile");
     const pcHint = document.createElement("p");
-    pcHint.className = "hint";
+    pcHint.className = "hint pc367-hint";
     pcHint.textContent = "Phone, Gmail, date of birth and "
       + "location are private by default — nobody sees them "
       + "unless you turn that field's switch on.";
     const pcSave = document.createElement("button");
-    pcSave.className = "wide";
+    pcSave.className = "wide pc367-save";
     pcSave.id = "pc366-save";
     pcSave.textContent = "Save personal information";
     const pcPaint = (d) => {
@@ -8111,7 +8147,7 @@ const LEGAL_DOCS = {"privacy_policy": {"updated": "15 December 2026", "sections"
           || "Could not save — check the fields and retry.");
       } finally { pcSave.disabled = false; }
     };
-    prof.append(pcHint, pcSave);
+    pcForm.append(pcHint, pcSave);
     pcPaint(personal366);
     // Phase 151: blood donor opt-in — group picker + toggle.
     // The group is shown to others ONLY while opted in.
@@ -9508,7 +9544,7 @@ async function downloadQr(btn, qrUrl) {
 
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=366");
+  const ok = await loadVendor("daily.js?v=367");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -9983,7 +10019,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=366");
+  const ok = await loadVendor("studio.js?v=367");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -9998,7 +10034,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=366") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=367") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -12009,7 +12045,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=366")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=367")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13317,7 +13353,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=366") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=367") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
