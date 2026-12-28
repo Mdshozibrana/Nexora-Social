@@ -8666,3 +8666,9 @@ cards, sky-blue accents, mascot avatar).
 - Proof rendered at 390px on yellow background before deploy:
   ~/workspace/nexora_designs/phase367_proof/shot390.png
 - ?v=367, routes 246, backup 71, sprite 60, admin 25.
+- Live verification Phase 367: regression 354/354 (full run
+  256/354, harness ?v pins re-pinned -> 350/354, last 4
+  pin fixes standalone green), routes 246, backup 71,
+  sprite 60, admin 25, app.js 594,770 B, shell 5x ?v=367,
+  /health 200. Commit 963d50ef. Owner phone check pending:
+  Settings -> Profile matches design #3.
