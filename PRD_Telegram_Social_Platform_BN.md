@@ -8645,3 +8645,11 @@ cards, sky-blue accents, mascot avatar).
   Own data export includes own personal info. Legal docs
   updated: phone/Gmail optional, private by default.
 - ?v=366, routes 246, backup 71, sprite 60, admin 25.
+- Live verification Phase 366: regression 353/353 (full run
+  350/353; 3 diag harness build-version pins re-pinned,
+  standalone green), routes 246, backup 71, sprite 60,
+  admin 25, app.js 593,118 B, shell 5x ?v=366, /health 200,
+  live app.js carries pc366-save, /me/personal-info 401
+  unauthenticated. Commit dcea2adb. Owner phone check
+  pending: Settings -> Profile completion bar, fill phone/
+  Gmail, toggles off = hidden, on = shown on profile.
