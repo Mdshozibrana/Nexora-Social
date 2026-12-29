@@ -67,7 +67,7 @@ assert HTML.count('h3 class="admin-sec"') == 25
 assert len(JS.encode()) < 680000
 print("1. version/routes/backup/sprite/admin OK")
 # 2 speed changes, layout/resolution untouched
-assert "quality=11" in MAIN and "max-age=31536000, immutable" in MAIN
+assert "_warm_gz_cache371" in MAIN and "quality=11" in MAIN and "max-age=31536000, immutable" in MAIN
 assert 'rel="preconnect" href="https://telegram.org"' in HTML
 r = c.get("/webapp/app.js?v=371", headers={"Accept-Encoding": "br"})
 assert r.status_code == 200 and r.headers.get("content-encoding") == "br"

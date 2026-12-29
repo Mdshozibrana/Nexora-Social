@@ -8765,3 +8765,9 @@ cards, sky-blue accents, mascot avatar).
 - index.html: preconnect telegram.org. No layout, resolution or image change;
   originals preserved, phone layout unchanged.
 - ?v=371, routes 246, backup 71, sprite 60, admin 25.
+- Live verification Phase 371: regression 358/358 (316 in
+  full run; 42 harness-pin suites standalone green after
+  designs ?v/build/cache sweep), shell 5x ?v=371, /health
+  200, live Brotli index 16,475 B, app.js 127,344 B,
+  style.css 70,648 B, Cache-Control max-age=31536000.
+  Startup background thread pre-warms brotli-11 cache.

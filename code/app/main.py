@@ -396,6 +396,22 @@ except DBAPIError as exc:
 
 app = FastAPI(title=settings.APP_NAME)
 _GZ_CACHE = {}  # Phase 315: static gzip memo
+def _warm_gz_cache371():
+    # Phase 371: brotli-11 is slow once; pre-compress the shell
+    # assets in a background thread so no user pays for it.
+    import hashlib as _hl
+    try:
+        import brotli as _br
+        base = Path(__file__).resolve().parent.parent / "webapp"
+        for name, path in (("index.html", "/webapp/"),
+                           ("app.js", "/webapp/app.js"),
+                           ("style.css", "/webapp/style.css"),
+                           ("games.js", "/webapp/games.js")):
+            body = (base / name).read_bytes()
+            key = (path, len(body), "br", _hl.md5(body).hexdigest())
+            _GZ_CACHE[key] = _br.compress(body, quality=11)
+    except Exception:
+        pass
 # Phase 357: structured request logs, request-id tracing and
 # p95 latency (in-memory ring of the last 500 API durations;
 # resets on restart, shown in Admin Health).
@@ -1476,6 +1492,8 @@ async def _startup():
         _bot_app = build_bot_app()
         await start_bot(_bot_app)
 
+    import threading as _th371
+    _th371.Thread(target=_warm_gz_cache371, daemon=True).start()
     _sweeper_task = asyncio.create_task(_scheduled_posts_loop())
     _auto_backup_task = asyncio.create_task(_auto_backup_loop())
     # Phase 183 (audit M18): screening must never be silently
