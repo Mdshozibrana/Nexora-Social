@@ -8713,3 +8713,11 @@ cards, sky-blue accents, mascot avatar).
 - Proof rendered at 390px before deploy:
   ~/workspace/nexora_designs/phase369_proof/shot390.png
 - ?v=369, routes 246, backup 71, sprite 60, admin 25.
+- Live verification Phase 369: regression 356/356 (full run
+  355/356 after a runtime-restart resume + proof-harness
+  ?v/build re-pins; test_phase130 health pin standalone
+  green), routes 246, backup 71, sprite 60, admin 25,
+  app.js 594,822 B, shell 5x ?v=369, /health 200, live
+  style.css carries PC369 + #FFF6E9. Commit 6c4881f0.
+  Owner phone check pending: Settings -> Profile in bot
+  theme cream/sky/navy, layout as design #3.
