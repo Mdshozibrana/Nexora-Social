@@ -8694,3 +8694,11 @@ cards, sky-blue accents, mascot avatar).
   reference's dark backdrop; page layout otherwise unchanged.
 - ?v=368, routes 246, backup 71, sprite 60, admin 25.
 - Proof: ~/workspace/nexora_designs/phase368_proof/sheet.png
+- Live verification Phase 368: regression 355/355 (full run
+  354/355 after a runtime-restart resume; test_phase284 pin
+  fixes standalone green), routes 246, backup 71, sprite 60,
+  admin 25, app.js 594,822 B, shell 5x ?v=368, /health 200,
+  live app.js carries qr-img-funny368, /me/qr 401
+  unauthenticated. Commit 06da4463. Owner phone check
+  pending: Settings -> My QR shows the funny stamp, scan it
+  with another phone camera.
