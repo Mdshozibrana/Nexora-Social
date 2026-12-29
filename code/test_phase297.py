@@ -11,7 +11,7 @@ Suggested/share-picker/rank rows already two-line, unchanged.
 Mention autocomplete, challenge leaders, admin rows audited,
 left as-is (different patterns). Routes 235, backup 69,
 sprite 60, admin sections 25 unchanged.
-1. Versions ?v=370, routes 236, backup 69, health 357, ceiling.
+1. Versions ?v=371, routes 236, backup 69, health 357, ceiling.
 2. Markers: two-line structure x3, CSS sizes, neighbours intact.
 3. Server: /search + follow list payloads carry username/verified.
 4. Node harness positive + negative control on 935cda9a.
@@ -88,23 +88,23 @@ def H(uid, name, username=None):
 ALICE = H(701, "Alice", "alice297")
 BOB = H(702, "Bob", "bob297")
 
-# --- 1. Version pins: ?v=370, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=370") == 5, HTML.count("?v=370")
+# --- 1. Version pins: ?v=371, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=371") == 5, HTML.count("?v=371")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=370") == 12, JS.count("?v=370")
+assert JS.count("?v=371") == 12, JS.count("?v=371")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=370"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=371"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=370" in HTML
-assert "style.css?v=370" in HTML
-assert _health_version() == 370, _health_version()
+assert "games.js?v=371" in HTML
+assert "style.css?v=371" in HTML
+assert _health_version() == 371, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 246, len(paths)
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 25
-print("1. version ?v=370, routes 236, backup 69, health 357, sprite 60, "
+print("1. version ?v=371, routes 236, backup 69, health 357, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: two-line structure, CSS, neighbours intact. -------------
@@ -187,7 +187,7 @@ print("4b. node harness fails on pre-297 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the fix. --------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=370") == 5, html.count("?v=370")
+assert html.count("?v=371") == 5, html.count("?v=371")
 assert ("?v=30" + "6") not in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 assert 'lines.className = "person-lines"' in served_js

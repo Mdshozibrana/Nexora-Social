@@ -14,5 +14,5 @@ assert "nm.onclick = () => openProfile(r.telegram_id);" in JS
 assert "btn.onclick = () => openProfile(r.telegram_id);" in JS
 # the tap affordance
 assert ".rank-link { cursor: pointer; }" in CSS
-assert "app.js?v=370" in HTML and "style.css?v=370" in HTML
+assert "app.js?v=371" in HTML and "style.css?v=371" in HTML
 print("PHASE 82 OK")

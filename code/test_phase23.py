@@ -59,11 +59,11 @@ with TestClient(app) as c:
     assert i_open < html.index('id="status"') < i_close
     assert "disableVerticalSwipes" in js
     assert "sc.scrollTop = 0" in js
-    r = c.get("/webapp/app.js?v=370")  # Phase 315: only versioned assets cache hard
+    r = c.get("/webapp/app.js?v=371")  # Phase 315: only versioned assets cache hard
     assert r.status_code == 200, r.status_code
     # Phase 38 supersedes the blanket no-cache for ASSETS: the
     # shell loads them versioned (?v=N), so they cache hard...
-    assert "max-age=604800" in r.headers.get("cache-control", ""), \
+    assert "max-age=31536000" in r.headers.get("cache-control", ""), \
         r.headers
     # ...while the shell itself still never goes stale.
     r = c.get("/webapp/")

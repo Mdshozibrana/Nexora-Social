@@ -8751,3 +8751,17 @@ cards, sky-blue accents, mascot avatar).
   games.js carries NO-other-cars + topKmh 320. Commit
   ea8b38f6. Owner phone check pending: Forest Drive only
   own car, people standing/walking roadside, speed to 320.
+
+## Phase 371 — Speed Improve
+- Owner Dec 29 22:01 Dhaka picked #6 Speed.
+- Measured first (live, Brotli): index 18,533 B, app.js
+  139,553 B, style.css 78,091 B = 236,177 B first load.
+- Static webapp Brotli quality 9 -> 11 (memoised once in
+  _GZ_CACHE, no per-request cost): index 16,464 B, app.js
+  127,315 B, style.css 70,648 B = 214,427 B (-21,750 B,
+  -9.2%). Games.js 82,292 -> 74,608 B when opened.
+- Versioned (?v=N) JS/CSS cache 1 week -> 1 year immutable
+  (deploy bumps N, stale impossible); shell stays no-cache.
+- index.html: preconnect telegram.org. No layout, resolution or image change;
+  originals preserved, phone layout unchanged.
+- ?v=371, routes 246, backup 71, sprite 60, admin 25.

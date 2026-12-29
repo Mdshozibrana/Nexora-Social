@@ -455,7 +455,7 @@ async def webapp_no_cache(request, call_next):
         if path.endswith((".js", ".css")) and \
                 "v=" in request.url.query:
             response.headers["Cache-Control"] = \
-                "public, max-age=604800, immutable"
+                "public, max-age=31536000, immutable"  # Phase 371: ?v=N immutable, 1y
         elif path.endswith((".webp", ".png", ".jpg", ".jpeg",
                             ".svg", ".ico")):
             response.headers["Cache-Control"] = \
@@ -508,7 +508,7 @@ async def webapp_no_cache(request, call_next):
                     if packed is None:
                         if _enc357 == "br":
                             import brotli as _br
-                            packed = _br.compress(body, quality=9)
+                            packed = _br.compress(body, quality=11)  # Phase 371: memoised once, max squeeze
                         else:
                             import gzip as _gz
                             packed = _gz.compress(body, compresslevel=9)
