@@ -8721,3 +8721,25 @@ cards, sky-blue accents, mascot avatar).
   style.css carries PC369 + #FFF6E9. Commit 6c4881f0.
   Owner phone check pending: Settings -> Profile in bot
   theme cream/sky/navy, layout as design #3.
+
+## Phase 370 — Forest Drive: No Traffic, Roadside People, 320
+- Owner Dec 29 17:19 Dhaka: Forest Drive-এ কোনো গাড়ি থাকবে
+  না আমারটা ছাড়া, লোকজন রাস্তার পাশ দিয়ে, স্পিড ৩২০।
+- All traffic cars removed from Forest Drive (build, step
+  loop, near-miss bonus, horn-yield, traffic glows); only the
+  player's car is on the road. Horn now only startles
+  roadside people. Forest daily mission drops near-miss
+  (distance / reach 280 km/h instead); Highway Drive and
+  the other games are unchanged, points/wallets separate.
+- Roadside people: pool 14 -> 28, standing (~45%) and
+  walking along both sides in every biome (density forest
+  0.75, meadow 0.8, coast 0.9, village/city 1, desert 0.55,
+  snow 0.65), never on the driving line (roadW + 2.1);
+  FPS governor halves the crowd under 45 fps.
+- Speed: garage top speeds +20 each (Jeep 240, Pickup 265,
+  Sport 295, Monster 280, Hyper GT 320 km/h); physics cap
+  320/3.6 u/s, nitro boosts toward the cap, HUD km/h,
+  speed-ratio/FOV/streaks scaled to 320.
+- Proof: ~/workspace/nexora_designs/phase370_proof/forest370.png
+  (diagram; headless WebGL screenshot unavailable in sandbox)
+- ?v=370, routes 246, backup 71, sprite 60, admin 25.

@@ -43,11 +43,11 @@ assert r.status_code == 200, r.text
 
 # 1 version pins
 import re
-assert HTML.count("?v=369") == 5
+assert HTML.count("?v=370") == 5
 assert ("?v=35" + "3") not in HTML
-assert JS.count("?v=369") == 12, JS.count("?v=369")
-assert 'menu_url.rstrip("/") + "/?v=369"' in BOT
-assert _health_version() == 369
+assert JS.count("?v=370") == 12, JS.count("?v=370")
+assert 'menu_url.rstrip("/") + "/?v=370"' in BOT
+assert _health_version() == 370
 assert len({r.path for r in app.routes}) == 246
 assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000, _APP358
@@ -164,7 +164,7 @@ if os.path.isdir(neg):
     assert "_release_request_db" not in nmain
     assert "_diag_queue" not in nmain
     assert "pool_recycle=1800" in ndb
-    assert "?v=369" not in open(
+    assert "?v=370" not in open(
         os.path.join(neg, "webapp/index.html")).read()
     print("6. negative control OK (v353 tree)")
 

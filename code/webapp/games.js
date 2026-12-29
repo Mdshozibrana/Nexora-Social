@@ -713,14 +713,15 @@ const DRIVE_MISSIONS = [
   { id: "near", label: "8 near misses today", target: 8, reward: 300 },
   { id: "speed", label: "Reach 260 km/h today", target: 260, reward: 400 },
 ];
-function driveMissionFor(dateStr, offset) {
+function driveMissionFor(dateStr, offset, list) {
+  const missions = list || DRIVE_MISSIONS;
   let h = offset || 0;
   for (let i = 0; i < dateStr.length; i++) h += dateStr.charCodeAt(i) * (i + 3);
-  return DRIVE_MISSIONS[h % DRIVE_MISSIONS.length];
+  return missions[h % missions.length];
 }
-function driveMissionLoad(key, offset) {
+function driveMissionLoad(key, offset, list) {
   const today = new Date().toISOString().slice(0, 10);
-  const def = driveMissionFor(today, offset);
+  const def = driveMissionFor(today, offset, list);
   let st = { date: today, id: def.id, progress: 0, claimed: false };
   try {
     const raw = JSON.parse(nxGet(key) || "null");
@@ -2303,13 +2304,13 @@ registerGame({
       // Phase 306: every car visibly distinct AND performs
       // differently — top speed / acceleration / handling stats
       // shown in the Garage; pricier = faster (Monster trades
-      // top speed for off-road power). Best car reaches 300 km/h.
+      // top speed for off-road power). Phase 370: best car reaches 320 km/h (owner).
       models: [
-        { id: "jeep", name: "Jeep", price: 0, topKmh: 220, accel: 0.62, handling: 0.62, offroad: 26 },
-        { id: "pickup", name: "Pickup Truck", price: 800, topKmh: 245, accel: 0.72, handling: 0.58, offroad: 28 },
-        { id: "sport", name: "Sport Car", price: 1200, topKmh: 275, accel: 0.9, handling: 0.92, offroad: 20 },
-        { id: "monster", name: "Monster Truck", price: 1800, topKmh: 260, accel: 0.8, handling: 0.5, offroad: 42 },
-        { id: "hyper", name: "Hyper GT", price: 3000, topKmh: 300, accel: 1, handling: 1, offroad: 22, isNew: true },
+        { id: "jeep", name: "Jeep", price: 0, topKmh: 240, accel: 0.62, handling: 0.62, offroad: 26 },
+        { id: "pickup", name: "Pickup Truck", price: 800, topKmh: 265, accel: 0.72, handling: 0.58, offroad: 28 },
+        { id: "sport", name: "Sport Car", price: 1200, topKmh: 295, accel: 0.9, handling: 0.92, offroad: 20 },
+        { id: "monster", name: "Monster Truck", price: 1800, topKmh: 280, accel: 0.8, handling: 0.5, offroad: 42 },
+        { id: "hyper", name: "Hyper GT", price: 3000, topKmh: 320, accel: 1, handling: 1, offroad: 22, isNew: true },
       ],
       roads: [
         { id: "classic", name: "Classic Road", price: 0, edge: null, dash: 0xF9FAFB },
@@ -2376,7 +2377,7 @@ registerGame({
     [["W / ↑", "Gas"], ["S / ↓", "Brake / Reverse"], ["A D / ← →", "Steer"],
      ["🌿 Grass", "slows you down"],
      ["🔥 Nitro", "Shift key or NITRO button"],
-     ["💨 Near miss", "close overtake = +10 🪙"],
+     ["🚶 People", "standing and walking by the road"],
      ["🪙 Every 5 km", "bonus coins for the Garage"]].forEach((r) => {
       const row = document.createElement("div");
       row.className = "fd-row";
@@ -2460,7 +2461,12 @@ registerGame({
     };
     wrap.appendChild(garageBtn);
     // Phase 306: daily mission chip + nitro + near-miss popup.
-    const fdMission = driveMissionLoad("nx_forestdrive_mission", 0);
+    // Phase 370: no traffic in Forest Drive, so no near-miss
+    // mission here (Highway keeps its own list unchanged).
+    const fdMission = driveMissionLoad("nx_forestdrive_mission", 0, [
+      { id: "dist", label: "Drive 15 km today", target: 15, reward: 300 },
+      { id: "speed", label: "Reach 280 km/h today", target: 280, reward: 400 },
+    ]);
     const missionEl = document.createElement("div");
     missionEl.className = "drv-mission";
     const updateMission = () => { missionEl.textContent = fdMission.text(); };
@@ -2536,7 +2542,7 @@ registerGame({
             drawCarPreview(pv, item.id,
               fdItem("colors", garage.equip.colors).hex);
             left.append(nm, pv);
-            [["Speed " + item.topKmh + " km/h", item.topKmh / 300],
+            [["Speed " + item.topKmh + " km/h", item.topKmh / 320],
              ["Acceleration", item.accel],
              ["Handling", item.handling]].forEach(([label, frac]) => {
               const sr = document.createElement("div");
@@ -3046,69 +3052,31 @@ registerGame({
     }
     buildJeep();
     scene.add(jeep);
-    // --- Phase 306: traffic cars to overtake (near-miss bonus) ---
-    const TRAFFIC_COLS = [0xF4F7F9, 0x2F7FBF, 0xE5484D, 0xF59E0B,
-                          0x22A06B, 0x8B5CF6, 0x334155, 0xEC4899];
-    const buildTrafficCar = (seed) => {
-      const kind = seed % 1 > 0.72 ? "van" : seed % 1 > 0.4 ? "sedan" : "hatch";
-      const paint = new THREE.MeshStandardMaterial(
-        { color: TRAFFIC_COLS[Math.floor(seed * 8) % 8],
-          roughness: 0.19, metalness: 0.65, envMapIntensity: 1 });
-      const built = buildRealCar({ model: kind, paint,
-        glass: new THREE.MeshStandardMaterial({ color: 0x12222E,
-          roughness: 0.14, metalness: 0.7 }),
-        chrome: new THREE.MeshStandardMaterial({ color: 0xC8D2DC,
-          roughness: 0.3, metalness: 0.85 }),
-        black: blackMat, tyre: tyreMat, light: lightMat, detail: false });
-      return { group: built.group, wheels: built.wheels,
-               indMat: built.indMat, tailMat: built.tailMat,
-               z: 0, lat: 2.3, speed: 20, baseSpeed: 20,
-               yieldLat: null, yieldT: 0,
-               prevDz: 999, passed: false };
-    };
-    const traffic = [];
-    for (let i = 0; i < 8; i++) {
-      const v = buildTrafficCar(hash(i * 613 + 7));
-      v.z = 60 + i * 34;
-      v.lat = (i % 2 ? 1 : -1) * 2.3;
-      v.speed = 17 + hash(i * 389) * 11;
-      v.baseSpeed = v.speed;
-      scene.add(v.group);
-      traffic.push(v);
-    }
-    let trafficSeq = 100;
-    const respawnTraffic = (v, absZ) => {
-      trafficSeq++;
-      v.z = absZ + 130 + hash(trafficSeq * 271) * 130;
-      v.lat = (hash(trafficSeq * 389) < 0.5 ? -1 : 1) * 2.3;
-      v.speed = 17 + hash(trafficSeq * 173) * 11;
-      v.baseSpeed = v.speed;
-      v.yieldLat = null;
-      v.yieldT = 0;
-      v.prevDz = 999;
-      v.passed = false;
-    };
-    // --- Phase 306: roadside people (pavements/shops/offices) ---
+    // Phase 370 (owner): NO other cars in Forest Drive — only
+    // the player's car on the road. Traffic/near-miss removed;
+    // Highway Drive keeps its traffic unchanged.
+    // --- Phase 306/370: roadside people, standing + walking
+    // along both sides of the road in every biome (owner). ---
     const people = [];
-    for (let i = 0; i < 14; i++) {
-      const p = makePerson((c) => mat(c, true), hash(i * 733 + 11) + i / 14);
-      p.z = 25 + i * 19;
+    for (let i = 0; i < 28; i++) {
+      const p = makePerson((c) => mat(c, true), hash(i * 733 + 11) + i / 28);
+      p.z = 18 + i * 11;
       p.side = i % 2 ? 1 : -1;
       p.dir = hash(i * 419) < 0.5 ? 1 : -1;
-      p.standing = hash(i * 521) > 0.68;
+      p.standing = hash(i * 521) > 0.55;
       scene.add(p.group);
       people.push(p);
     }
     let peopleSeq = 200;
-    const PEOPLE_DENSITY = { village: 1, city: 1, coast: 0.65,
-      meadow: 0.45, forest: 0.22, desert: 0.15, snow: 0.3 };
+    const PEOPLE_DENSITY = { village: 1, city: 1, coast: 0.9,
+      meadow: 0.8, forest: 0.75, desert: 0.55, snow: 0.65 };
     const respawnPerson = (p, absZ) => {
       peopleSeq++;
       const h = hash(peopleSeq * 613);
-      p.z = absZ + 95 + h * 150;
+      p.z = absZ + 70 + h * 170;
       p.side = hash(peopleSeq * 389) < 0.5 ? -1 : 1;
       p.dir = hash(peopleSeq * 419) < 0.5 ? 1 : -1;
-      p.standing = hash(peopleSeq * 521) > 0.68;
+      p.standing = hash(peopleSeq * 521) > 0.55;
     };
     // --- arcade physics + chase camera + HUD ---
     let best = +(nxGet("nx_forestdrive_best") || 0);
@@ -3207,7 +3175,7 @@ registerGame({
       }
       renderGarage();
     }
-    // Phase 307: horn — traffic ahead gives side, people step back.
+    // Phase 307/370: horn — roadside people step back.
     let lastHonkMs = 0, honkCount = 0;
     const fdSmoke = makeTyreSmoke();
     scene.add(fdSmoke.points);
@@ -3219,21 +3187,10 @@ registerGame({
       honkCount++;
       fdDriveAudio.event("horn");
       const absZ = pos.z + origin;
-      const playerLat = pos.x - roadX(absZ);
-      let yielded = 0;
-      for (const v of traffic) {
-        const dz = v.z - absZ;
-        if (hornShouldYield(dz, v.lat - playerLat)) {
-          v.yieldLat = hornYieldTarget(playerLat, v.lat, -4.8, 4.8);
-          v.yieldT = 4.5;
-          yielded++;
-        }
-      }
       for (const p of people) {
         const dz = p.z - absZ;
         if (dz > 0 && dz < 34) p.startle = 1.4;
       }
-      if (yielded) showPopup("📯 Side please!");
       return true;
     }
     const scoreText = (kmh) => "🚗 " + kmh + " km/h · " + distKm.toFixed(1) +
@@ -3268,15 +3225,15 @@ registerGame({
     const step = (dt) => {
       let absZ = pos.z + origin;
       const onRoad = roadDist(pos.x, absZ) < biomeNum(absZ / 1000, "roadW") + 1;
-      // Phase 306: per-car performance, top speed up to 300 km/h
-      // (83.33 u/s) on the Hyper GT; nitro boosts toward the cap.
+      // Phase 306/370: per-car performance, top speed up to
+      // 320 km/h (88.89 u/s) on the Hyper GT; nitro to the cap.
       const carStats = fdItem("models", garage.equip.models);
       const topU = carStats.topKmh / 3.6;
       const distBefore = distKm;
       const nStep = nitroStep(nitro, input.nitro && input.gas, dt, 0);
       nitro = nStep.level;
       const boosting = nStep.boosting;
-      const maxF = onRoad ? Math.min(300 / 3.6, topU + (boosting ? 9 : 0))
+      const maxF = onRoad ? Math.min(320 / 3.6, topU + (boosting ? 9 : 0))
                           : carStats.offroad;
       const accel = (onRoad ? 34 : 15) * carStats.accel *
         Math.max(0.22, 1 - speed / (topU * 1.18)) + (boosting ? 17 : 0);
@@ -3371,57 +3328,11 @@ registerGame({
           speed *= 0.35;
         }
       }
-      // Phase 306 traffic: overtake, near-miss bonus, soft bump.
-      // Phase 307: honked traffic moves aside, indicator blinking.
-      for (const v of traffic) {
-        if (v.yieldT > 0) {
-          v.yieldT -= dt;
-          v.lat += (v.yieldLat - v.lat) * Math.min(1, dt * 1.7);
-          v.speed += (v.baseSpeed * 0.8 - v.speed) * Math.min(1, dt * 2);
-          if (v.indMat && v.indMat.emissiveIntensity !== undefined)
-            v.indMat.emissiveIntensity =
-              Math.sin(performance.now() * 0.012) > 0 ? 2.6 : 0.25;
-          if (v.yieldT <= 0 && v.indMat)
-            v.indMat.emissiveIntensity = 0.25;
-        } else {
-          v.speed += (v.baseSpeed - v.speed) * Math.min(1, dt * 0.8);
-        }
-        v.z += v.speed * dt;
-        const dz = v.z - absZ;
-        const vx = roadX(v.z) + v.lat;
-        const gap = Math.abs(pos.x - vx);
-        if (!v.passed && v.prevDz > 0 && dz <= 0) {
-          v.passed = true;
-          if (driveNearMiss(gap, (speed - v.speed) * 3.6)) {
-            garage.coins += 10;
-            fdSaveGarage(); updateCoins();
-            nitro = Math.min(100, nitro + 18);
-            showPopup("💨 Near miss +10 🪙");
-            fdDriveAudio.event("milestone");
-            const mr = fdMission.add("near", 1);
-            if (mr) {
-              garage.coins += mr;
-              fdSaveGarage(); updateCoins();
-              showBanner("🎯 Daily mission done!", "+" + mr + " 🪙 bonus", true);
-              fdChime(true);
-            }
-            updateMission();
-          }
-        }
-        v.prevDz = dz;
-        if (Math.abs(dz) < 3.4 && gap < 1.95 && speed > v.speed) {
-          speed = v.speed * 0.92;
-          pos.x += (pos.x < vx ? -1 : 1) * dt * 3;
-          fdDriveAudio.event("thud");
-        }
-        if (dz < -45 || dz > 300) respawnTraffic(v, absZ);
-        v.group.position.set(roadX(v.z) + v.lat, roadY(v.z), v.z - origin);
-        v.group.rotation.y = Math.atan2(roadX(v.z + 8) - roadX(v.z - 8), 16);
-        for (const w of v.wheels) w.rotation.x += v.speed * dt / 0.4;
-      }
-      // Phase 306 people: pavements only, never the driving line;
-      // density follows the biome (village/city busy, desert quiet).
-      const density = PEOPLE_DENSITY[biomeAt(absZ / 1000).a.name] || 0.4;
+      // Phase 306/370 people: roadside only, never the driving
+      // line; density follows the biome, FPS governor halves
+      // the crowd under 45 fps so phones stay smooth.
+      const density = (PEOPLE_DENSITY[biomeAt(absZ / 1000).a.name] || 0.6) *
+        (fdFx.state().fps < 45 ? 0.5 : 1);
       people.forEach((p, pi) => {
         const active = pi / people.length < density;
         p.group.visible = active;
@@ -3456,7 +3367,7 @@ registerGame({
       const spin = speed * dt / wheelR;
       for (const w of wheels) w.rotation.x += spin;
       for (const g of steerGroups) g.rotation.y = steer * 0.9;
-      const spdRatio = Math.min(1, Math.abs(speed) / (300 / 3.6));
+      const spdRatio = Math.min(1, Math.abs(speed) / (320 / 3.6));
       fdDriveAudio.setSpeed(spdRatio, input.gas);
       { const fs = fdFx.state();
         fdDriveAudio.setScene && fdDriveAudio.setScene({ drift: drifting, rain: fs.rain,
@@ -3471,7 +3382,7 @@ registerGame({
         camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 3);
         camera.updateProjectionMatrix();
       }
-      streakMat.opacity = Math.max(0, Math.min(0.6, (Math.abs(speed) - 28) / 70));
+      streakMat.opacity = Math.max(0, Math.min(0.6, (Math.abs(speed) - 28) / 72));
       if (streakMat.opacity > 0) {
         const arr = streakGeo.attributes.position.array;
         for (let i = 0; i < 140; i++) {
@@ -3543,18 +3454,6 @@ registerGame({
         glows363.push({ x: pos.x + fxFwd.x * 2.4, y: gy + 0.75,
           z: pos.z + fxFwd.z * 2.4, c: 0xFFE2A8, s: 2.6,
           o: 0.5 * beamAmt });
-        for (const v of traffic) {
-          const dz = v.z - absZ;
-          if (dz < -14 || dz > 130) continue;
-          const vx = roadX(v.z) + v.lat, vz = v.z - origin;
-          glows363.push({ x: vx, y: roadY(v.z) + 0.8, z: vz - 2.3,
-            c: 0xFF3B30, s: 2.1, o: 0.55 * beamAmt });
-          glows363.push({ x: vx, y: roadY(v.z) + 0.8, z: vz + 2.3,
-            c: 0xFFE9B8, s: 1.9, o: 0.45 * beamAmt });
-          if (rainAmt > 0.05)
-            wet363.push({ x: vx, y: roadY(v.z) + 0.05, z: vz - 4,
-              c: 0xFF5040, s: 0.9 });
-        }
         if (rainAmt > 0.05) {
           wet363.push({ x: pos.x, y: gy + 0.05, z: pos.z - 3.4,
             c: 0xFFD98A, s: 1 });
@@ -3668,16 +3567,14 @@ registerGame({
       roadX, biomeAt,
       segments: () => segments.size,
       colliders: () => colliders.length,
-      traffic: () => traffic.length,
+      traffic: () => 0,  // Phase 370: no other cars
       people: () => people.filter((p) => p.group.visible).length,
       peoplePool: () => people.length,
       nitro: () => nitro,
       mission: () => ({ def: fdMission.def, st: { ...fdMission.st } }),
       carStats: () => fdItem("models", garage.equip.models),
       honk, honks: () => honkCount,
-      trafficState: () => traffic.map((v) => ({ lat: v.lat, z: v.z,
-        kind: v.kind, len: v.len,
-        yieldT: v.yieldT, yieldLat: v.yieldLat })),
+      trafficState: () => [],
       drift: () => ({ drifting, points: driftPts }),
       carParts: () => jeep.children.length,
       gfx: () => fdFx.state(),

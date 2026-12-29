@@ -41,11 +41,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=369") == 5
+assert HTML.count("?v=370") == 5
 assert ("?v=34" + "1") not in HTML
-assert JS.count("?v=369") == 12, JS.count("?v=369")
-assert 'menu_url.rstrip("/") + "/?v=369"' in BOT
-assert _health_version() == 369
+assert JS.count("?v=370") == 12, JS.count("?v=370")
+assert 'menu_url.rstrip("/") + "/?v=370"' in BOT
+assert _health_version() == 370
 assert len({r.path for r in app.routes}) == 246
 assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000, _APP358
@@ -83,7 +83,7 @@ assert "len: 10.6" in GAMES and "addWheels(grp" in GAMES
 assert "tLen > 8 ? 2.25 : 1.95" in GAMES
 assert 'v.kind === "bus" ? 4.1 : 5.3' in GAMES
 assert "big buses" in GAMES and "Pods, cars & big buses" in GAMES
-assert "kind: v.kind, len: v.len" in GAMES
+assert "trafficState: () => []" in GAMES  # Phase 370: Forest has no traffic
 print("3. buses wiring OK")
 
 # 4 neighbours: banner, mascot, sidebar, sheet, Hole, desktop,
