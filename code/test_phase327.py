@@ -40,11 +40,11 @@ r = c.post("/auth", headers=A, json={"initData": A["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=368") == 5
+assert HTML.count("?v=369") == 5
 assert ("?v=32" + "6") not in HTML
-assert JS.count("?v=368") == 12, JS.count("?v=368")
-assert 'menu_url.rstrip("/") + "/?v=368"' in BOT
-assert _health_version() == 368
+assert JS.count("?v=369") == 12, JS.count("?v=369")
+assert 'menu_url.rstrip("/") + "/?v=369"' in BOT
+assert _health_version() == 369
 assert len({r.path for r in app.routes}) == 246
 assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000, _APP358
@@ -178,6 +178,6 @@ for marker in ("mascotInit3D", "glassbar", "loadFeed",
     assert marker in JS, marker
 assert "#glassbar:not(.open) { width: 52px" in CSS
 r = c.get("/health")
-assert r.status_code == 200 and _health_version() == 368
+assert r.status_code == 200 and _health_version() == 369
 print("5. neighbours OK")
 print("PHASE 327 OK")

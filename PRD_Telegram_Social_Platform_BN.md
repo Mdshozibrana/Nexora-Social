@@ -8702,3 +8702,14 @@ cards, sky-blue accents, mascot avatar).
   unauthenticated. Commit 06da4463. Owner phone check
   pending: Settings -> My QR shows the funny stamp, scan it
   with another phone camera.
+
+## Phase 369 — Profile Completion Bot-Theme Recolour (PC369)
+- Owner Dec 29: the Phase 367 design #3 screen did not use
+  the bot theme colours. Recolour only to cream #FFF6E9,
+  sky #7FC8F8, navy #0B3C8C: sky-to-navy hero/bar/switch/
+  pill buttons, cream sheet + avatar, navy text, white
+  inputs with sky borders. Layout, all 13 fields, privacy
+  toggles, validation and save unchanged.
+- Proof rendered at 390px before deploy:
+  ~/workspace/nexora_designs/phase369_proof/shot390.png
+- ?v=369, routes 246, backup 71, sprite 60, admin 25.

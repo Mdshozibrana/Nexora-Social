@@ -56,11 +56,11 @@ assert r.status_code == 200, r.text
 
 
 # 1 version pins
-assert HTML.count("?v=368") == 5
+assert HTML.count("?v=369") == 5
 assert ("?v=36" + "5") not in HTML
-assert JS.count("?v=368") == 12, JS.count("?v=368")
-assert 'menu_url.rstrip("/") + "/?v=368"' in BOT
-assert _health_version() == 368
+assert JS.count("?v=369") == 12, JS.count("?v=369")
+assert 'menu_url.rstrip("/") + "/?v=369"' in BOT
+assert _health_version() == 369
 assert len({r.path for r in app.routes}) == 246, len({r.path for r in app.routes})
 assert len(_BACKUP_TABLES) == 71
 assert HTML.count('<symbol id="ic-') == 60
@@ -71,7 +71,7 @@ print("1. version/routes/backup/sprite/admin OK")
 # 2 client markers
 for s in ("PC367", "pc366-save", "pc367-card", "pc367-switch",
           "pc367-input", "pc367-save", "pc367-hero",
-          "Complete Your Profile", "#e83e8c", "#7b2ff7",
+          "Complete Your Profile", "#FFF6E9", "#7FC8F8", "#0B3C8C",
           "Profile completion", "/me/personal-info",
           "Gmail (email)", "private by default", "pc366-bar"):
     assert s in JS or s in CSS, s

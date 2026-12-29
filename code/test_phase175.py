@@ -243,10 +243,10 @@ for m in JS_MARKS:
     assert m in JS, f"missing JS marker: {m}"
 assert 'id="saved-collections"' in HTML
 assert ".saved-collections" in CSS and ".saved-chip" not in CSS  # dead CSS removed Phase 293
-assert HTML.count("?v=368") == 5, HTML.count("?v=368")
+assert HTML.count("?v=369") == 5, HTML.count("?v=369")
 assert "?v=17" + "4" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=368" in BOT and "/?v=17" + "4" not in BOT
+assert "/?v=369" in BOT and "/?v=17" + "4" not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
