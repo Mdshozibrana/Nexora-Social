@@ -8743,3 +8743,11 @@ cards, sky-blue accents, mascot avatar).
 - Proof: ~/workspace/nexora_designs/phase370_proof/forest370.png
   (diagram; headless WebGL screenshot unavailable in sandbox)
 - ?v=370, routes 246, backup 71, sprite 60, admin 25.
+- Live verification Phase 370: regression 357/357 (full run
+  355/357 after a runtime-restart resume; test_phase302 +
+  test_phase343 harness pins standalone green), routes 246,
+  backup 71, sprite 60, admin 25, app.js 594,822 B,
+  games.js 356,338 B, shell 5x ?v=370, /health 200, live
+  games.js carries NO-other-cars + topKmh 320. Commit
+  ea8b38f6. Owner phone check pending: Forest Drive only
+  own car, people standing/walking roadside, speed to 320.
