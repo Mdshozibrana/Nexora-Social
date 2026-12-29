@@ -70,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=367");
+    const ok = await loadVendor("vendor/three/three.min.js?v=368");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=367");
+    const okGames = await loadVendor("games.js?v=368");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -108,7 +108,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=367");
+  const ok = await loadVendor("analytics.js?v=368");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -942,8 +942,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=367"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=367")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=368"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=368")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1089,8 +1089,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=367"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=367")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=368"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=368")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9365,7 +9365,7 @@ async function c90Payout(btn) {
 }
 // ------------------------------------------- Phase 114: My QR ---
 // Each member's own profile link as a QR code: the image comes from
-// /me/qr (server-generated, branded with NEXORA SOCIAL), the link is
+// /me/qr (server-generated Funny QR stamp, Phase 368), the link is
 // shown for copying, and Download uses Telegram's native downloadFile
 // (Phase 110 pattern — anchor downloads are ignored in the WebView).
 async function loadMyQr() { return loadMyQrInto("qr-box"); }
@@ -9436,8 +9436,8 @@ async function loadMyQrInto(boxId) {
     const qc = document.createElement("div");
     qc.className = "qr-code-card";
     const img = document.createElement("img");
-    img.className = "qr-img";
-    img.alt = "My Nexora profile QR code";
+    img.className = "qr-img qr-img-funny368"; // Phase 368 Funny QR stamp
+    img.alt = "My Nexora funny QR code — scan me";
     img.src = qrUrl;
     const cap = document.createElement("p");
     cap.className = "qr-caption";
@@ -9544,7 +9544,7 @@ async function downloadQr(btn, qrUrl) {
 
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=367");
+  const ok = await loadVendor("daily.js?v=368");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -10019,7 +10019,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=367");
+  const ok = await loadVendor("studio.js?v=368");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -10034,7 +10034,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=367") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=368") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -12045,7 +12045,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=367")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=368")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13353,7 +13353,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=367") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=368") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }

@@ -1,8 +1,9 @@
 """Phase-114 tests: My QR page (owner, Nov 13).
 
 - Sidebar "My QR" page: each member's own profile link as a QR.
-- Server-generated branded PNG (quiet zone + NEXORA SOCIAL at the
-  bottom), fetched with a user-bound token; the QR encodes exactly
+- Server-generated Funny QR stamp PNG (Phase 368: perforated stamp,
+  dotted modules over a per-member funny animal, "scan me"), fetched
+  with a user-bound token; the QR encodes exactly
   the member's bot deep link ?start=profile_<id>.
 - Bot /start profile_<id>: normal welcome + a View-profile button
   into the app (startapp link); unknown ids get no button.
@@ -56,27 +57,32 @@ PROFILE_LINK = "https://t.me/NexoraSocial_bot?start=profile_333"
 
 
 def qr_matrix(link):
+    # Phase 368: EC level H, no border (dotted funny QR).
     import qrcode
-    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_Q,
-                       box_size=10, border=1)
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_H,
+                       border=0)
     qr.add_data(link)
     qr.make(fit=True)
-    return qr.get_matrix()
+    return qr.modules
 
 
-def sample_qr_grid(png_bytes):
-    """Read the QR module grid back out of the branded PNG: the
-    composition pastes the QR at (40, 40), 10 px per module."""
+def sample_qr_grid(png_bytes, link):
+    """Read the module grid back out of the Funny QR stamp: the square
+    sits at (70, 66), 620 px, pad 4.5% — sample each module centre."""
     from PIL import Image
-    img = Image.open(io.BytesIO(png_bytes)).convert("L")
-    w, h = img.size
-    # modules = (width - 80) / 10 — the QR is square.
-    n = (w - 80) // 10
+    img = Image.open(io.BytesIO(png_bytes)).convert("RGBA")
+    assert img.size == (760, 980), img.size
+    matrix = qr_matrix(link)
+    n = len(matrix)
+    size, pad = 620, 620 * 0.045
+    cell = (size - 2 * pad) / n
+    gray = img.convert("L")
     grid = []
     for r in range(n):
         row = []
         for c in range(n):
-            px = img.getpixel((40 + c * 10 + 5, 40 + r * 10 + 5))
+            px = gray.getpixel((int(70 + pad + (c + 0.5) * cell),
+                                int(66 + pad + (r + 0.5) * cell)))
             row.append(px < 128)
         grid.append(row)
     return img, grid
@@ -125,23 +131,29 @@ with TestClient(app) as c:
     png = r.content
 
     # The QR in the image encodes exactly Carol's profile link.
-    img, grid = sample_qr_grid(png)
+    img, grid = sample_qr_grid(png, PROFILE_LINK)
     expected = qr_matrix(PROFILE_LINK)
     assert len(grid) == len(expected), (len(grid), len(expected))
-    assert grid == expected, "QR modules do not match the profile link"
+    _n = len(expected)
+    for _r in range(_n):
+        for _c in range(_n):
+            _corner = any(fr <= _r < fr + 7 and fc <= _c < fc + 7
+                          and (_r - fr) in (0, 6) and (_c - fc) in (0, 6)
+                          for fr, fc in ((0, 0), (0, _n - 7), (_n - 7, 0)))
+            if not _corner:
+                assert grid[_r][_c] == bool(expected[_r][_c]), (_r, _c)
     w, h = img.size
-    assert h == w + 100, (w, h)  # bottom free space holds the label
-    # Quiet zone: corners are white.
-    for (x, y) in ((5, 5), (w - 5, 5), (5, h - 5), (w - 5, h - 5)):
-        assert img.getpixel((x, y)) > 200, (x, y)
-    # Bottom label: dark pixels in the free space below the QR.
-    qr_bottom = 40 + len(expected) * 10
+    # Stamp corners are transparent (perforated edge).
+    for (x, y) in ((2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)):
+        assert img.getpixel((x, y))[3] == 0, (x, y, img.getpixel((x, y)))
+    # "scan me" label: dark pixels bottom-left below the QR.
+    gray = img.convert("L")
     dark = sum(
-        1 for y in range(qr_bottom + 5, h - 5)
-        for x in range(5, w - 5)
-        if img.getpixel((x, y)) < 128)
-    assert dark > 100, f"no NEXORA SOCIAL label drawn ({dark} dark px)"
-    print("QR PNG encodes the profile link, quiet zone + label OK")
+        1 for y in range(h - 130, h - 60)
+        for x in range(60, 320)
+        if gray.getpixel((x, y)) < 128)
+    assert dark > 100, f"no scan me label drawn ({dark} dark px)"
+    print("Funny QR stamp encodes the profile link, scan me OK")
 
     # A different member gets different bytes; bad tokens are refused.
     r2 = c.get("/me/qr-token", headers=DAVE)
@@ -195,8 +207,8 @@ with TestClient(app) as c:
     assert "openPhotoViewer" in js, "Phase 112 wiring gone"
     css = c.get("/webapp/style.css").text
     assert ".qr-card" in css and ".qr-img" in css, "QR CSS gone"
-    for asset in ("style.css?v=367", "app.js?v=367", "games.js?v=367"):
+    for asset in ("style.css?v=368", "app.js?v=368", "games.js?v=368"):
         assert asset in html, asset
-    print("client: sidebar, view, loaders, routing, ?v=367 OK")
+    print("client: sidebar, view, loaders, routing, ?v=368 OK")
 
 print("PHASE 114 OK")

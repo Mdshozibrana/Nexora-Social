@@ -893,41 +893,192 @@ def _qr_token_ok(token: str):
     return user_id
 
 
-def _build_profile_qr_png(link: str) -> bytes:
-    """Phase 114: the branded QR image — error-correction Q, a
-    white quiet zone on all sides, and NEXORA SOCIAL in bold ink in
-    the free space at the bottom (owner's design). DejaVu Bold is
-    tried first (present on the sandbox and Render's Debian image);
-    PIL's built-in font is the fallback so the label never vanishes.
-    """
-    import io as _io
+# Phase 368 (FQR368): Funny QR — owner reference stamp style: postage
+# stamp frame with perforated edge, rounded finder squares, dotted
+# modules over a funny animal face, "scan me" at the bottom. Each
+# member deterministically gets a different animal from their id.
+# Dots are sized (0.42 cell radius, EC level H) to scan reliably —
+# the reference's tiny dots do not decode (tested Dec 29).
+_FQR368_ANIMALS = ("cat", "frog", "panda", "dog",
+                   "rabbit", "bear", "owl", "penguin")
+
+
+def _fqr368_animal(link: str) -> str:
+    import re as _re
+    m = _re.search(r"profile_(\d+)", link or "")
+    uid = int(m.group(1)) if m else sum((link or "").encode())
+    return _FQR368_ANIMALS[uid % len(_FQR368_ANIMALS)]
+
+
+def _fqr368_face(draw, kind, box):
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
+
+    def ell(a, b, c, d, fill):
+        draw.ellipse((x0 + a * w, y0 + b * h, x0 + c * w, y0 + d * h),
+                     fill=fill)
+
+    def poly(pts, fill):
+        draw.polygon([(x0 + a * w, y0 + b * h) for a, b in pts], fill=fill)
+
+    def sunglasses():
+        ell(0.16, 0.40, 0.47, 0.58, (150, 150, 155))
+        ell(0.53, 0.40, 0.84, 0.58, (150, 150, 155))
+        draw.rectangle((x0 + 0.45 * w, y0 + 0.46 * h,
+                        x0 + 0.55 * w, y0 + 0.50 * h), fill=(150, 150, 155))
+
+    def nose_mouth():
+        poly([(0.465, 0.63), (0.535, 0.63), (0.5, 0.675)],
+             (245, 160, 175))
+        lw = max(3, int(w * 0.008))
+        draw.arc((x0 + 0.42 * w, y0 + 0.63 * h, x0 + 0.50 * w,
+                  y0 + 0.73 * h), 20, 140, fill=(190, 150, 150), width=lw)
+        draw.arc((x0 + 0.50 * w, y0 + 0.63 * h, x0 + 0.58 * w,
+                  y0 + 0.73 * h), 40, 160, fill=(190, 150, 150), width=lw)
+
+    if kind == "cat":
+        poly([(0.18, 0.30), (0.22, 0.08), (0.40, 0.20)], (244, 178, 128))
+        poly([(0.82, 0.30), (0.78, 0.08), (0.60, 0.20)], (244, 178, 128))
+        ell(0.14, 0.16, 0.86, 0.88, (250, 226, 196))
+        ell(0.14, 0.16, 0.86, 0.42, (244, 178, 128))
+        sunglasses(); nose_mouth()
+    elif kind == "frog":
+        ell(0.20, 0.10, 0.42, 0.34, (165, 220, 175))
+        ell(0.58, 0.10, 0.80, 0.34, (165, 220, 175))
+        ell(0.24, 0.14, 0.38, 0.30, (255, 255, 255))
+        ell(0.62, 0.14, 0.76, 0.30, (255, 255, 255))
+        ell(0.285, 0.185, 0.335, 0.255, (150, 150, 150))
+        ell(0.665, 0.185, 0.715, 0.255, (150, 150, 150))
+        ell(0.12, 0.24, 0.88, 0.92, (165, 220, 175))
+        draw.arc((x0 + 0.30 * w, y0 + 0.55 * h, x0 + 0.70 * w,
+                  y0 + 0.85 * h), 25, 155, fill=(120, 175, 135),
+                 width=max(4, int(w * 0.012)))
+        ell(0.16, 0.58, 0.30, 0.68, (250, 195, 195))
+        ell(0.70, 0.58, 0.84, 0.68, (250, 195, 195))
+    elif kind == "panda":
+        ell(0.10, 0.08, 0.36, 0.34, (175, 178, 190))
+        ell(0.64, 0.08, 0.90, 0.34, (175, 178, 190))
+        ell(0.14, 0.16, 0.86, 0.90, (248, 248, 248))
+        sunglasses(); nose_mouth()
+    elif kind == "dog":
+        ell(0.08, 0.22, 0.30, 0.72, (205, 160, 115))
+        ell(0.70, 0.22, 0.92, 0.72, (205, 160, 115))
+        ell(0.16, 0.14, 0.84, 0.90, (246, 220, 185))
+        ell(0.30, 0.58, 0.70, 0.86, (255, 246, 230))
+        sunglasses()
+        ell(0.44, 0.62, 0.56, 0.71, (150, 130, 130))
+    elif kind == "rabbit":
+        ell(0.24, 0.02, 0.40, 0.40, (240, 225, 235))
+        ell(0.60, 0.02, 0.76, 0.40, (240, 225, 235))
+        ell(0.285, 0.07, 0.355, 0.34, (250, 190, 205))
+        ell(0.645, 0.07, 0.715, 0.34, (250, 190, 205))
+        ell(0.16, 0.30, 0.84, 0.94, (250, 244, 246))
+        sunglasses(); nose_mouth()
+    elif kind == "bear":
+        ell(0.12, 0.10, 0.36, 0.34, (215, 180, 140))
+        ell(0.64, 0.10, 0.88, 0.34, (215, 180, 140))
+        ell(0.15, 0.16, 0.85, 0.90, (232, 203, 165))
+        ell(0.32, 0.58, 0.68, 0.86, (250, 235, 210))
+        sunglasses()
+        ell(0.44, 0.62, 0.56, 0.71, (160, 135, 115))
+    elif kind == "owl":
+        ell(0.16, 0.10, 0.84, 0.92, (205, 195, 235))
+        ell(0.24, 0.28, 0.47, 0.52, (255, 255, 255))
+        ell(0.53, 0.28, 0.76, 0.52, (255, 255, 255))
+        ell(0.315, 0.36, 0.395, 0.45, (150, 145, 160))
+        ell(0.605, 0.36, 0.685, 0.45, (150, 145, 160))
+        poly([(0.45, 0.52), (0.55, 0.52), (0.5, 0.62)], (250, 195, 120))
+        ell(0.28, 0.62, 0.72, 0.90, (228, 220, 248))
+    else:  # penguin
+        ell(0.18, 0.08, 0.82, 0.94, (175, 195, 220))
+        ell(0.26, 0.30, 0.74, 0.92, (250, 250, 250))
+        sunglasses()
+        poly([(0.44, 0.58), (0.56, 0.58), (0.5, 0.66)], (250, 195, 120))
+
+
+def _fqr368_square(link: str, size: int = 620):
+    """Square funny QR: pastel face behind dotted modules, rounded
+    finder squares, EC level H. Returns a PIL RGB image."""
     import qrcode
-    from PIL import Image, ImageDraw, ImageFont
-    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_Q,
-                       box_size=10, border=1)
+    from PIL import Image, ImageDraw
+    qr = qrcode.QRCode(
+        error_correction=qrcode.constants.ERROR_CORRECT_H, border=0)
     qr.add_data(link)
     qr.make(fit=True)
-    img = qr.make_image(fill_color="black",
-                        back_color="white").convert("RGB")
-    side, top, bottom = 40, 40, 140
-    canvas = Image.new("RGB", (img.size[0] + side * 2,
-                               img.size[1] + top + bottom), "white")
-    canvas.paste(img, (side, top))
+    m = qr.modules
+    n = len(m)
+    img = Image.new("RGB", (size, size), "white")
+    draw = ImageDraw.Draw(img)
+    pad = size * 0.045
+    cell = (size - 2 * pad) / n
+    _fqr368_face(draw, _fqr368_animal(link),
+                 (pad + cell * 2, pad + cell, size - pad - cell * 2,
+                  size - pad - cell))
+
+    def _in_finder(r, c):
+        return ((r < 8 and c < 8) or (r < 8 and c >= n - 8)
+                or (r >= n - 8 and c < 8))
+
+    for r in range(n):
+        for c in range(n):
+            if m[r][c] and not _in_finder(r, c):
+                cx = pad + (c + 0.5) * cell
+                cy = pad + (r + 0.5) * cell
+                rad = cell * 0.42
+                draw.ellipse((cx - rad, cy - rad, cx + rad, cy + rad),
+                             fill=(15, 15, 15))
+    for (fr, fc) in ((0, 0), (0, n - 7), (n - 7, 0)):
+        x0 = pad + fc * cell
+        y0 = pad + fr * cell
+        s = 7 * cell
+        draw.rounded_rectangle((x0, y0, x0 + s, y0 + s),
+                               radius=cell * 1.6, fill=(15, 15, 15))
+        draw.rounded_rectangle((x0 + cell, y0 + cell, x0 + s - cell,
+                                y0 + s - cell), radius=cell * 1.1,
+                               fill="white")
+        draw.rounded_rectangle((x0 + 2 * cell, y0 + 2 * cell,
+                                x0 + s - 2 * cell, y0 + s - 2 * cell),
+                               radius=cell * 0.8, fill=(15, 15, 15))
+    return img
+
+
+def _build_profile_qr_png(link: str) -> bytes:
+    """Phase 368: the Funny QR stamp — perforated postage-stamp frame,
+    dotted QR over the member's funny animal, "scan me" bottom-left.
+    Same link, same token auth; only the look changed."""
+    import io as _io
+    from PIL import Image, ImageDraw, ImageFont
+    W, H = 760, 980
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle((14, 14, W - 14, H - 14), radius=18,
+                           fill=(255, 255, 255, 255))
+    r, step = 13, 38
+    for x in range(step, W, step):
+        draw.ellipse((x - r, -r + 4, x + r, r + 4), fill=(0, 0, 0, 0))
+        draw.ellipse((x - r, H - r - 4, x + r, H + r - 4),
+                     fill=(0, 0, 0, 0))
+    for y in range(step, H, step):
+        draw.ellipse((-r + 4, y - r, r + 4, y + r), fill=(0, 0, 0, 0))
+        draw.ellipse((W - r - 4, y - r, W + r - 4, y + r),
+                     fill=(0, 0, 0, 0))
+    draw.rounded_rectangle((44, 44, W - 44, H - 44), radius=14,
+                           outline=(20, 20, 20, 255), width=3)
+    img.paste(_fqr368_square(link, 620), (70, 66))
     font = None
     for path in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
                  "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
         try:
-            font = ImageFont.truetype(path, 30)
+            font = ImageFont.truetype(path, 40)
             break
         except Exception:
             continue
     if font is None:
         font = ImageFont.load_default()
-    draw = ImageDraw.Draw(canvas)
-    draw.text((canvas.size[0] / 2, img.size[1] + top + 45),
-              "NEXORA SOCIAL", fill=(58, 46, 51), font=font, anchor="mm")
+    draw = ImageDraw.Draw(img)
+    draw.text((74, H - 118), "scan me", fill=(15, 15, 15, 255), font=font)
     buf = _io.BytesIO()
-    canvas.save(buf, format="PNG")
+    img.save(buf, format="PNG")
     return buf.getvalue()
 
 
@@ -1019,14 +1170,10 @@ def _build_profile_card_png(user, link, followers, following, posts):
                   anchor="mm")
     # --- QR card. ---
     draw.rounded_rectangle((60, 730, 1020, 1350), radius=48, fill="white")
-    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_Q,
-                       box_size=10, border=1)
-    qr.add_data(link)
-    qr.make(fit=True)
-    qimg = qr.make_image(fill_color="black",
-                         back_color="white").convert("RGB")
+    # Phase 368: the card carries the same Funny QR square.
+    qimg = _fqr368_square(link, 460)
     qw = qimg.size[0]
-    canvas.paste(qimg, ((W - qw) // 2, 770))
+    canvas.paste(qimg, ((W - qw) // 2, 750))
     draw.text((W // 2, 1265), "Scan to open my profile", fill=INK,
               font=_font(40, False), anchor="mm")
     draw.text((W // 2, 1425), "NEXORA SOCIAL", fill=INK,

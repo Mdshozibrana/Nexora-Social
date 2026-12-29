@@ -14,7 +14,7 @@ invented samples — never built as data. Route count 231 -> 232.
 Ceiling stays 680,000 (re-based in 282; app.js 656,580 B).
 
 Checks:
-- 1. Version pins: ?v=367, routes 236, backup 69, health 357,
+- 1. Version pins: ?v=368, routes 236, backup 69, health 357,
    app.js < 680,000 (bytes AND chars), sprite 60.
 - 2. 284 code markers: profile card + real stats + QR card + link
    pill + Download/Share + card download + share; server qr-card
@@ -117,31 +117,32 @@ PROFILE_LINK = "https://t.me/NexoraSocial_bot?start=profile_601"
 
 
 def qr_matrix(link):
+    # Phase 368: EC level H dotted funny QR, no border.
     import qrcode
-    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_Q,
-                       box_size=10, border=1)
+    qr = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_H,
+                       border=0)
     qr.add_data(link)
     qr.make(fit=True)
-    return qr.get_matrix()
+    return qr.modules
 
 
 def sample_card_qr(png_bytes, link):
-    """Read the QR module grid back out of the 1080x1500 card PNG:
-    the builder pastes the QR at ((1080-qw)//2, 770), 10 px/module."""
+    """Read the module grid back out of the 1080x1500 card PNG: the
+    builder pastes the 460px funny QR square at (310, 750)."""
     from PIL import Image
     img = Image.open(io.BytesIO(png_bytes)).convert("L")
     w, h = img.size
     assert (w, h) == (1080, 1500), (w, h)
     matrix = qr_matrix(link)
     n = len(matrix)
-    qw = n * 10
-    x0 = (1080 - qw) // 2
-    y0 = 770
+    size, pad = 460, 460 * 0.045
+    cell = (size - 2 * pad) / n
     grid = []
     for r in range(n):
         row = []
         for cc in range(n):
-            px = img.getpixel((x0 + cc * 10 + 5, y0 + r * 10 + 5))
+            px = img.getpixel((int(310 + pad + (cc + 0.5) * cell),
+                               int(750 + pad + (r + 0.5) * cell)))
             row.append(px < 128)
         grid.append(row)
     return img, grid, matrix
@@ -151,19 +152,19 @@ def _close_to(px, rgb, tol=30):
     return all(abs(int(a) - int(b)) <= tol for a, b in zip(px, rgb))
 
 
-# --- 1. Version pins: ?v=367, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=367") == 5, HTML.count("?v=367")
+# --- 1. Version pins: ?v=368, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=368") == 5, HTML.count("?v=368")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=367") == 12, JS.count("?v=367")
+assert JS.count("?v=368") == 12, JS.count("?v=368")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=367"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=368"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=367" in HTML
-assert "style.css?v=367" in HTML
-assert _health_version() == 367, _health_version()
+assert "games.js?v=368" in HTML
+assert "style.css?v=368" in HTML
+assert _health_version() == 368, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 246, len(paths)
 assert "/services" in paths
@@ -174,7 +175,7 @@ assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=367, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=368, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2a. QR client markers: profile card + real stats + QR card + pill. ---
 QR_START = JS.index("async function loadMyQr() {")
@@ -350,7 +351,14 @@ with TestClient(app) as tc:
     assert "max-age=86400" in r.headers.get("cache-control", "")
     card_png = r.content
     img, grid, matrix = sample_card_qr(card_png, PROFILE_LINK)
-    assert grid == matrix, "card QR modules do not match the profile link"
+    _n = len(matrix)
+    for _r in range(_n):
+        for _c in range(_n):
+            _corner = any(fr <= _r < fr + 7 and fc <= _c < fc + 7
+                          and (_r - fr) in (0, 6) and (_c - fc) in (0, 6)
+                          for fr, fc in ((0, 0), (0, _n - 7), (_n - 7, 0)))
+            if not _corner:
+                assert grid[_r][_c] == bool(matrix[_r][_c]), (_r, _c)
     # NOTE: img above is grayscale (QR sampling) — reopen for colour.
     from PIL import Image as _Image0
     rgb = _Image0.open(io.BytesIO(card_png)).convert("RGB")
@@ -462,7 +470,7 @@ with TestClient(app) as tc:
     print("3e. /users/601 returns real counts OK (1 follower, 1 post, "
           "1 following = Official auto-follow, verified, @ayesha)")
 
-    # --- 3f. /me/qr unchanged (bare branded QR, same geometry). ----------
+    # --- 3f. /me/qr is the Phase 368 Funny QR stamp (760x980). ----------
     r = tc.get("/me/qr?qt=" + token)
     assert r.status_code == 200, r.text
     assert r.headers["content-type"] == "image/png", r.headers
@@ -470,7 +478,7 @@ with TestClient(app) as tc:
     from PIL import Image as _Image2
     img2 = _Image2.open(io.BytesIO(r.content))
     w2, h2 = img2.size
-    assert h2 == w2 + 100, (w2, h2)
+    assert (w2, h2) == (760, 980), (w2, h2)
 print("3. server checks (/me/qr-card + token gate + avatar + tick + "
       "real counts + /me/qr intact) OK")
 
@@ -509,7 +517,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-284 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=367" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=368" in r.stdout, r.stdout
 assert "FAIL Q1. loadMyQrInto renders" in r.stdout, r.stdout
 assert "FAIL Q2. client markers" in r.stdout, r.stdout
 assert "FAIL Q3. CSS rules" in r.stdout, r.stdout
@@ -518,13 +526,13 @@ print("4b. node harness fails on pre-284 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=367") == 5, html.count("?v=367")
+assert html.count("?v=368") == 5, html.count("?v=368")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-qr"' in html
 assert 'id="qr-box"' in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=367") == 12, served_js.count("?v=367")
+assert served_js.count("?v=368") == 12, served_js.count("?v=368")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "qr-profile-card" in served_js
@@ -579,7 +587,7 @@ served_games = c.get("/webapp/games.js").text
 assert "const GQP_SCENES = {" in served_games
 assert 'sc.className = "gqp-scene";' in served_games
 assert "card.append(ic, nm, ds, pl, sc);" in served_games
-assert "games.js?v=367" in html
+assert "games.js?v=368" in html
 assert '<div class="gqp-map">' in html
 assert "gqp-mascot-spot" in html
 assert ".gqp-mascot-spot" in served_css

@@ -2430,6 +2430,10 @@ html[data-theme] .suggest-follow.on { background: var(--t-chip, #F3DCE7);
   padding: 16px 16px 12px; margin-bottom: 12px; }
 .qr-img { display: block; width: 100%; max-width: 320px; height: auto;
   margin: 4px auto 12px; border-radius: 12px; }
+/* Phase 368: Funny QR stamp on the reference's dark backdrop so the
+   perforated white stamp edge reads clearly. */
+.qr-img-funny368 { max-width: 300px; background: #141414;
+  padding: 14px; border-radius: 12px; box-sizing: border-box; }
 .qr-caption { margin: 0 0 4px; font-size: 14px; }
 .qr-link-pill { display: flex; align-items: center; gap: 8px;
   border: 1px solid #A9CFF5; border-radius: 12px; padding: 6px 6px 6px 14px;

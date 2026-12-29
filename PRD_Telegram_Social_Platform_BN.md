@@ -8672,3 +8672,25 @@ cards, sky-blue accents, mascot avatar).
   sprite 60, admin 25, app.js 594,770 B, shell 5x ?v=367,
   /health 200. Commit 963d50ef. Owner phone check pending:
   Settings -> Profile matches design #3.
+
+## Phase 368 — Funny QR (FQR368)
+- Owner Dec 28-29: QR was ordinary; reference stamp-style QR
+  (perforated postage-stamp frame, rounded finder squares,
+  dotted modules over a funny image, "scan me" bottom-left),
+  a different funny image per member, everything else as
+  before. Owner approved the decode-tested sample style and
+  proceeding with the code Dec 29.
+- Server: _build_profile_qr_png now renders the 760x980 stamp;
+  _fqr368_square is the dotted EC-level-H QR over a pastel
+  funny animal face (cat/frog/panda/dog/rabbit/bear/owl/
+  penguin), deterministic from the member id in the profile
+  link, so each member keeps their own animal. Dots are
+  0.42-cell radius: the reference's tiny dots do not decode
+  (tested Dec 29), these decode at full/half/small sizes
+  (zxing, all 8 animals + owner id). The downloadable
+  profile card carries the same funny QR square; link, token
+  auth, Copy/Download/Share/Invite unchanged.
+- Client: qr-img-funny368 presents the stamp on the
+  reference's dark backdrop; page layout otherwise unchanged.
+- ?v=368, routes 246, backup 71, sprite 60, admin 25.
+- Proof: ~/workspace/nexora_designs/phase368_proof/sheet.png
