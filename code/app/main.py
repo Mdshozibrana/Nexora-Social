@@ -11822,6 +11822,89 @@ def admin_user_detail(telegram_id: int,
     }
 
 
+
+# Phase 375: Admin Sidebar Builder (safe no-code). Items live
+# in app_settings; validation is strict — name/icon/page/link
+# allowlists only, never arbitrary code or HTML.
+_SB375_PAGES = {"feed","videos","trending","designs","games",
+  "nearby","blood","skills","habits","services","challenge90",
+  "messages","notifications","tasks","leaderboard","saved",
+  "shared","profile","settings","qr","search","assistant"}
+_SB375_ICONS = {"home","play","trending-up","palette","gamepad",
+  "pin","check","tag","calendar","message-circle","bell","star",
+  "trophy","bookmark","download","user","settings","grid",
+  "shield","megaphone","search","heart","users","link","folder",
+  "image","film","camera","coins","info","help-circle","clock",
+  "book-open","grad-cap","package","bulb","flag"}
+def _sb375_items(db):
+    row = db.get(models.AppSetting, "sidebar_items375")
+    if not row or not row.value:
+        return []
+    try:
+        items = json.loads(row.value)
+        return items if isinstance(items, list) else []
+    except Exception:
+        return []
+def _sb375_clean(raw):
+    if not isinstance(raw, list) or len(raw) > 30:
+        raise HTTPException(400, "At most 30 sidebar items")
+    out = []
+    for it in raw:
+        if not isinstance(it, dict):
+            raise HTTPException(400, "Bad sidebar item")
+        name = str(it.get("name") or "").strip()[:40]
+        group = str(it.get("group") or "").strip()[:40]
+        icon = str(it.get("icon") or "star").strip()
+        kind = str(it.get("kind") or "page").strip()
+        target = str(it.get("target") or "").strip()[:300]
+        if not name or any(c in name + group for c in '<>"\''):
+            raise HTTPException(400, "Item name is required (no HTML)")
+        if icon not in _SB375_ICONS:
+            raise HTTPException(400, "Pick an icon from the list")
+        if kind == "page":
+            if target not in _SB375_PAGES:
+                raise HTTPException(400, "Pick a page from the list")
+        elif kind == "link":
+            if not target.startswith("https://") or " " in target \
+               or any(c in target for c in '<>"\''):
+                raise HTTPException(400, "Link must be a safe https:// address")
+        else:
+            raise HTTPException(400, "Kind must be page or link")
+        try:
+            order = int(it.get("order") or 0)
+        except Exception:
+            order = 0
+        out.append({"name": name, "group": group, "icon": icon,
+                    "kind": kind, "target": target,
+                    "order": max(-999, min(999, order)),
+                    "enabled": bool(it.get("enabled", True))})
+    out.sort(key=lambda x: x["order"])
+    return out
+@app.get("/sidebar-items")
+def sidebar_items375(user=Depends(current_user),
+                     db=Depends(get_db)):
+    return {"items": [i for i in _sb375_items(db) if i.get("enabled")]}
+@app.get("/admin/sidebar-items")
+def admin_sidebar_items375(admin=Depends(admin_user),
+                           db=Depends(get_db)):
+    return {"items": _sb375_items(db),
+            "pages": sorted(_SB375_PAGES),
+            "icons": sorted(_SB375_ICONS)}
+@app.post("/admin/sidebar-items")
+def admin_sidebar_save375(payload: dict = Body(...),
+                          admin=Depends(admin_user),
+                          db=Depends(get_db)):
+    items = _sb375_clean(payload.get("items"))
+    row = db.get(models.AppSetting, "sidebar_items375")
+    if row is None:
+        row = models.AppSetting(key="sidebar_items375")
+        db.add(row)
+    row.value = json.dumps(items)
+    _audit(db, admin, "sidebar_builder375",
+           detail=f"{len(items)} items")
+    db.commit()
+    return {"ok": True, "items": items}
+
 @app.get("/admin/users/{telegram_id}/preview373")
 def admin_user_preview373(telegram_id: int,
                           admin: models.User = Depends(admin_user),

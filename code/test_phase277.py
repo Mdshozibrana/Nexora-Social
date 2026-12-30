@@ -28,7 +28,7 @@ the 8 double escapes in c90NodeTap to single ones (same fix in
 the patch script); the harness T4/T5/T5b/T6/T6b exact-string
 checks caught it (DONE failures=5 before the fix, 0 after).
 
-- 1. Versions ?v=374, routes 236, backup 69, health 357, size
+- 1. Versions ?v=375, routes 236, backup 69, health 357, size
    ceiling RE-BASED 640,000 -> 650,000 (app.js 640,802 B /
    638,363 chars on disk), sprite 60. The 640,000-byte ceiling
    bound BYTES in the 13 older proof harnesses (236-251, via
@@ -140,28 +140,28 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=374, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=374") == 5, HTML.count("?v=374")
+# --- 1. Version pins: ?v=375, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=375") == 5, HTML.count("?v=375")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=374") == 12, JS.count("?v=374")
+assert JS.count("?v=375") == 13, JS.count("?v=375")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=374"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=375"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=374" in HTML
-assert "style.css?v=374" in HTML
-assert _health_version() == 374, _health_version()
+assert "games.js?v=375" in HTML
+assert "style.css?v=375" in HTML
+assert _health_version() == 375, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 250, len(paths)
+assert len(paths) == 252, len(paths)
 assert "/services" in paths
 assert "/me/services" in paths
 assert "/me/challenge90" in paths
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=374, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=375, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2a. Node-tap markers (277) + Journey Path intact (276). -----------
 # Nodes are real buttons: createElement("button"), type="button",
@@ -345,7 +345,7 @@ class _NestParser(HTMLParser):
 _np = _NestParser()
 _np.feed(HTML)
 assert _np.admin == 1, _np.admin
-assert len(_np.h3s) == 26, len(_np.h3s)
+assert len(_np.h3s) == 27, len(_np.h3s)
 assert all("view-admin" in ids and "app-scroll" in ids
            for ids in _np.h3s), \
     [ids for ids in _np.h3s if "view-admin" not in ids][:3]
@@ -442,7 +442,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-277 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=374, 0x ?v=354" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=375, 0x ?v=354" in r.stdout, r.stdout
 assert "FAIL T0. every node is a real button with a click handler" in r.stdout, r.stdout
 assert "FAIL T1. status line exists under the today card with the tap hint" in r.stdout, r.stdout
 assert "FAIL A8. node-tap CSS" in r.stdout, r.stdout
@@ -450,14 +450,14 @@ print("4b. node harness fails on pre-277 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=374") == 5, html.count("?v=374")
+assert html.count("?v=375") == 5, html.count("?v=375")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'data-go="challenge90"' in html
 assert 'id="view-challenge90"' in html
 assert 'id="c90-box"' in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=374") == 12, served_js.count("?v=374")
+assert served_js.count("?v=375") == 13, served_js.count("?v=375")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "c90-path" in served_js
@@ -476,7 +476,7 @@ assert "const DIAG_LABELS" in served_js
 # not just the repo file).
 _np2 = _NestParser()
 _np2.feed(html)
-assert _np2.admin == 1 and len(_np2.h3s) == 26, (_np2.admin, len(_np2.h3s))
+assert _np2.admin == 1 and len(_np2.h3s) == 27, (_np2.admin, len(_np2.h3s))
 assert all("view-admin" in ids for ids in _np2.h3s)
 assert _np2.strays == [], _np2.strays
 served_css = c.get("/webapp/style.css").text
@@ -532,7 +532,7 @@ assert "SERVICE_CATALOG" in MAIN
 # 224: Admin Panel jump menu still 25 targets (no nav entry added).
 _nav = HTML[HTML.index('class="cp-nav"'):]
 _nav = _nav[:_nav.index("</div>")]
-assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 26
+assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 27
 # 253: Verify By Name has a 30 s timeout and a truthful wake-up line.
 assert "const VBU_TIMEOUT_MS = 30000;" in JS
 assert "Server is waking up" in JS

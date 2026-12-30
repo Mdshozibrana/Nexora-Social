@@ -20,8 +20,8 @@
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-xfg0.onrender.com/webapp/og-image.png">
 <link rel="preconnect" href="https://telegram.org">
-<link rel="stylesheet" href="style.css?v=374">
-<link rel="preload" as="script" href="app.js?v=374">
+<link rel="stylesheet" href="style.css?v=375">
+<link rel="preload" as="script" href="app.js?v=375">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -639,6 +639,7 @@
     <button type="button" data-target="cp-sec-reports"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg> Reports <span class="cp-count" id="cp-count-reports">–</span></button>
     <button type="button" data-target="cp-sec-members"><svg class="ic" aria-hidden="true"><use href="#ic-users"/></svg> Members <span class="cp-count" id="cp-count-members">–</span></button>
     <button type="button" data-target="cp-sec-memberview"><svg class="ic" aria-hidden="true"><use href="#ic-eye"/></svg> Member view</button>
+    <button type="button" data-target="cp-sec-sidebarbuilder"><svg class="ic" aria-hidden="true"><use href="#ic-grid"/></svg> Sidebar Builder</button>
     <button type="button" data-target="cp-sec-verifs"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg> Verifications <span class="cp-count" id="cp-count-verifs">–</span></button>
     <button type="button" data-target="cp-sec-verify"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg> Verify by Username</button>
     <button type="button" data-target="cp-sec-content"><svg class="ic" aria-hidden="true"><use href="#ic-edit"/></svg> Content</button>
@@ -876,6 +877,16 @@
     <div id="mv373-results"></div>
     <div id="mv373-detail"></div>
     <p class="hint" id="mv373-status"></p>
+  </div>
+  </div>
+  <h3 class="admin-sec" id="cp-sec-sidebarbuilder"><span class="cp-chev">›</span> Sidebar Builder</h3>
+  <div class="cp-body" id="cp-body-sidebarbuilder" hidden>
+  <div class="card bc-card sb375">
+    <p class="hint">Add sidebar options for everyone — name, icon, page or https link, group, order, on/off. Items with the same group hide inside that group; members tap the group to expand. Safe no-code: no HTML or scripts. Changes appear in the user sidebar immediately.</p>
+    <div id="sb375-list"></div>
+    <button id="sb375-add" type="button" class="wide">Add item</button>
+    <button id="sb375-save" type="button" class="wide">Save sidebar</button>
+    <p class="hint" id="sb375-status"></p>
   </div>
   </div>
   <h3 class="admin-sec" id="cp-sec-verifs"><span class="cp-chev">›</span> Verification requests</h3>
@@ -1175,6 +1186,7 @@
   <button class="gb-item" data-go="leaderboard"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-trophy"/></svg></span><span class="gb-label">Leaderboard</span></button>
   <button class="gb-item" data-go="saved"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-bookmark"/></svg></span><span class="gb-label">Saved</span><span class="gb-badge" id="badge-saved" hidden></span></button>
   <button class="gb-item" data-go="shared"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-download"/></svg></span><span class="gb-label">Shared with me</span><span class="gb-badge" id="badge-shared" hidden></span></button>
+  <div id="gb-custom375"></div>
   <div class="gb-sec">ACCOUNT</div>
   <button class="gb-item" data-go="profile"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg></span><span class="gb-label">My Profile</span></button>
   <button class="gb-item" data-go="settings"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-settings"/></svg></span><span class="gb-label">Settings</span></button>
@@ -1293,8 +1305,8 @@ window.__nxBootWatchdog = setTimeout(function () {
 }, 60000);
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=374"></script>
-<!-- Phase 308: vendor/three/three.min.js?v=374 + games.js?v=374
+<script src="app.js?v=375"></script>
+<!-- Phase 308: vendor/three/three.min.js?v=375 + games.js?v=375
      load lazily on first Games open (or idle preload) via
      ensureGamesAssets() in app.js - not eager script tags. -->
 </body>

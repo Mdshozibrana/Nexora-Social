@@ -1817,6 +1817,7 @@ const CP_FOLD_LOADERS = {
   "cp-sec-reports": [loadAdminReports],
   "cp-sec-members": [refreshAdminMembers],
   "cp-sec-memberview": [wireMemberView373],
+  "cp-sec-sidebarbuilder": [loadSidebarBuilder375],
   "cp-sec-verifs": [loadVerifications],
   "cp-sec-official": [prefillOfficial],
   "cp-sec-managed": [loadManaged],
@@ -2874,3 +2875,83 @@ async function loadMemberView373(id) {
     st.textContent = (e && e.message) || "Could not load member.";
   }
 }
+
+// Phase 375: Sidebar Builder admin (safe no-code).
+let sb375Items = [], sb375Pages = [], sb375Icons = [];
+async function loadSidebarBuilder375() {
+  const st = $("sb375-status");
+  try {
+    const r = await api("/admin/sidebar-items");
+    sb375Items = r.items || []; sb375Pages = r.pages || [];
+    sb375Icons = r.icons || [];
+    renderSb375();
+    if (st) st.textContent = sb375Items.length + " item(s).";
+  } catch (e) { if (st) st.textContent = "Could not load."; }
+}
+function renderSb375() {
+  const box = $("sb375-list"); if (!box) return;
+  box.innerHTML = "";
+  sb375Items.forEach((it, i) => {
+    const row = document.createElement("div");
+    row.className = "sb375-row";
+    const opts = (list, val) => list.map(v =>
+      '<option value="' + esc375(v) + '"'
+      + (v === val ? " selected" : "") + ">" + esc375(v)
+      + "</option>").join("");
+    row.innerHTML =
+      '<input data-f="name" placeholder="Name" value="'
+      + esc375(it.name) + '">'
+      + '<input data-f="group" placeholder="Group (optional)" value="'
+      + esc375(it.group || "") + '">'
+      + '<select data-f="icon">' + opts(sb375Icons, it.icon)
+      + "</select>"
+      + '<select data-f="kind"><option value="page"'
+      + (it.kind === "page" ? " selected" : "")
+      + '>Page</option><option value="link"'
+      + (it.kind === "link" ? " selected" : "")
+      + ">Link</option></select>"
+      + '<input data-f="target" placeholder="page name or https://…" value="'
+      + esc375(it.target) + '">'
+      + '<input data-f="order" type="number" value="'
+      + (it.order || 0) + '">'
+      + '<label><input data-f="enabled" type="checkbox"'
+      + (it.enabled ? " checked" : "") + "> On</label>"
+      + '<button type="button" data-del="1">Remove</button>';
+    row.querySelectorAll("[data-f]").forEach(el => {
+      el.onchange = () => {
+        const f = el.dataset.f;
+        sb375Items[i][f] = f === "enabled" ? el.checked
+          : f === "order" ? Number(el.value) : el.value;
+      };
+    });
+    row.querySelector("[data-del]").onclick = () => {
+      sb375Items.splice(i, 1); renderSb375();
+    };
+    box.appendChild(row);
+  });
+  const add = $("sb375-add"), save = $("sb375-save");
+  if (add) add.onclick = () => {
+    sb375Items.push({ name: "New item", group: "",
+      icon: "star", kind: "page", target: "feed",
+      order: sb375Items.length + 1, enabled: true });
+    renderSb375();
+  };
+  if (save) save.onclick = async () => {
+    const st = $("sb375-status");
+    try {
+      const r = await api("/admin/sidebar-items",
+        { method: "POST", body: { items: sb375Items } });
+      sb375Items = r.items || [];
+      renderSb375();
+      if (st) st.textContent =
+        "Saved — live in the user sidebar now.";
+      if (typeof loadSidebar375 === "function")
+        loadSidebar375();
+    } catch (e) {
+      if (st) st.textContent =
+        "Could not save: " + (e.message || e);
+    }
+  };
+}
+
+function esc375(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}

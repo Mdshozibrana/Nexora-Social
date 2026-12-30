@@ -54,14 +54,14 @@ def H(uid, name, username=None, auth_date=None):
 ADMIN = H(777, "Admin", "admin374")
 r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=374") == 5
+assert HTML.count("?v=375") == 5
 assert ("?v=37" + "3") not in HTML
-assert JS.count("?v=374") == 12
-assert _health_version() == 374
-assert len({r.path for r in app.routes}) == 250
+assert JS.count("?v=375") == 13
+assert _health_version() == 375
+assert len({r.path for r in app.routes}) == 252
 assert len(_BACKUP_TABLES) == 71
 assert HTML.count('<symbol id="ic-') == 60
-assert HTML.count('h3 class="admin-sec"') == 26
+assert HTML.count('h3 class="admin-sec"') == 27
 assert len(JS.encode()) < 680000
 for m in ["mascotIntro374", "nx_mascot_intro374",
           "prefers-reduced-motion", "pointerEvents",

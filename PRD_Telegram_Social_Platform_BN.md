@@ -8831,3 +8831,14 @@ cards, sky-blue accents, mascot avatar).
 - Proof sheet/GIF in nexora_designs/phase374_proof/.
 - ?v=374, routes 250, backup 71, sprite 60, admin 26.
 - Regression 361/361.
+
+## Phase 375 — Admin Sidebar Builder + groups
+- Safe no-code: name/icon/page-or-https-link/group/order/
+  enable, max 30, allowlists only, no HTML/code, audit
+  sidebar_builder375, live in user sidebar immediately.
+- Groups: options hidden inside group, tap expands all,
+  tap again collapses, smooth height, state remembered
+  (localStorage), aria-expanded, reduced-motion.
+- Admin section 27, bot theme, lazy sidebar375.js.
+- ?v=375, routes 252, backup 71, sprite 60, admin 27.
+- Regression 362/362.

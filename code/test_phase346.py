@@ -41,16 +41,16 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=374") == 5
+assert HTML.count("?v=375") == 5
 assert ("?v=34" + "5") not in HTML
-assert JS.count("?v=374") == 12, JS.count("?v=374")
-assert 'menu_url.rstrip("/") + "/?v=374"' in BOT
-assert _health_version() == 374
-assert len({r.path for r in app.routes}) == 250
+assert JS.count("?v=375") == 13, JS.count("?v=375")
+assert 'menu_url.rstrip("/") + "/?v=375"' in BOT
+assert _health_version() == 375
+assert len({r.path for r in app.routes}) == 252
 assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
-assert HTML.count('h3 class="admin-sec"') == 26
+assert HTML.count('h3 class="admin-sec"') == 27
 print("1. version/routes/backup/ceiling OK")
 
 # 2 proof harness + negative control on 39ab614b
@@ -133,7 +133,7 @@ MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
 assert "compresslevel=9" in MAIN
 assert "daily346-card" in CSS
 # neighbours: banner/mascot/sidebar/upload pins still present
-for bit in ("upload-status", "studio.js?v=374", "games.js?v=374"):
+for bit in ("upload-status", "studio.js?v=375", "games.js?v=375"):
     assert bit in JS or bit in MAIN, bit
 print("4. invite + speed + neighbours OK")
 print("PHASE 346 ALL OK")

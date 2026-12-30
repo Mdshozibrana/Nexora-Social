@@ -14,7 +14,7 @@ invented samples — never built as data. Route count 231 -> 232.
 Ceiling stays 680,000 (re-based in 282; app.js 656,580 B).
 
 Checks:
-- 1. Version pins: ?v=374, routes 236, backup 69, health 357,
+- 1. Version pins: ?v=375, routes 236, backup 69, health 357,
    app.js < 680,000 (bytes AND chars), sprite 60.
 - 2. 284 code markers: profile card + real stats + QR card + link
    pill + Download/Share + card download + share; server qr-card
@@ -152,21 +152,21 @@ def _close_to(px, rgb, tol=30):
     return all(abs(int(a) - int(b)) <= tol for a, b in zip(px, rgb))
 
 
-# --- 1. Version pins: ?v=374, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=374") == 5, HTML.count("?v=374")
+# --- 1. Version pins: ?v=375, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=375") == 5, HTML.count("?v=375")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=374") == 12, JS.count("?v=374")
+assert JS.count("?v=375") == 13, JS.count("?v=375")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=374"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=375"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=374" in HTML
-assert "style.css?v=374" in HTML
-assert _health_version() == 374, _health_version()
+assert "games.js?v=375" in HTML
+assert "style.css?v=375" in HTML
+assert _health_version() == 375, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 250, len(paths)
+assert len(paths) == 252, len(paths)
 assert "/services" in paths
 assert "/me/services" in paths
 assert "/me/challenge90" in paths
@@ -175,7 +175,7 @@ assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=374, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=375, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2a. QR client markers: profile card + real stats + QR card + pill. ---
 QR_START = JS.index("async function loadMyQr() {")
@@ -303,7 +303,7 @@ class _NestParser(HTMLParser):
 _np = _NestParser()
 _np.feed(HTML)
 assert _np.admin == 1, _np.admin
-assert len(_np.h3s) == 26, len(_np.h3s)
+assert len(_np.h3s) == 27, len(_np.h3s)
 assert all("view-admin" in ids and "app-scroll" in ids
            for ids in _np.h3s), \
     [ids for ids in _np.h3s if "view-admin" not in ids][:3]
@@ -517,7 +517,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-284 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=374" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=375" in r.stdout, r.stdout
 assert "FAIL Q1. loadMyQrInto renders" in r.stdout, r.stdout
 assert "FAIL Q2. client markers" in r.stdout, r.stdout
 assert "FAIL Q3. CSS rules" in r.stdout, r.stdout
@@ -526,13 +526,13 @@ print("4b. node harness fails on pre-284 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=374") == 5, html.count("?v=374")
+assert html.count("?v=375") == 5, html.count("?v=375")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-qr"' in html
 assert 'id="qr-box"' in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=374") == 12, served_js.count("?v=374")
+assert served_js.count("?v=375") == 13, served_js.count("?v=375")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "qr-profile-card" in served_js
@@ -544,7 +544,7 @@ assert "const DIAG_LABELS" in served_js
 # not just the repo file).
 _np2 = _NestParser()
 _np2.feed(html)
-assert _np2.admin == 1 and len(_np2.h3s) == 26, (_np2.admin, len(_np2.h3s))
+assert _np2.admin == 1 and len(_np2.h3s) == 27, (_np2.admin, len(_np2.h3s))
 assert all("view-admin" in ids for ids in _np2.h3s)
 assert _np2.strays == [], _np2.strays
 served_css = c.get("/webapp/style.css").text
@@ -587,7 +587,7 @@ served_games = c.get("/webapp/games.js").text
 assert "const GQP_SCENES = {" in served_games
 assert 'sc.className = "gqp-scene";' in served_games
 assert "card.append(ic, nm, ds, pl, sc);" in served_games
-assert "games.js?v=374" in html
+assert "games.js?v=375" in html
 assert '<div class="gqp-map">' in html
 assert "gqp-mascot-spot" in html
 assert ".gqp-mascot-spot" in served_css
@@ -705,7 +705,7 @@ assert "SERVICE_CATALOG" in MAIN
 # 224: Admin Panel jump menu still 25 targets (no nav entry added).
 _nav = HTML[HTML.index('class="cp-nav"'):]
 _nav = _nav[:_nav.index("</div>")]
-assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 26
+assert len(re.findall(r'data-target="([^"]+)"', _nav)) == 27
 # 253: Verify By Name has a 30 s timeout and a truthful wake-up line.
 assert "const VBU_TIMEOUT_MS = 30000;" in JS
 assert "Server is waking up" in JS
