@@ -8786,3 +8786,9 @@ cards, sky-blue accents, mascot avatar).
 - Layout: .vbu-row372 flex-wrap, name wraps anywhere, duration
   select + Give button take their own row on a phone.
 - ?v=372, routes 246, backup 71, sprite 60, admin 25.
+- Live verification Phase 372: regression 359/359 (358 in
+  full run after runtime-restart resume; test_phase130 health
+  pin standalone green), shell 5x ?v=372, /health 200, live
+  admin.js carries vbu-row372, unauthenticated verify 401.
+  app.js 594,822 B. Commit 82fa840f. Owner phone check
+  pending: give Faiza the blue tick 30 days, name visible.
