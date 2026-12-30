@@ -1,22 +1,17 @@
-// Nexora Mini App — feed, posting, likes, comments, profiles, follow,
 const tg = (window.Telegram && window.Telegram.WebApp) || {
   ready() {}, expand() {}, initData: "", initDataUnsafe: {},
   BackButton: null, LocationManager: null,
 };
 tg.ready();
 tg.expand();
-// Phase 341: fullscreen desktop/wide only; phone as before.
 try { if (tg.requestFullscreen && !tg.isFullscreen &&
   (innerWidth >= 1024 || /desktop|macos|web/.test(tg.platform || "")))
   tg.requestFullscreen(); } catch (e) {}
-// Phase 23: stop Telegram's sheet gestures from fighting the page's
 if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
 const initData = tg.initData || "";
-// Phase 210: app PIN lock — the unlock token from POST
 let pinToken = "";
 try { pinToken = sessionStorage.getItem("nx_pin_token") || ""; } catch (e) { pinToken = ""; }
 let me = null;
-// Phase 28/164/229/249/293: /media token rides the nx_mt cookie
 // only (user-bound, 1 hour, refreshed while open); never in a URL.
 // Phase 229: unique cache-buster per media rebuild.
 let mediaBust = 0;
@@ -69,7 +64,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=378");
+    const ok = await loadVendor("vendor/three/three.min.js?v=379");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -81,7 +76,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=378");
+    const okGames = await loadVendor("games.js?v=379");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -107,7 +102,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=378");
+  const ok = await loadVendor("analytics.js?v=379");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -948,11 +943,11 @@ function nbEnsureMap() {
   nbInitPromise = (async () => {
     try {
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=378"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=378"),
-        loadVendor("vendor/maplibre/maplibre-gl.js?v=378"),
-        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=378")]);
-await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=378");
+        loadVendor("vendor/leaflet/leaflet.js?v=379"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=379"),
+        loadVendor("vendor/maplibre/maplibre-gl.js?v=379"),
+        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=379")]);
+await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=379");
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1098,8 +1093,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=378"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=378")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=379"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=379")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9594,7 +9589,7 @@ async function downloadQr(btn, qrUrl) {
 }
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=378");
+  const ok = await loadVendor("daily.js?v=379");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -10069,7 +10064,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=378");
+  const ok = await loadVendor("studio.js?v=379");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -10084,7 +10079,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=378") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=379") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -12098,7 +12093,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=378")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=379")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13415,7 +13410,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=378") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=379") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
@@ -14588,5 +14583,7 @@ function closeHighlightPicker() {
   const el = document.getElementById("hl-picker");
   if (el) el.remove();
 }
-setTimeout(()=>{loadVendor("sidebar375.js?v=378").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=378");},900);
+/* phone as before */
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=379").catch(()=>{});
+setTimeout(()=>{loadVendor("sidebar375.js?v=379").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=379");},900);
 function esc375(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}

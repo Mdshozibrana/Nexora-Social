@@ -75,27 +75,27 @@ CAROL = H(703, "Carol", "carol311")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=378") == 5, HTML.count("?v=378")
+assert HTML.count("?v=379") == 5, HTML.count("?v=379")
 assert ("?v=31" + "0") not in HTML
-assert JS.count("?v=378") == 17, JS.count("?v=378")
+assert JS.count("?v=379") == 18, JS.count("?v=379")
 assert ("?v=31" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=378"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=379"' in BOT
 assert ("/?v=31" + "0") not in BOT
-assert _health_version() == 378, _health_version()
+assert _health_version() == 379, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 254, len(paths)
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
-print("1. version ?v=378, routes 236, backup 69, health 357 OK")
+print("1. version ?v=379, routes 236, backup 69, health 357 OK")
 
 # --- 2. Free drag + original mascot ---------------------------------------
 assert '<script src="games.js' not in HTML
 assert '<script src="vendor/three' not in HTML
 for marker in ("function ensureThree()",
-               'loadVendor("vendor/three/three.min.js?v=378")',
-               'loadVendor("games.js?v=378")',
+               'loadVendor("vendor/three/three.min.js?v=379")',
+               'loadVendor("games.js?v=379")',
                "await ensureThree();",
                'if (typeof THREE === "undefined") return;',
                "canvas.hidden = false;",
@@ -146,7 +146,7 @@ print("4b. node harness fails on pre-311 files OK")
 
 # --- 5. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=378") == 5
+assert html.count("?v=379") == 5
 assert '<script src="games.js' not in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 assert "ensureThree" in served_js and "gbClampY" in served_js

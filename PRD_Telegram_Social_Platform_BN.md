@@ -8878,3 +8878,14 @@ cards, sky-blue accents, mascot avatar).
 - Bot theme cream/sky/navy, chevron. Proof image in
   nexora_designs/phase378_proof/.
 - ?v=378, routes 254. Regression 365/365.
+
+## Phase 379 — Browser caching (service worker)
+- sw.js: static /webapp/ GETs + public images,
+  stale-while-revalidate, version cache nexora-v379
+  (old caches deleted on activate), offline shell
+  fallback to cached index.html.
+- Never caches API/auth/private media: non-GET,
+  cross-origin, and non-/webapp/ requests untouched.
+- Shell measured: app.js 588K, style.css 392K,
+  index.html 84K (repeat loads served from cache).
+- ?v=379, routes 254. Regression 366/366.
