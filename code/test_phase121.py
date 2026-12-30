@@ -93,7 +93,7 @@ CP_TARGETS = ("cp-sec-overview", "cp-sec-site", "cp-sec-backup",
 
 def test_obsidian_markers():
     html = open("webapp/index.html").read()
-    assert html.count("?v=372") == 5, html.count("?v=372")
+    assert html.count("?v=373") == 5, html.count("?v=373")
     assert "?v=120" not in html
     # Phase 232: the eyebrow, greeting, accent span and subtitle are
     # gone — the hero title is plain "Admin panel" and the dial
@@ -122,7 +122,7 @@ def test_obsidian_markers():
         n = html.count('id="%s"' % fid)
         assert n == 1, (fid, n)
     # All 24 Control Panel nav buttons + their targets.
-    assert html.count('data-target="cp-sec-') == 25, \
+    assert html.count('data-target="cp-sec-') == 26, \
         html.count('data-target="cp-sec-')
     for tgt in CP_TARGETS:
         assert 'data-target="%s"' % tgt in html, tgt

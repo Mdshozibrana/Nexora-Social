@@ -20,8 +20,8 @@
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-xfg0.onrender.com/webapp/og-image.png">
 <link rel="preconnect" href="https://telegram.org">
-<link rel="stylesheet" href="style.css?v=372">
-<link rel="preload" as="script" href="app.js?v=372">
+<link rel="stylesheet" href="style.css?v=373">
+<link rel="preload" as="script" href="app.js?v=373">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -638,6 +638,7 @@
     <button type="button" data-target="cp-sec-payouts"><svg class="ic" aria-hidden="true"><use href="#ic-send"/></svg> Payouts <span class="cp-count" id="cp-count-payouts">–</span></button>
     <button type="button" data-target="cp-sec-reports"><svg class="ic" aria-hidden="true"><use href="#ic-flag"/></svg> Reports <span class="cp-count" id="cp-count-reports">–</span></button>
     <button type="button" data-target="cp-sec-members"><svg class="ic" aria-hidden="true"><use href="#ic-users"/></svg> Members <span class="cp-count" id="cp-count-members">–</span></button>
+    <button type="button" data-target="cp-sec-memberview"><svg class="ic" aria-hidden="true"><use href="#ic-eye"/></svg> Member view</button>
     <button type="button" data-target="cp-sec-verifs"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg> Verifications <span class="cp-count" id="cp-count-verifs">–</span></button>
     <button type="button" data-target="cp-sec-verify"><svg class="ic" aria-hidden="true"><use href="#ic-check"/></svg> Verify by Username</button>
     <button type="button" data-target="cp-sec-content"><svg class="ic" aria-hidden="true"><use href="#ic-edit"/></svg> Content</button>
@@ -863,6 +864,19 @@
   <div id="admin-users"></div>
   <button id="admin-browse-more" type="button" class="wide" hidden>Show more</button>
 
+  </div>
+  <h3 class="admin-sec" id="cp-sec-memberview"><span class="cp-chev">›</span> Member view</h3>
+  <div class="cp-body" id="cp-body-memberview" hidden>
+  <div class="card bc-card mv373">
+    <p class="hint">Pick a member to see their profile exactly as they see it, plus what they do in the app. Read-only preview. You may also act in their account — clearly labelled, audit-logged, 30 minutes, one-tap exit.</p>
+    <div class="searchbar">
+      <input id="mv373-q" type="search" placeholder="Search name, @username or ID">
+      <button id="mv373-go" type="button">Search</button>
+    </div>
+    <div id="mv373-results"></div>
+    <div id="mv373-detail"></div>
+    <p class="hint" id="mv373-status"></p>
+  </div>
   </div>
   <h3 class="admin-sec" id="cp-sec-verifs"><span class="cp-chev">›</span> Verification requests</h3>
   <div class="cp-body" id="cp-body-verifs" hidden>
@@ -1279,8 +1293,8 @@ window.__nxBootWatchdog = setTimeout(function () {
 }, 60000);
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=372"></script>
-<!-- Phase 308: vendor/three/three.min.js?v=372 + games.js?v=372
+<script src="app.js?v=373"></script>
+<!-- Phase 308: vendor/three/three.min.js?v=373 + games.js?v=373
      load lazily on first Games open (or idle preload) via
      ensureGamesAssets() in app.js - not eager script tags. -->
 </body>

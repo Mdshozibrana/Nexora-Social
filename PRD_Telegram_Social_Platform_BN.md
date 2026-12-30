@@ -8792,3 +8792,27 @@ cards, sky-blue accents, mascot avatar).
   admin.js carries vbu-row372, unauthenticated verify 401.
   app.js 594,822 B. Commit 82fa840f. Owner phone check
   pending: give Faiza the blue tick 30 days, name visible.
+
+## Phase 373 — Phone one-tap + Admin Member view + act-as
+- Owner Dec 30: phone/Gmail auto-add question; dashboard section
+  to see a member's profile as they see it + what they do;
+  optionally act in that account; bot-theme colours.
+- Phone: Settings Profile "Add my Telegram number (one tap)"
+  via Telegram requestContact; signed contact response
+  validated server-side (WebApp HMAC, 5-min freshness, own
+  user_id only), saved private by default. Gmail manual
+  (Telegram shares no email). Legal text updated.
+- Admin Dashboard new section 26 "Member view" (cream
+  #FFF6E9 / sky #7FC8F8 / navy #0B3C8C): search member,
+  read-only labelled preview as member sees it incl private
+  fields with shown/private labels, completion, activity
+  (joined/last seen/time/comments/likes/stories/message
+  count only, recent posts/comments/points). Audit-logged.
+- Act-as real member: TOTP + fresh step-up start route mints
+  30-min signed session token; banner labelled audit-logged,
+  one-tap Stop (audit stop), every write audit-logged with
+  route, PIN change + account delete blocked under act-as.
+  No token = 403. Managed/official act-as unchanged.
+- ?v=373, routes 250, backup 71, sprite 60, admin 26.
+- Regression 360/360 (full run + pin-fix standalone reruns
+  after runtime restart).

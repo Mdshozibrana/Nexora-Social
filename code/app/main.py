@@ -1566,15 +1566,47 @@ class ThemeIn(BaseModel):
     picks: dict = Field(default_factory=dict)
 
 
-def _resolve_act_as(db, real_user, x_act_as, mutating=False):
-    """Phase 20: the owner can operate a MANAGED account (one he
-    created in the Admin Panel) as if he were that member. Hard rules:
-    only admins may act as anyone, and the target must be a managed
-    account — impersonating a real member is impossible by design."""
+def _actas373_token(admin_id, target_id):
+    """Phase 373: short-lived signed act-as session for a REAL
+    member, minted only by the TOTP-gated admin start route."""
+    import base64, hashlib as _hl, hmac as _hm
+    exp = int(time.time()) + 1800
+    sig = _hm.new(settings.BOT_TOKEN.encode(),
+                  f"nexora-actas373:{admin_id}:{target_id}:{exp}".encode(),
+                  _hl.sha256).hexdigest()
+    raw = f"{admin_id}.{target_id}.{exp}.{sig}".encode()
+    return base64.urlsafe_b64encode(raw).decode(), exp
+
+
+def _actas373_ok(token, admin_id, target_id):
+    import base64, hashlib as _hl, hmac as _hm
+    if not token:
+        return False
+    try:
+        a_s, t_s, exp_s, sig = base64.urlsafe_b64decode(
+            token.encode()).decode().split(".", 3)
+        a, t, exp = int(a_s), int(t_s), int(exp_s)
+    except Exception:
+        return False
+    if a != admin_id or t != target_id or exp < int(time.time()):
+        return False
+    expected = _hm.new(settings.BOT_TOKEN.encode(),
+                       f"nexora-actas373:{a}:{t}:{exp}".encode(),
+                       _hl.sha256).hexdigest()
+    return _hm.compare_digest(expected, sig)
+
+
+def _resolve_act_as(db, real_user, x_act_as, mutating=False,
+                    x_act_as_token=""):
+    """Phase 20/373: managed/official as before; a REAL member only
+    with a server-minted, expiring act-as session token from the
+    TOTP-gated Admin Dashboard start route (audit-logged there and
+    on every mutating call). No silent impersonation: the client
+    banner labels the session and offers one-tap exit."""
     if not x_act_as:
         return real_user
     if real_user.telegram_id not in settings.ADMIN_IDS:
-        raise HTTPException(403, "Only the admin can act as a managed user")
+        raise HTTPException(403, "Only the admin can act as another user")
     # Phase 312 (audit #4): acting as Official/managed is an admin
     # power — mutating requests under act-as need the same TOTP
     # verification as the Admin Panel. Reads stay open so a
@@ -1591,9 +1623,17 @@ def _resolve_act_as(db, real_user, x_act_as, mutating=False):
     # system account, which is not a real member either; the owner
     # must be able to post and manage the platform's own page. A real
     # member's account can NEVER be resolved here.
-    if target is None or (not target.is_managed
-                          and target_id != OFFICIAL_ID):
-        raise HTTPException(403, "Act-as target must be a managed user")
+    if target is None:
+        raise HTTPException(403, "Act-as target not found")
+    if not target.is_managed and target_id != OFFICIAL_ID:
+        # Phase 373: real member — needs the signed session token
+        # AND verified TOTP, reads included.
+        _require_totp(real_user.telegram_id)
+        if not _actas373_ok(x_act_as_token, real_user.telegram_id,
+                            target_id):
+            raise HTTPException(
+                403, "Act-as session expired — start it again from "
+                     "the Admin Dashboard")
     if target.is_banned:
         raise HTTPException(403, "Account suspended")
     return target
@@ -1602,6 +1642,7 @@ def _resolve_act_as(db, real_user, x_act_as, mutating=False):
 def current_user(request: Request = None,
                  x_init_data: str = Header(default=""),
                  x_act_as: str = Header(default=""),
+                 x_act_as_token: str = Header(default=""),
                  x_pin_token: str = Header(default=""),
                  db: Session = Depends(get_db)):
     tg_user = validate_init_data(x_init_data, settings.BOT_TOKEN)
@@ -1644,7 +1685,21 @@ def current_user(request: Request = None,
     real_id = user.telegram_id
     _mutating = request is not None and request.method in (
         "POST", "PUT", "PATCH", "DELETE")
-    user = _resolve_act_as(db, user, x_act_as, mutating=_mutating)
+    user = _resolve_act_as(db, user, x_act_as, mutating=_mutating,
+                           x_act_as_token=x_act_as_token)
+    if _mutating and user.telegram_id != real_id \
+            and not user.is_managed and user.telegram_id != OFFICIAL_ID \
+            and _path in ("/me/pin/set", "/me/pin/remove"):
+        raise HTTPException(
+            403, "PIN cannot be changed while acting as a member")
+    if _mutating and user.telegram_id != real_id \
+            and not user.is_managed and user.telegram_id != OFFICIAL_ID:
+        # Phase 373: every write while acting as a real member is
+        # audit-logged with the route (never the body).
+        _audit(db, type("A", (), {"telegram_id": real_id})(),
+               "act_as_write373", target_id=user.telegram_id,
+               detail=f"{request.method} {_path}")
+        db.commit()
     # Phase 186: act-as changes the effective identity — the RLS
     # context follows the RESOLVED user (an admin behind an act-as
     # session keeps no admin bypass while acting as a member;
@@ -1703,6 +1758,7 @@ def health():
 async def auth(body: AuthIn, request: Request,
                response: Response,
                x_act_as: str = Header(default=""),
+               x_act_as_token: str = Header(default=""),
                db: Session = Depends(get_db)):
     _enforce_rate("auth_ip", f"ip:{_client_ip(request)}")
     tg_user = validate_init_data(body.initData, settings.BOT_TOKEN)
@@ -1734,7 +1790,8 @@ async def auth(body: AuthIn, request: Request,
     # Phase 20: an admin acting as a managed user sees the app as that
     # member (the response below is then the managed member's).
     if x_act_as:
-        user = _resolve_act_as(db, user, x_act_as)
+        user = _resolve_act_as(db, user, x_act_as,
+                               x_act_as_token=x_act_as_token)
         is_new = False
         # Phase 186: act-as changes the effective identity (see
         # current_user) — re-bind to the resolved member.
@@ -7686,6 +7743,50 @@ def save_personal_info(body: PersonalInfoIn,
     return _personal_info_payload(db, me)
 
 
+class PhoneContactIn(BaseModel):
+    response: str = Field(max_length=4096)
+
+
+@app.post("/me/phone-from-telegram")
+def phone_from_telegram(body: PhoneContactIn,
+                        user: models.User = Depends(current_user),
+                        db: Session = Depends(get_db)):
+    """Phase 373: one-tap phone from Telegram requestContact.
+    The signed contact response is validated server-side with
+    the same WebApp HMAC + freshness as initData; the contact
+    must belong to the caller. Saved private by default (the
+    show switch is left exactly as the member set it; a first
+    save starts hidden). Gmail stays manual — Telegram has
+    no email to share."""
+    import json as _json
+    import urllib.parse as _up
+    if validate_init_data(body.response, settings.BOT_TOKEN,
+                          max_age=300) is None:
+        raise HTTPException(400, "Telegram contact could not be "
+                                 "verified — tap again")
+    parsed = dict(_up.parse_qsl(body.response,
+                                 keep_blank_values=True))
+    try:
+        contact = _json.loads(parsed.get("contact", "{}"))
+    except Exception:
+        contact = {}
+    if int(contact.get("user_id") or 0) != user.telegram_id:
+        raise HTTPException(400, "That contact is not your own "
+                                 "Telegram number")
+    phone = re.sub(r"[\s\-()]", "",
+                   str(contact.get("phone_number") or ""))
+    if phone and not phone.startswith("+"):
+        phone = "+" + phone
+    if not re.fullmatch(r"\+[0-9]{7,15}", phone):
+        raise HTTPException(400, "Telegram sent an invalid number")
+    me = db.get(models.User, user.telegram_id)
+    if not me.phone:
+        me.show_phone = False
+    me.phone = phone
+    db.commit()
+    return _personal_info_payload(db, me)
+
+
 @app.get("/me/referrals")
 def my_referrals(user: models.User = Depends(current_user),
                  db: Session = Depends(get_db)):
@@ -11719,6 +11820,117 @@ def admin_user_detail(telegram_id: int,
         "sessions_today": act_today.sessions if act_today else 0,
         "active_days": len(act),
     }
+
+
+@app.get("/admin/users/{telegram_id}/preview373")
+def admin_user_preview373(telegram_id: int,
+                          admin: models.User = Depends(admin_user),
+                          db: Session = Depends(get_db)):
+    """Phase 373: Admin Dashboard member preview — the profile
+    as the member sees it (own view, private fields included
+    and labelled), plus an activity summary. Read-only, no
+    impersonation; opening it is audit-logged. DM content is
+    never included, only counts."""
+    u = db.get(models.User, telegram_id)
+    if u is None:
+        raise HTTPException(404, "User not found")
+    _audit(db, admin, "member_preview373", target_id=telegram_id)
+    db.commit()
+    detail = admin_user_detail(telegram_id, admin, db)
+    personal = _personal_info_payload(db, u)
+    recent_posts = db.query(models.Post).filter_by(
+        user_id=telegram_id, is_deleted=False).order_by(
+        models.Post.id.desc()).limit(5).all()
+    recent_comments = db.query(models.Comment).filter_by(
+        user_id=telegram_id).order_by(
+        models.Comment.id.desc()).limit(5).all()
+    recent_points = db.query(models.PointsLedger).filter_by(
+        user_id=telegram_id).order_by(
+        models.PointsLedger.id.desc()).limit(5).all()
+    def _iso(dt):
+        return dt.isoformat() if dt else None
+    return {
+        "label373": "Admin preview — as this member sees it",
+        "profile": {
+            "telegram_id": u.telegram_id,
+            "first_name": u.first_name, "username": u.username,
+            "bio": u.bio, "photo_file_id": u.photo_file_id,
+            "cover_file_id": u.cover_file_id,
+            "is_verified": _verified(u),
+            "is_private": bool(getattr(u, "is_private", False)),
+            "is_banned": bool(u.is_banned),
+            "is_managed": bool(u.is_managed),
+            "points": u.points_balance,
+            "followers": detail["followers"],
+            "following": detail["following"],
+            "posts": detail["posts"],
+            "personal": personal,
+        },
+        "activity": {
+            "joined": detail["created_at"],
+            "last_seen": detail["last_seen_at"],
+            "country": detail["country"],
+            "language": detail["language_code"],
+            "comments": detail["comments"],
+            "likes_given": db.query(models.Like).filter_by(
+                user_id=telegram_id).count(),
+            "stories": db.query(models.Story).filter_by(
+                user_id=telegram_id).count(),
+            "messages_sent": db.query(models.Message).filter_by(
+                sender_id=telegram_id).count(),
+            "points_earned_total": detail["points_earned_total"],
+            "seconds_total": detail["seconds_total"],
+            "seconds_today": detail["seconds_today"],
+            "active_days": detail["active_days"],
+            "recent_posts": [{
+                "id": r.id, "type": r.type,
+                "caption": (r.caption or "")[:140],
+                "created_at": _iso(r.created_at)}
+                for r in recent_posts],
+            "recent_comments": [{
+                "id": r.id, "post_id": r.post_id,
+                "text": (r.text or "")[:140],
+                "created_at": _iso(r.created_at)}
+                for r in recent_comments],
+            "recent_points": [{
+                "amount": r.amount, "reason": r.reason,
+                "created_at": _iso(r.created_at)}
+                for r in recent_points],
+        },
+    }
+
+
+@app.post("/admin/users/{telegram_id}/act-as373/start")
+def admin_actas373_start(telegram_id: int,
+                         admin: models.User = Depends(admin_user),
+                         db: Session = Depends(get_db)):
+    """Phase 373: start a labelled, audit-logged act-as session
+    for a real member. admin_user already enforces TOTP and
+    the fresh-session step-up for this POST. The signed token
+    expires in 30 minutes."""
+    u = db.get(models.User, telegram_id)
+    if u is None:
+        raise HTTPException(404, "User not found")
+    if telegram_id == admin.telegram_id:
+        raise HTTPException(400, "That is your own account")
+    if u.is_banned:
+        raise HTTPException(403, "Account suspended")
+    token, exp = _actas373_token(admin.telegram_id, telegram_id)
+    _audit(db, admin, "act_as_start373", target_id=telegram_id,
+           detail=f"expires {exp}")
+    db.commit()
+    return {"token": token, "expires_at": exp,
+            "telegram_id": telegram_id,
+            "first_name": u.first_name, "username": u.username}
+
+
+@app.post("/admin/users/{telegram_id}/act-as373/stop")
+def admin_actas373_stop(telegram_id: int,
+                        admin: models.User = Depends(admin_user),
+                        db: Session = Depends(get_db)):
+    _audit(db, admin, "act_as_stop373", target_id=telegram_id)
+    db.commit()
+    return {"ok": True}
 
 
 class FakeUserIn(BaseModel):

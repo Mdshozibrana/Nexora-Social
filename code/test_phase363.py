@@ -43,15 +43,15 @@ assert r.status_code == 200, r.text
 
 
 # 1 version pins
-assert HTML.count("?v=372") == 5
+assert HTML.count("?v=373") == 5
 assert ("?v=36" + "2") not in HTML
-assert JS.count("?v=372") == 12, JS.count("?v=372")
-assert 'menu_url.rstrip("/") + "/?v=372"' in BOT
-assert _health_version() == 372
-assert len({r.path for r in app.routes}) == 246
+assert JS.count("?v=373") == 12, JS.count("?v=373")
+assert 'menu_url.rstrip("/") + "/?v=373"' in BOT
+assert _health_version() == 373
+assert len({r.path for r in app.routes}) == 250
 assert len(_BACKUP_TABLES) == 71
 assert HTML.count('<symbol id="ic-') == 60
-assert HTML.count('h3 class="admin-sec"') == 25
+assert HTML.count('h3 class="admin-sec"') == 26
 assert len(JS.encode()) < 680000
 print("1. version/routes/backup/sprite/admin OK")
 # 2 GFX363 markers, both games wired, honest limits

@@ -321,16 +321,16 @@ assert r.status_code == 404, r.status_code
 print("thumb auth OK (401 without token, 404 for dead file)")
 
 # --- 6. Version, routes, backup ------------------------------------
-assert "app.js?v=372" in HTML
+assert "app.js?v=373" in HTML
 assert ("?v=20" + "4") not in HTML
-assert "style.css?v=372" in HTML
-assert "games.js?v=372" in HTML
+assert "style.css?v=373" in HTML
+assert "games.js?v=373" in HTML
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 246, len(paths)
+assert len(paths) == 250, len(paths)
 assert "/media/{file_id}" in paths
 assert "/designs" in paths
-assert _health_version() == 372, _health_version()
+assert _health_version() == 373, _health_version()
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
-print("version + routes + backup OK (191 routes, 55 tables, ?v=372)")
+print("version + routes + backup OK (191 routes, 55 tables, ?v=373)")
 
 print("PHASE 202 OK")

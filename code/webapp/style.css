@@ -6384,3 +6384,10 @@ textarea.pc367-input{min-height:72px;resize:vertical}
 .pc367 .pc367-hint{color:#52708f;font-size:12.5px;line-height:1.45;text-align:center;margin:4px 0 14px}
 .pc367 .pc367-save{background:linear-gradient(90deg,#7FC8F8,#0B3C8C);color:#fff;border:0;border-radius:99px;min-height:48px;font-size:15px;font-weight:700;width:100%;box-shadow:0 8px 20px rgba(11,60,140,.3)}
 .pc367 .pc367-save:disabled{opacity:.6}
+
+/* Phase 373: member view + one-tap phone, bot theme */
+.mv373-label{background:#FFF6E9;border:1px solid #7FC8F8;color:#0B3C8C;border-radius:12px;padding:8px 10px;font-weight:700;font-size:13px;margin-bottom:10px}
+.mv373-line{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid rgba(127,200,248,.35);font-size:14px}
+.mv373-k{color:#52708f;font-weight:600}
+.mv373-act{margin-top:14px;background:#0B3C8C;color:#FFF6E9}
+.pc373-phone{margin:6px 0 12px;min-height:44px}

@@ -41,16 +41,16 @@ assert r.status_code == 200, r.text
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 
 # 1 version pins
-assert HTML.count("?v=372") == 5
+assert HTML.count("?v=373") == 5
 assert ("?v=32" + "0") not in HTML
-assert JS.count("?v=372") == 12, JS.count("?v=372")
-assert 'menu_url.rstrip("/") + "/?v=372"' in BOT
-assert _health_version() == 372
-assert len({r.path for r in app.routes}) == 246
+assert JS.count("?v=373") == 12, JS.count("?v=373")
+assert 'menu_url.rstrip("/") + "/?v=373"' in BOT
+assert _health_version() == 373
+assert len({r.path for r in app.routes}) == 250
 assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000
 assert HTML.count('<symbol id="ic-') == 60
-assert HTML.count('h3 class="admin-sec"') == 25
+assert HTML.count('h3 class="admin-sec"') == 26
 print("1. version/routes/backup/ceiling OK")
 
 # 2 Aurora 3-part wiring: page-open build before TOTP gate,
@@ -98,6 +98,6 @@ for marker in ("mascotInit3D", "glassbar", "openGamesLazy",
                "loadChallenge90"):
     assert marker in JS, marker
 r = c.get("/health")
-assert r.status_code == 200 and _health_version() == 372
+assert r.status_code == 200 and _health_version() == 373
 print("4. neighbours OK")
 print("PHASE 322 OK")

@@ -1816,6 +1816,7 @@ const CP_FOLD_LOADERS = {
   "cp-sec-scheduled": [loadAdminOverview],
   "cp-sec-reports": [loadAdminReports],
   "cp-sec-members": [refreshAdminMembers],
+  "cp-sec-memberview": [wireMemberView373],
   "cp-sec-verifs": [loadVerifications],
   "cp-sec-official": [prefillOfficial],
   "cp-sec-managed": [loadManaged],
@@ -1886,7 +1887,7 @@ search.setAttribute("aria-label","Search admin sections");
 document.querySelectorAll("#cp-nav button").forEach(b=>{
 const u=b.querySelector("use");
 if(u)icons[b.dataset.target]=(u.getAttribute("href")||"").slice(4);});
-const subs={"site":"Switches","backup":"Backup","earnings":"Earnings","payouts":"Payouts","services":"Review orders","challenge":"Winners","dash":"Growth","top":"Top this week","scheduled":"Posts queue","reports":"Attention","members":"Community","verifs":"Tick requests","verify":"Give blue tick","official":"Official account","managed":"Managed users","content":"Latest posts","comments":"Comments","designs-top":"Best designs","designs":"Gallery","broadcast":"Message all","announce":"Member news","audit":"Admin actions","banned":"Word filter","security":"Security events","health":"Status"};
+const subs={"site":"Switches","backup":"Backup","earnings":"Earnings","payouts":"Payouts","services":"Review orders","challenge":"Winners","dash":"Growth","top":"Top this week","scheduled":"Posts queue","reports":"Attention","members":"Community","memberview":"Profile + activity","verifs":"Tick requests","verify":"Give blue tick","official":"Official account","managed":"Managed users","content":"Latest posts","comments":"Comments","designs-top":"Best designs","designs":"Gallery","broadcast":"Message all","announce":"Member news","audit":"Admin actions","banned":"Word filter","security":"Security events","health":"Status"};
 heads.forEach(h=>{const sp=document.createElement("span");
 sp.className="aur-ic";sp.innerHTML=icon(icons[h.id]||"star");
 h.prepend(sp);const sb=document.createElement("span");
@@ -2722,3 +2723,154 @@ $("ann-save").onclick = async () => {
 $("ann-cancel").onclick = () => annFillForm(null);
 
 window.nxAdmin358 = { loadAdmin, auroraAdminTheme };
+
+// Phase 373: Member view — profile as the member sees it +
+// activity, read-only; optional labelled act-as (30 min,
+// audit-logged, TOTP-gated start, one-tap exit in banner).
+function wireMemberView373() {
+  const go = $("mv373-go"), q = $("mv373-q");
+  if (!go || go.dataset.wired) return;
+  go.dataset.wired = "1";
+  const search = async () => {
+    const box = $("mv373-results"), st = $("mv373-status");
+    box.innerHTML = ""; st.textContent = "Searching…";
+    try {
+      const r = await api("/admin/users?q="
+        + encodeURIComponent(q.value.trim()) + "&limit=20");
+      st.textContent = r.users.length ? "" : "No member found.";
+      r.users.forEach(u => {
+        const row = document.createElement("div");
+        row.className = "card admin-row mv373-row";
+        const info = document.createElement("div");
+        info.className = "admin-info";
+        const t = document.createElement("div");
+        t.className = "admin-title";
+        t.textContent = u.first_name
+          + (u.username ? " (@" + u.username + ")" : "")
+          + " · ID " + u.telegram_id;
+        const sub = document.createElement("div");
+        sub.className = "admin-sub";
+        sub.textContent = u.points + " points · seen "
+          + relTime(u.last_seen_at);
+        info.append(t, sub);
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.textContent = "View";
+        btn.onclick = () => loadMemberView373(u.telegram_id);
+        row.append(info, btn); box.appendChild(row);
+      });
+    } catch (e) { st.textContent = "Could not search members."; }
+  };
+  go.onclick = search;
+  q.onkeydown = e => { if (e.key === "Enter") search(); };
+}
+async function loadMemberView373(id) {
+  const box = $("mv373-detail"), st = $("mv373-status");
+  box.innerHTML = ""; st.textContent = "Loading…";
+  try {
+    const d = await api("/admin/users/" + id + "/preview373");
+    st.textContent = "";
+    const pr = d.profile, ac = d.activity, pe = pr.personal || {};
+    const card = document.createElement("div");
+    card.className = "card mv373-card";
+    const lab = document.createElement("div");
+    lab.className = "mv373-label";
+    lab.textContent = d.label373
+      + " · read-only · audit-logged";
+    const name = document.createElement("div");
+    name.className = "admin-title";
+    name.textContent = pr.first_name
+      + (pr.username ? " (@" + pr.username + ")" : "")
+      + (pr.is_verified ? " ✓" : "")
+      + (pr.is_private ? " · private" : "")
+      + (pr.is_banned ? " · banned" : "");
+    const bio = document.createElement("p");
+    bio.className = "hint"; bio.textContent = pr.bio || "No bio.";
+    const lines = [
+      ["Posts / followers / following",
+       pr.posts + " / " + pr.followers + " / " + pr.following],
+      ["Points", pr.points],
+      ["Profile completion",
+       (pe.completion ? pe.completion.percent + "% (" +
+        pe.completion.done + " of " + pe.completion.total + ")"
+        : "—")],
+      ["Profession", pe.profession || "—"],
+      ["Location", (pe.location || "—")
+       + (pe.location ? (pe.show_location ? " (shown)"
+                                          : " (private)") : "")],
+      ["Phone", (pe.phone || "—")
+       + (pe.phone ? (pe.show_phone ? " (shown)"
+                                    : " (private)") : "")],
+      ["Gmail", (pe.email || "—")
+       + (pe.email ? (pe.show_email ? " (shown)"
+                                    : " (private)") : "")],
+      ["Date of birth", (pe.date_of_birth || "—")
+       + (pe.date_of_birth ? (pe.show_dob ? " (shown)"
+                                          : " (private)") : "")],
+      ["Website", pe.website || "—"],
+      ["Interests", pe.interests || "—"],
+      ["Language", pe.language || "—"],
+      ["Joined", relTime(ac.joined)],
+      ["Last seen", relTime(ac.last_seen)],
+      ["Country", ac.country || "—"],
+      ["Comments / likes given / stories",
+       ac.comments + " / " + ac.likes_given + " / " + ac.stories],
+      ["Messages sent (count only)", ac.messages_sent],
+      ["Time in app", Math.round(ac.seconds_total / 60)
+       + " min total · " + Math.round(ac.seconds_today / 60)
+       + " min today · " + ac.active_days + " active days"],
+    ];
+    card.append(lab, name, bio);
+    lines.forEach(([k, v]) => {
+      const row = document.createElement("div");
+      row.className = "mv373-line";
+      const kk = document.createElement("span");
+      kk.className = "mv373-k"; kk.textContent = k;
+      const vv = document.createElement("span");
+      vv.textContent = String(v);
+      row.append(kk, vv); card.appendChild(row);
+    });
+    const recent = (title, items, fmt) => {
+      if (!items.length) return;
+      const h = document.createElement("div");
+      h.className = "admin-title"; h.textContent = title;
+      card.appendChild(h);
+      items.forEach(it => {
+        const r = document.createElement("p");
+        r.className = "hint"; r.textContent = fmt(it);
+        card.appendChild(r);
+      });
+    };
+    recent("Recent posts", ac.recent_posts,
+      r => "· " + (r.caption || r.type) + " — "
+        + relTime(r.created_at));
+    recent("Recent comments", ac.recent_comments,
+      r => "· " + r.text + " — " + relTime(r.created_at));
+    recent("Recent points", ac.recent_points,
+      r => "· " + (r.amount > 0 ? "+" : "") + r.amount + " "
+        + r.reason + " — " + relTime(r.created_at));
+    const act = document.createElement("button");
+    act.type = "button"; act.className = "wide mv373-act";
+    act.textContent = "Act as " + pr.first_name
+      + " (30 min, audit-logged)";
+    act.onclick = async () => {
+      if (!confirm("Act in " + pr.first_name + "'s account? "
+        + "Everything you do is theirs, labelled on screen "
+        + "and audit-logged. It ends in 30 minutes or when "
+        + "you tap Stop.")) return;
+      act.disabled = true;
+      try {
+        const r = await api("/admin/users/" + id
+          + "/act-as373/start", { method: "POST", body: "{}" });
+        startActAs(id, pr.first_name, r.token);
+      } catch (e) {
+        act.disabled = false;
+        st.textContent = (e && e.message)
+          || "Could not start act-as.";
+      }
+    };
+    card.appendChild(act);
+    box.appendChild(card);
+  } catch (e) {
+    st.textContent = (e && e.message) || "Could not load member.";
+  }
+}
