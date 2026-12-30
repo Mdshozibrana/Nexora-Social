@@ -566,10 +566,10 @@ settings.GEMINI_API_KEY = ""
 print("L14 banned-word prompt + history roles OK")
 
 # --- version, routes, backup --------------------------------------------------
-assert HTML.count("?v=377") == 5, HTML.count("?v=377")
+assert HTML.count("?v=378") == 5, HTML.count("?v=378")
 assert "?v=18" + "2" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=377" in BOT and "/?v=18" + "2" not in BOT
+assert "/?v=378" in BOT and "/?v=18" + "2" not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 254, len(paths)
 assert "/assistant/reply" not in paths
@@ -580,7 +580,7 @@ assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 71, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 r = c.get("/admin/health", headers=ADMIN)
-assert r.json()["version"] == 377, r.json()
+assert r.json()["version"] == 378, r.json()
 print("version + routes 181 + backup 52 OK")
 
 print("PHASE 183 OK")

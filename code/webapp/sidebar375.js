@@ -67,3 +67,51 @@ async function loadSidebar375() {
   });
 }
 setTimeout(loadSidebar375, 900);
+
+// Phase 378: Main/Library/Account groups — items hidden
+// inside each group; tap group header expands, tap again
+// collapses; smooth, remembered. Nothing removed.
+function groupSidebar378() {
+  const bar = $("glassbar");
+  if (!bar || bar.dataset.grouped378) return;
+  bar.dataset.grouped378 = "1";
+  let open = {};
+  try { open = JSON.parse(
+    localStorage.getItem("nx_sb378_open") || "{}"); }
+  catch (e) {}
+  bar.querySelectorAll(":scope > .gb-sec").forEach(sec => {
+    const name = (sec.textContent || "").trim();
+    const body = document.createElement("div");
+    body.className = "gb-group378";
+    let n = sec.nextSibling;
+    while (n && !(n.nodeType === 1 &&
+        (n.classList.contains("gb-sec") ||
+         n.classList.contains("gb-foot") ||
+         n.id === "gb-custom375"))) {
+      const next = n.nextSibling;
+      body.appendChild(n); n = next;
+    }
+    sec.after(body);
+    sec.classList.add("gb-group-head378");
+    sec.setAttribute("role", "button");
+    sec.setAttribute("tabindex", "0");
+    const chev = document.createElement("span");
+    chev.className = "gb-chev378"; chev.textContent = "›";
+    sec.appendChild(chev);
+    const set = (v) => {
+      sec.setAttribute("aria-expanded", v ? "true" : "false");
+      body.style.maxHeight = v ? body.scrollHeight + "px" : "0px";
+      body.classList.toggle("open378", !!v);
+      open[name] = !!v;
+      try { localStorage.setItem("nx_sb378_open",
+        JSON.stringify(open)); } catch (e) {}
+    };
+    set(!!open[name]);
+    sec.onclick = () =>
+      set(sec.getAttribute("aria-expanded") !== "true");
+    sec.onkeydown = (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault(); sec.onclick(); } };
+  });
+}
+window.groupSidebar378 = groupSidebar378;

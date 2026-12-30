@@ -8868,3 +8868,13 @@ cards, sky-blue accents, mascot avatar).
   8s not-loaded falls back to OpenStreetMap raster.
 - ?v=377, routes 254, backup 71, sprite 60, admin 27.
 - Regression 364/364.
+
+## Phase 378 — Sidebar groups
+- Owner correction: Main/Library/Account groups, items
+  hidden inside each group; tap group expands, tap again
+  collapses, smooth max-height, remembered state,
+  aria-expanded, reduced-motion. Bottom-nav duplicates
+  stay under Main hidden, nothing removed.
+- Bot theme cream/sky/navy, chevron. Proof image in
+  nexora_designs/phase378_proof/.
+- ?v=378, routes 254. Regression 365/365.

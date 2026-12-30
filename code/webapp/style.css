@@ -6411,3 +6411,17 @@ textarea.pc367-input{min-height:72px;resize:vertical}
 .fb376{background:#FFF6E9;color:#0B3C8C;border:1px solid #7FC8F8}
 .fb376 label{display:block;margin:8px 0}
 .fb376 input[type=file]{width:100%;margin:8px 0}
+
+/* Phase 378 sidebar groups (bot theme) */
+.gb-group-head378 { display: flex; align-items: center;
+  justify-content: space-between; cursor: pointer;
+  padding: 10px 14px 6px; color: #0B3C8C;
+  -webkit-tap-highlight-color: transparent; }
+.gb-chev378 { font-size: 18px; color: #7FC8F8;
+  transition: transform .3s ease; line-height: 1; }
+.gb-group-head378[aria-expanded="true"] .gb-chev378 {
+  transform: rotate(90deg); }
+.gb-group378 { max-height: 0; overflow: hidden;
+  transition: max-height .35s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .gb-group378, .gb-chev378 { transition: none; } }
