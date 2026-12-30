@@ -594,7 +594,7 @@ _CSP = (
     "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob: https:; "
     "media-src 'self' blob: https:; "
-    "connect-src 'self' https://routing.openstreetmap.de https://graph.mapillary.com https://images.mapillary.com; "
+    "connect-src 'self' https://routing.openstreetmap.de https://graph.mapillary.com https://images.mapillary.com https://tiles.openfreemap.org; "
     "worker-src 'self' blob:; "
     "font-src 'self' data:; "
     "object-src 'none'; base-uri 'self'; form-action 'self'; "

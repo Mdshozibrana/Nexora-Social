@@ -8856,3 +8856,15 @@ cards, sky-blue accents, mascot avatar).
 - Settings card, bot theme, lazy fb376.js.
 - ?v=376, routes 254, backup 71, sprite 60, admin 27.
 - Regression 363/363.
+
+## Phase 377 — OpenFreeMap vector map
+- Research: OpenFreeMap styles Liberty/Bright/Positron at
+  tiles.openfreemap.org, no key, attribution
+  © OpenFreeMap © OpenMapTiles Data from OpenStreetMap.
+- Chose Bright (bright, cream/sky friendly, bot theme).
+  MapLibre GL + leaflet-maplibre-gl vendored lazy, Leaflet
+  markers/popups unchanged, Mapillary unchanged.
+- CSP connect-src adds tiles.openfreemap.org. Error or
+  8s not-loaded falls back to OpenStreetMap raster.
+- ?v=377, routes 254, backup 71, sprite 60, admin 27.
+- Regression 364/364.

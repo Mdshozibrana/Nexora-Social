@@ -29,8 +29,7 @@ function mediaUrl(id, opts) {
   if (opts && opts.bust) u += (u.includes("?") ? "&" : "?") + "b=" + (++mediaBust);
   return u;
 }
-// Phase 214: heavy map libraries load on demand, once; a loader
-// never rejects — it resolves false so callers keep their fallback.
+// Phase 214 lazy vendor loader.
 const _vendorPromises = {};
 function loadVendor(src) {
   if (_vendorPromises[src]) return _vendorPromises[src];
@@ -70,7 +69,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=376");
+    const ok = await loadVendor("vendor/three/three.min.js?v=377");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +81,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=376");
+    const okGames = await loadVendor("games.js?v=377");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -108,7 +107,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=376");
+  const ok = await loadVendor("analytics.js?v=377");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -241,7 +240,6 @@ throw e;
 }
 }
 async function api(p, o) { return withTotp(() => apiOnce(p, o)); }
-
 // Phase 360: Reactions. Tap = love toggle (as before);
 // long-press (or right-click) opens the picker. The button
 // shows my reaction emoji, or the top reactions + total.
@@ -927,13 +925,20 @@ function nbOpenPersonPopup(id) {
   const m = nbMarkers[id];
   if (m) m.openPopup();
 }
-function nbInit2D() {
-  nbMap = L.map("nearby-map", { zoomControl: false });
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(nbMap);
-  nbMap.setView([23.8103, 90.4125], 13);
-  nbMap.on("popupopen", e => nbWirePopupEl(e.popup.getElement()));
-}
+function nbInit2D() {nbMap=L.map("nearby-map",{zoomControl:false});
+let fb=0,gl=null;const fall=()=>{if(fb)return;fb=1;
+try{if(gl)nbMap.removeLayer(gl);}catch(e){}
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(nbMap);};
+try{if(typeof L.maplibreGL!=="function")throw 0;
+gl=L.maplibreGL({style:"https://tiles.openfreemap.org/styles/bright",
+attribution:"© OpenFreeMap © OpenMapTiles Data from OpenStreetMap"}).addTo(nbMap);
+const m=gl.getMaplibreMap?gl.getMaplibreMap():null;
+if(m&&m.on){m.on("error",fall);
+setTimeout(()=>{try{if(!m.loaded())fall();}catch(e){fall();}},8000);}
+}catch(e){fall();}
+nbMap.setView([23.8103,90.4125],13);
+nbMap.on("popupopen",e=>nbWirePopupEl(e.popup.getElement()));}
 function nbEnsureMap() {
   if (nbMap) {
     nbMap.invalidateSize();
@@ -942,12 +947,12 @@ function nbEnsureMap() {
   if (nbInitPromise) return nbInitPromise;
   nbInitPromise = (async () => {
     try {
-      // Phase 214: fetch Leaflet on demand — the flat map is the
-      // only map (Phase 246 removed the 3D attempt entirely).
-      // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=376"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=376")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=377"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=377"),
+        loadVendor("vendor/maplibre/maplibre-gl.js?v=377"),
+        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=377")]);
+await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=377");
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1093,8 +1098,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=376"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=376")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=377"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=377")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9587,10 +9592,9 @@ async function downloadQr(btn, qrUrl) {
   } catch (e) { setStatus("Could not download the profile card."); }
   btn.innerHTML = icon("download") + " Download";
 }
-
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=376");
+  const ok = await loadVendor("daily.js?v=377");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -10065,7 +10069,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=376");
+  const ok = await loadVendor("studio.js?v=377");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -10080,7 +10084,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=376") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=377") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -12094,7 +12098,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=376")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=377")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13411,7 +13415,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=376") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=377") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
@@ -13867,7 +13871,6 @@ $("collab-file").addEventListener("change", async () => {
     loadStories();
   } catch (e) { setStatus("Could not add that moment."); }
 });
-
 // ---------- Phase 69: Nexa, the AI assistant ---
 // She lives behind the sidebar: her chat opens only from her
 // sidebar card. Replies are TEXT ONLY (Phase 183: the voice
@@ -14163,12 +14166,6 @@ function mascotHideTip() {
 }
 $("mascot-btn").onclick = (e) => { e.stopPropagation(); mascotShowTip(); };
 $("mascot-close").onclick = (e) => { e.stopPropagation(); mascotHideTip(); };
-
-// Phase 374: mascot alive intro — on first opening the app
-// (once per session) the original mascot slithers snake-like
-// across the screen, then settles to its normal place. It
-// never blocks taps, respects reduced motion, and a frame
-// governor cancels it early on a slow phone.
 function mascotIntro374() {
   const wrap = $("mascot-wrap"), btn = $("mascot-btn");
   if (!wrap || !btn || !wrap.animate
@@ -14591,6 +14588,5 @@ function closeHighlightPicker() {
   const el = document.getElementById("hl-picker");
   if (el) el.remove();
 }
-
-setTimeout(()=>{if(typeof loadVendor==="function")loadVendor("sidebar375.js?v=376");loadVendor("fb376.js?v=376");},900);
+setTimeout(()=>{if(typeof loadVendor==="function")loadVendor("sidebar375.js?v=377");loadVendor("fb376.js?v=377");},900);
 function esc375(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}

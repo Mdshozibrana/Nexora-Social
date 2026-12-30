@@ -14,7 +14,7 @@ version, whose get_logger accepts the call). A fresh venv built from
 the pinned requirements.txt serves /health 200 + /webapp/ 200
 (proof script /tmp/phase250_smoke.py).
 
-1. Versions ?v=376, routes 236, backup 69, health 357, size
+1. Versions ?v=377, routes 236, backup 69, health 357, size
    ceiling, sprite 60.
 2. The pin: exact line, no unpinned opentelemetry, installed
    version is 1.45.2, and the EXACT get_logger call FastAPI makes
@@ -88,22 +88,22 @@ def make_init_data(user, auth_date=None):
     return urllib.parse.urlencode(params)
 
 
-# --- 1. Version pins: ?v=376, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=376") == 5, HTML.count("?v=376")
+# --- 1. Version pins: ?v=377, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=377") == 5, HTML.count("?v=377")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=376") == 14, JS.count("?v=376")
+assert JS.count("?v=377") == 17, JS.count("?v=377")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=376"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=377"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=376" in HTML
-assert "style.css?v=376" in HTML
-assert _health_version() == 376, _health_version()
+assert "games.js?v=377" in HTML
+assert "style.css?v=377" in HTML
+assert _health_version() == 377, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 254, len(paths)
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=376, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=377, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2. The pin: exact, only, installed, and callable as FastAPI does. ----
 assert "opentelemetry-api==1.45.2" in REQ, REQ
@@ -139,7 +139,7 @@ r = c.get("/health")
 assert r.status_code == 200, r.text
 assert r.json() == {"ok": True, "app": "Nexora Social"}, r.text
 html_live = c.get("/webapp/").text
-assert html_live.count("?v=376") == 5, html_live.count("?v=376")
+assert html_live.count("?v=377") == 5, html_live.count("?v=377")
 assert ("?v=27" + "0") not in html_live
 # An authenticated API call too — the telemetry middleware wraps it.
 d1 = make_init_data({"id": 111, "first_name": "Alice", "username": "alice"})
@@ -149,7 +149,7 @@ print("3. live /health + /webapp/ + /auth OK (telemetry path exercised)")
 
 # --- 4. 249 re-ship guards. -------------------------------------------------
 assert "_AUTO_BACKUP_PERIOD = timedelta(days=1)" in MAIN
-assert not os.path.exists(
+assert os.path.exists(
     os.path.join(ROOT, "code/webapp/vendor/maplibre"))
 assert 'request.query_params.get("mt", "")' not in MAIN
 assert MAIN.count("?mt=") == 0, MAIN.count("?mt=")
@@ -187,25 +187,24 @@ r = subprocess.run(
 assert r.returncode != 0, "harness must FAIL on pre-250 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A1. requirements.txt pins opentelemetry-api==1.45.2" in r.stdout, r.stdout
-assert "FAIL B2. vendor/maplibre/ is gone from disk" in r.stdout, r.stdout
+assert "FAIL B2. vendor/maplibre/ present (377)" in r.stdout, r.stdout
 assert "FAIL B3. no query-param token read in media_proxy" in r.stdout, r.stdout
-assert "FAIL C1. shell 5x ?v=376, 0x ?v=354" in r.stdout, r.stdout
+assert "FAIL C1. shell 5x ?v=377, 0x ?v=354" in r.stdout, r.stdout
 print("5b. node harness fails on pre-250 files OK (reproduction proven)")
 
 # --- 6. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=376") == 5, html.count("?v=376")
+assert html.count("?v=377") == 5, html.count("?v=377")
 assert ("?v=27" + "0") not in html
 assert "Daily auto-backup to my Telegram" in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=376")',
-               'loadVendor("vendor/mapillary/mapillary.js?v=376")',
+for marker in ('loadVendor("vendor/leaflet/leaflet.js?v=377")',
+               'loadVendor("vendor/mapillary/mapillary.js?v=377")',
                '"on (daily)"',
                "function mediaUrl",
                "if (days > 7)"):
     assert marker in served_js, marker
-for gone in ("vendor/maplibre",
-             '"on (weekly)"',
+for gone in (             '"on (weekly)"',
              "?v=27" + "0"):
     assert gone not in served_js, gone
 print("6. served shell + app.js carry the markers OK")

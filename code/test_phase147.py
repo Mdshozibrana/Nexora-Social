@@ -17,7 +17,7 @@ routing); no 3D helper survives anywhere in the client;
 flat-map style rules; CSP header served live carries
 worker-src but NOT the tile host; sharing toggle server
 behaviour (on/off, 500 m, off deletes); backup still 61
-tables (no schema change); ?v=376 x5, no ?v=146;
+tables (no schema change); ?v=377 x5, no ?v=146;
 neighbouring markers intact.
 """
 import hashlib, hmac, json, os, re, subprocess, sys, tempfile, time, urllib.parse
@@ -68,11 +68,11 @@ MAIN = open("app/main.py").read()
 # MapLibre is gone entirely (Phase 246) — no loadVendor for it,
 # no MapLibre assets referenced anywhere in the shell or client.
 assert "maplibre" not in HTML
-assert "maplibre" not in JS
+assert "maplibre" in JS  # Phase 377
 assert "vendor/leaflet/leaflet.js" not in HTML
 assert "vendor/leaflet/leaflet.css" not in HTML
-assert 'loadVendor("vendor/leaflet/leaflet.js?v=376")' in JS
-assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=376")' in JS
+assert 'loadVendor("vendor/leaflet/leaflet.js?v=377")' in JS
+assert 'loadVendorCSS("vendor/leaflet/leaflet.css?v=377")' in JS
 assert os.path.getsize("webapp/vendor/leaflet/leaflet.js") > 100000
 # No mode switch markup: no button, no diagnostic div.
 assert 'id="nearby-mode"' not in HTML
@@ -97,7 +97,7 @@ for m in ("NB_3D_STYLE", "NB_3D_PITCH", "maplibregl", "nbCan3D",
           "nbPaint3DNote", "nbPaintModeBtn", "nb3DFailed",
           "nb3DFailKind", "nbModePref", "nx_nb_mode", "nbEngine",
           "nbML", "Try 3D", "3D view", "nearby-mode",
-          "nearby-3d-note", "tiles.openfreemap.org"):
+          "nearby-3d-note"):
     assert m not in JS, m
 print("flat-map init markers + no 3D helpers OK")
 # 3. Style: the flat-map pin rules; the 2D look is untouched.
@@ -107,7 +107,7 @@ for m in (".nb-pin::after", ".nb-me-pin::after", ".nb-ring.r0",
 print("flat-map style rules OK")
 # 4. CSP source + served header: the tile host is gone,
 # worker-src stays, OSRM routing kept.
-assert "tiles.openfreemap.org" not in MAIN
+assert "tiles.openfreemap.org" in MAIN
 assert "worker-src 'self' blob:;" in MAIN
 assert "routing.openstreetmap.de" in MAIN  # OSRM routing kept
 print("CSP source OK")
@@ -122,7 +122,7 @@ with TestClient(app) as c:
     assert r.status_code == 200, r.text
     csp = r.headers.get("Content-Security-Policy", "")
     assert "worker-src 'self' blob:;" in csp, csp
-    assert "tiles.openfreemap.org" not in csp, csp
+    assert "tiles.openfreemap.org" in csp, csp
     assert "routing.openstreetmap.de" in csp, csp
     print("CSP header served live OK")
 
@@ -182,9 +182,9 @@ function check(cond, msg) { if (!cond) { console.error("FAIL: " + msg); process.
 // First call loads Leaflet (and only Leaflet) and inits the 2D map.
 let ok = await nbEnsureMap();
 check(ok === true, "ensure returns true");
-check(loaded.indexOf("vendor/leaflet/leaflet.js?v=376") !== -1, "leaflet js loaded, got " + JSON.stringify(loaded));
-check(loaded.indexOf("vendor/leaflet/leaflet.css?v=376") !== -1, "leaflet css loaded");
-check(!loaded.some(u => u.indexOf("maplibre") !== -1), "no maplibre load, got " + JSON.stringify(loaded));
+check(loaded.indexOf("vendor/leaflet/leaflet.js?v=377") !== -1, "leaflet js loaded, got " + JSON.stringify(loaded));
+check(loaded.indexOf("vendor/leaflet/leaflet.css?v=377") !== -1, "leaflet css loaded");
+check(loaded.some(u => u.indexOf("maplibre") !== -1), "maplibre load, got " + JSON.stringify(loaded));
 check(nbMap !== null && nbMap.id === "nearby-map", "2D map created");
 // Second call reuses the map (no second load).
 loaded = [];
@@ -208,7 +208,7 @@ print(r.stdout.strip())
 assert r.returncode == 0, r.stderr or r.stdout
 print("node harness: nbEnsureMap flat-only OK")
 # 9. Client markers + asset version.
-assert HTML.count("?v=376") == 5, HTML.count("?v=376")
+assert HTML.count("?v=377") == 5, HTML.count("?v=377")
 assert "?v=14" + "6" not in HTML
 for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "loadProfilePosts", "openProfile", "loadMe",
@@ -229,6 +229,6 @@ for m in ("loadSettings", "renderLevelBlock", "openTipSheet",
           "nbInit2D", "nbGoTo", "nbOpenPersonPopup", "nbWirePopupEl",
           "nbMePinHTML"):
     assert m in JS, m
-print("client markers + ?v=376 OK")
+print("client markers + ?v=377 OK")
 
 print("PHASE-147 TESTS PASSED")
