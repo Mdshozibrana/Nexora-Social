@@ -119,7 +119,7 @@ assert not os.path.exists("webapp/assets/mascot-head.webp")
 wrap = HTML[HTML.index('id="mascot-wrap"'):]
 wrap = wrap[:wrap.index("</div>\n</div>") + len("</div>\n</div>")]
 assert 'class="mascot-nexa-img"' in wrap  # Phase 309 waiting state
-assert "vendor/three/three.min.js?v=375" in HTML
+assert "vendor/three/three.min.js?v=376" in HTML
 three = open("webapp/vendor/three/three.min.js").read()
 assert len(three) > 500 * 1024, len(three)
 assert "WebGLRenderer" in three and "REVISION" in three
@@ -283,7 +283,7 @@ with TestClient(app) as c:
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 71, len(r.json()["tables"])
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 252, len(paths)
+    assert len(paths) == 254, len(paths)
     assert not any("mascot" in p for p in paths), paths
     print("routes 158 + backup 43 tables OK (no new endpoints, no schema change)")
 
@@ -298,7 +298,7 @@ assert "museum" not in JS.lower() and "museum" not in HTML.lower()
 print("neighbours OK (Blood, Nearby, composer, glassbar, feed photos)")
 
 # 10. Version.
-assert HTML.count("?v=375") == 5, HTML.count("?v=375")
+assert HTML.count("?v=376") == 5, HTML.count("?v=376")
 assert "?v=15" + "5" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=375"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=376"' in BOT
 print("PHASE 156 OK")

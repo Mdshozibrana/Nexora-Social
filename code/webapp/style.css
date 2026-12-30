@@ -6406,3 +6406,8 @@ textarea.pc367-input{min-height:72px;resize:vertical}
 .sb375-group.open .sb375-chev{transform:rotate(90deg)}
 .sb375-group-body .gb-item{padding-left:34px}
 @media (prefers-reduced-motion: reduce){.sb375-group-body{transition:none}}
+
+/* Phase 376 Facebook import, bot theme */
+.fb376{background:#FFF6E9;color:#0B3C8C;border:1px solid #7FC8F8}
+.fb376 label{display:block;margin:8px 0}
+.fb376 input[type=file]{width:100%;margin:8px 0}

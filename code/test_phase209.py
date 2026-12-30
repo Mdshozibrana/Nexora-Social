@@ -129,17 +129,17 @@ assert "14 games" not in MAIN, "stale 14-games in Nexa knowledge"
 print("3. mascot + Nexa know 5 games OK")
 
 # --- 4. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=375") == 5, HTML.count("?v=375")
+assert HTML.count("?v=376") == 5, HTML.count("?v=376")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=375" in HTML and "games.js?v=375" in HTML
-assert "style.css?v=375" in HTML
-assert 'menu_url.rstrip("/") + "/?v=375"' in BOT
+assert "app.js?v=376" in HTML and "games.js?v=376" in HTML
+assert "style.css?v=376" in HTML
+assert 'menu_url.rstrip("/") + "/?v=376"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 252, len(paths)
+assert len(paths) == 254, len(paths)
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
-assert _health_version() == 375, _health_version()
-print("4. version ?v=375, routes 191, backup 55, health 209 OK")
+assert _health_version() == 376, _health_version()
+print("4. version ?v=376, routes 191, backup 55, health 209 OK")
 
 HARNESS_PRELUDE = r'''
 "use strict";
@@ -444,10 +444,10 @@ _run_node_harness()
 
 # --- 6. Served assets: version + markers + neighbours. ----------------
 html = c.get("/webapp/").text
-assert html.count("?v=375") == 5, html.count("?v=375")
+assert html.count("?v=376") == 5, html.count("?v=376")
 assert "?v=20" + "8" not in html
-assert "app.js?v=375" in html and "games.js?v=375" in html
-assert "style.css?v=375" in html and "three.min.js?v=375" in html
+assert "app.js?v=376" in html and "games.js?v=376" in html
+assert "style.css?v=376" in html and "three.min.js?v=376" in html
 served_games = c.get("/webapp/games.js").text
 for marker in ("plane-landing", "Island Plane Landing", "pl-yoke",
                "pl-throttle", "pl-map", "pl-speed", "pl-phase",
@@ -461,6 +461,6 @@ for marker in ("Phase 209 — Island Plane Landing", ".pl-wrap",
                ".pl-yoke", ".pl-thr-handle", ".pl-over",
                "#view-game.immersive .pl-wrap"):
     assert marker in css, marker
-print("6. served assets ?v=375 + markers OK")
+print("6. served assets ?v=376 + markers OK")
 
 print("PHASE 209 OK (Island Plane Landing)")

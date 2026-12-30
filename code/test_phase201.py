@@ -121,7 +121,7 @@ assert "MUSEUM:" not in MAIN, "Nexa MUSEUM paragraph left"
 assert "/museum" not in MAIN
 assert "museum" not in RATE_LIMITS, RATE_LIMITS
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 252, len(paths)
+assert len(paths) == 254, len(paths)
 assert not any("museum" in p for p in paths), paths
 r = c.get("/me/museum", headers=ALICE)
 assert r.status_code == 404, r.text
@@ -147,12 +147,12 @@ assert "museum_items" not in RLS
 print("3. museum_items retained (backup compat) OK")
 
 # --- 4. Version. ----------------------------------------------------------
-assert HTML.count("?v=375") == 5, HTML.count("?v=375")
+assert HTML.count("?v=376") == 5, HTML.count("?v=376")
 assert "?v=20" + "3" not in HTML
-assert "app.js?v=375" in HTML and "games.js?v=375" in HTML
-assert 'menu_url.rstrip("/") + "/?v=375"' in BOT
+assert "app.js?v=376" in HTML and "games.js?v=376" in HTML
+assert 'menu_url.rstrip("/") + "/?v=376"' in BOT
 assert ("/?v=20" + "2") not in BOT
-print("4. version ?v=375 OK")
+print("4. version ?v=376 OK")
 
 # --- 5. app.js still parses. ----------------------------------------------
 r = subprocess.run(["node", "--check",

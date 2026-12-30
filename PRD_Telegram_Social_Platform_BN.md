@@ -8842,3 +8842,17 @@ cards, sky-blue accents, mascot avatar).
 - Admin section 27, bot theme, lazy sidebar375.js.
 - ?v=375, routes 252, backup 71, sprite 60, admin 27.
 - Regression 362/362.
+
+## Phase 376 — Facebook data import (as-is)
+- Research: Facebook Download Your Information = ZIP with
+  nested folders, JSON (machine) or HTML (readable) formats,
+  your_posts_*.json, profile_information, friends, photos.
+- Accept exactly as-is: ZIP/JSON/HTML, nested folders, no
+  conversion/rename. Preview profile/posts/photos/friends,
+  choose categories, consent tick required, dedupe posts,
+  limits (50MB upload, 5000 files, 200MB uncompressed,
+  200 posts, 20 photos), profile only fills empty fields.
+- Friends preview-only: never auto-created or contacted.
+- Settings card, bot theme, lazy fb376.js.
+- ?v=376, routes 254, backup 71, sprite 60, admin 27.
+- Regression 363/363.

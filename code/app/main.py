@@ -11905,6 +11905,193 @@ def admin_sidebar_save375(payload: dict = Body(...),
     db.commit()
     return {"ok": True, "items": items}
 
+
+# Phase 376: Facebook data import — accepts the Facebook
+# download exactly as-is (ZIP, JSON or HTML export, nested
+# folders, no conversion/rename by the user). Preview first,
+# choose categories, consent required, dedupe, limits.
+# Friends' names are preview-only: never auto-created or
+# contacted.
+def _fb376_fix(t):
+    # Facebook JSON mojibake: latin-1 bytes of UTF-8 text.
+    try:
+        return t.encode("latin-1").decode("utf-8")
+    except Exception:
+        return t
+def _fb376_entries(name, data):
+    import io, zipfile
+    low = (name or "").lower()
+    if low.endswith(".zip") or data[:2] == b"PK":
+        try:
+            z = zipfile.ZipFile(io.BytesIO(data))
+        except Exception:
+            raise HTTPException(400, "That ZIP could not be opened")
+        infos = [i for i in z.infolist() if not i.is_dir()]
+        if len(infos) > 5000:
+            raise HTTPException(400, "Export has too many files (max 5000)")
+        if sum(i.file_size for i in infos) > 200 * 1024 * 1024:
+            raise HTTPException(400, "Export is too large uncompressed (max 200 MB)")
+        out = []
+        for i in infos:
+            # nested folders kept; path traversal impossible
+            # because everything stays in memory.
+            out.append((i.filename, z.read(i)))
+        return out
+    if low.endswith((".json", ".html", ".htm")):
+        return [(name, data)]
+    raise HTTPException(400,
+        "Upload your Facebook download as-is: the ZIP, or a JSON/HTML file from it")
+def _fb376_parse(name, data):
+    if len(data) > 50 * 1024 * 1024:
+        raise HTTPException(400, "File too large (max 50 MB)")
+    entries = _fb376_entries(name, data)
+    profile, posts, friends, photos = {}, [], [], []
+    seen_post = set()
+    for path, raw in entries:
+        base = path.rsplit("/", 1)[-1].lower()
+        low = path.lower()
+        if base.endswith((".jpg", ".jpeg", ".png", ".webp")):
+            if len(photos) < 500:
+                photos.append((path, raw))
+            continue
+        if base.endswith(".json"):
+            try:
+                doc = json.loads(raw.decode("utf-8", "ignore"))
+            except Exception:
+                continue
+            if "profile" in low and isinstance(doc, dict):
+                prof = doc.get("profile_v2") or doc.get("profile") or doc
+                if isinstance(prof, dict):
+                    nm = prof.get("name") or {}
+                    if isinstance(nm, dict):
+                        profile["name"] = _fb376_fix(
+                            str(nm.get("full_name") or ""))
+                    elif nm:
+                        profile["name"] = _fb376_fix(str(nm))
+                    for k_src, k_dst in (("bio", "bio"),
+                                         ("current_city", "location"),
+                                         ("hometown", "location")):
+                        v = prof.get(k_src)
+                        if isinstance(v, dict):
+                            v = v.get("name") or ""
+                        if v and k_dst not in profile:
+                            profile[k_dst] = _fb376_fix(str(v))[:300]
+            if ("your_posts" in base or "posts" in low) \
+               and isinstance(doc, list):
+                for item in doc:
+                    if not isinstance(item, dict):
+                        continue
+                    text = ""
+                    for d in item.get("data") or []:
+                        if isinstance(d, dict) and d.get("post"):
+                            text = _fb376_fix(str(d["post"]))
+                    if not text and item.get("title"):
+                        text = _fb376_fix(str(item["title"]))
+                    text = text.strip()[:2000]
+                    if text and text not in seen_post:
+                        seen_post.add(text)
+                        posts.append({"text": text,
+                                      "timestamp": item.get("timestamp")})
+            if "friends" in low and isinstance(doc, dict):
+                for fr in doc.get("friends_v2") or doc.get("friends") or []:
+                    if isinstance(fr, dict) and fr.get("name"):
+                        friends.append(_fb376_fix(str(fr["name"])))
+            if "friends" in low and isinstance(doc, list):
+                for fr in doc:
+                    if isinstance(fr, dict) and fr.get("name"):
+                        friends.append(_fb376_fix(str(fr["name"])))
+        elif base.endswith((".html", ".htm")):
+            txt = raw.decode("utf-8", "ignore")
+            plain = html.unescape(re.sub(r"<[^>]+>", "\n", txt))
+            lines = [l.strip() for l in plain.splitlines()
+                     if len(l.strip()) > 2]
+            if "profile" in low and lines and "name" not in profile:
+                profile["name"] = lines[0][:80]
+            if "posts" in low or "your_posts" in base:
+                for l in lines:
+                    if len(l) > 20 and l not in seen_post \
+                       and "facebook" not in l.lower()[:12]:
+                        seen_post.add(l)
+                        posts.append({"text": l[:2000],
+                                      "timestamp": None})
+            if "friends" in low:
+                for l in lines:
+                    if 2 < len(l) < 60 and l not in friends:
+                        friends.append(l)
+    return {"profile": profile, "posts": posts[:500],
+            "friends": friends[:1000], "photos": photos}
+@app.post("/me/facebook-import/preview")
+async def fb_import_preview376(file: UploadFile = File(...),
+                               user=Depends(current_user)):
+    data = await file.read()
+    parsed = _fb376_parse(file.filename or "", data)
+    return {"profile": parsed["profile"],
+            "posts_found": len(parsed["posts"]),
+            "posts_sample": [p["text"][:160]
+                             for p in parsed["posts"][:5]],
+            "photos_found": len(parsed["photos"]),
+            "friends_found": len(parsed["friends"]),
+            "friends_sample": parsed["friends"][:20],
+            "note": "Friends are preview only — nobody is "
+                    "created or contacted."}
+@app.post("/me/facebook-import")
+async def fb_import376(file: UploadFile = File(...),
+                       categories: str = Form("posts"),
+                       consent: str = Form(""),
+                       user=Depends(current_user),
+                       db=Depends(get_db)):
+    if consent != "yes":
+        raise HTTPException(400,
+            "Tick the consent box to import your own Facebook data")
+    cats = {c.strip() for c in categories.split(",") if c.strip()}
+    data = await file.read()
+    parsed = _fb376_parse(file.filename or "", data)
+    result = {"profile_updated": [], "posts_imported": 0,
+              "posts_skipped_duplicate": 0, "photos_imported": 0,
+              "photos_skipped": 0,
+              "friends_preview_only": len(parsed["friends"])}
+    if "profile" in cats:
+        prof = parsed["profile"]
+        if prof.get("bio") and not (user.bio or "").strip():
+            user.bio = prof["bio"][:500]
+            result["profile_updated"].append("bio")
+        if prof.get("location") and not user.location:
+            user.location = prof["location"][:128]
+            result["profile_updated"].append("location")
+    if "posts" in cats:
+        existing = {c for (c,) in db.query(models.Post.caption)
+                    .filter(models.Post.user_id == user.telegram_id)
+                    .all()}
+        for p in parsed["posts"][:200]:
+            if p["text"] in existing:
+                result["posts_skipped_duplicate"] += 1
+                continue
+            db.add(models.Post(user_id=user.telegram_id,
+                               type="text", caption=p["text"],
+                               category="General"))
+            existing.add(p["text"])
+            result["posts_imported"] += 1
+    db.commit()
+    if "photos" in cats:
+        for path, raw in parsed["photos"][:20]:
+            if len(raw) > 10 * 1024 * 1024:
+                result["photos_skipped"] += 1
+                continue
+            try:
+                kind, file_id = await _send_to_telegram(
+                    user, path.rsplit("/", 1)[-1], raw,
+                    "image/jpeg")
+            except Exception:
+                result["photos_skipped"] += 1
+                continue
+            db.add(models.Post(user_id=user.telegram_id,
+                               type="photo", media_file_id=file_id,
+                               caption="Imported from Facebook",
+                               category="General"))
+            result["photos_imported"] += 1
+        db.commit()
+    return result
+
 @app.get("/admin/users/{telegram_id}/preview373")
 def admin_user_preview373(telegram_id: int,
                           admin: models.User = Depends(admin_user),
