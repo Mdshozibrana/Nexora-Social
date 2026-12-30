@@ -70,7 +70,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=373");
+    const ok = await loadVendor("vendor/three/three.min.js?v=374");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -82,7 +82,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=373");
+    const okGames = await loadVendor("games.js?v=374");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -108,7 +108,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=373");
+  const ok = await loadVendor("analytics.js?v=374");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -946,8 +946,8 @@ function nbEnsureMap() {
       // only map (Phase 246 removed the 3D attempt entirely).
       // A failed load falls through to the typeof L check below.
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=373"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=373")]);
+        loadVendor("vendor/leaflet/leaflet.js?v=374"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=374")]);
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1093,8 +1093,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=373"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=373")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=374"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=374")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9590,7 +9590,7 @@ async function downloadQr(btn, qrUrl) {
 
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=373");
+  const ok = await loadVendor("daily.js?v=374");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -10065,7 +10065,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=373");
+  const ok = await loadVendor("studio.js?v=374");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -10080,7 +10080,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=373") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=374") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -12094,7 +12094,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=373")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=374")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13411,7 +13411,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=373") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=374") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
@@ -14163,6 +14163,66 @@ function mascotHideTip() {
 }
 $("mascot-btn").onclick = (e) => { e.stopPropagation(); mascotShowTip(); };
 $("mascot-close").onclick = (e) => { e.stopPropagation(); mascotHideTip(); };
+
+// Phase 374: mascot alive intro — on first opening the app
+// (once per session) the original mascot slithers snake-like
+// across the screen, then settles to its normal place. It
+// never blocks taps, respects reduced motion, and a frame
+// governor cancels it early on a slow phone.
+function mascotIntro374() {
+  const wrap = $("mascot-wrap"), btn = $("mascot-btn");
+  if (!wrap || !btn || !wrap.animate
+      || typeof requestAnimationFrame !== "function") return;
+  try {
+    if (sessionStorage.getItem("nx_mascot_intro374")) return;
+    sessionStorage.setItem("nx_mascot_intro374", "1");
+  } catch (e) {}
+  if (window.matchMedia
+      && window.matchMedia("(prefers-reduced-motion: reduce)")
+        .matches) return;
+  const W = Math.min(window.innerWidth || 390, 900);
+  const H = Math.min(window.innerHeight || 700, 1000);
+  const x = f => Math.round(-W * f) + "px";
+  const y = f => Math.round(-H * f) + "px";
+  btn.style.pointerEvents = "none";
+  wrap.classList.add("mascot-intro374");
+  const anim = wrap.animate([
+    { transform: "translate(0,0) rotate(0deg) scale(1)",
+      offset: 0 },
+    { transform: "translate(" + x(.55) + "," + y(.08)
+        + ") rotate(-14deg) scale(1.25)", offset: .18 },
+    { transform: "translate(" + x(.15) + "," + y(.30)
+        + ") rotate(12deg) scale(1.35)", offset: .38 },
+    { transform: "translate(" + x(.70) + "," + y(.48)
+        + ") rotate(-12deg) scale(1.3)", offset: .58 },
+    { transform: "translate(" + x(.30) + "," + y(.62)
+        + ") rotate(10deg) scale(1.2)", offset: .76 },
+    { transform: "translate(" + x(.08) + "," + y(.18)
+        + ") rotate(-6deg) scale(1.1)", offset: .9 },
+    { transform: "translate(0,0) rotate(0deg) scale(1)",
+      offset: 1 },
+  ], { duration: 3600, easing: "cubic-bezier(.45,.05,.35,1)",
+       fill: "none" });
+  // Performance governor: slow frames -> settle immediately.
+  let frames = 0, last = performance.now(), slow = 0;
+  const watch = (t) => {
+    if (t - last > 34) slow++;
+    last = t; frames++;
+    if (frames < 24 && anim.playState === "running") {
+      if (slow > 8) { anim.cancel(); return; }
+      requestAnimationFrame(watch);
+    }
+  };
+  requestAnimationFrame(watch);
+  const done = () => {
+    btn.style.pointerEvents = "";
+    wrap.classList.remove("mascot-intro374");
+    wrap.style.transform = "";
+  };
+  anim.onfinish = done;
+  anim.oncancel = done;
+}
+setTimeout(mascotIntro374, 650);
 document.addEventListener("click", (e) => {
   const w = $("mascot-wrap");
   if (w && !w.contains(e.target)) mascotHideTip();

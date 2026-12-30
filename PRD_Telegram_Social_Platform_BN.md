@@ -8819,3 +8819,15 @@ cards, sky-blue accents, mascot avatar).
 - Live verification Phase 373: shell 5x ?v=373, /health 200,
   commit afc0a801, zip v373. Phone check pending: one-tap
   phone, Member view preview, act-as start/stop.
+
+## Phase 374 — Mascot alive intro
+- Owner video: original mascot moves snake-like. Clarified:
+  first opening the app (intro) only, then settles to normal
+  place, not constantly wandering.
+- Once per session, 3.6s WAAPI snake path across screen,
+  scale/rotate, bot-theme sky glow, pointer-events none
+  (taps never blocked), reduced-motion skip, frame governor
+  cancels on slow phone, settles exactly home.
+- Proof sheet/GIF in nexora_designs/phase374_proof/.
+- ?v=374, routes 250, backup 71, sprite 60, admin 26.
+- Regression 361/361.

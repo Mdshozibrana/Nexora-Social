@@ -6391,3 +6391,8 @@ textarea.pc367-input{min-height:72px;resize:vertical}
 .mv373-k{color:#52708f;font-weight:600}
 .mv373-act{margin-top:14px;background:#0B3C8C;color:#FFF6E9}
 .pc373-phone{margin:6px 0 12px;min-height:44px}
+
+/* Phase 374: mascot intro trail glow, bot theme */
+#mascot-wrap.mascot-intro374{filter:drop-shadow(0 10px 18px rgba(11,60,140,.35))}
+#mascot-wrap.mascot-intro374 #mascot-btn{background:#7FC8F8;box-shadow:0 0 0 3px #FFF6E9,0 10px 24px rgba(11,60,140,.4)}
+@media (prefers-reduced-motion: reduce){#mascot-wrap.mascot-intro374{filter:none}}

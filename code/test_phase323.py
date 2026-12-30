@@ -41,13 +41,13 @@ assert r.status_code == 200, r.text
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 
 # 1 version pins
-assert HTML.count("?v=373") == 5
+assert HTML.count("?v=374") == 5
 # 1 version pins
-assert HTML.count("?v=373") == 5
+assert HTML.count("?v=374") == 5
 assert ("?v=32" + "1") not in HTML
-assert JS.count("?v=373") == 12, JS.count("?v=373")
-assert 'menu_url.rstrip("/") + "/?v=373"' in BOT
-assert _health_version() == 373
+assert JS.count("?v=374") == 12, JS.count("?v=374")
+assert 'menu_url.rstrip("/") + "/?v=374"' in BOT
+assert _health_version() == 374
 assert len({r.path for r in app.routes}) == 250
 assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000
@@ -118,6 +118,6 @@ for marker in ("mascotInit3D", "glassbar", "loadFeed",
                "composer-post", "totpInline"):
     assert marker in JS, marker
 r = c.get("/health")
-assert r.status_code == 200 and _health_version() == 373
+assert r.status_code == 200 and _health_version() == 374
 print("5. neighbours OK")
 print("PHASE 323 OK")
