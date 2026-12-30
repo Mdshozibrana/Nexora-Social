@@ -8816,3 +8816,6 @@ cards, sky-blue accents, mascot avatar).
 - ?v=373, routes 250, backup 71, sprite 60, admin 26.
 - Regression 360/360 (full run + pin-fix standalone reruns
   after runtime restart).
+- Live verification Phase 373: shell 5x ?v=373, /health 200,
+  commit afc0a801, zip v373. Phone check pending: one-tap
+  phone, Member view preview, act-as start/stop.
