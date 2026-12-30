@@ -2426,7 +2426,7 @@ function vbuUntilText(u) {
 }
 function vbuCard(u) {
   const row = document.createElement("div");
-  row.className = "card admin-row";
+  row.className = "card admin-row vbu-row372";
   row.appendChild(avatarEl(u.first_name, u.telegram_id,
                            false, u.photo_file_id));
   const info = document.createElement("div");
@@ -2504,11 +2504,14 @@ async function applyVbu(action, u, duration) {
   // picked, so a mistap is visible before it lands.
   const durLabel = (VBU_DURATIONS.find(d => d[0] === duration) || [])[1]
     || "30 days";
+  // Phase 372: members found by name may have no @username.
+  const who372 = u.username ? "@" + u.username : u.first_name;
   if (!confirm(action === "grant"
-      ? "Give the blue tick to @" + u.username + " for " + durLabel + "?"
-      : "Remove the blue tick from @" + u.username + "?")) return;
+      ? "Give the blue tick to " + who372 + " for " + durLabel + "?"
+      : "Remove the blue tick from " + who372 + "?")) return;
   try {
-    const body = { username: u.username, action };
+    const body = { telegram_id: u.telegram_id, action };
+    if (u.username) body.username = u.username;
     if (action === "grant") body.duration = duration || "30d";
     const r = await api("/admin/verify-by-username", { method: "POST",
       body: JSON.stringify(body) });
@@ -2517,7 +2520,11 @@ async function applyVbu(action, u, duration) {
                        : "Blue tick removed.")
       : "Already " + (r.is_verified ? "verified." : "not verified.");
     searchVbu(true);
-  } catch (e) { if (st) st.textContent = "Could not change verification."; }
+  } catch (e) {
+    if (st) st.textContent = (e && typeof e.message === "string" &&
+        e.message && !/^API \d+$/.test(e.message))
+      ? e.message : "Could not change verification.";
+  }
 }
 function renderAdminPostRows(box, posts) {
   box.innerHTML = "";

@@ -8771,3 +8771,18 @@ cards, sky-blue accents, mascot avatar).
   200, live Brotli index 16,475 B, app.js 127,344 B,
   style.css 70,648 B, Cache-Control max-age=31536000.
   Startup background thread pre-warms brotli-11 cache.
+
+## Phase 372 — Blue Tick Fix (username-less member + card wrap)
+- Owner screenshot Dec 30 11:14 Dhaka: Admin Give blue tick,
+  Faiza, 30 days -> "Could not change verification", and the
+  name hid under the duration select/button.
+- Root cause: name search (Phase 253) returns members who may
+  have no @username; applyVbu sent username: null and
+  VerifyByUsernameIn required a string, so the grant 422'd.
+- Fix: grant/revoke keyed on the searched card's telegram_id
+  (username optional, old username-only clients still work);
+  confirm text uses the name when there is no @username; the
+  real server error is shown instead of the generic line.
+- Layout: .vbu-row372 flex-wrap, name wraps anywhere, duration
+  select + Give button take their own row on a phone.
+- ?v=372, routes 246, backup 71, sprite 60, admin 25.

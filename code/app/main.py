@@ -13928,7 +13928,11 @@ def admin_user_by_username(username: str,
 
 
 class VerifyByUsernameIn(BaseModel):
-    username: str = Field(max_length=64)
+    # Phase 372: name search (Phase 253) can return members with
+    # no @username; the card's telegram_id is the reliable key.
+    # username stays for old clients.
+    username: str = Field(default="", max_length=64)
+    telegram_id: int | None = None
     action: str = Field(max_length=16)
     # Phase 259: time-limited grant duration (7d/15d/30d/2mo/3mo/
     # 6mo/1y/lifetime). Old clients send nothing and get 30d.
@@ -13948,11 +13952,17 @@ async def admin_verify_by_username(body: VerifyByUsernameIn,
     _enforce_rate("admin_mutation", f"a{admin.telegram_id}")
     if body.action not in ("grant", "revoke"):
         raise HTTPException(400, "Action must be 'grant' or 'revoke'")
-    name = _normalize_username(body.username)
-    if not name:
-        raise HTTPException(400, "Username cannot be empty")
-    u = db.query(models.User).filter(
-        func.lower(models.User.username) == name).first()
+    # Phase 372: prefer the searched card's telegram_id (works
+    # for members without a username); fall back to @username.
+    u = None
+    if body.telegram_id:
+        u = db.get(models.User, body.telegram_id)
+    else:
+        name = _normalize_username(body.username)
+        if not name:
+            raise HTTPException(400, "Username cannot be empty")
+        u = db.query(models.User).filter(
+            func.lower(models.User.username) == name).first()
     if u is None:
         raise HTTPException(404, "No member with that username")
     if u.telegram_id == OFFICIAL_ID:

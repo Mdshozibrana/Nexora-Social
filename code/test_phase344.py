@@ -41,11 +41,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=371") == 5
+assert HTML.count("?v=372") == 5
 assert ("?v=34" + "1") not in HTML
-assert JS.count("?v=371") == 12, JS.count("?v=371")
-assert 'menu_url.rstrip("/") + "/?v=371"' in BOT
-assert _health_version() == 371
+assert JS.count("?v=372") == 12, JS.count("?v=372")
+assert 'menu_url.rstrip("/") + "/?v=372"' in BOT
+assert _health_version() == 372
 assert len({r.path for r in app.routes}) == 246
 assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000, _APP358
@@ -89,7 +89,7 @@ assert "if (cb) cb(file);" in STUDIO  # unreadable: keep original
 # composer Edit button + lazy load + apply path
 for bit in ('ed.className = "attach-edit"',
             "ed.onclick = () => openStudio()",
-            'loadVendor("studio.js?v=371")',
+            'loadVendor("studio.js?v=372")',
             "composerFile = f; composerFiles = [f];",
             "Photo Studio could not load — tap Edit to retry."):
     assert bit in JS, bit
