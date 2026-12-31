@@ -8934,3 +8934,8 @@ cards, sky-blue accents, mascot avatar).
 - Skeleton shimmer reserved space, content fade-in,
   no jump, reduced-motion off, bot theme.
 - ?v=386, routes 254. Regression 373/373.
+
+## Phase 387 — Tab pill glide
+- Tabs/seg active pill sky/navy smooth transition,
+  bottom nav transition, reduced-motion.
+- ?v=387, routes 254. Regression 374/374.

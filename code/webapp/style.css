@@ -6519,3 +6519,18 @@ h1 { font-size: var(--fs-24); } h2 { font-size: var(--fs-20); }
 @keyframes fadein386 { from { opacity: .4; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .skeleton, .skel, .post, .card { animation: none; } }
+
+/* Phase 387 tab pill glide: active pill slides. */
+.tabs, .tabbar, .seg { position: relative; }
+.tabs button, .tabbar button, .seg button {
+  transition: color .25s ease, background .3s ease,
+    transform .25s ease; border-radius: 999px; }
+.tabs button.active, .tabbar button.active,
+.seg button.active { background: #7FC8F8;
+  color: #0B3C8C; transform: translateY(-1px); }
+#bottom-nav button { transition: color .25s ease,
+  background .3s ease, transform .25s ease;
+  border-radius: 999px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs button, #bottom-nav button { transition: none; } }
