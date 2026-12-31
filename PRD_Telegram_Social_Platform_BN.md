@@ -8923,3 +8923,9 @@ cards, sky-blue accents, mascot avatar).
   headings 16.5px/800, items 14px balanced.
   Proof nexora_designs/phase384_proof/sidebar_phone.png
 - ?v=384, routes 254. Regression 371/371.
+
+## Phase 385 — Search expand
+- Search bar smooth focus expand ring, hero icon press,
+  filter/recent chip style, bot theme, reduced-motion.
+  (Sentry removed from queue by owner.)
+- ?v=385, routes 254. Regression 372/372.

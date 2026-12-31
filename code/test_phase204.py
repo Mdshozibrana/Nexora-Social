@@ -114,11 +114,11 @@ assert len(paths) == 254, len(paths)
 for want in ("/me/portfolio/cover/upload", "/me/portfolio/items/upload"):
     assert want in paths, want
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
-assert HTML.count("?v=384") == 5, HTML.count("?v=384")
+assert HTML.count("?v=385") == 5, HTML.count("?v=385")
 assert "?v=20" + "5" not in HTML
-assert "app.js?v=384" in HTML and "games.js?v=384" in HTML
+assert "app.js?v=385" in HTML and "games.js?v=385" in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=384" in BOT and "/?v=20" + "3" not in BOT
+assert "/?v=385" in BOT and "/?v=20" + "3" not in BOT
 print("1. routes + version OK")
 
 # --- 2. Portfolio cover upload: fresh from the gallery. ---------

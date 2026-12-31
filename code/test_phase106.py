@@ -42,9 +42,9 @@ with TestClient(app) as c:
     print("hero inset + Phase 105 markers OK")
 
     html = c.get("/webapp/").text
-    for asset in ("style.css?v=384", "app.js?v=384", "games.js?v=384"):
+    for asset in ("style.css?v=385", "app.js?v=385", "games.js?v=385"):
         assert asset in html, asset
-    print("asset version ?v=384 OK")
+    print("asset version ?v=385 OK")
 
     js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
     assert "hero.append(headWrap, bio, stats)" in js

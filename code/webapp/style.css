@@ -6490,3 +6490,19 @@ h1 { font-size: var(--fs-24); } h2 { font-size: var(--fs-20); }
   font-weight: 800 !important; }
 #glassbar .gb-group378 .gb-item,
 #glassbar .gb-group378 .gb-label { font-size: 14px !important; }
+
+/* Phase 385 search expand: icon -> full bar smooth,
+   filters/recent chips, bot theme. */
+.searchbar { transition: all .3s ease; }
+.searchbar:focus-within { box-shadow:
+  0 0 0 2px #7FC8F8, 0 8px 24px rgba(11,60,140,.12);
+  border-color: #7FC8F8; }
+#search-input { transition: flex .3s ease; }
+#hero-search { transition: transform .25s ease; }
+#hero-search:active { transform: scale(1.12); }
+.search-chip385 { display: inline-block; margin: 4px;
+  padding: 6px 12px; border-radius: 999px;
+  background: #FFF6E9; color: #0B3C8C;
+  border: 1px solid #7FC8F8; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) {
+  .searchbar, #search-input { transition: none; } }
