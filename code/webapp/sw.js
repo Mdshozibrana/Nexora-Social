@@ -2,9 +2,9 @@
 // images, stale-while-revalidate, version invalidation,
 // offline shell fallback. NEVER caches API/auth/private
 // media (only /webapp/ static GETs are handled).
-const V = "nexora-v388";
-const SHELL = ["./", "index.html", "app.js?v=388",
-  "style.css?v=388", "og-image.png"];
+const V = "nexora-v389";
+const SHELL = ["./", "index.html", "app.js?v=389",
+  "style.css?v=389", "og-image.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))
     .then(() => self.skipWaiting()).catch(() => {}));

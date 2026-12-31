@@ -57,9 +57,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member378")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=388") == 5 and ("?v=37" + "7") not in HTML
-assert JS.count("?v=388") == 18
-assert _health_version() == 388
+assert HTML.count("?v=389") == 5 and ("?v=37" + "7") not in HTML
+assert JS.count("?v=389") == 18
+assert _health_version() == 389
 assert len({r.path for r in app.routes}) == 254
 SB = open(os.path.join(ROOT, "code/webapp/sidebar375.js")).read()
 assert "groupSidebar378" in SB and "nx_sb378_open" in SB

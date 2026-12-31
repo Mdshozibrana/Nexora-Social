@@ -6544,3 +6544,17 @@ h1 { font-size: var(--fs-24); } h2 { font-size: var(--fs-20); }
   transform: scaleX(1.25) scaleY(.9); }
 @media (prefers-reduced-motion: reduce) {
   .switch::after { transition: none; } }
+
+/* Phase 389 button to progress: morph states. */
+.btn, button.primary { transition: all .25s ease;
+  position: relative; overflow: hidden; }
+.btn.busy, button.primary.busy { pointer-events: none;
+  opacity: .75; }
+.btn.busy::after { content: ""; position: absolute;
+  left: 0; bottom: 0; height: 3px; width: 40%;
+  background: #7FC8F8; animation: btnprog389 1s ease infinite; }
+@keyframes btnprog389 { 0%{left:-40%} 100%{left:100%} }
+.btn.done { background: #0B3C8C; color: #FFF6E9; }
+.btn.fail { background: #B3261E; color: #FFF6E9; }
+@media (prefers-reduced-motion: reduce) {
+  .btn.busy::after { animation: none; } }

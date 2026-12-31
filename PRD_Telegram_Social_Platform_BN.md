@@ -8944,3 +8944,8 @@ cards, sky-blue accents, mascot avatar).
 - Switch thumb stretch/squash on press, spring curve,
   reduced-motion.
 - ?v=388, routes 254. Regression 375/375.
+
+## Phase 389 — Button to progress
+- Busy progress bar morph, done navy, fail red,
+  reduced-motion.
+- ?v=389, routes 254. Regression 376/376.

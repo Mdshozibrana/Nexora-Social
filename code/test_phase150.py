@@ -27,7 +27,7 @@ tabs unchanged; JS wiring for all five controls intact;
 Phase 123 (drafts) and Phase 135 (scheduled) behaviour
 still works end to end; backup still 42 tables and the route
 count unchanged (no schema change, no new endpoints);
-?v=388 x9, no old-version literals.
+?v=389 x9, no old-version literals.
 """
 import hashlib, hmac, json, os, re, time, urllib.parse
 from datetime import datetime, timedelta
@@ -173,10 +173,10 @@ for tid, tlabel in (("tab-explore", "Explore"),
     assert f'id="{tid}"' in HTML, tid
     assert tlabel in HTML, tlabel
 # Asset version + menu URL.
-assert HTML.count("?v=388") == 5, HTML.count("?v=388")
+assert HTML.count("?v=389") == 5, HTML.count("?v=389")
 assert "?v=14" + "9" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=388"' in BOT
-print("composer HTML OK (5 controls + textarea + tip + tabs + ?v=388)")
+assert 'menu_url.rstrip("/") + "/?v=389"' in BOT
+print("composer HTML OK (5 controls + textarea + tip + tabs + ?v=389)")
 
 # 5. JS wiring for all five controls + Phase 123/135 markers intact.
 for expr in ('$("composer-media").onclick',
