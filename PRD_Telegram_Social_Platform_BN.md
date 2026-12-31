@@ -8915,3 +8915,11 @@ cards, sky-blue accents, mascot avatar).
   inner items 13.5px (owner hierarchy fix). Proof in
   nexora_designs/phase383_proof/.
 - ?v=383, routes 254. Regression 370/370.
+
+## Phase 384 — Layered glass + sidebar card fix
+- Glass blur only bottom-nav/sidebar/topbar/sheet-head,
+  content cards no glass, bot theme, legible.
+- Owner fix: sidebar card narrower 248px/72vw,
+  headings 16.5px/800, items 14px balanced.
+  Proof nexora_designs/phase384_proof/sidebar_phone.png
+- ?v=384, routes 254. Regression 371/371.

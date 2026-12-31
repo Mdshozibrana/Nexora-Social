@@ -6467,3 +6467,26 @@ h1 { font-size: var(--fs-24); } h2 { font-size: var(--fs-20); }
 .gb-group-head378 { font-size: 16px !important;
   font-weight: 800 !important; letter-spacing: .04em; }
 .gb-group378 .gb-item { font-size: 13.5px; }
+
+/* Phase 384 layered glass: controls/nav only, never
+   content cards, no glass-on-glass, legible bot theme. */
+#bottom-nav, #glassbar, .topbar, .sheet-head {
+  background: rgba(255,246,233,.72);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid rgba(127,200,248,.45);
+  box-shadow: 0 8px 28px rgba(11,60,140,.12); }
+.card { backdrop-filter: none; }
+
+/* Owner fix: sidebar headings visibly larger. */
+#glassbar .gb-group-head378 { font-size: 19px !important;
+  font-weight: 800 !important; }
+#glassbar .gb-group378 .gb-item,
+#glassbar .gb-group378 .gb-label { font-size: 13px !important; }
+
+/* Owner fix: narrower sidebar card, balanced text. */
+#glassbar.open { width: min(248px, 72vw) !important; }
+#glassbar .gb-group-head378 { font-size: 16.5px !important;
+  font-weight: 800 !important; }
+#glassbar .gb-group378 .gb-item,
+#glassbar .gb-group378 .gb-label { font-size: 14px !important; }

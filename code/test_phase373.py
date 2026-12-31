@@ -55,10 +55,10 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
 ADMINJS = open(os.path.join(ROOT, "code/webapp/admin.js")).read()
-assert HTML.count("?v=383") == 5
+assert HTML.count("?v=384") == 5
 assert ("?v=37" + "2") not in HTML
-assert JS.count("?v=383") == 18, JS.count("?v=383")
-assert _health_version() == 383
+assert JS.count("?v=384") == 18, JS.count("?v=384")
+assert _health_version() == 384
 assert len({r.path for r in app.routes}) == 254
 assert len(_BACKUP_TABLES) == 71
 assert HTML.count('<symbol id="ic-') == 60

@@ -55,11 +55,11 @@ assert r.status_code == 200, r.text
 
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
 # 1 version pins
-assert HTML.count("?v=383") == 5
+assert HTML.count("?v=384") == 5
 assert ("?v=37" + "0") not in HTML
-assert JS.count("?v=383") == 18, JS.count("?v=383")
-assert 'menu_url.rstrip("/") + "/?v=383"' in BOT
-assert _health_version() == 383
+assert JS.count("?v=384") == 18, JS.count("?v=384")
+assert 'menu_url.rstrip("/") + "/?v=384"' in BOT
+assert _health_version() == 384
 assert len({r.path for r in app.routes}) == 254
 assert len(_BACKUP_TABLES) == 71
 assert HTML.count('<symbol id="ic-') == 60
@@ -69,7 +69,7 @@ print("1. version/routes/backup/sprite/admin OK")
 # 2 speed changes, layout/resolution untouched
 assert "_warm_gz_cache371" in MAIN and "quality=11" in MAIN and "max-age=31536000, immutable" in MAIN
 assert 'rel="preconnect" href="https://telegram.org"' in HTML
-r = c.get("/webapp/app.js?v=383", headers={"Accept-Encoding": "br"})
+r = c.get("/webapp/app.js?v=384", headers={"Accept-Encoding": "br"})
 assert r.status_code == 200 and r.headers.get("content-encoding") == "br"
 assert "max-age=31536000" in r.headers.get("cache-control", "")
 import brotli as _br

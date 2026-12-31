@@ -41,11 +41,11 @@ assert r.status_code == 200, r.text
 CSS = open(os.path.join(ROOT, "code/webapp/style.css")).read()
 
 # 1 version pins
-assert HTML.count("?v=383") == 5
+assert HTML.count("?v=384") == 5
 assert ("?v=32" + "0") not in HTML
-assert JS.count("?v=383") == 18, JS.count("?v=383")
-assert 'menu_url.rstrip("/") + "/?v=383"' in BOT
-assert _health_version() == 383
+assert JS.count("?v=384") == 18, JS.count("?v=384")
+assert 'menu_url.rstrip("/") + "/?v=384"' in BOT
+assert _health_version() == 384
 assert len({r.path for r in app.routes}) == 254
 assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000
@@ -98,6 +98,6 @@ for marker in ("mascotInit3D", "glassbar", "openGamesLazy",
                "loadChallenge90"):
     assert marker in JS, marker
 r = c.get("/health")
-assert r.status_code == 200 and _health_version() == 383
+assert r.status_code == 200 and _health_version() == 384
 print("4. neighbours OK")
 print("PHASE 322 OK")
