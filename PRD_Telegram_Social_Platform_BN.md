@@ -8908,3 +8908,10 @@ cards, sky-blue accents, mascot avatar).
 - Spacing tokens 4/8/12/16/24/32/40/48, applied to
   view padding and section titles, no visual break.
 - ?v=382, routes 254. Regression 369/369.
+
+## Phase 383 — Type scale + sidebar headings
+- Modular type tokens 12/14/16/20/24/32, body 16/1.45.
+- Sidebar group headings Main/Library/Account 16px/800,
+  inner items 13.5px (owner hierarchy fix). Proof in
+  nexora_designs/phase383_proof/.
+- ?v=383, routes 254. Regression 370/370.

@@ -6457,3 +6457,13 @@ h1, h2, .view-title, .sec-title { color: var(--h381-title);
   --sp-40: 40px; --sp-48: 48px; }
 .view { padding-left: var(--sp-16); padding-right: var(--sp-16); }
 .sec-title { margin-top: var(--sp-24); margin-bottom: var(--sp-8); }
+
+/* Phase 383 type scale + sidebar heading hierarchy.
+   Headings larger/bolder than inner items (owner fix). */
+:root { --fs-12: 12px; --fs-14: 14px; --fs-16: 16px;
+  --fs-20: 20px; --fs-24: 24px; --fs-32: 32px; }
+body { font-size: var(--fs-16); line-height: 1.45; }
+h1 { font-size: var(--fs-24); } h2 { font-size: var(--fs-20); }
+.gb-group-head378 { font-size: 16px !important;
+  font-weight: 800 !important; letter-spacing: .04em; }
+.gb-group378 .gb-item { font-size: 13.5px; }

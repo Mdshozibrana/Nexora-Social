@@ -24,18 +24,18 @@ BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 c = TestClient(app)
 
 # 1 version pins
-assert HTML.count("?v=382") == 5
+assert HTML.count("?v=383") == 5
 assert ("?v=31" + "2") not in HTML
-assert JS.count("?v=382") == 18, JS.count("?v=382")
-assert 'menu_url.rstrip("/") + "/?v=382"' in BOT
-assert _health_version() == 382
+assert JS.count("?v=383") == 18, JS.count("?v=383")
+assert 'menu_url.rstrip("/") + "/?v=383"' in BOT
+assert _health_version() == 383
 
 # 1 version pins
-assert HTML.count("?v=382") == 5
+assert HTML.count("?v=383") == 5
 assert ("?v=31" + "3") not in HTML
-assert JS.count("?v=382") == 18, JS.count("?v=382")
-assert 'menu_url.rstrip("/") + "/?v=382"' in BOT
-assert _health_version() == 382
+assert JS.count("?v=383") == 18, JS.count("?v=383")
+assert 'menu_url.rstrip("/") + "/?v=383"' in BOT
+assert _health_version() == 383
 assert len({r.path for r in app.routes}) == 254
 assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000
