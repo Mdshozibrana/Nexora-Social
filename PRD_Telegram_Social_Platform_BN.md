@@ -8897,3 +8897,9 @@ cards, sky-blue accents, mascot avatar).
   works over all themes. CSS transform only (governor:
   no JS, compositor animation).
 - ?v=380, routes 254. Regression 367/367.
+
+## Phase 381 — Visual hierarchy
+- Research-based focal order: navy 800 headings,
+  readable body, muted meta, bot theme, no layout
+  change. Proof nexora_designs/phase381_proof/.
+- ?v=381, routes 254. Regression 368/368.

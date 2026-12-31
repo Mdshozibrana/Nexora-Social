@@ -6443,3 +6443,10 @@ body::before { content: ""; position: fixed; inset: -20%;
   to { transform: translate(2%,2%) scale(1.06); } }
 @media (prefers-reduced-motion: reduce) {
   body::before { animation: none; } }
+
+/* Phase 381 visual hierarchy: focal order, contrast.
+   Headings navy/800, body readable, meta muted. */
+:root { --h381-title: #0B3C8C; --h381-meta: #5B7A99; }
+h1, h2, .view-title, .sec-title { color: var(--h381-title);
+  font-weight: 800; letter-spacing: -.01em; }
+.post-meta, .meta, .sub, .hint { color: var(--h381-meta); }

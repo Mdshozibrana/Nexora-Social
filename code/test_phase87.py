@@ -26,5 +26,5 @@ assert "museum" not in CSS.lower()
 # Design gallery (the Museum's picture source) still works.
 assert "loadDesigns" in JS and "design-grid" in HTML
 assert "openDesignSheet" in JS
-assert "app.js?v=380" in HTML and "style.css?v=380" in HTML
+assert "app.js?v=381" in HTML and "style.css?v=381" in HTML
 print("PHASE 87 REMOVAL GUARD OK (Museum zoom/rooms gone)")
