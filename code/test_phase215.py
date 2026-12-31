@@ -130,12 +130,12 @@ print("existing like pop / press scale / switch slide intact")
 assert JS.count("loadVendor") == 19, JS.count("loadVendor")
 assert JS.count("{thumb: true}") == 11, JS.count("{thumb: true}")
 assert "telegram-web-app.js" in HTML
-assert HTML.count("?v=387") == 5, HTML.count("?v=387")
+assert HTML.count("?v=388") == 5, HTML.count("?v=388")
 assert "?v=21" + "4" not in HTML, "shell still on ?v=214"
-print("Phase 214 markers intact; shell on ?v=387 x5")
+print("Phase 214 markers intact; shell on ?v=388 x5")
 
 # --- 8. Live health version + routes --------------------------------
-assert _health_version() == 387, _health_version()
+assert _health_version() == 388, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
 print("/health 200, version 216")

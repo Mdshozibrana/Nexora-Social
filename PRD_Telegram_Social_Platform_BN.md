@@ -8939,3 +8939,8 @@ cards, sky-blue accents, mascot avatar).
 - Tabs/seg active pill sky/navy smooth transition,
   bottom nav transition, reduced-motion.
 - ?v=387, routes 254. Regression 374/374.
+
+## Phase 388 — Toggle squash
+- Switch thumb stretch/squash on press, spring curve,
+  reduced-motion.
+- ?v=388, routes 254. Regression 375/375.

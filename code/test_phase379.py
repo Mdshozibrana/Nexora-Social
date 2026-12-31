@@ -57,15 +57,15 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member379")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=387") == 5 and ("?v=37" + "8") not in HTML
-assert JS.count("?v=387") == 18
-assert _health_version() == 387
+assert HTML.count("?v=388") == 5 and ("?v=37" + "8") not in HTML
+assert JS.count("?v=388") == 18
+assert _health_version() == 388
 assert len({r.path for r in app.routes}) == 254
 SW = open(os.path.join(ROOT, "code/webapp/sw.js")).read()
-assert "nexora-v387" in SW and "caches.delete" in SW
-assert "serviceWorker" in JS and "sw.js?v=387" in JS
+assert "nexora-v388" in SW and "caches.delete" in SW
+assert "serviceWorker" in JS and "sw.js?v=388" in JS
 assert '"/webapp/"' in SW and 'r.method !== "GET"' in SW
 assert "/media" in SW and "/auth" in SW  # excluded
 r = c.get("/webapp/sw.js")
-assert r.status_code == 200 and "nexora-v387" in r.text
+assert r.status_code == 200 and "nexora-v388" in r.text
 print("ALL PHASE 379 TESTS PASS")

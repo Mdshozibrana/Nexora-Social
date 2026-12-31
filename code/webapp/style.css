@@ -6534,3 +6534,13 @@ h1 { font-size: var(--fs-24); } h2 { font-size: var(--fs-20); }
 
 @media (prefers-reduced-motion: reduce) {
   .tabs button, #bottom-nav button { transition: none; } }
+
+/* Phase 388 toggle squash: thumb stretch on press. */
+.switch, input[type="checkbox"].toggle {
+  transition: background .25s ease; }
+.switch::after, .switch .thumb {
+  transition: transform .28s cubic-bezier(.34,1.56,.64,1); }
+.switch:active::after, .switch:active .thumb {
+  transform: scaleX(1.25) scaleY(.9); }
+@media (prefers-reduced-motion: reduce) {
+  .switch::after { transition: none; } }

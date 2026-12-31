@@ -90,17 +90,17 @@ for _id in ("jalilian-gold", "kaysa", "maxwell-gold", "karnabhushanam",
 print("2. CSS: cream sheet, arch cover, visiting templates OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=387") == 5, HTML.count("?v=387")
+assert HTML.count("?v=388") == 5, HTML.count("?v=388")
 assert "?v=21" + "8" not in HTML
-assert "app.js?v=387" in HTML and "games.js?v=387" in HTML
-assert "style.css?v=387" in HTML
-assert 'menu_url.rstrip("/") + "/?v=387"' in BOT
+assert "app.js?v=388" in HTML and "games.js?v=388" in HTML
+assert "style.css?v=388" in HTML
+assert 'menu_url.rstrip("/") + "/?v=388"' in BOT
 assert ("/?v=21" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 254, len(paths)
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
-assert _health_version() == 387, _health_version()
-print("3. version ?v=387, routes 196, backup 55, health 219 OK")
+assert _health_version() == 388, _health_version()
+print("3. version ?v=388, routes 196, backup 55, health 219 OK")
 
 # --- 4. app.js parses + the Node harness proves the card. -------------
 r = subprocess.run(["node", "--check",
@@ -115,7 +115,7 @@ h = subprocess.run(["node",
 print(h.stdout)
 assert h.returncode == 0, h.stdout + h.stderr
 # Negative control: the harness must FAIL on the pre-219 files
-# (pinned to baf324f, ?v=387) — the checks are discriminating.
+# (pinned to baf324f, ?v=388) — the checks are discriminating.
 tmp = tempfile.mkdtemp()
 for _name, _ref in (("app.js", "code/webapp/app.js"),
                     ("style.css", "code/webapp/style.css")):
