@@ -6506,3 +6506,16 @@ h1 { font-size: var(--fs-24); } h2 { font-size: var(--fs-20); }
   border: 1px solid #7FC8F8; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) {
   .searchbar, #search-input { transition: none; } }
+
+/* Phase 386 skeleton handoff: fade to real content,
+   reserved space, no jump. */
+.skeleton, .skel { min-height: 72px; border-radius: 16px;
+  background: linear-gradient(100deg,#FFF6E9 40%,
+    rgba(127,200,248,.35) 50%,#FFF6E9 60%);
+  background-size: 200% 100%;
+  animation: skel386 1.2s ease infinite; }
+@keyframes skel386 { to { background-position: -200% 0; } }
+.post, .card { animation: fadein386 .25s ease; }
+@keyframes fadein386 { from { opacity: .4; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton, .skel, .post, .card { animation: none; } }

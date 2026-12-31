@@ -8929,3 +8929,8 @@ cards, sky-blue accents, mascot avatar).
   filter/recent chip style, bot theme, reduced-motion.
   (Sentry removed from queue by owner.)
 - ?v=385, routes 254. Regression 372/372.
+
+## Phase 386 — Skeleton handoff
+- Skeleton shimmer reserved space, content fade-in,
+  no jump, reduced-motion off, bot theme.
+- ?v=386, routes 254. Regression 373/373.
