@@ -57,16 +57,16 @@ USER = H(778, "Member", "member375")
 for hdrs in (ADMIN, USER):
     r = c.post("/auth", headers=hdrs, json={"initData": hdrs["X-Init-Data"]})
     assert r.status_code == 200, r.text
-assert HTML.count("?v=379") == 5 and ("?v=37" + "4") not in HTML
-assert JS.count("?v=379") == 18
-assert _health_version() == 379
+assert HTML.count("?v=380") == 5 and ("?v=37" + "4") not in HTML
+assert JS.count("?v=380") == 18
+assert _health_version() == 380
 assert len({r.path for r in app.routes}) == 254
 assert HTML.count('h3 class="admin-sec"') == 27
 assert "cp-sec-sidebarbuilder" in HTML and "gb-custom375" in HTML
 SB=open(os.path.join(ROOT,"code/webapp/sidebar375.js")).read()
 for m in ["loadSidebar375","sb375-group","nx_sb375_open","aria-expanded"]:
     assert m in SB, m
-assert "sidebar375.js?v=379" in JS
+assert "sidebar375.js?v=380" in JS
 ADM = open(os.path.join(ROOT,"code/webapp/admin.js")).read()
 assert "loadSidebarBuilder375" in ADM
 # save grouped + plain, disabled hidden from users

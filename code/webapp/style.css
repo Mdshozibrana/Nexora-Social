@@ -6425,3 +6425,21 @@ textarea.pc367-input{min-height:72px;resize:vertical}
   transition: max-height .35s ease; }
 @media (prefers-reduced-motion: reduce) {
   .gb-group378, .gb-chev378 { transition: none; } }
+
+/* Phase 380 ambient light: soft moving bot-theme glow
+   behind app, subtle, readable, all themes. */
+body::before { content: ""; position: fixed; inset: -20%;
+  z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(38% 30% at 18% 12%,
+      rgba(127,200,248,.20), transparent 70%),
+    radial-gradient(34% 28% at 85% 78%,
+      rgba(255,246,233,.55), transparent 70%),
+    radial-gradient(26% 22% at 70% 18%,
+      rgba(11,60,140,.08), transparent 70%);
+  animation: ambient380 26s ease-in-out infinite alternate; }
+@keyframes ambient380 {
+  from { transform: translate(-2%,-1%) scale(1); }
+  to { transform: translate(2%,2%) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; } }

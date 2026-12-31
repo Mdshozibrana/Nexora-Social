@@ -8889,3 +8889,11 @@ cards, sky-blue accents, mascot avatar).
 - Shell measured: app.js 588K, style.css 392K,
   index.html 84K (repeat loads served from cache).
 - ?v=379, routes 254. Regression 366/366.
+
+## Phase 380 — Ambient Light background
+- Soft moving bot-theme glow (sky/cream/navy radial)
+  behind app, 26s slow drift, pointer-events none,
+  reduced-motion off, subtle alpha so text readable,
+  works over all themes. CSS transform only (governor:
+  no JS, compositor animation).
+- ?v=380, routes 254. Regression 367/367.
