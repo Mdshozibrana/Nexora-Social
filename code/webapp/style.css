@@ -6558,3 +6558,10 @@ h1 { font-size: var(--fs-24); } h2 { font-size: var(--fs-20); }
 .btn.fail { background: #B3261E; color: #FFF6E9; }
 @media (prefers-reduced-motion: reduce) {
   .btn.busy::after { animation: none; } }
+
+/* Phase 390 velocity tilt: subtle card tilt var. */
+.post, .card { transform: perspective(900px)
+  rotateX(var(--tilt390, 0deg));
+  transition: transform .18s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .post, .card { transform: none; transition: none; } }

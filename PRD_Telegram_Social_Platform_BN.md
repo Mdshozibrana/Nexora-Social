@@ -8949,3 +8949,8 @@ cards, sky-blue accents, mascot avatar).
 - Busy progress bar morph, done navy, fail red,
   reduced-motion.
 - ?v=389, routes 254. Regression 376/376.
+
+## Phase 390 — Velocity tilt
+- Subtle perspective tilt var on cards, governor/
+  reduced-motion off.
+- ?v=390, routes 254. Regression 377/377.

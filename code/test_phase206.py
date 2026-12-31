@@ -247,17 +247,17 @@ for _src in (MAIN, SERVICES):
 print("3. API returns post_id; record() post_id inventory clean OK")
 
 # --- 4. Version pins + routes + backup + health. -----------------------
-assert HTML.count("?v=389") == 5, HTML.count("?v=389")
+assert HTML.count("?v=390") == 5, HTML.count("?v=390")
 assert "?v=20" + "7" not in HTML
-assert "app.js?v=389" in HTML and "games.js?v=389" in HTML
-assert "style.css?v=389" in HTML
-assert 'menu_url.rstrip("/") + "/?v=389"' in BOT
+assert "app.js?v=390" in HTML and "games.js?v=390" in HTML
+assert "style.css?v=390" in HTML
+assert 'menu_url.rstrip("/") + "/?v=390"' in BOT
 assert ("/?v=20" + "7") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 254, len(paths)
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
-assert _health_version() == 389, _health_version()
-print("4. version ?v=389, routes 191, backup 55, health 206 OK")
+assert _health_version() == 390, _health_version()
+print("4. version ?v=390, routes 191, backup 55, health 206 OK")
 
 # --- 5. app.js still parses + the Node harness proves the tap routing. -
 r = subprocess.run(["node", "--check",
