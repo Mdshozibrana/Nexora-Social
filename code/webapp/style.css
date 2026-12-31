@@ -6450,3 +6450,10 @@ body::before { content: ""; position: fixed; inset: -20%;
 h1, h2, .view-title, .sec-title { color: var(--h381-title);
   font-weight: 800; letter-spacing: -.01em; }
 .post-meta, .meta, .sub, .hint { color: var(--h381-meta); }
+
+/* Phase 382 8-point grid spacing tokens (4 half-step) */
+:root { --sp-4: 4px; --sp-8: 8px; --sp-12: 12px;
+  --sp-16: 16px; --sp-24: 24px; --sp-32: 32px;
+  --sp-40: 40px; --sp-48: 48px; }
+.view { padding-left: var(--sp-16); padding-right: var(--sp-16); }
+.sec-title { margin-top: var(--sp-24); margin-bottom: var(--sp-8); }

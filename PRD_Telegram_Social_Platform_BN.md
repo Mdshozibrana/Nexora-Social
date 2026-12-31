@@ -8903,3 +8903,8 @@ cards, sky-blue accents, mascot avatar).
   readable body, muted meta, bot theme, no layout
   change. Proof nexora_designs/phase381_proof/.
 - ?v=381, routes 254. Regression 368/368.
+
+## Phase 382 — 8-point grid
+- Spacing tokens 4/8/12/16/24/32/40/48, applied to
+  view padding and section titles, no visual break.
+- ?v=382, routes 254. Regression 369/369.
