@@ -8954,3 +8954,8 @@ cards, sky-blue accents, mascot avatar).
 - Subtle perspective tilt var on cards, governor/
   reduced-motion off.
 - ?v=390, routes 254. Regression 377/377.
+
+## Phase 391 — Hold to confirm
+- Dangerous action press-hold progress bar, cancel
+  on release.
+- ?v=391, routes 254. Regression 378/378.

@@ -75,27 +75,27 @@ CAROL = H(703, "Carol", "carol309")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=390") == 5, HTML.count("?v=390")
+assert HTML.count("?v=391") == 5, HTML.count("?v=391")
 assert ("?v=31" + "0") not in HTML
-assert JS.count("?v=390") == 18, JS.count("?v=390")
+assert JS.count("?v=391") == 18, JS.count("?v=391")
 assert ("?v=31" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=390"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=391"' in BOT
 assert ("/?v=31" + "0") not in BOT
-assert _health_version() == 390, _health_version()
+assert _health_version() == 391, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 254, len(paths)
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
-print("1. version ?v=390, routes 236, backup 69, health 357 OK")
+print("1. version ?v=391, routes 236, backup 69, health 357 OK")
 
 # --- 2. Mascot restore wiring ---------------------------------------------
 assert '<script src="games.js' not in HTML
 assert '<script src="vendor/three' not in HTML
 for marker in ("function ensureThree()",
-               'loadVendor("vendor/three/three.min.js?v=390")',
-               'loadVendor("games.js?v=390")',
+               'loadVendor("vendor/three/three.min.js?v=391")',
+               'loadVendor("games.js?v=391")',
                "await ensureThree();",
                "requestIdleCallback(() => { ensureThree(); }, { timeout: 800 })",
                "idle-preload Games assets",
@@ -144,7 +144,7 @@ print("4b. node harness fails on pre-309 files OK")
 
 # --- 5. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=390") == 5
+assert html.count("?v=391") == 5
 assert '<script src="games.js' not in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 assert "ensureThree" in served_js and "gbClampY" in served_js

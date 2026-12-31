@@ -83,20 +83,20 @@ ALICE = H(701, "Alice", "alice304")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=390") == 5, HTML.count("?v=390")
+assert HTML.count("?v=391") == 5, HTML.count("?v=391")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=390") == 18, JS.count("?v=390")
+assert JS.count("?v=391") == 18, JS.count("?v=391")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=390"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=391"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert _health_version() == 390, _health_version()
+assert _health_version() == 391, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 254, len(paths)
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
-print("1. version ?v=390, routes 236, backup 69, health 357 OK")
+print("1. version ?v=391, routes 236, backup 69, health 357 OK")
 
 # --- 2. Shared drive audio + both games wired -----------------------------
 for marker in ("Phase 304: smooth sound", "const DRIVE_TRACKS = [",
@@ -161,7 +161,7 @@ print("4b. node harness fails on pre-304 files OK")
 
 # --- 5. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=390") == 5
+assert html.count("?v=391") == 5
 served_games = c.get("/webapp/games.js").text
 assert "Phase 304: smooth sound" in served_games
 assert "Chill Drive" in served_games

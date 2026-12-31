@@ -6565,3 +6565,11 @@ h1 { font-size: var(--fs-24); } h2 { font-size: var(--fs-20); }
   transition: transform .18s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .post, .card { transform: none; transition: none; } }
+
+/* Phase 391 hold to confirm: press-hold ring. */
+.hold-confirm { position: relative; overflow: hidden; }
+.hold-confirm::after { content: ""; position: absolute;
+  left: 0; bottom: 0; height: 4px; width: 0;
+  background: #B3261E; transition: width 1.2s linear; }
+.hold-confirm.holding::after { width: 100%; }
+.hold-confirm:not(.holding)::after { transition: width .15s; }
