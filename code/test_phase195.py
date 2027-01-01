@@ -450,15 +450,15 @@ with TestClient(app) as c:
 
     # 3. Static: 5 games, Nexa + mascot know the 4 kept, no points.
     games_js = open(os.path.join(ROOT, "webapp/games.js")).read()
-    assert games_js.count("registerGame({") == 6, games_js.count("registerGame({")
+    assert games_js.count("registerGame({") == 7, games_js.count("registerGame({")
     js = open(os.path.join(ROOT, "webapp/app.js")).read() + open(os.path.join(ROOT, "webapp/admin.js")).read()
-    assert "6 games are built in" in js, "mascot tip must say 5 games"
+    assert "7 games are built in" in js, "mascot tip must say 5 games"
     assert '"12 games"' not in js, "old 12-games tip must be gone"
     assert '"14 games"' not in js, "old 14-games tip must be gone"
     main_py = open(os.path.join(ROOT, "app/main.py")).read()
-    assert "6 games" in main_py and "Forest Drive" in main_py, \
+    assert "7 games" in main_py and "Forest Drive" in main_py, \
         "Nexa must know 5 games incl. Forest Drive"
-    assert "The Games page has 6 games" in main_py, "Nexa answer must say 5 games"
+    assert "The Games page has 7 games" in main_py, "Nexa answer must say 5 games"
     assert "১৩টা গেম" not in main_py, "old ১৩টা Nexa text must be gone"
     assert "১৪টা গেম" not in main_py, "old ১৪টা Nexa text must be gone"
     assert '"12 games"' not in main_py, "old 12-games Nexa text must be gone"
@@ -467,10 +467,10 @@ with TestClient(app) as c:
 
     # 4. Served assets: version + markers + neighbours.
     html = c.get("/webapp/").text
-    assert html.count("?v=398") == 5, html.count("?v=398")
+    assert html.count("?v=399") == 5, html.count("?v=399")
     assert "?v=19" + "4" not in html
-    assert "app.js?v=398" in html and "style.css?v=398" in html
-    assert "games.js?v=398" in html and "three.min.js?v=398" in html
+    assert "app.js?v=399" in html and "style.css?v=399" in html
+    assert "games.js?v=399" in html and "three.min.js?v=399" in html
     served_games = c.get("/webapp/games.js").text
     for marker in ("forest-drive", "Forest Drive", "fd-map", "fd-speed",
                    "drawMinimap", "roadDist", "nx_forestdrive_best",
@@ -480,7 +480,7 @@ with TestClient(app) as c:
     assert "from \"react\"" not in served_games, "no React in served games.js"
     assert "framer-motion" not in served_games, "no framer-motion in served games.js"
     served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-    assert "6 games are built in" in served_js
+    assert "7 games are built in" in served_js
     css = c.get("/webapp/style.css").text
     for marker in (".fd-wrap", ".fd-canvas", ".fd-panel", ".fd-map",
                    ".fd-speed", ".fd-touch", ".fd-btn", ".fd-gas",
@@ -489,12 +489,12 @@ with TestClient(app) as c:
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 257, len(paths)
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 398, h
+    assert h["version"] == 399, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 73, len(r.json()["tables"])
     bot_src = open(os.path.join(ROOT, "app/bot.py")).read()
-    assert 'menu_url.rstrip("/") + "/?v=398"' in bot_src
-    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=398)")
+    assert 'menu_url.rstrip("/") + "/?v=399"' in bot_src
+    print("neighbours + version + routes OK (184 routes, 52 tables, ?v=399)")
 
 print("PHASE 195 OK")

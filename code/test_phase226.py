@@ -114,7 +114,7 @@ assert ".game-card .g-icon svg { width: 44px; height: 44px;" in CSS
 # golds and the plane game its score texture gold.
 assert "0xFDE68A" in GAMES, "Runner Rush cloud gold lost"
 assert '"#FDE68A"' in GAMES, "plane score texture gold lost"
-assert GAMES.count("registerGame({") == 6, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 7, GAMES.count("registerGame({")
 # The Phase 37 lamp is untouched (its own dark overlay).
 assert "#games-dark { position: absolute; inset: 0; z-index: 6;" in CSS
 assert "background: #0a0612;" in CSS
@@ -163,21 +163,21 @@ DESIGNS = os.path.expanduser("~/workspace/nexora_designs")
 with TestClient(app) as c:
     # --- version pins + routes + backup + health + sprite ---
     html = c.get("/webapp/").text
-    assert html.count("?v=398") == 5, html.count("?v=398")
+    assert html.count("?v=399") == 5, html.count("?v=399")
     assert ("?v=22" + "5") not in html
-    assert "app.js?v=398" in html and "games.js?v=398" in html
-    assert "style.css?v=398" in html
+    assert "app.js?v=399" in html and "games.js?v=399" in html
+    assert "style.css?v=399" in html
     js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text
-    assert js.count("?v=398") == 19, js.count("?v=398")
+    assert js.count("?v=399") == 19, js.count("?v=399")
     assert ("?v=22" + "5") not in js
     BOT = open("app/bot.py").read()
-    assert 'menu_url.rstrip("/") + "/?v=398"' in BOT
+    assert 'menu_url.rstrip("/") + "/?v=399"' in BOT
     assert ("/?v=22" + "5") not in BOT
     assert html.count('<symbol id="ic-') == 60, html.count('<symbol id="ic-')
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 257, len(paths)
     assert len(main_mod._BACKUP_TABLES) == 73, len(main_mod._BACKUP_TABLES)
-    assert main_mod._health_version() == 398, main_mod._health_version()
+    assert main_mod._health_version() == 399, main_mod._health_version()
     print("version pins + routes + backup + health + sprite OK")
 
     # --- app.js parses + the Node harness proves the theme ---

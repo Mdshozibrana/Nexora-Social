@@ -17018,9 +17018,9 @@ _NEXA_SYSTEM = (
     "forgotten PIN is cleared after a fresh Telegram sign-in "
     "check. "
     "GAMES: open the Games page and pull the lamp cord to "
-    "light the room, then play 6 games — Archery, "
+    "light the room, then play 7 games — Archery, "
     "Forest Drive, Runner Rush, Island Plane Landing, "
-    "Highway Drive and Nexora Hole (drag the hungry hole, "
+    "Highway Drive, Nexora Hole and BOTIXA (arena fighting, "
     "swallow the city and grow biggest in 90 seconds) "
     "(Highway Drive is Future EV 2040: white holographic "
     "cockpit, solar canopy highway, pod traffic) "
@@ -17130,9 +17130,9 @@ def _nexa_fallback(text):
                 "Tap Forgot PIN on the lock screen and your Telegram "
                 "identity clears it.")
     if has("game", "গেম", "খেল"):
-        return ("The Games page has 6 games — Archery, Forest Drive, "
+        return ("The Games page has 7 games — Archery, Forest Drive, "
                 "Runner Rush, Island Plane Landing, Highway Drive "
-                "and Nexora Hole! "
+                "Nexora Hole and BOTIXA! "
                 "Pull the lamp "
                 "cord to light the room first.")
     if has("suggest", "who to follow", "কাকে ফলো", "সাজেস্ট",

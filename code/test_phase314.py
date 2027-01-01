@@ -24,18 +24,18 @@ BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 c = TestClient(app)
 
 # 1 version pins
-assert HTML.count("?v=398") == 5
+assert HTML.count("?v=399") == 5
 assert ("?v=31" + "2") not in HTML
-assert JS.count("?v=398") == 19, JS.count("?v=398")
-assert 'menu_url.rstrip("/") + "/?v=398"' in BOT
-assert _health_version() == 398
+assert JS.count("?v=399") == 19, JS.count("?v=399")
+assert 'menu_url.rstrip("/") + "/?v=399"' in BOT
+assert _health_version() == 399
 
 # 1 version pins
-assert HTML.count("?v=398") == 5
+assert HTML.count("?v=399") == 5
 assert ("?v=31" + "3") not in HTML
-assert JS.count("?v=398") == 19, JS.count("?v=398")
-assert 'menu_url.rstrip("/") + "/?v=398"' in BOT
-assert _health_version() == 398
+assert JS.count("?v=399") == 19, JS.count("?v=399")
+assert 'menu_url.rstrip("/") + "/?v=399"' in BOT
+assert _health_version() == 399
 assert len({r.path for r in app.routes}) == 257
 assert len(_BACKUP_TABLES) == 73
 assert _APP358 < 680000
@@ -83,7 +83,7 @@ assert "and Highway Drive" in USERS
 print("4. stale copy OK")
 
 # 5 neighbours + harness + negative control
-assert GAMES.count("registerGame({") == 6
+assert GAMES.count("registerGame({") == 7
 assert "mascotInit3D" in JS and "ensureThree" in JS
 assert "glassbar" in JS
 assert c.get("/health").status_code == 200

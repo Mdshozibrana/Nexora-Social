@@ -6640,3 +6640,26 @@ body { background: var(--c60); color: var(--c10); }
   object-fit:cover; }
 .pv-stack-more398 { margin-left:20px; font-weight:700;
   color:#0B3C8C; }
+
+/* Phase 399 BOTIXA Arena Clash */
+.botixa-wrap{position:relative;flex:1 1 auto;min-height:480px;width:100%;overflow:hidden;border-radius:16px;background:#BFE6FA}
+.botixa-canvas{display:block;width:100%;height:100%;touch-action:none}
+.botixa-hud{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none;z-index:3}
+.botixa-chip{background:rgba(11,60,140,.88);color:#FFF6E9;border:1px solid #7FC8F8;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700}
+.botixa-cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#0B3C8C;font-size:24px;font-weight:900;text-shadow:0 0 6px #FFF6E9;pointer-events:none;z-index:3}
+.botixa-joy{position:absolute;left:18px;bottom:22px;width:112px;height:112px;border-radius:50%;background:rgba(255,246,233,.35);border:2px solid rgba(127,200,248,.9);touch-action:none;z-index:4}
+.botixa-stick{position:absolute;left:31px;top:31px;width:50px;height:50px;border-radius:50%;background:#0B3C8C;border:3px solid #7FC8F8}
+.botixa-fire{position:absolute;right:20px;bottom:30px;width:86px;height:86px;border-radius:50%;background:#E5484D;color:#fff;font-weight:900;font-size:17px;border:4px solid #FFF6E9;z-index:4;touch-action:none}
+.botixa-fire:active{transform:scale(.93)}
+.botixa-swap{position:absolute;right:26px;bottom:128px;min-height:44px;border-radius:999px;background:#FFF6E9;color:#0B3C8C;font-weight:800;border:2px solid #7FC8F8;padding:8px 14px;z-index:4}
+.botixa-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11,60,140,.45);z-index:5}
+.botixa-ov[hidden]{display:none}
+.botixa-card{background:#FFF6E9;color:#0B3C8C;border:3px solid #7FC8F8;border-radius:20px;padding:22px;text-align:center;max-width:300px}
+.botixa-card h3{margin:0 0 8px;font-size:30px;letter-spacing:2px}
+.botixa-small{font-size:13px;opacity:.85}
+.botixa-play{background:#0B3C8C;color:#FFF6E9;border:0;border-radius:999px;padding:13px 30px;font-size:17px;font-weight:900;min-height:48px}
+/* Phase 399 sidebar group head fix: column text, no overlap */
+#glassbar .gb-group-head378{display:flex!important;align-items:center;gap:10px;box-sizing:border-box}
+#glassbar .gb-text399{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
+#glassbar .gb-name399{font-size:14px!important;font-weight:800;white-space:nowrap;color:#0B3C8C}
+#glassbar .gb-group-head378 .gb-sub398{font-size:11px!important;font-weight:600;white-space:nowrap}

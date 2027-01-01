@@ -9002,3 +9002,10 @@ cards, sky-blue accents, mascot avatar).
 - Sidebar soft-card groups (owner-picked design 3): each group its own cream card, navy icon tile, name, "N items hidden", chevron circle; items hidden inside, tap opens/collapses, remembered. Card width unchanged 248px. Bottom-bar pages (Feed/Videos/Design/Games/Tasks/Ranks/Me) no longer repeated in sidebar.
 - Profile views: ONLY viewer part changed — overlapping avatar stack (first 5) + View all; click expands all viewer rows; rest of screen exactly as before.
 - Regression 385/385.
+
+### Phase 399 — BOTIXA Arena Clash + sidebar group fix
+- BOTIXA (owner-approved name/tagline "Drop. Loot. Outlast the zone."): 7th game, quest-path station. Third-person Three.js arena, bot theme cream #FFF6E9 / sky #7FC8F8 / navy #0B3C8C. Enemy Tixa bots hunt in 5 waves (strafe + shoot), loot crates (Rifle/Shotgun/Sniper/health/ammo; Pistol start), shrinking Ring zone with outside damage, cover houses/crates, tracers, FPS governor.
+- Controls: phone touch joystick + FIRE + gun swap + drag look; PC WASD/arrows + mouse drag look + click fire + 1-4 weapons + R reload.
+- Separate points: own wallet `nx_botixa_points` + best `nx_botixa_best`, never merged with other games/main points. Nexa/mascot updated to 7 games.
+- Sidebar urgent fix (owner screenshot): group head restructured tile+column+chevron, then per owner: NO icons in groups, NO "N items hidden" text, normal 14px font. Critical inline styles so stale cached CSS cannot break layout. Proof `nexora_designs/phase399_proof/sidebar_phone_fixed.png` (360px, owner cream theme).
+- Regression 386/386.

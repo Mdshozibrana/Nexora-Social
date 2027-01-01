@@ -133,7 +133,7 @@ assert 'blob.textContent = "💰";' not in JS, "monetization 💰 blob removed b
 assert '["Referral", "link"],' in JS, "monetization check icons moved"  # 233: emoji -> line-icon name
 assert 'composerStatus("Write something first, then save it as a draft");' in JS, \
     "composer draft hint moved (243: emoji dropped, wording kept)"
-assert GAMES.count("registerGame({") == 6, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 7, GAMES.count("registerGame({")
 print("1. Me + sheet icons OK (blood kept, out-of-scope pins hold)")
 
 # --- 3. CSS: the 222 block — solid surfaces, quiet type, radii. --------
@@ -189,19 +189,19 @@ assert "#reel-sheet .sheet-row { padding: 12px 8px; font-size: 15px; }" in CSS, 
 print("2. Phase 222 CSS block OK")
 
 # --- 4. Version pins + routes + backup + health + sprite. --------------
-assert HTML.count("?v=398") == 5, HTML.count("?v=398")
+assert HTML.count("?v=399") == 5, HTML.count("?v=399")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=398" in HTML and "games.js?v=398" in HTML
-assert "style.css?v=398" in HTML
-assert JS.count("?v=398") == 19, JS.count("?v=398")
+assert "app.js?v=399" in HTML and "games.js?v=399" in HTML
+assert "style.css?v=399" in HTML
+assert JS.count("?v=399") == 19, JS.count("?v=399")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=398"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=399"' in BOT
 assert ("/?v=22" + "1") not in BOT
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 257, len(paths)
 assert len(_BACKUP_TABLES) == 73, len(_BACKUP_TABLES)
-assert _health_version() == 398, _health_version()
+assert _health_version() == 399, _health_version()
 print("3. version pins + routes + backup + health + sprite OK")
 
 # --- 5. app.js parses + the Node harness proves the Me screen. ---------

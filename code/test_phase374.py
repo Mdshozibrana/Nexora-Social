@@ -54,10 +54,10 @@ def H(uid, name, username=None, auth_date=None):
 ADMIN = H(777, "Admin", "admin374")
 r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=398") == 5
+assert HTML.count("?v=399") == 5
 assert ("?v=37" + "3") not in HTML
-assert JS.count("?v=398") == 19
-assert _health_version() == 398
+assert JS.count("?v=399") == 19
+assert _health_version() == 399
 assert len({r.path for r in app.routes}) == 257
 assert len(_BACKUP_TABLES) == 73
 assert HTML.count('<symbol id="ic-') == 60

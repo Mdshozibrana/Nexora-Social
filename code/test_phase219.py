@@ -75,7 +75,7 @@ for m in ("renderPortfolioTab", "portfolioDropdownEl",
           'apiFormProgress("/me/portfolio/items/upload", form,',
           "visitingCardEl", "CARD_DESIGNS"):
     assert m in JS, f"Phase 199/204/216 marker lost: {m}"
-assert GAMES.count("registerGame({") == 6, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 7, GAMES.count("registerGame({")
 print("1. client: identity in hero, shade gone, actions intact OK")
 
 # --- 2. CSS: Phase 356 cream sheet + Visiting templates intact. -----
@@ -90,17 +90,17 @@ for _id in ("jalilian-gold", "kaysa", "maxwell-gold", "karnabhushanam",
 print("2. CSS: cream sheet, arch cover, visiting templates OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=398") == 5, HTML.count("?v=398")
+assert HTML.count("?v=399") == 5, HTML.count("?v=399")
 assert "?v=21" + "8" not in HTML
-assert "app.js?v=398" in HTML and "games.js?v=398" in HTML
-assert "style.css?v=398" in HTML
-assert 'menu_url.rstrip("/") + "/?v=398"' in BOT
+assert "app.js?v=399" in HTML and "games.js?v=399" in HTML
+assert "style.css?v=399" in HTML
+assert 'menu_url.rstrip("/") + "/?v=399"' in BOT
 assert ("/?v=21" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 257, len(paths)
 assert len(_BACKUP_TABLES) == 73, len(_BACKUP_TABLES)
-assert _health_version() == 398, _health_version()
-print("3. version ?v=398, routes 196, backup 55, health 219 OK")
+assert _health_version() == 399, _health_version()
+print("3. version ?v=399, routes 196, backup 55, health 219 OK")
 
 # --- 4. app.js parses + the Node harness proves the card. -------------
 r = subprocess.run(["node", "--check",
@@ -115,7 +115,7 @@ h = subprocess.run(["node",
 print(h.stdout)
 assert h.returncode == 0, h.stdout + h.stderr
 # Negative control: the harness must FAIL on the pre-219 files
-# (pinned to baf324f, ?v=398) — the checks are discriminating.
+# (pinned to baf324f, ?v=399) — the checks are discriminating.
 tmp = tempfile.mkdtemp()
 for _name, _ref in (("app.js", "code/webapp/app.js"),
                     ("style.css", "code/webapp/style.css")):

@@ -1,6 +1,7 @@
 // Nexora Social — games (Phase 212 kept four; Phase 301 adds a
-// fifth, Phase 337 a sixth — Archery, Forest Drive, Runner
-// Rush, Island Plane Landing, Highway Drive, Nexora Hole).
+// fifth, Phase 337 a sixth, Phase 399 a seventh — Archery, Forest
+// Drive, Runner Rush, Island Plane Landing, Highway Drive,
+// Nexora Hole, BOTIXA).
 // Pure client-side, no backend. The six games
 // (Snake, Tetris, Breakout, Memory, Pong, Space Invaders,
 // Minesweeper, Flappy, 2048, Pac-Man) were removed in Phase 212.
@@ -7358,6 +7359,7 @@ const GQP_SCENES = {
   "plane-landing": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#BFE3F2"/><circle cx="104" cy="12" r="6" fill="#FFD93D"/><path d="M2 44 Q30 38 60 44 T118 44 L118 62 L2 62 Z" fill="#1E7A46"/><rect x="52" y="40" width="16" height="22" fill="#0C2115"/><line x1="60" y1="44" x2="60" y2="60" stroke="#F9FAFB" stroke-width="1.6" stroke-dasharray="3 3"/><g fill="none" stroke="#F5B942" stroke-width="2"><circle cx="14" cy="18" r="4"/><circle cx="30" cy="12" r="4"/><circle cx="46" cy="16" r="4"/><circle cx="78" cy="14" r="4"/><circle cx="92" cy="20" r="4"/></g><path d="M60 8 l3 6 -3 22 -3-22z" fill="#0D9488"/><path d="M57 20 h6 l1 4 h-8z" fill="#F59E0B"/><path d="M48 26 l12-4 12 4 -12 3z" fill="#0D9488"/><circle cx="60" cy="14" r="2.4" fill="#F8FAFC"/></svg>',
   "highway-drive": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#DFF4FC"/><path d="M14 20 Q60 4 106 20" fill="none" stroke="#0E7490" stroke-width="3.4"/><path d="M22 25 Q60 12 98 25" fill="none" stroke="#22D3EE" stroke-width="2.6"/><path d="M2 62 L44 32 h32 L118 62z" fill="#334155"/><line x1="60" y1="38" x2="60" y2="44" stroke="#22D3EE" stroke-width="2.6"/><line x1="60" y1="50" x2="60" y2="60" stroke="#22D3EE" stroke-width="3.2"/><ellipse cx="60" cy="27" rx="9" ry="6" fill="#F8FAFC"/><ellipse cx="60" cy="25" rx="6" ry="3.6" fill="#164E63"/><path d="M44 54 a16 16 0 1 0 32 0" fill="none" stroke="#F8FAFC" stroke-width="4.4" stroke-linecap="round"/><path d="M46 56 h28" stroke="#F8FAFC" stroke-width="3.4" stroke-linecap="round"/><circle cx="60" cy="56" r="3" fill="#0E7490"/></svg>',
   "nexora-hole": '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#DFF4FC"/><rect x="2" y="40" width="116" height="22" fill="#94A3B8"/><line x1="4" y1="51" x2="116" y2="51" stroke="#F8FAFC" stroke-width="2" stroke-dasharray="7 6"/><rect x="10" y="14" width="14" height="28" fill="#F59E0B"/><rect x="96" y="8" width="14" height="34" fill="#38BDF8"/><ellipse cx="60" cy="46" rx="20" ry="10" fill="#1E1B4B"/><ellipse cx="60" cy="44" rx="20" ry="10" fill="none" stroke="#A855F7" stroke-width="3.4"/><path d="M40 30 l4-9 4 9z" fill="#F97316"/><circle cx="82" cy="32" r="5" fill="#22C55E"/></svg>',
+  botixa: '<svg viewBox="0 0 120 64"><rect x="2" y="2" width="116" height="60" rx="12" fill="#FFF6E9"/><circle cx="60" cy="34" r="24" fill="none" stroke="#7FC8F8" stroke-width="4" stroke-dasharray="9 6"/><rect x="46" y="22" width="28" height="24" rx="8" fill="#0B3C8C"/><path d="M53 28 l14 12 M67 28 l-14 12" stroke="#7FC8F8" stroke-width="4" stroke-linecap="round"/><rect x="10" y="40" width="14" height="14" fill="#0B3C8C"/><rect x="96" y="38" width="14" height="16" fill="#F59E0B"/></svg>',
 };
 // --------------------------------------------------- Phase 337: Nexora Hole --
 // Owner picked HOLE from the future-games mockup (Dec 19): a
@@ -7839,6 +7841,424 @@ registerGame({
     return cleanup;
   }
 });
+
+// ------------------------------------------------ Phase 399: BOTIXA --
+// Owner approved Jan 1: Arena Clash fighting game. Third-person
+// arena, bot enemies hunt in waves, loot weapons, shrinking
+// zone ("the Ring"). Phone: touch joystick + FIRE. PC: WASD +
+// mouse drag look + click fire. Bot theme cream/sky/navy.
+// Own points wallet (nx_botixa_points), separate from all games.
+const BOTIXA_WEAPONS = {
+  pistol:  { name: "Pistol",  dmg: 18, rate: 320, range: 55, pellets: 1, spread: 0.012, mag: 12 },
+  rifle:   { name: "Rifle",   dmg: 13, rate: 115, range: 70, pellets: 1, spread: 0.03,  mag: 30 },
+  shotgun: { name: "Shotgun", dmg: 11, rate: 780, range: 26, pellets: 6, spread: 0.09,  mag: 6 },
+  sniper:  { name: "Sniper",  dmg: 85, rate: 1350, range: 120, pellets: 1, spread: 0.001, mag: 5 },
+};
+function botixaZoneR(elapsed) {
+  return Math.max(12, 60 - Math.max(0, elapsed) * 0.16);
+}
+function botixaWaveCount(wave) { return 2 + wave * 2; }
+function botixaPoints(kills, wave, won) {
+  return kills * 25 + Math.max(0, wave - 1) * 40 + (won ? 200 : 0);
+}
+registerGame({
+  id: "botixa", icon: '<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="#FFF6E9"/><circle cx="32" cy="32" r="21" fill="none" stroke="#7FC8F8" stroke-width="4" stroke-dasharray="10 6"/><rect x="20" y="22" width="24" height="20" rx="7" fill="#0B3C8C"/><path d="M26 27 l12 10 M38 27 l-12 10" stroke="#7FC8F8" stroke-width="4" stroke-linecap="round"/></svg>', name: "BOTIXA",
+  title: "BOTIXA — Arena Clash",
+  desc: "Drop. Loot. Outlast the zone. Bot waves, 4 weapons, shrinking Ring.",
+  help: "Phone: left joystick to move, drag right side to look, FIRE to shoot. PC: WASD move, mouse drag look, click fire, 1-4 weapons, R reload. Loot crates for Rifle, Shotgun, Sniper, health and ammo. Stay inside the shrinking Ring and clear 5 waves!",
+  start(stage, setScore) {
+    if (typeof THREE === "undefined" || !window.WebGLRenderingContext) {
+      const p = document.createElement("p"); p.className = "hint";
+      p.textContent = "3D is not available on this device — try another phone or browser.";
+      stage.appendChild(p); return () => {};
+    }
+    const wrap = document.createElement("div"); wrap.className = "botixa-wrap";
+    stage.appendChild(wrap);
+    const hud = document.createElement("div"); hud.className = "botixa-hud";
+    hud.innerHTML = '<span class="botixa-chip" data-b="wave"></span>' +
+      '<span class="botixa-chip" data-b="hp"></span>' +
+      '<span class="botixa-chip" data-b="gun"></span>' +
+      '<span class="botixa-chip" data-b="pts"></span>';
+    wrap.appendChild(hud);
+    const cross = document.createElement("div"); cross.className = "botixa-cross";
+    cross.textContent = "+"; wrap.appendChild(cross);
+    const joy = document.createElement("div"); joy.className = "botixa-joy";
+    joy.innerHTML = '<div class="botixa-stick"></div>'; wrap.appendChild(joy);
+    const fireBtn = document.createElement("button");
+    fireBtn.className = "botixa-fire"; fireBtn.textContent = "FIRE";
+    wrap.appendChild(fireBtn);
+    const swapBtn = document.createElement("button");
+    swapBtn.className = "botixa-swap"; swapBtn.textContent = "⇄ Gun";
+    wrap.appendChild(swapBtn);
+    const overlay = document.createElement("div"); overlay.className = "botixa-ov";
+    overlay.innerHTML = '<div class="botixa-card"><h3>BOTIXA</h3>' +
+      '<p>Drop. Loot. Outlast the zone.</p>' +
+      '<p class="botixa-small">Clear 5 waves of Tixa bots. Loot crates, stay in the Ring.</p>' +
+      '<button class="botixa-play">Play</button></div>';
+    wrap.appendChild(overlay);
+    const q = s => hud.querySelector('[data-b="' + s + '"]');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xBFE6FA);
+    scene.fog = new THREE.Fog(0xDFF2FC, 55, 140);
+    const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 300);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.domElement.className = "botixa-canvas";
+    wrap.insertBefore(renderer.domElement, hud);
+    scene.add(new THREE.HemisphereLight(0xFFF6E9, 0x7FC8F8, 1.15));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+    sun.position.set(30, 50, 20); scene.add(sun);
+    const M = c => new THREE.MeshLambertMaterial({ color: c });
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(62, 48), M(0xF3E3C2));
+    ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    const ring = new THREE.Mesh(
+      new THREE.CylinderGeometry(60, 60, 14, 48, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x7FC8F8, transparent: true,
+        opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
+    ring.position.y = 7; scene.add(ring);
+    // Cover: navy crates + cream houses with sky roofs.
+    const covers = [];
+    const coverAt = (x, z, w, h, d, c) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c));
+      m.position.set(x, h / 2, z); scene.add(m);
+      covers.push({ x, z, r: Math.max(w, d) / 2 + 0.7 });
+      return m;
+    };
+    [[-18,-14],[16,-20],[-24,12],[22,16],[0,-32],[-8,28],[30,-4],[-32,-2]]
+      .forEach(([x,z], i) => {
+        if (i % 2) { coverAt(x, z, 7, 5, 7, 0xFFF6E9);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.6, 4), M(0x7FC8F8));
+          roof.position.set(x, 6.3, z); roof.rotation.y = Math.PI / 4; scene.add(roof);
+        } else coverAt(x, z, 4.5, 3.2, 4.5, 0x0B3C8C);
+      });
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26 * Math.PI * 2;
+      const tree = new THREE.Mesh(new THREE.ConeGeometry(1.6, 4.4, 7), M(0x2FA84F));
+      tree.position.set(Math.cos(a) * 56, 2.2, Math.sin(a) * 56); scene.add(tree);
+    }
+    function makeBot(bodyC, visorC) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.6), M(bodyC));
+      body.position.y = 1.05; g.add(body);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.66, 0.66), M(0xFFF6E9));
+      head.position.y = 2.0; g.add(head);
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 0.06), M(visorC));
+      visor.position.set(0, 2.05, -0.35); g.add(visor);
+      [-0.62, 0.62].forEach(x => {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.95, 0.3), M(bodyC));
+        arm.position.set(x, 1.1, 0); g.add(arm);
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.55, 0.34), M(0x0B3C8C));
+        leg.position.set(x * 0.55, 0.28, 0); g.add(leg);
+      });
+      const gun = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.95), M(0x12315E));
+      gun.position.set(0.62, 1.35, -0.55); g.add(gun);
+      return g;
+    }
+    const player = makeBot(0x0B3C8C, 0x7FC8F8); scene.add(player);
+    const tracers = [];
+    function tracer(from, to, color) {
+      const geo = new THREE.BufferGeometry().setFromPoints([from, to]);
+      const line = new THREE.Line(geo,
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.95 }));
+      scene.add(line); tracers.push({ line, t: 0.09 });
+    }
+
+    let playing = false, dead = false, raf = 0, last = 0, elapsed = 0;
+    let hp = 100, wave = 1, kills = 0, yaw = 0, pitch = 0.32;
+    let px = 0, pz = 24, firing = false, lastShot = 0, reloading = 0;
+    let owned = ["pistol"], gunId = "pistol";
+    let ammo = { pistol: 12 }, reserve = { pistol: 60 };
+    let enemies = [], pickups = [];
+    let wallet = +(nxGet("nx_botixa_points") || 0);
+    let best = +(nxGet("nx_botixa_best") || 0);
+    const keys = {}, joyVec = { x: 0, y: 0 };
+    let fpsT = 0, fpsN = 0;
+
+    function spawnPickup(kind, x, z) {
+      const cols = { rifle: 0x7FC8F8, shotgun: 0xF59E0B, sniper: 0x0B3C8C,
+                     health: 0x22C55E, ammo: 0xE5484D };
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), M(cols[kind]));
+      m.position.set(x, 0.8, z); scene.add(m);
+      pickups.push({ kind, mesh: m, x, z });
+    }
+    function lootScatter() {
+      pickups.forEach(p => scene.remove(p.mesh)); pickups = [];
+      const kinds = ["rifle", "shotgun", "sniper", "health", "ammo", "health", "ammo"];
+      kinds.forEach((k, i) => {
+        const a = i / kinds.length * Math.PI * 2 + wave;
+        const r = 14 + (i % 3) * 11;
+        spawnPickup(k, Math.cos(a) * r, Math.sin(a) * r);
+      });
+    }
+    function spawnWave() {
+      const n = botixaWaveCount(wave);
+      for (let i = 0; i < n; i++) {
+        const a = i / n * Math.PI * 2 + wave * 0.7;
+        const r = Math.min(48, botixaZoneR(elapsed) - 4);
+        const mesh = makeBot(0xE5484D, 0xFFF6E9);
+        const e = { mesh, x: Math.cos(a) * r, z: Math.sin(a) * r,
+          hp: 55 + wave * 18, speed: 3.1 + wave * 0.35,
+          shootT: 1 + Math.random() * 1.6, strafe: Math.random() > 0.5 ? 1 : -1 };
+        mesh.position.set(e.x, 0, e.z); scene.add(mesh); enemies.push(e);
+      }
+      lootScatter(); showHud();
+    }
+    function showHud() {
+      const g = BOTIXA_WEAPONS[gunId];
+      q("wave").textContent = "Wave " + wave + "/5 · Bots " + enemies.length;
+      q("hp").textContent = "❤ " + Math.max(0, Math.ceil(hp));
+      q("gun").textContent = g.name + " " + ammo[gunId] + "/" + (reserve[gunId] || 0) +
+        (reloading > 0 ? " …" : "");
+      q("pts").textContent = "★ " + botixaPoints(kills, wave, false) +
+        " · Bank " + wallet;
+      setScore("BOTIXA · Wave " + wave + " · Kills " + kills +
+        " · Best " + best);
+    }
+    function endGame(won) {
+      playing = false;
+      const pts = botixaPoints(kills, wave, won);
+      wallet += pts; nxSet("nx_botixa_points", wallet);
+      if (pts > best) { best = pts; nxSet("nx_botixa_best", best); }
+      overlay.hidden = false;
+      overlay.querySelector(".botixa-card").innerHTML =
+        "<h3>" + (won ? "🏆 VICTORY!" : "💥 Bot down") + "</h3>" +
+        "<p>Kills " + kills + " · Wave " + wave + " · +" + pts + " BOTIXA points</p>" +
+        '<p class="botixa-small">Bank ' + wallet + " · Best " + best + "</p>" +
+        '<button class="botixa-play">Play again</button>';
+      overlay.querySelector(".botixa-play").onclick = startRun;
+      showHud();
+    }
+    function startRun() {
+      enemies.forEach(e => scene.remove(e.mesh)); enemies = [];
+      hp = 100; wave = 1; kills = 0; elapsed = 0; px = 0; pz = 24; yaw = 0;
+      owned = ["pistol"]; gunId = "pistol";
+      ammo = { pistol: 12 }; reserve = { pistol: 60 }; reloading = 0;
+      overlay.hidden = true; playing = true;
+      spawnWave();
+    }
+    overlay.querySelector(".botixa-play").onclick = startRun;
+
+    function reload() {
+      const g = BOTIXA_WEAPONS[gunId];
+      if (reloading > 0 || ammo[gunId] >= g.mag || !(reserve[gunId] > 0)) return;
+      reloading = 1.1;
+    }
+    function shoot(now) {
+      const g = BOTIXA_WEAPONS[gunId];
+      if (now - lastShot < g.rate || reloading > 0) return;
+      if (ammo[gunId] <= 0) { reload(); return; }
+      lastShot = now; ammo[gunId]--;
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      for (let p = 0; p < g.pellets; p++) {
+        const spread = (Math.random() - 0.5) * 2 * g.spread * 8;
+        const dx = fx + spread * -fz, dz = fz + spread * fx;
+        let bestE = null, bestD = g.range;
+        enemies.forEach(e => {
+          const ex = e.x - px, ez = e.z - pz;
+          const d = Math.hypot(ex, ez);
+          if (d > g.range || d < 0.5) return;
+          const dot = (ex * dx + ez * dz) / d;
+          if (dot > 0.985 && d < bestD) { bestD = d; bestE = e; }
+        });
+        const from = new THREE.Vector3(px, 1.5, pz);
+        const to = bestE ? new THREE.Vector3(bestE.x, 1.4, bestE.z)
+          : new THREE.Vector3(px + dx * g.range, 1.4, pz + dz * g.range);
+        tracer(from, to, 0x7FC8F8);
+        if (bestE) {
+          bestE.hp -= g.dmg;
+          bestE.mesh.position.y = 0.18;
+          if (bestE.hp <= 0) {
+            scene.remove(bestE.mesh);
+            enemies = enemies.filter(e => e !== bestE);
+            kills++;
+            if (kills % 3 === 0) spawnPickup(
+              ["health", "ammo"][kills % 2], bestE.x, bestE.z);
+          }
+        }
+      }
+      if (ammo[gunId] <= 0) reload();
+      showHud();
+    }
+    function swapGun() {
+      const i = owned.indexOf(gunId);
+      gunId = owned[(i + 1) % owned.length]; reloading = 0; showHud();
+    }
+    swapBtn.onclick = swapGun;
+
+    // Input: unified move vector from joystick or WASD.
+    let bxJoy = null;
+    const stick = joy.querySelector(".botixa-stick");
+    joy.addEventListener("pointerdown", e => { bxJoy = e.pointerId;
+      joy.setPointerCapture(e.pointerId); joyMove(e); e.preventDefault(); });
+    joy.addEventListener("pointermove", e => { if (e.pointerId === bxJoy) joyMove(e); });
+    const joyEnd = e => { if (e.pointerId === bxJoy) { bxJoy = null;
+      joyVec.x = joyVec.y = 0; stick.style.transform = ""; } };
+    joy.addEventListener("pointerup", joyEnd);
+    joy.addEventListener("pointercancel", joyEnd);
+    function joyMove(e) {
+      const r = joy.getBoundingClientRect();
+      let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+      let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+      const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+      joyVec.x = dx; joyVec.y = dy;
+      stick.style.transform = "translate(" + dx * 30 + "px," + dy * 30 + "px)";
+    }
+    fireBtn.addEventListener("pointerdown", e => { firing = true; e.preventDefault(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(ev =>
+      fireBtn.addEventListener(ev, () => { firing = false; }));
+    let lookId = null, lookX = 0, lookY = 0, lookMoved = 0;
+    const cv = renderer.domElement;
+    cv.addEventListener("pointerdown", e => { lookId = e.pointerId;
+      lookX = e.clientX; lookY = e.clientY; lookMoved = 0; });
+    cv.addEventListener("pointermove", e => {
+      if (e.pointerId !== lookId) return;
+      const dx = e.clientX - lookX, dy = e.clientY - lookY;
+      lookMoved += Math.abs(dx) + Math.abs(dy);
+      yaw -= dx * 0.005; pitch = Math.max(0.08, Math.min(0.85, pitch + dy * 0.003));
+      lookX = e.clientX; lookY = e.clientY;
+    });
+    cv.addEventListener("pointerup", e => {
+      if (e.pointerId === lookId && lookMoved < 6 && e.pointerType === "mouse")
+        firing = true, setTimeout(() => { firing = false; }, 90);
+      lookId = null;
+    });
+    const onKey = down => e => {
+      keys[e.key.toLowerCase()] = down;
+      if (down && e.key.toLowerCase() === "r") reload();
+      if (down && ["1","2","3","4"].includes(e.key)) {
+        const id = ["pistol","rifle","shotgun","sniper"][+e.key - 1];
+        if (owned.includes(id)) { gunId = id; showHud(); }
+      }
+    };
+    const kd = onKey(true), ku = onKey(false);
+    window.addEventListener("keydown", kd);
+    window.addEventListener("keyup", ku);
+
+    function resize() {
+      const w = wrap.clientWidth || 360, h = wrap.clientHeight || 520;
+      renderer.setSize(w, h); camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    resize(); window.addEventListener("resize", resize);
+    showHud();
+
+    function step(ts) {
+      if (dead) return;
+      raf = requestAnimationFrame(step);
+      const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016); last = ts;
+      // FPS governor: drop pixel ratio on slow phones.
+      fpsT += dt; fpsN++;
+      if (fpsT > 2) { if (fpsN / fpsT < 45)
+        renderer.setPixelRatio(1); fpsT = 0; fpsN = 0; }
+      if (playing) {
+        elapsed += dt;
+        if (reloading > 0) { reloading -= dt;
+          if (reloading <= 0) { const g = BOTIXA_WEAPONS[gunId];
+            const take = Math.min(g.mag - ammo[gunId], reserve[gunId] || 0);
+            ammo[gunId] += take; reserve[gunId] -= take; showHud(); } }
+        let mx = joyVec.x, mz = joyVec.y;
+        if (keys["w"] || keys["arrowup"]) mz -= 1;
+        if (keys["s"] || keys["arrowdown"]) mz += 1;
+        if (keys["a"] || keys["arrowleft"]) mx -= 1;
+        if (keys["d"] || keys["arrowright"]) mx += 1;
+        const mm = Math.hypot(mx, mz);
+        if (mm > 0.05) {
+          const sp = 9 * dt / Math.max(1, mm);
+          const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+          const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+          px += (rx * mx - fx * mz) * sp;
+          pz += (rz * mx - fz * mz) * sp;
+          const d = Math.hypot(px, pz);
+          if (d > 59) { px *= 59 / d; pz *= 59 / d; }
+          covers.forEach(c => {
+            const dx = px - c.x, dz = pz - c.z, dd = Math.hypot(dx, dz);
+            if (dd < c.r && dd > 0.01) { px = c.x + dx / dd * c.r;
+              pz = c.z + dz / dd * c.r; }
+          });
+        }
+        const zr = botixaZoneR(elapsed);
+        ring.scale.set(zr / 60, 1, zr / 60);
+        if (Math.hypot(px, pz) > zr) { hp -= 7 * dt; if (hp <= 0) endGame(false); }
+        if (firing) shoot(ts);
+        // Enemies hunt the player, strafe at range, shoot.
+        enemies.forEach(e => {
+          const dx = px - e.x, dz = pz - e.z, d = Math.hypot(dx, dz) || 1;
+          const want = d > 13 ? 1 : d < 7 ? -0.6 : 0;
+          e.x += (dx / d * want + -dz / d * e.strafe * 0.35) * e.speed * dt;
+          e.z += (dz / d * want + dx / d * e.strafe * 0.35) * e.speed * dt;
+          const ed = Math.hypot(e.x, e.z), zr2 = botixaZoneR(elapsed);
+          if (ed > zr2 - 1) { e.x *= (zr2 - 1) / ed; e.z *= (zr2 - 1) / ed; }
+          e.mesh.position.set(e.x, Math.max(0, e.mesh.position.y - dt), e.z);
+          e.mesh.rotation.y = Math.atan2(dx, dz) + Math.PI;
+          e.shootT -= dt;
+          if (e.shootT <= 0 && d < 30) {
+            e.shootT = 1.3 + Math.random() * 1.4 - Math.min(0.5, wave * 0.06);
+            tracer(new THREE.Vector3(e.x, 1.5, e.z),
+                   new THREE.Vector3(px, 1.4, pz), 0xE5484D);
+            if (Math.random() < 0.62 - d * 0.008) {
+              hp -= 5 + wave * 1.6; showHud();
+              if (hp <= 0) endGame(false);
+            }
+          }
+        });
+        // Loot pickup.
+        pickups = pickups.filter(p => {
+          p.mesh.rotation.y += dt * 2;
+          p.mesh.position.y = 0.8 + Math.sin(elapsed * 3 + p.x) * 0.18;
+          if (Math.hypot(px - p.x, pz - p.z) > 1.7) return true;
+          scene.remove(p.mesh);
+          if (p.kind === "health") hp = Math.min(100, hp + 40);
+          else if (p.kind === "ammo") {
+            owned.forEach(id => { reserve[id] = (reserve[id] || 0) +
+              BOTIXA_WEAPONS[id].mag; });
+          } else {
+            if (!owned.includes(p.kind)) owned.push(p.kind);
+            ammo[p.kind] = BOTIXA_WEAPONS[p.kind].mag;
+            reserve[p.kind] = (reserve[p.kind] || 0) +
+              BOTIXA_WEAPONS[p.kind].mag * 2;
+            gunId = p.kind;
+          }
+          showHud(); return false;
+        });
+        if (playing && enemies.length === 0) {
+          if (wave >= 5) endGame(true);
+          else { wave++; hp = Math.min(100, hp + 25); spawnWave(); }
+        }
+        if (playing && Math.floor(elapsed * 2) !== Math.floor((elapsed - dt) * 2))
+          showHud();
+      }
+      for (let i = tracers.length - 1; i >= 0; i--) {
+        tracers[i].t -= dt;
+        if (tracers[i].t <= 0) { scene.remove(tracers[i].line);
+          tracers.splice(i, 1); }
+      }
+      player.position.set(px, 0, pz);
+      player.rotation.y = yaw + Math.PI;
+      const camD = 9.5;
+      camera.position.set(
+        px + Math.sin(yaw) * camD * Math.cos(pitch),
+        2.2 + Math.sin(pitch) * camD,
+        pz + Math.cos(yaw) * camD * Math.cos(pitch));
+      camera.lookAt(px - Math.sin(yaw) * 6, 1.6, pz - Math.cos(yaw) * 6);
+      renderer.render(scene, camera);
+    }
+    raf = requestAnimationFrame(step);
+    const cleanup = () => {
+      dead = true; cancelAnimationFrame(raf);
+      window.removeEventListener("keydown", kd);
+      window.removeEventListener("keyup", ku);
+      window.removeEventListener("resize", resize);
+      renderer.dispose();
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+    };
+    cleanup._botixa = { state: () => ({ playing, hp, wave, kills,
+      enemies: enemies.length, gunId, owned: owned.slice(), wallet,
+      zone: botixaZoneR(elapsed) }), startRun, shoot: () => shoot(performance.now()) };
+    return cleanup;
+  }
+});
+
 
 (function buildGrid() {
   const grid = $("game-grid");

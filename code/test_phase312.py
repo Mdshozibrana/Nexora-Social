@@ -51,11 +51,11 @@ for h in (MEMBER, VICTIM, OTHER, ADMIN, MOD):
     assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=398") == 5
+assert HTML.count("?v=399") == 5
 assert ("?v=31" + "1") not in HTML
-assert JS.count("?v=398") == 19, JS.count("?v=398")
-assert 'menu_url.rstrip("/") + "/?v=398"' in BOT
-assert _health_version() == 398
+assert JS.count("?v=399") == 19, JS.count("?v=399")
+assert 'menu_url.rstrip("/") + "/?v=399"' in BOT
+assert _health_version() == 399
 assert len({r.path for r in app.routes}) == 257
 assert len(_BACKUP_TABLES) == 73
 assert _APP358 < 680000
@@ -220,7 +220,7 @@ db.close()
 print("6. wipe complete under FK enforcement OK")
 
 # 7 neighbours + harness + negative control
-assert GAMES.count("registerGame({") == 6
+assert GAMES.count("registerGame({") == 7
 assert c.get("/health").status_code == 200
 assert c.get("/webapp/").status_code == 200
 r = subprocess.run(["node", os.path.join(DESIGNS, "phase312_proof.js")],

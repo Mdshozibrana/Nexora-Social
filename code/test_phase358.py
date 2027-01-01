@@ -44,11 +44,11 @@ assert r.status_code == 200, r.text
 # 1 version pins
 
 # 1 version pins
-assert HTML.count("?v=398") == 5
+assert HTML.count("?v=399") == 5
 assert ("?v=35" + "7") not in HTML
-assert JS.count("?v=398") == 19, JS.count("?v=398")
-assert 'menu_url.rstrip("/") + "/?v=398"' in BOT
-assert _health_version() == 398
+assert JS.count("?v=399") == 19, JS.count("?v=399")
+assert 'menu_url.rstrip("/") + "/?v=399"' in BOT
+assert _health_version() == 399
 assert len({r.path for r in app.routes}) == 257
 assert len(_BACKUP_TABLES) == 73
 assert HTML.count('<symbol id="ic-') == 60
@@ -64,7 +64,7 @@ assert len(ADMINJS.encode()) > 100000
 print("2. ceiling OK app.js=%d admin.js=%d" % (app_bytes, len(ADMINJS.encode())))
 
 # 3 lazy: app.js only loads admin.js on panel open; no eager tag
-assert 'loadVendor("admin.js?v=398")' in JS
+assert 'loadVendor("admin.js?v=399")' in JS
 assert "admin.js" not in HTML
 assert "window.nxAdmin358" in ADMINJS
 # admin-only code moved out of app.js
@@ -83,11 +83,11 @@ for bit in ("async function loadAnnouncementBar",
 print("3. lazy split + neighbours OK")
 
 # 4 admin.js served, brotli still fine
-r = c.get("/webapp/admin.js?v=398", headers={"Accept-Encoding": "br, gzip"})
+r = c.get("/webapp/admin.js?v=399", headers={"Accept-Encoding": "br, gzip"})
 assert r.status_code == 200, r.status_code
 assert b"nxAdmin358" in r.content
-r = c.get("/webapp/app.js?v=398")
-assert r.status_code == 200 and b"admin.js?v=398" in r.content
+r = c.get("/webapp/app.js?v=399")
+assert r.status_code == 200 and b"admin.js?v=399" in r.content
 print("4. admin.js served OK")
 
 # 5 syntax both files (node if present)

@@ -41,11 +41,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=398") == 5
+assert HTML.count("?v=399") == 5
 assert ("?v=34" + "1") not in HTML
-assert JS.count("?v=398") == 19, JS.count("?v=398")
-assert 'menu_url.rstrip("/") + "/?v=398"' in BOT
-assert _health_version() == 398
+assert JS.count("?v=399") == 19, JS.count("?v=399")
+assert 'menu_url.rstrip("/") + "/?v=399"' in BOT
+assert _health_version() == 399
 assert len({r.path for r in app.routes}) == 257
 assert len(_BACKUP_TABLES) == 73
 assert _APP358 < 680000, _APP358
@@ -89,7 +89,7 @@ assert "if (cb) cb(file);" in STUDIO  # unreadable: keep original
 # composer Edit button + lazy load + apply path
 for bit in ('ed.className = "attach-edit"',
             "ed.onclick = () => openStudio()",
-            'loadVendor("studio.js?v=398")',
+            'loadVendor("studio.js?v=399")',
             "composerFile = f; composerFiles = [f];",
             "Photo Studio could not load — tap Edit to retry."):
     assert bit in JS, bit
@@ -121,7 +121,7 @@ assert "height: 70%" in CSS and ".cmt-handle" in CSS
 assert "function loadDeskRails()" in JS
 GAMES = open(os.path.join(ROOT, "code/webapp/games.js")).read()
 assert 'id: "nexora-hole"' in GAMES
-assert GAMES.count("registerGame({") == 6
+assert GAMES.count("registerGame({") == 7
 assert "const BUS_STYLES = [" in GAMES
 assert "function upBar(pct, label, cls)" in JS
 assert "/posts/upload-status/" in JS

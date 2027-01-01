@@ -68,7 +68,7 @@ async function loadSidebar375() {
 }
 setTimeout(loadSidebar375, 900);
 
-// Phase 378: Main/Library/Account groups — items hidden
+// Phase 378: Main/Library/Account groups — hidden items
 // inside each group; tap group header expands, tap again
 // collapses; smooth, remembered. Nothing removed.
 function groupSidebar378() {
@@ -93,19 +93,24 @@ function groupSidebar378() {
     }
     sec.after(body);
     sec.classList.add("gb-group-head378");
-    const _icons398 = {MAIN:"⌂", LIBRARY:"▦", ACCOUNT:"◉"};
-    const _tile = document.createElement("span");
-    _tile.className = "gb-tile398";
-    _tile.textContent = _icons398[name] || "▦";
-    const _sub = document.createElement("span");
-    _sub.className = "gb-sub398";
-    _sub.textContent = body.querySelectorAll(".gb-item").length
-      + " items hidden";
-    sec.prepend(_tile); sec.appendChild(_sub);
+    const _txt = document.createElement("span");
+    _txt.className = "gb-text399";
+    _txt.style.cssText = "display:flex;flex-direction:column;" +
+      "min-width:0;flex:1;line-height:1.25";
+    const _name = document.createElement("span");
+    _name.className = "gb-name399"; _name.textContent = name;
+    _name.style.cssText = "font-size:14px;font-weight:700;" +
+      "letter-spacing:.04em;color:#0B3C8C;white-space:nowrap";
+    _txt.append(_name);
+    sec.append(_txt);
     sec.setAttribute("role", "button");
     sec.setAttribute("tabindex", "0");
     const chev = document.createElement("span");
     chev.className = "gb-chev378"; chev.textContent = "›";
+    chev.style.cssText = "flex:none;width:26px;height:26px;" +
+      "border-radius:50%;background:rgba(127,200,248,.35);" +
+      "display:inline-flex;align-items:center;" +
+      "justify-content:center;color:#0B3C8C;font-size:16px";
     sec.appendChild(chev);
     const set = (v) => {
       sec.setAttribute("aria-expanded", v ? "true" : "false");

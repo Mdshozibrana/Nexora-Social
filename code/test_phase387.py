@@ -57,9 +57,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member387")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=398") == 5 and ("?v=38" + "6") not in HTML
-assert JS.count("?v=398") == 19
-assert _health_version() == 398
+assert HTML.count("?v=399") == 5 and ("?v=38" + "6") not in HTML
+assert JS.count("?v=399") == 19
+assert _health_version() == 399
 assert len({r.path for r in app.routes}) == 257
 assert "Phase 387 tab pill glide" in CSS
 print("ALL PHASE 387 TESTS PASS")
