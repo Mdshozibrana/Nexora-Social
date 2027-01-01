@@ -42,11 +42,11 @@ assert r.status_code == 200, r.text
 
 # Phase 353: encrypted backup (.json.enc) selectable in restore picker.
 import re
-assert HTML.count("?v=391") == 5
+assert HTML.count("?v=392") == 5
 assert ("?v=35" + "2") not in HTML
-assert JS.count("?v=391") == 18, JS.count("?v=391")
-assert 'menu_url.rstrip("/") + "/?v=391"' in BOT
-assert _health_version() == 391
+assert JS.count("?v=392") == 18, JS.count("?v=392")
+assert 'menu_url.rstrip("/") + "/?v=392"' in BOT
+assert _health_version() == 392
 assert len({r.path for r in app.routes}) == 254
 assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000, _APP358

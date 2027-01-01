@@ -8959,3 +8959,7 @@ cards, sky-blue accents, mascot avatar).
 - Dangerous action press-hold progress bar, cancel
   on release.
 - ?v=391, routes 254. Regression 378/378.
+
+## Phase 392 — Liquid heart
+- Like heart spring burst, reduced-motion.
+- ?v=392, routes 254. Regression 379/379.

@@ -6573,3 +6573,13 @@ h1 { font-size: var(--fs-24); } h2 { font-size: var(--fs-20); }
   background: #B3261E; transition: width 1.2s linear; }
 .hold-confirm.holding::after { width: 100%; }
 .hold-confirm:not(.holding)::after { transition: width .15s; }
+
+/* Phase 392 liquid heart: fill/burst like. */
+.like-btn, .heart-btn { transition: transform .2s ease; }
+.like-btn.liked, .heart-btn.liked {
+  animation: heart392 .45s cubic-bezier(.34,1.56,.64,1); }
+@keyframes heart392 {
+  0%{transform:scale(.7)} 55%{transform:scale(1.3)}
+  100%{transform:scale(1)} }
+@media (prefers-reduced-motion: reduce) {
+  .like-btn.liked { animation: none; } }
