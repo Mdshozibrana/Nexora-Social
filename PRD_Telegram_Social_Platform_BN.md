@@ -9009,3 +9009,9 @@ cards, sky-blue accents, mascot avatar).
 - Separate points: own wallet `nx_botixa_points` + best `nx_botixa_best`, never merged with other games/main points. Nexa/mascot updated to 7 games.
 - Sidebar urgent fix (owner screenshot): group head restructured tile+column+chevron, then per owner: NO icons in groups, NO "N items hidden" text, normal 14px font. Critical inline styles so stale cached CSS cannot break layout. Proof `nexora_designs/phase399_proof/sidebar_phone_fixed.png` (360px, owner cream theme).
 - Regression 386/386.
+
+### Phase 400 — BOTIXA graphics pack
+- Owner order: apply the games graphics words to BOTIXA. HDRI-style procedural sky env (gfx393.sky, image-based light + reflection), procedural noise ground map, normal + roughness maps on PBR MeshStandardMaterial (Lambert removed in BOTIXA), baked AO gradient blobs under covers/bots, PCF soft shadows (sun castShadow, ground/covers/bots receive), env reflection (scene.environment + envMapIntensity, metallic visor/gun/crates), radial motion-blur overlay from look velocity (reduced-motion respected), ACES color grade + CSS saturate/contrast.
+- FPS governor tiers: <45fps pixel-ratio 1; <30fps also soft shadows off + blur off (AO blobs remain).
+- Honest partials: no HDRI file, no true SSAO, no post-process motion blur — browser-feasible equivalents as Phase 393.
+- Regression 387/387 (4-worker parallel shards; bot menu-url + proof-harness version pins swept; 280 re-run green standalone after leftover DB cleanup).

@@ -57,9 +57,9 @@ import io, zipfile, json as _json
 USER = H(779, "Member", "member376")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=399") == 5 and ("?v=37" + "5") not in HTML
-assert JS.count("?v=399") == 19
-assert _health_version() == 399
+assert HTML.count("?v=400") == 5 and ("?v=37" + "5") not in HTML
+assert JS.count("?v=400") == 19
+assert _health_version() == 400
 assert len({r.path for r in app.routes}) == 257
 FB = open(os.path.join(ROOT,"code/webapp/fb376.js")).read()
 assert "fb376-card" in FB and "preview only" in FB

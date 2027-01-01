@@ -7843,6 +7843,10 @@ registerGame({
 });
 
 // ------------------------------------------------ Phase 399: BOTIXA --
+// Phase 400: BOTIXA graphics pack — HDRI-style sky env
+// (gfx393.sky), procedural noise + normal + roughness maps,
+// baked AO blobs, PCF soft shadows, env reflection, speed
+// motion-blur overlay, ACES color grade, FPS governor tiers.
 // Owner approved Jan 1: Arena Clash fighting game. Third-person
 // arena, bot enemies hunt in waves, loot weapons, shrinking
 // zone ("the Ring"). Phone: touch joystick + FIRE. PC: WASD +
@@ -7880,6 +7884,8 @@ registerGame({
       '<span class="botixa-chip" data-b="gun"></span>' +
       '<span class="botixa-chip" data-b="pts"></span>';
     wrap.appendChild(hud);
+    const blur400 = document.createElement("div");
+    blur400.className = "botixa-blur400"; wrap.appendChild(blur400);
     const cross = document.createElement("div"); cross.className = "botixa-cross";
     cross.textContent = "+"; wrap.appendChild(cross);
     const joy = document.createElement("div"); joy.className = "botixa-joy";
@@ -7904,14 +7910,59 @@ registerGame({
     const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 300);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    // Phase 400 color grade + soft shadow (ACES + PCFSoft).
+    if (THREE.sRGBEncoding !== undefined)
+      renderer.outputEncoding = THREE.sRGBEncoding;
+    if (globalThis.gfx393) gfx393.grade(renderer);
+    // HDRI-style sky env: image-based light + reflections.
+    const env400 = globalThis.gfx393 ? gfx393.sky(renderer, false) : null;
+    if (env400) scene.environment = env400;
     renderer.domElement.className = "botixa-canvas";
     wrap.insertBefore(renderer.domElement, hud);
     scene.add(new THREE.HemisphereLight(0xFFF6E9, 0x7FC8F8, 1.15));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+    const sun = new THREE.DirectionalLight(0xFFF2D8, 1.25);
     sun.position.set(30, 50, 20); scene.add(sun);
-    const M = c => new THREE.MeshLambertMaterial({ color: c });
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(62, 48), M(0xF3E3C2));
-    ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    sun.castShadow = true;  // soft shadow (PCFSoft via grade)
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -65; sun.shadow.camera.right = 65;
+    sun.shadow.camera.top = 65; sun.shadow.camera.bottom = -65;
+    sun.shadow.camera.far = 160; sun.shadow.radius = 4;
+    sun.shadow.bias = -0.0006;
+    // Procedural noise / normal / roughness maps (seeded, no files).
+    const noise400 = globalThis.gfx393 ? gfx393.noise(256, 400, "#E8D9B8", 46) : null;
+    const normal400 = globalThis.gfx393 ? gfx393.normal(256, 401) : null;
+    const rough400 = globalThis.gfx393 ? gfx393.rough(256, 402) : null;
+    [noise400, normal400, rough400].forEach(t => { if (t) t.repeat.set(10, 10); });
+    // PBR material: normal detail, roughness variation, env
+    // reflection (envMapIntensity), honest partials — no HDRI
+    // file / true SSAO / post-process motion blur in browser.
+    const M = (c, rough, metal) => new THREE.MeshStandardMaterial({
+      color: c, roughness: rough === undefined ? 0.82 : rough,
+      metalness: metal || 0, normalMap: normal400,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: rough400, envMapIntensity: 0.85 });
+    const groundMat400 = M(0xF3E3C2, 0.96, 0);
+    if (noise400) groundMat400.map = noise400;
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(62, 48), groundMat400);
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
+    scene.add(ground);
+    // Baked AO: soft dark gradient blobs under objects/bots.
+    const aoTex400 = (() => { try {
+      const cv = document.createElement("canvas"); cv.width = cv.height = 128;
+      const ctx = cv.getContext("2d");
+      const gr = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+      gr.addColorStop(0, "rgba(11,32,64,.42)");
+      gr.addColorStop(1, "rgba(11,32,64,0)");
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(cv); } catch (e) { return null; } })();
+    const aoBlob400 = (parent, r, y) => {
+      if (!aoTex400) return;
+      const b = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2),
+        new THREE.MeshBasicMaterial({ map: aoTex400, transparent: true,
+          depthWrite: false }));
+      b.rotation.x = -Math.PI / 2; b.position.y = y || 0.03;
+      parent.add(b); return b;
+    };
     const ring = new THREE.Mesh(
       new THREE.CylinderGeometry(60, 60, 14, 48, 1, true),
       new THREE.MeshBasicMaterial({ color: 0x7FC8F8, transparent: true,
@@ -7920,39 +7971,49 @@ registerGame({
     // Cover: navy crates + cream houses with sky roofs.
     const covers = [];
     const coverAt = (x, z, w, h, d, c) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c));
-      m.position.set(x, h / 2, z); scene.add(m);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+        M(c, c === 0x0B3C8C ? 0.38 : 0.8, c === 0x0B3C8C ? 0.35 : 0.02));
+      m.position.set(x, h / 2, z); m.castShadow = true;
+      m.receiveShadow = true; scene.add(m);
+      const ao = aoBlob400(scene, Math.max(w, d) * 0.85);
+      if (ao) ao.position.set(x, 0.03, z);
       covers.push({ x, z, r: Math.max(w, d) / 2 + 0.7 });
       return m;
     };
     [[-18,-14],[16,-20],[-24,12],[22,16],[0,-32],[-8,28],[30,-4],[-32,-2]]
       .forEach(([x,z], i) => {
         if (i % 2) { coverAt(x, z, 7, 5, 7, 0xFFF6E9);
-          const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.6, 4), M(0x7FC8F8));
-          roof.position.set(x, 6.3, z); roof.rotation.y = Math.PI / 4; scene.add(roof);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.6, 4), M(0x7FC8F8, 0.45, 0.08));
+          roof.position.set(x, 6.3, z); roof.rotation.y = Math.PI / 4;
+          roof.castShadow = true; scene.add(roof);
         } else coverAt(x, z, 4.5, 3.2, 4.5, 0x0B3C8C);
       });
     for (let i = 0; i < 26; i++) {
       const a = i / 26 * Math.PI * 2;
-      const tree = new THREE.Mesh(new THREE.ConeGeometry(1.6, 4.4, 7), M(0x2FA84F));
-      tree.position.set(Math.cos(a) * 56, 2.2, Math.sin(a) * 56); scene.add(tree);
+      const tree = new THREE.Mesh(new THREE.ConeGeometry(1.6, 4.4, 7), M(0x2FA84F, 0.95));
+      tree.position.set(Math.cos(a) * 56, 2.2, Math.sin(a) * 56);
+      tree.castShadow = true; scene.add(tree);
     }
     function makeBot(bodyC, visorC) {
       const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.6), M(bodyC));
+      aoBlob400(g, 1.05);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.6), M(bodyC, 0.42, 0.28));
       body.position.y = 1.05; g.add(body);
-      const head = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.66, 0.66), M(0xFFF6E9));
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.66, 0.66), M(0xFFF6E9, 0.5, 0.12));
       head.position.y = 2.0; g.add(head);
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 0.06), M(visorC));
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 0.06), M(visorC, 0.12, 0.75));
       visor.position.set(0, 2.05, -0.35); g.add(visor);
       [-0.62, 0.62].forEach(x => {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.95, 0.3), M(bodyC));
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.95, 0.3), M(bodyC, 0.45, 0.25));
         arm.position.set(x, 1.1, 0); g.add(arm);
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.55, 0.34), M(0x0B3C8C));
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.55, 0.34), M(0x0B3C8C, 0.4, 0.3));
         leg.position.set(x * 0.55, 0.28, 0); g.add(leg);
       });
-      const gun = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.95), M(0x12315E));
+      const gun = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.95), M(0x12315E, 0.25, 0.8));
       gun.position.set(0.62, 1.35, -0.55); g.add(gun);
+      g.traverse(o => { if (o.isMesh && o.material !== undefined &&
+        o.geometry && o.geometry.type !== "PlaneGeometry") {
+        o.castShadow = true; o.receiveShadow = true; } });
       return g;
     }
     const player = makeBot(0x0B3C8C, 0x7FC8F8); scene.add(player);
@@ -7973,13 +8034,15 @@ registerGame({
     let wallet = +(nxGet("nx_botixa_points") || 0);
     let best = +(nxGet("nx_botixa_best") || 0);
     const keys = {}, joyVec = { x: 0, y: 0 };
-    let fpsT = 0, fpsN = 0;
+    let fpsT = 0, fpsN = 0, gfxTier400 = 0, lastYaw400 = 0;
+    const reduced400 = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     function spawnPickup(kind, x, z) {
       const cols = { rifle: 0x7FC8F8, shotgun: 0xF59E0B, sniper: 0x0B3C8C,
                      health: 0x22C55E, ammo: 0xE5484D };
-      const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), M(cols[kind]));
-      m.position.set(x, 0.8, z); scene.add(m);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), M(cols[kind], 0.3, 0.45));
+      m.position.set(x, 0.8, z); m.castShadow = true; scene.add(m);
       pickups.push({ kind, mesh: m, x, z });
     }
     function lootScatter() {
@@ -8147,10 +8210,22 @@ registerGame({
       if (dead) return;
       raf = requestAnimationFrame(step);
       const dt = Math.min(0.05, last ? (ts - last) / 1000 : 0.016); last = ts;
-      // FPS governor: drop pixel ratio on slow phones.
+      // FPS governor tiers: <45 drop pixel ratio + blur,
+      // <30 also drop soft shadows (AO blobs remain).
       fpsT += dt; fpsN++;
-      if (fpsT > 2) { if (fpsN / fpsT < 45)
-        renderer.setPixelRatio(1); fpsT = 0; fpsN = 0; }
+      if (fpsT > 2) { const fps = fpsN / fpsT;
+        if (fps < 30 && gfxTier400 < 2) { gfxTier400 = 2;
+          renderer.setPixelRatio(1); sun.castShadow = false;
+          blur400.style.opacity = "0"; }
+        else if (fps < 45 && gfxTier400 < 1) { gfxTier400 = 1;
+          renderer.setPixelRatio(1); }
+        fpsT = 0; fpsN = 0; }
+      // Motion blur: radial speed overlay from look velocity.
+      const yawVel400 = dt > 0 ? Math.abs(yaw - lastYaw400) / dt : 0;
+      lastYaw400 = yaw;
+      if (!reduced400 && gfxTier400 < 1)
+        blur400.style.opacity =
+          String(Math.min(0.55, Math.max(0, yawVel400 - 1.2) * 0.16));
       if (playing) {
         elapsed += dt;
         if (reloading > 0) { reloading -= dt;
@@ -8254,7 +8329,10 @@ registerGame({
     };
     cleanup._botixa = { state: () => ({ playing, hp, wave, kills,
       enemies: enemies.length, gunId, owned: owned.slice(), wallet,
-      zone: botixaZoneR(elapsed) }), startRun, shoot: () => shoot(performance.now()) };
+      zone: botixaZoneR(elapsed), gfxTier: gfxTier400,
+      gfx400: ["hdri-sky","noise","normal","roughness","ao",
+        "soft-shadow","reflection","motion-blur","color-grade"] }),
+      startRun, shoot: () => shoot(performance.now()) };
     return cleanup;
   }
 });

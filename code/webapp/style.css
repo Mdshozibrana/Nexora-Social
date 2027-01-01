@@ -6663,3 +6663,6 @@ body { background: var(--c60); color: var(--c10); }
 #glassbar .gb-text399{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
 #glassbar .gb-name399{font-size:14px!important;font-weight:800;white-space:nowrap;color:#0B3C8C}
 #glassbar .gb-group-head378 .gb-sub398{font-size:11px!important;font-weight:600;white-space:nowrap}
+
+.botixa-blur400{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(127,200,248,.38) 78%,rgba(11,60,140,.5) 100%);mix-blend-mode:screen}
+.botixa-canvas{filter:saturate(1.12) contrast(1.05)}

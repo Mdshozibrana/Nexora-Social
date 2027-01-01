@@ -14,7 +14,7 @@ last message clears the fixed bar; mascot lift kept; 290
 flex/min-height/sticky rules removed. Photo caps 240x300,
 global 150px section padding, caption/time/reactions/voice
 unchanged.
-1. Versions ?v=399, routes 236, backup 69, health 357, size
+1. Versions ?v=400, routes 236, backup 69, health 357, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: fixed pinning scoped to chat-open, no dvh/sticky
    chat rules left, global 150px rule intact, chat-open toggle,
@@ -99,16 +99,16 @@ def H(uid, name):
 ALICE = H(701, "Alice")
 BOB = H(702, "Bob")
 
-# --- 1. Version pins: ?v=399, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=399") == 5, HTML.count("?v=399")
+# --- 1. Version pins: ?v=400, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=400") == 5, HTML.count("?v=400")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=399") == 19, JS.count("?v=399")
+assert JS.count("?v=400") == 19, JS.count("?v=400")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=399"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=400"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=399" in HTML
-assert "style.css?v=399" in HTML
-assert _health_version() == 399, _health_version()
+assert "games.js?v=400" in HTML
+assert "style.css?v=400" in HTML
+assert _health_version() == 400, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 257, len(paths)
 for p in ("/messages/{uid}", "/messages/{uid}/upload",
@@ -120,7 +120,7 @@ assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 27, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=399, routes 236, backup 69, health 357, sprite 60, "
+print("1. version ?v=400, routes 236, backup 69, health 357, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: cap present, tap wired, neighbours intact. --------------
@@ -257,18 +257,18 @@ assert r.returncode != 0, "harness must FAIL on pre-291 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL B1. composer fixed" in r.stdout, r.stdout
 assert "FAIL B2. no dvh" in r.stdout, r.stdout
-assert "FAIL V1. shell 5x ?v=399" in r.stdout, r.stdout
+assert "FAIL V1. shell 5x ?v=400" in r.stdout, r.stdout
 print("4b. node harness fails on pre-291 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=399") == 5, html.count("?v=399")
+assert html.count("?v=400") == 5, html.count("?v=400")
 assert ("?v=30" + "6") not in html
 served_css = c.get("/webapp/style.css").text
 assert "max-height: 300px" in served_css
 assert "body.chat-open #app-scroll { padding-bottom: 128px; }" in served_css
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=399") == 19, served_js.count("?v=399")
+assert served_js.count("?v=400") == 19, served_js.count("?v=400")
 assert ("?v=30" + "6") not in served_js
 assert 'img.className = "bubble-photo";' in served_js
 assert 'classList.toggle("chat-open", name === "chat")' in served_js
