@@ -55,13 +55,13 @@ from app.db import SessionLocal
 from app.main import _media_allowlist_ct, _media_visible
 
 # 1 version pins
-assert HTML.count("?v=396") == 5
+assert HTML.count("?v=397") == 5
 assert ("?v=34" + "9") not in HTML
-assert JS.count("?v=396") == 19, JS.count("?v=396")
-assert 'menu_url.rstrip("/") + "/?v=396"' in BOT
-assert _health_version() == 396
-assert len({r.path for r in app.routes}) == 254
-assert len(_BACKUP_TABLES) == 71
+assert JS.count("?v=397") == 19, JS.count("?v=397")
+assert 'menu_url.rstrip("/") + "/?v=397"' in BOT
+assert _health_version() == 397
+assert len({r.path for r in app.routes}) == 257
+assert len(_BACKUP_TABLES) == 73
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
@@ -85,7 +85,7 @@ print("2. proof harness + negative control OK")
 # 3 wiring markers
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
 VOICE = open(os.path.join(ROOT, "code/webapp/voice.js")).read()
-assert 'loadVendor("voice.js?v=396")' in JS
+assert 'loadVendor("voice.js?v=397")' in JS
 assert "previewVoice351(chunks" in JS
 assert "sendVoiceNote(chunks, rec.mimeType" not in JS  # no auto-send
 assert "window.nxVoice351" in VOICE

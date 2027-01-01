@@ -21,8 +21,8 @@ DB session + role-script table audit + _migrate() permission tolerance.
    (anonymous + identified), and the admin endpoints all still work,
    including a post created and then read after several commits in
    the same flow (the case the after_begin listener exists for).
-5. Version + routes + backup pins: shell ?v=396 (x10), bot menu
-   /?v=396, ?v=185 gone from the shell, 183 routes, 52 backup
+5. Version + routes + backup pins: shell ?v=397 (x10), bot menu
+   /?v=397, ?v=185 gone from the shell, 183 routes, 52 backup
    tables, /admin/health version 186.
 The live-Postgres proof (policy matrix, write enforcement, identity
 surviving COMMIT, app boot under the app role) is NOT in this file —
@@ -221,7 +221,7 @@ def _func_span(src, name):
 for fname, helper in MAIN_FUNCS.items():
     span = _func_span(MAIN_SRC, fname)
     assert helper + "(" in span, (fname, helper)
-assert MAIN_SRC.count("system_session()") == 9, \
+assert MAIN_SRC.count("system_session()") == 10, \
     MAIN_SRC.count("system_session()")
 assert MAIN_SRC.count("rls_session(") == 2  # +343 upload job, MAIN_SRC.count("rls_session(")
 # Request paths bind the identity before the first RLS-filtered query.
@@ -262,7 +262,7 @@ granted = {t.strip() for t in m.group(1).replace("\n", " ").split(",")
 model_tables = set(re.findall(r'__tablename__ = "([a-z0-9_]+)"',
                               open(os.path.join(
                                   ROOT, "code/app/models.py")).read()))
-assert len(model_tables) == 71, len(model_tables)
+assert len(model_tables) == 73, len(model_tables)
 assert granted == model_tables, (
     sorted(model_tables - granted), sorted(granted - model_tables))
 assert granted == {name for name, _ in _BACKUP_TABLES}
@@ -355,7 +355,7 @@ assert r.status_code == 401, (r.status_code, r.text)
 # Admin endpoints still work under the bound admin identity.
 r = c.get("/admin/health", headers=ADMIN)
 assert r.status_code == 200, r.text
-assert r.json()["version"] == 396, r.json()
+assert r.json()["version"] == 397, r.json()
 r = c.get("/admin/dashboard", headers=ADMIN)
 assert r.status_code == 200, r.text
 print("4. behavioural checks OK (auth, posts, feed, DMs, /p/ anon + "
@@ -363,17 +363,17 @@ print("4. behavioural checks OK (auth, posts, feed, DMs, /p/ anon + "
 
 
 # --- 5. Version + routes + backup pins ----------------------------------
-assert HTML.count("?v=396") == 5, HTML.count("?v=396")
+assert HTML.count("?v=397") == 5, HTML.count("?v=397")
 assert "?v=18" + "5" not in HTML
-assert "/?v=396" in BOT and "/?v=18" + "5" not in BOT
+assert "/?v=397" in BOT and "/?v=18" + "5" not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 254, len(paths)
+assert len(paths) == 257, len(paths)
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
-assert len(r.json()["tables"]) == 71, len(r.json()["tables"])
-assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
+assert len(r.json()["tables"]) == 73, len(r.json()["tables"])
+assert len(_BACKUP_TABLES) == 73, len(_BACKUP_TABLES)
 r = c.get("/admin/health", headers=ADMIN)
-assert r.json()["version"] == 396, r.json()
-print("5. version ?v=396 + routes 183 + backup 52 OK")
+assert r.json()["version"] == 397, r.json()
+print("5. version ?v=397 + routes 183 + backup 52 OK")
 
 print("PHASE 186 OK")

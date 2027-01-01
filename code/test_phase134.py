@@ -6,7 +6,7 @@ days, 15-day-old activity outside the window); best_day is the
 highest-view day; author 200 / other member 403 / unknown 404 /
 unauthenticated 401; /me/insights totals + top-5 ordering;
 GET /posts/{id} single-post fetch; backup still 39 tables;
-?v=396 x5, no ?v=133; insights client markers + Phase 123-133
+?v=397 x5, no ?v=133; insights client markers + Phase 123-133
 markers intact.
 """
 import hashlib, hmac, json, os, time, urllib.parse
@@ -204,12 +204,12 @@ with TestClient(app) as c:
     # 6. Backup still 39 tables (no new table this phase).
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.status_code
-    assert len(r.json()["tables"]) == 71, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 73, len(r.json()["tables"])
     print("backup: 39 tables OK")
 
     # 7. Client markers + asset version.
     html = open("webapp/index.html").read()
-    assert html.count("?v=396") == 5, html.count("?v=396")
+    assert html.count("?v=397") == 5, html.count("?v=397")
     assert "?v=133" not in html
     js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     for m in ("openInsights", "openTopPost", "My insights",
@@ -226,6 +226,6 @@ with TestClient(app) as c:
               "loadBackupStatus", "openTipSheet", "My tips",
               "loadMyQr"):
         assert m in js, m
-    print("client markers + ?v=396 OK")
+    print("client markers + ?v=397 OK")
 
 print("PHASE-134 TESTS PASSED")

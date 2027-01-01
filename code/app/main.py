@@ -207,6 +207,10 @@ def _migrate():
         if "wallet_network" not in existing:
             conn.execute(text(
                 "ALTER TABLE users ADD COLUMN wallet_network VARCHAR(16)"))
+        if "role" not in existing:
+            conn.execute(text(
+                "ALTER TABLE users ADD COLUMN role VARCHAR(16) "
+                "DEFAULT 'member'"))
     # Phase 269: challenge90 payout source + USD amount (milli) on
     # payout_requests. Plain types, nullable amount; source gets
     # DEFAULT 'points' so old rows read as points payouts.
@@ -1496,6 +1500,7 @@ async def _startup():
     _th371.Thread(target=_warm_gz_cache371, daemon=True).start()
     _sweeper_task = asyncio.create_task(_scheduled_posts_loop())
     _auto_backup_task = asyncio.create_task(_auto_backup_loop())
+    asyncio.create_task(_queue_loop397())
     # Phase 183 (audit M18): screening must never be silently
     # off — with no Gemini key, classify_image returns "clean"
     # for everything and both DM paths pass media unscreened.
@@ -9532,7 +9537,12 @@ def my_wallet(user: models.User = Depends(current_user)):
 @app.post("/me/payout/request")
 def request_payout(body: PayoutRequestIn,
                    user: models.User = Depends(current_user),
-                   db: Session = Depends(get_db)):
+                   db: Session = Depends(get_db),
+                   x_idempotency_key: str = Header(default="")):
+    _hit = _idem_get397(db, user.telegram_id,
+                        x_idempotency_key, "/me/payout/request")
+    if _hit is not None:
+        return _hit
     _enforce_rate("payout", str(user.telegram_id))
     points = body.points or 0
     if points <= 0:
@@ -9558,7 +9568,9 @@ def request_payout(body: PayoutRequestIn,
     db.add(req)
     db.commit()
     db.refresh(req)
-    return _payout_dict(req, user)
+    return _idem_put397(db, user.telegram_id,
+                        x_idempotency_key, "/me/payout/request",
+                        _payout_dict(req, user))
 
 
 @app.get("/me/payouts")
@@ -10702,7 +10714,8 @@ def moderator_user(user: models.User = Depends(current_user),
     grants, profile edits, member deletion, broadcasts, managed
     users and verification decisions stay ADMIN_IDS-only."""
     if user.telegram_id not in settings.ADMIN_IDS \
-            and user.telegram_id not in settings.MODERATOR_IDS:
+            and user.telegram_id not in settings.MODERATOR_IDS \
+            and getattr(user, "role", "member") != "moderator":
         sec_log.warning("moderator route denied for user %s",
                         user.telegram_id)
         log_security_event(None, "admin_denied",
@@ -12486,6 +12499,140 @@ def _broadcast_targets(db, target):
     return q.all()
 
 
+# Pack C 397: roles (env ADMIN_IDS = owner/admin root trust;
+# DB role can only be member/moderator), durable queue,
+# idempotency for money endpoints.
+_ROLE_MATRIX397 = {
+    "owner": ["all"],
+    "admin": ["all (env ADMIN_IDS only)"],
+    "moderator": ["reports", "comment/post removal", "bans"],
+    "member": ["own account"],
+}
+
+
+def _role397(user):
+    if user.telegram_id in settings.ADMIN_IDS:
+        return "admin"
+    if getattr(user, "role", "member") == "moderator" \
+            or user.telegram_id in settings.MODERATOR_IDS:
+        return "moderator"
+    return "member"
+
+
+class RoleIn397(BaseModel):
+    role: str = Field(max_length=16)
+
+
+@app.get("/admin/roles")
+def admin_roles(admin: models.User = Depends(admin_user),
+                db: Session = Depends(get_db)):
+    mods = db.query(models.User).filter_by(role="moderator").all()
+    return {"matrix": _ROLE_MATRIX397,
+            "moderators": [{"telegram_id": u.telegram_id,
+                            "first_name": u.first_name}
+                           for u in mods]}
+
+
+@app.post("/admin/users/{telegram_id}/role")
+def admin_set_role(telegram_id: int, body: RoleIn397,
+                   admin: models.User = Depends(admin_user),
+                   db: Session = Depends(get_db)):
+    if body.role not in ("member", "moderator"):
+        raise HTTPException(
+            400, "Role must be member or moderator "
+                 "(admin is env-only)")
+    if telegram_id in settings.ADMIN_IDS:
+        raise HTTPException(400, "Admin role is env-only")
+    target = db.get(models.User, telegram_id)
+    if target is None:
+        raise HTTPException(404, "User not found")
+    target.role = body.role
+    _audit(db, admin, "role397", target_id=telegram_id,
+           detail=body.role)
+    db.commit()
+    return {"telegram_id": telegram_id, "role": body.role}
+
+
+def enqueue_job397(db, kind, payload):
+    job = models.JobQueue(kind=kind,
+                          payload=json.dumps(payload or {}))
+    db.add(job); db.commit(); db.refresh(job)
+    return job
+
+
+async def process_jobs397(db, limit=20):
+    from datetime import datetime as _dt
+    rows = db.query(models.JobQueue).filter_by(
+        status="pending").filter(
+        models.JobQueue.run_after <= _dt.utcnow()).order_by(
+        models.JobQueue.id.asc()).limit(limit).all()
+    done = 0
+    for job in rows:
+        try:
+            payload = json.loads(job.payload or "{}")
+            if job.kind == "notify":
+                ok = await notify.send_message(
+                    int(payload["user_id"]), str(payload["text"]))
+                if not ok:
+                    raise RuntimeError("send failed")
+            elif job.kind == "broadcast":
+                pass  # delivered inline; durable record only
+            else:
+                raise RuntimeError("unknown job kind")
+            job.status = "done"; done += 1
+        except Exception as e:
+            job.attempts = (job.attempts or 0) + 1
+            job.last_error = str(e)[:500]
+            if job.attempts >= 5:
+                job.status = "failed"
+            else:
+                from datetime import timedelta as _td
+                job.run_after = _dt.utcnow() + _td(
+                    minutes=min(60, 2 ** job.attempts))
+        db.commit()
+    return done
+
+
+async def _queue_loop397():
+    while True:
+        try:
+            await asyncio.sleep(30)
+            with system_session() as _db:
+                await process_jobs397(_db)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            pass
+
+
+@app.get("/admin/queue")
+def admin_queue(admin: models.User = Depends(admin_user),
+                db: Session = Depends(get_db)):
+    rows = db.query(models.JobQueue).order_by(
+        models.JobQueue.id.desc()).limit(50).all()
+    return {"jobs": [{"id": j.id, "kind": j.kind,
+                      "status": j.status,
+                      "attempts": j.attempts} for j in rows]}
+
+
+def _idem_get397(db, user_id, key, path):
+    if not key:
+        return None
+    row = db.query(models.IdempotencyKey).filter_by(
+        user_id=user_id, key=key[:128], path=path).first()
+    return json.loads(row.response) if row else None
+
+
+def _idem_put397(db, user_id, key, path, response):
+    if not key:
+        return response
+    db.add(models.IdempotencyKey(
+        user_id=user_id, key=key[:128], path=path,
+        response=json.dumps(response)))
+    db.commit()
+    return response
+
+
 class BroadcastIn(BaseModel):
     text: str = Field(max_length=4000)
     target: str = "all"
@@ -12560,6 +12707,9 @@ async def admin_broadcast(body: BroadcastIn,
         row.delivered_targets = json.dumps(sorted(delivered))
         row.delivered_count = sent
         db.commit()
+    enqueue_job397(db, "broadcast",
+                   {"broadcast_id": row.id,
+                    "delivered": len(delivered)})
     _audit(db, admin, "broadcast",
            detail=f"{row.target}: {sent}/{len(targets)} delivered "
                   f"this attempt, {len(delivered)}/{len(targets)} total")
@@ -14756,6 +14906,8 @@ _BACKUP_TABLES = [
     # Phase 365: collaborative stories + members.
     ("collab_stories", models.CollabStory),
     ("collab_members", models.CollabMember),
+    ("job_queue", models.JobQueue),
+    ("idempotency_keys", models.IdempotencyKey),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
 _BACKUP_MAX_BYTES = 50 * 1024 * 1024

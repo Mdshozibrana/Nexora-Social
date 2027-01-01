@@ -39,6 +39,7 @@ class User(Base):
     # Panel (managed/test members). Only admins can create them or act
     # as them; they are tagged in admin lists.
     is_managed = Column(Boolean, default=False)
+    role = Column(String(16), default="member")
     # Phase 28: auth revocation. When set, initData issued BEFORE this
     # moment is rejected — the member must reopen the app (Telegram
     # issues fresh initData), which kills any leaked string without
@@ -1221,3 +1222,29 @@ class AnnouncementRead(Base):
                      index=True, nullable=False)
     read_at = Column(DateTime, default=datetime.utcnow)
     __table_args__ = (UniqueConstraint("announcement_id", "user_id"),)
+
+
+class JobQueue(Base):
+    """Pack C 397 durable background jobs (notify/broadcast)."""
+    __tablename__ = "job_queue"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    kind = Column(String(32), nullable=False, index=True)
+    payload = Column(Text, default="{}")
+    status = Column(String(16), default="pending", index=True)
+    attempts = Column(Integer, default=0)
+    last_error = Column(Text, nullable=True)
+    run_after = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow)
+
+
+class IdempotencyKey(Base):
+    """Pack C 397 money-endpoint dedupe by client key."""
+    __tablename__ = "idempotency_keys"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(BigInteger, index=True, nullable=False)
+    key = Column(String(128), nullable=False)
+    path = Column(String(128), nullable=False)
+    response = Column(Text, default="{}")
+    created_at = Column(DateTime, default=datetime.utcnow)
+    __table_args__ = (UniqueConstraint("user_id", "key", "path"),)

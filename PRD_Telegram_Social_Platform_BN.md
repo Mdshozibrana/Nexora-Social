@@ -8990,3 +8990,10 @@ cards, sky-blue accents, mascot avatar).
 - Responsive: phone <480 unchanged; 480–767 centred 560px column; ≥768 grids 3-col / 960px; ≥1024 grids 4-col.
 - Empty: shared `nxEmpty` (preserves element id, real action only), wired to comments empty; `.nx-empty` bot-theme style.
 - Regression 383/383.
+
+### Phase 397 — Pack C: Roles + Queue + Idempotency + Timeouts
+- Roles: env ADMIN_IDS = owner/admin root trust; DB `users.role` only member/moderator; `GET /admin/roles` matrix, `POST /admin/users/{id}/role` audit-logged, moderator gains reports/removal/bans subset only.
+- Queue: durable `job_queue` table, enqueue/process with attempts/backoff (5 max), 30s worker loop, broadcast durable record, `GET /admin/queue`; no external service.
+- Idempotency: `idempotency_keys` table, `X-Idempotency-Key` replay on payout request.
+- Timeouts: client default GET 20s / mutation 30s, friendly timeout message, no mutation auto-retry.
+- Backup 71→73 tables, routes 254→257. Regression 384/384.

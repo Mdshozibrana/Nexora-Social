@@ -59,10 +59,10 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(796, "Member", "member396")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=396") == 5
-assert JS.count("?v=396") == 19
-assert _health_version() == 396
-assert len({r.path for r in app.routes}) == 254
+assert HTML.count("?v=397") == 5
+assert JS.count("?v=397") == 19
+assert _health_version() == 397
+assert len({r.path for r in app.routes}) == 257
 assert "--c60:#FFF6E9" in CSS and "--c30:#7FC8F8" in CSS
 assert "--c10:#0B3C8C" in CSS
 assert "@media (min-width:480px) and (max-width:767px)" in CSS

@@ -11,7 +11,7 @@ it — repost rows carry no hashtags, exactly like the #tag
 search); private accounts (a private author's hashtagged posts
 stay hidden from non-followers, visible to followers, and
 going private hides even older posts); backup 42 tables incl.
-hashtag_follows rows; ?v=396 x5; hashtag-follow client markers
+hashtag_follows rows; ?v=397 x5; hashtag-follow client markers
 + Phase 123-139 markers intact.
 
 Survey note: hashtags live as a space-joined lowercase string
@@ -163,7 +163,7 @@ with TestClient(app) as c:
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
     bk = r.json()
-    assert len(bk["tables"]) == 71, len(bk["tables"])
+    assert len(bk["tables"]) == 73, len(bk["tables"])
     assert "hashtag_follows" in bk["tables"], list(bk["tables"])
     assert len(bk["tables"]["hashtag_follows"]) >= 2, \
         len(bk["tables"]["hashtag_follows"])
@@ -171,7 +171,7 @@ with TestClient(app) as c:
 
     # 6. Client markers + asset version.
     html = open("webapp/index.html").read()
-    assert html.count("?v=396") == 5, html.count("?v=396")
+    assert html.count("?v=397") == 5, html.count("?v=397")
     assert "?v=13" + "9" not in html
     js = open("webapp/app.js").read() + open("webapp/admin.js").read()
     for m in ("tab-hashtags", "search-tag-follow", "hashtag-card",
@@ -200,6 +200,6 @@ with TestClient(app) as c:
         assert m in js, m
     css = open("webapp/style.css").read()
     assert ".hashtag-row" in css
-    print("client markers + ?v=396 OK")
+    print("client markers + ?v=397 OK")
 
 print("PHASE-140 TESTS PASSED")
