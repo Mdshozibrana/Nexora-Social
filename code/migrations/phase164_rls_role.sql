@@ -42,7 +42,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
   blood_requests, broadcasts, challenge90_days,
   challenge90_ledger, challenge_completions,
   challenge_watch_events, collab_members, collab_stories,
-  idempotency_keys, job_queue,
+  idempotency_keys, job_queue, botixa_profiles, botixa_matches,
   comment_likes, comments,
   daily_claims, design_downloads, design_likes, design_prompt_copies,
   design_saves, design_shares, design_views, designs, drafts,

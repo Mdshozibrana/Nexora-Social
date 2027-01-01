@@ -57,10 +57,10 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member377")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=400") == 5 and ("?v=37" + "6") not in HTML
-assert JS.count("?v=400") == 19
-assert _health_version() == 400
-assert len({r.path for r in app.routes}) == 257
+assert HTML.count("?v=401") == 5 and ("?v=37" + "6") not in HTML
+assert JS.count("?v=401") == 19
+assert _health_version() == 401
+assert len({r.path for r in app.routes}) == 265
 assert "tiles.openfreemap.org/styles/bright" in JS
 assert "OpenFreeMap" in JS and "OpenMapTiles" in JS
 assert "tile.openstreetmap.org" in JS  # fallback kept

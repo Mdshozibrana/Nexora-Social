@@ -6666,3 +6666,54 @@ body { background: var(--c60); color: var(--c10); }
 
 .botixa-blur400{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(127,200,248,.38) 78%,rgba(11,60,140,.5) 100%);mix-blend-mode:screen}
 .botixa-canvas{filter:saturate(1.12) contrast(1.05)}
+
+/* Phase 401 BOTIXA lobby + UI animations */
+.botixa-lobby401{max-width:min(94vw,430px);max-height:92%;overflow:auto;position:relative}
+.growing-card401{animation:grow401 .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes grow401{from{transform:scale(.82);opacity:0}}
+.shrinking-headline401{animation:shrink401 .6s ease}
+@keyframes shrink401{from{letter-spacing:14px;opacity:0}}
+.drawn-underline401{position:relative;display:inline-block}
+.drawn-underline401:after{content:"";position:absolute;left:0;bottom:-4px;height:3px;width:100%;background:#7FC8F8;transform-origin:left;animation:draw401 .8s ease}
+@keyframes draw401{from{transform:scaleX(0)}}
+.botixa-curtain401{position:absolute;inset:0;background:#0B3C8C;animation:curtain401 .7s ease forwards;pointer-events:none;border-radius:20px;z-index:2}
+@keyframes curtain401{to{transform:translateY(-102%);opacity:0}}
+.botixa-hero401{display:flex;gap:12px;align-items:center;text-align:left;background:rgba(127,200,248,.22);border-radius:16px;padding:10px;margin:10px 0}
+.botixa-avatar401{font-size:52px;animation:bob401 1.6s ease-in-out infinite}
+@keyframes bob401{50%{transform:translateY(-6px) rotate(-3deg)}}
+.botixa-prof401{font-size:13px;line-height:1.45}
+.botixa-modes401{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.botixa-modes401 button,.botixa-row401 button{min-height:44px;border-radius:999px;border:2px solid #7FC8F8;background:#fff;color:#0B3C8C;font-weight:800;padding:8px 12px}
+.botixa-modes401 button.on{background:#0B3C8C;color:#FFF6E9}
+.tab-glide401 button{transition:all .25s ease}
+.botixa-row401{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.botixa-panels401{margin:8px 0}
+.gallery-stretch401 .botixa-line401{animation:stretch401 .35s ease}
+@keyframes stretch401{from{transform:scaleX(.7);opacity:0}}
+.botixa-line401{display:flex;justify-content:space-between;gap:8px;background:#fff;border-radius:10px;padding:8px 10px;margin:5px 0;font-size:13px;text-align:left}
+.botixa-line401 button{border:0;border-radius:999px;background:#0B3C8C;color:#fff;font-weight:800;padding:6px 12px;min-height:36px}
+.button-to-tick401{background:#22C55E!important;color:#fff!important}
+.soft-shake401{animation:shake401 .35s ease}
+@keyframes shake401{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.grey-shapes401{background:repeating-linear-gradient(45deg,#e5e7eb,#e5e7eb 8px,#f3f4f6 8px,#f3f4f6 16px);border-radius:10px;padding:10px}
+.page-slide401{animation:slide401 .4s ease}
+@keyframes slide401{from{transform:translateX(40px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.growing-card401,.shrinking-headline401,.botixa-avatar401,.botixa-curtain401{animation:none}}
+
+/* Phase 401 UI list pack 2 */
+.text-mask401{background:linear-gradient(90deg,#0B3C8C,#7FC8F8,#0B3C8C);-webkit-background-clip:text;background-clip:text;color:transparent}
+.botixa-marquee401{overflow:hidden;white-space:nowrap;font-weight:900;color:#0B3C8C}
+.botixa-marquee401 span{display:inline-block;animation:marquee401 9s linear infinite}
+@keyframes marquee401{to{transform:translateX(-50%)}}
+.botixa-sideways401{display:flex;gap:8px;overflow-x:auto;padding:8px 2px;scroll-snap-type:x mandatory}
+.botixa-sideways401 span{flex:0 0 auto;background:#0B3C8C;color:#FFF6E9;border-radius:999px;padding:8px 12px;font-weight:800;scroll-snap-align:start}
+.sticky-stack401{position:sticky;top:0;z-index:1}
+.tilt-card401{transform:perspective(700px) rotateX(1deg)}
+.film-grain401{box-shadow:inset 0 0 0 999px rgba(127,200,248,.04)}
+.colour-shift401{animation:hue401 8s ease-in-out infinite alternate}
+@keyframes hue401{to{filter:hue-rotate(6deg)}}
+.cursor-label401{cursor:pointer}
+.botixa-avatar401:hover{animation:image-trail401 .5s ease}
+@keyframes image-trail401{50%{transform:translateX(8px) rotate(4deg);opacity:.75}}
+.botixa-panels401{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){.botixa-marquee401 span,.colour-shift401{animation:none}}

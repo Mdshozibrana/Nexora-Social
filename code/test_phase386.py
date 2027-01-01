@@ -57,9 +57,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member386")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=400") == 5 and ("?v=38" + "5") not in HTML
-assert JS.count("?v=400") == 19
-assert _health_version() == 400
-assert len({r.path for r in app.routes}) == 257
+assert HTML.count("?v=401") == 5 and ("?v=38" + "5") not in HTML
+assert JS.count("?v=401") == 19
+assert _health_version() == 401
+assert len({r.path for r in app.routes}) == 265
 assert "skel386" in CSS and "fadein386" in CSS
 print("ALL PHASE 386 TESTS PASS")

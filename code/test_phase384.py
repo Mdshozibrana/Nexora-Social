@@ -57,10 +57,10 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member384")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=400") == 5 and ("?v=38" + "3") not in HTML
-assert JS.count("?v=400") == 19
-assert _health_version() == 400
-assert len({r.path for r in app.routes}) == 257
+assert HTML.count("?v=401") == 5 and ("?v=38" + "3") not in HTML
+assert JS.count("?v=401") == 19
+assert _health_version() == 401
+assert len({r.path for r in app.routes}) == 265
 assert "backdrop-filter: blur(14px)" in CSS
 assert ".card { backdrop-filter: none" in CSS
 print("ALL PHASE 384 TESTS PASS")

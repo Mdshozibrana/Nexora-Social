@@ -72,17 +72,17 @@ assert "#FFF6E9" in CSS and "#0B3C8C" in CSS and "#7FC8F8" in CSS
 print("2. CSS: cream sheet, theme-independent OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=400") == 5, HTML.count("?v=400")
+assert HTML.count("?v=401") == 5, HTML.count("?v=401")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=400" in HTML and "games.js?v=400" in HTML
-assert "style.css?v=400" in HTML
-assert 'menu_url.rstrip("/") + "/?v=400"' in BOT
+assert "app.js?v=401" in HTML and "games.js?v=401" in HTML
+assert "style.css?v=401" in HTML
+assert 'menu_url.rstrip("/") + "/?v=401"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 257, len(paths)
-assert len(_BACKUP_TABLES) == 73, len(_BACKUP_TABLES)
-assert _health_version() == 400, _health_version()
-print("3. version ?v=400, routes 191, backup 55, health 207 OK")
+assert len(paths) == 265, len(paths)
+assert len(_BACKUP_TABLES) == 75, len(_BACKUP_TABLES)
+assert _health_version() == 401, _health_version()
+print("3. version ?v=401, routes 191, backup 55, health 207 OK")
 
 # --- 4. app.js still parses + the Node harness proves the cards. -----
 r = subprocess.run(["node", "--check",

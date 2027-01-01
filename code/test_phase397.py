@@ -62,11 +62,11 @@ ADMIN = H(777, "Admin", "admin397")
 for h in (USER, ADMIN):
     r = c.post("/auth", headers=h, json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
-assert HTML.count("?v=400") == 5
-assert JS.count("?v=400") == 19
-assert _health_version() == 400
-assert len({r.path for r in app.routes}) == 257
-assert len(_BACKUP_TABLES) == 73
+assert HTML.count("?v=401") == 5
+assert JS.count("?v=401") == 19
+assert _health_version() == 401
+assert len({r.path for r in app.routes}) == 265
+assert len(_BACKUP_TABLES) == 75
 assert "20000" in JS and "30000" in JS and "Timed out" in JS
 # roles: admin assigns moderator, cannot assign admin
 r=c.post("/admin/users/797/role",headers=ADMIN,json={"role":"admin"})

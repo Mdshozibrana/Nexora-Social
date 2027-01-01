@@ -65,23 +65,23 @@ def H(uid, name):
 
 MEMBER = H(601, "Ayesha")
 
-# --- 1. Version pins: ?v=400, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=400") == 5, HTML.count("?v=400")
+# --- 1. Version pins: ?v=401, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=401") == 5, HTML.count("?v=401")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=400") == 19, JS.count("?v=400")
+assert JS.count("?v=401") == 19, JS.count("?v=401")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=400"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=401"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=400" in HTML
-assert "style.css?v=400" in HTML
-assert _health_version() == 400, _health_version()
+assert "games.js?v=401" in HTML
+assert "style.css?v=401" in HTML
+assert _health_version() == 401, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 257, len(paths)
+assert len(paths) == 265, len(paths)
 assert "/videos/youtube-shorts" not in paths, paths
-assert len(_BACKUP_TABLES) == 73, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 75, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=400, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=401, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2. Shorts gone everywhere (Phase 292, owner Dec 13). -----------------
 for bit in ("async def _fetch_youtube_shorts(", "def _yt_duration_seconds(",
@@ -152,11 +152,11 @@ print("4b. node harness fails on pre-292 files OK (reproduction proven)")
 
 # --- 5. Served assets carry no Shorts. -------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=400") == 5, html.count("?v=400")
+assert html.count("?v=401") == 5, html.count("?v=401")
 assert ("?v=27" + "0") not in html
 assert 'id="video-list"' in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=400") == 19, served_js.count("?v=400")
+assert served_js.count("?v=401") == 19, served_js.count("?v=401")
 assert ("?v=27" + "0") not in served_js
 assert "ytReelCard" not in served_js
 assert "youtube-nocookie" not in served_js

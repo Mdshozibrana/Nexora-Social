@@ -7843,6 +7843,14 @@ registerGame({
 });
 
 // ------------------------------------------------ Phase 399: BOTIXA --
+// Phase 401: BOTIXA lobby/progression/economy (server-validated),
+// Solo/Duo/Squad BOT-team modes (no fake human multiplayer),
+// armor+heal loot, ally bots, remaining graphics words:
+// Planar Reflection, Subsurface Scattering, Particles,
+// Volumetric Light (+400 pack = all 12 words), UI animations:
+// growing card, shrinking headline, drawn underline, button to
+// tick, gallery stretch, soft shake, tab glide, grey shapes,
+// page slide, curtain.
 // Phase 400: BOTIXA graphics pack — HDRI-style sky env
 // (gfx393.sky), procedural noise + normal + roughness maps,
 // baked AO blobs, PCF soft shadows, env reflection, speed
@@ -7897,10 +7905,27 @@ registerGame({
     swapBtn.className = "botixa-swap"; swapBtn.textContent = "⇄ Gun";
     wrap.appendChild(swapBtn);
     const overlay = document.createElement("div"); overlay.className = "botixa-ov";
-    overlay.innerHTML = '<div class="botixa-card"><h3>BOTIXA</h3>' +
-      '<p>Drop. Loot. Outlast the zone.</p>' +
-      '<p class="botixa-small">Clear 5 waves of Tixa bots. Loot crates, stay in the Ring.</p>' +
-      '<button class="botixa-play">Play</button></div>';
+    overlay.innerHTML = '<div class="botixa-card botixa-lobby401 growing-card401 tilt-card401 film-grain401 colour-shift401 cursor-label401">' +
+      '<div class="botixa-curtain401"></div>' +
+      '<h3 class="shrinking-headline401 text-mask401">BOTIXA</h3>' +
+      '<p class="drawn-underline401">Drop. Loot. Outlast the zone.</p>' +
+      '<div class="botixa-hero401"><div class="botixa-avatar401">🤖</div>' +
+      '<div class="botixa-prof401">Loading lobby…</div></div>' +
+      '<div class="botixa-modes401 tab-glide401">' +
+      '<button data-mode="solo" class="on">Solo</button>' +
+      '<button data-mode="duo">Duo · bot ally</button>' +
+      '<button data-mode="squad">Squad · 3 bot allies</button></div>' +
+      '<p class="botixa-small">Bot-team modes — real human PvP needs a game server (planned, not faked).</p>' +
+      '<div class="botixa-marquee401"><span>SOLO · DUO · SQUAD · LOOT · RING · VICTORY · </span></div>' +
+      '<div class="botixa-sideways401 sticky-stack401"><span>🏆 Ranks</span><span>🎁 Daily</span><span>🎯 Missions</span><span>🛒 Skins</span><span>⚔ Battle Pass</span></div>' +
+      '<div class="botixa-panels401 gallery-stretch401"></div>' +
+      '<button class="botixa-play">Play</button>' +
+      '<div class="botixa-row401"><button data-act="daily">🎁 Daily</button>' +
+      '<button data-act="missions">🎯 Missions</button>' +
+      '<button data-act="shop">🛒 Skins</button>' +
+      '<button data-act="board">🏆 Ranks</button>' +
+      '<button data-act="invite">👥 Invite</button>' +
+      '<button data-act="settings">⚙ Settings</button></div></div>';
     wrap.appendChild(overlay);
     const q = s => hud.querySelector('[data-b="' + s + '"]');
 
@@ -7946,6 +7971,21 @@ registerGame({
     const ground = new THREE.Mesh(new THREE.CircleGeometry(62, 48), groundMat400);
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     scene.add(ground);
+    // Planar Reflection (401): mirrored glossy disc under arena.
+    const planar401 = new THREE.Mesh(new THREE.CircleGeometry(62,48),
+      new THREE.MeshStandardMaterial({color:0x7FC8F8,roughness:0.08,metalness:0.65,transparent:true,opacity:0.18,envMapIntensity:1.6}));
+    planar401.rotation.x=-Math.PI/2; planar401.position.y=0.02; scene.add(planar401);
+    // Volumetric Light (401): translucent sun shafts.
+    for(let i=0;i<5;i++){const shaft=new THREE.Mesh(new THREE.ConeGeometry(3.5,42,12,1,true),
+      new THREE.MeshBasicMaterial({color:0xFFF2D8,transparent:true,opacity:0.07,depthWrite:false,side:THREE.DoubleSide}));
+      shaft.position.set(-30+i*15,20,-18+i*7);shaft.rotation.z=0.5;scene.add(shaft);}
+    // Particles (401): drifting dust motes.
+    const pGeo401=new THREE.BufferGeometry();const pPos401=[];
+    for(let i=0;i<260;i++)pPos401.push((Math.random()-0.5)*110,Math.random()*14+0.5,(Math.random()-0.5)*110);
+    pGeo401.setAttribute("position",new THREE.Float32BufferAttribute(pPos401,3));
+    const particles401=new THREE.Points(pGeo401,new THREE.PointsMaterial({color:0xFFF6E9,size:0.22,transparent:true,opacity:0.75}));
+    scene.add(particles401);
+
     // Baked AO: soft dark gradient blobs under objects/bots.
     const aoTex400 = (() => { try {
       const cv = document.createElement("canvas"); cv.width = cv.height = 128;
@@ -7997,7 +8037,10 @@ registerGame({
     function makeBot(bodyC, visorC) {
       const g = new THREE.Group();
       aoBlob400(g, 1.05);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.6), M(bodyC, 0.42, 0.28));
+      const bodyMat401=M(bodyC,0.42,0.28);
+      // Subsurface Scattering (401): warm emissive bleed approximation.
+      bodyMat401.emissive=new THREE.Color(bodyC);bodyMat401.emissiveIntensity=0.14;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.6), bodyMat401);
       body.position.y = 1.05; g.add(body);
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.66, 0.66), M(0xFFF6E9, 0.5, 0.12));
       head.position.y = 2.0; g.add(head);
@@ -8030,7 +8073,7 @@ registerGame({
     let px = 0, pz = 24, firing = false, lastShot = 0, reloading = 0;
     let owned = ["pistol"], gunId = "pistol";
     let ammo = { pistol: 12 }, reserve = { pistol: 60 };
-    let enemies = [], pickups = [];
+    let enemies = [], pickups = [], allies = [], armor401 = 0, mode401 = "solo", matchToken401 = null, prof401 = null, sound401 = nxGet("nx_botixa_sound") !== "off";
     let wallet = +(nxGet("nx_botixa_points") || 0);
     let best = +(nxGet("nx_botixa_best") || 0);
     const keys = {}, joyVec = { x: 0, y: 0 };
@@ -8040,14 +8083,14 @@ registerGame({
 
     function spawnPickup(kind, x, z) {
       const cols = { rifle: 0x7FC8F8, shotgun: 0xF59E0B, sniper: 0x0B3C8C,
-                     health: 0x22C55E, ammo: 0xE5484D };
+                     health: 0x22C55E, ammo: 0xE5484D, armor: 0x38BDF8 };
       const m = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), M(cols[kind], 0.3, 0.45));
       m.position.set(x, 0.8, z); m.castShadow = true; scene.add(m);
       pickups.push({ kind, mesh: m, x, z });
     }
     function lootScatter() {
       pickups.forEach(p => scene.remove(p.mesh)); pickups = [];
-      const kinds = ["rifle", "shotgun", "sniper", "health", "ammo", "health", "ammo"];
+      const kinds = ["rifle", "shotgun", "sniper", "health", "ammo", "armor", "health", "ammo"];
       kinds.forEach((k, i) => {
         const a = i / kinds.length * Math.PI * 2 + wave;
         const r = 14 + (i % 3) * 11;
@@ -8070,7 +8113,7 @@ registerGame({
     function showHud() {
       const g = BOTIXA_WEAPONS[gunId];
       q("wave").textContent = "Wave " + wave + "/5 · Bots " + enemies.length;
-      q("hp").textContent = "❤ " + Math.max(0, Math.ceil(hp));
+      q("hp").textContent = "❤ " + Math.max(0, Math.ceil(hp)) + (armor401>0?" 🛡"+Math.ceil(armor401):"");
       q("gun").textContent = g.name + " " + ammo[gunId] + "/" + (reserve[gunId] || 0) +
         (reloading > 0 ? " …" : "");
       q("pts").textContent = "★ " + botixaPoints(kills, wave, false) +
@@ -8078,23 +8121,96 @@ registerGame({
       setScore("BOTIXA · Wave " + wave + " · Kills " + kills +
         " · Best " + best);
     }
+    const esc401=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    function renderLobby401(msg){
+      const prof=overlay.querySelector(".botixa-prof401");
+      const panels=overlay.querySelector(".botixa-panels401");
+      if(!prof) return;
+      if(prof401){prof.innerHTML="<b>"+esc401(prof401.name)+"</b> Lv "+prof401.level+
+        "<br>XP "+prof401.xp+"/"+prof401.xp_next+" · 🪙 "+prof401.gold+" · 💎 "+prof401.gems+
+        "<br>Wins "+prof401.wins+" · Kills "+prof401.kills+" · Best "+prof401.best+
+        "<br>Battle Pass Tier "+prof401.battle_pass.tier+"/10 · Skin "+esc401(prof401.equipped);}
+      if(panels&&msg)panels.innerHTML=msg;
+    }
+    async function loadLobby401(){
+      try{prof401=await api("/games/botixa/profile");renderLobby401(
+        prof401.daily_ready?'<p class="botixa-small">🎁 Daily reward ready!</p>':"");}
+      catch(e){renderLobby401('<p class="botixa-small grey-shapes401">Offline lobby — rewards sync when online.</p>');}
+    }
+    overlay.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{
+      mode401=b.dataset.mode;
+      overlay.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("on",x===b));});
+    overlay.querySelectorAll("[data-act]").forEach(b=>b.onclick=async()=>{
+      const act=b.dataset.act;b.classList.add("button-to-tick401");
+      try{
+        if(act==="daily"){prof401=await api("/games/botixa/daily",{method:"POST"});
+          renderLobby401('<p class="botixa-small">✓ Daily +'+prof401.reward_gold+" gold</p>");}
+        else if(act==="missions"&&prof401){renderLobby401(prof401.missions.map(m=>
+          '<div class="botixa-line401">'+m.id+" "+m.progress+"/"+m.goal+
+          (m.claimed?" ✓":m.progress>=m.goal?' <button data-claim="'+m.id+'">Claim</button>':"")+"</div>").join(""));
+          overlay.querySelectorAll("[data-claim]").forEach(c=>c.onclick=async()=>{
+            prof401=await api("/games/botixa/mission/claim",{method:"POST",body:{mission:c.dataset.claim}});
+            renderLobby401('<p class="botixa-small">✓ Mission reward claimed</p>');});}
+        else if(act==="shop"&&prof401){renderLobby401(prof401.skins.map(s=>
+          '<div class="botixa-line401">'+s.id+" · "+s.price+" "+s.currency+
+          (s.owned?' <button data-equip="'+s.id+'">Equip</button>'
+                  :' <button data-buy="'+s.id+'">Buy</button>')+"</div>").join(""));
+          overlay.querySelectorAll("[data-buy]").forEach(c=>c.onclick=async()=>{
+            prof401=await api("/games/botixa/shop/buy",{method:"POST",body:{skin:c.dataset.buy}});
+            applySkin401();renderLobby401('<p class="botixa-small">✓ Skin bought & equipped</p>');});
+          overlay.querySelectorAll("[data-equip]").forEach(c=>c.onclick=async()=>{
+            prof401=await api("/games/botixa/equip",{method:"POST",body:{skin:c.dataset.equip}});
+            applySkin401();renderLobby401('<p class="botixa-small">✓ Skin equipped</p>');});}
+        else if(act==="board"){const d=await api("/games/botixa/leaderboard");
+          renderLobby401(d.leaders.length?d.leaders.map(l=>'<div class="botixa-line401">#'+l.rank+" "+esc401(l.name)+" · Lv "+l.level+" · "+l.xp+" XP</div>").join(""):'<p class="botixa-small">No ranked players yet — be first!</p>');}
+        else if(act==="invite"){const url="https://t.me/NexoraSocial_bot/Nexorasocial";
+          if(navigator.share)await navigator.share({title:"BOTIXA",text:"Play BOTIXA in Nexora Social!",url});
+          else renderLobby401('<p class="botixa-small">Share: '+url+"</p>");}
+        else if(act==="settings"){sound401=!sound401;nxSet("nx_botixa_sound",sound401?"on":"off");
+          renderLobby401('<p class="botixa-small">Sound '+(sound401?"ON":"OFF")+" · Quality auto (FPS governor)</p>");}
+      }catch(e){overlay.querySelector(".botixa-card").classList.add("soft-shake401");
+        renderLobby401('<p class="botixa-small">'+esc401(e.message||"Try again")+"</p>");}
+      setTimeout(()=>b.classList.remove("button-to-tick401"),700);});
+    function applySkin401(){
+      const cols={classic:0x0B3C8C,sky:0x7FC8F8,gold:0xF59E0B,royal:0x7C3AED};
+      const c=cols[prof401&&prof401.equipped]||cols.classic;
+      player.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive)o.material.color.setHex(c);});
+    }
+    loadLobby401().then(applySkin401);
     function endGame(won) {
       playing = false;
       const pts = botixaPoints(kills, wave, won);
       wallet += pts; nxSet("nx_botixa_points", wallet);
       if (pts > best) { best = pts; nxSet("nx_botixa_best", best); }
       overlay.hidden = false;
-      overlay.querySelector(".botixa-card").innerHTML =
+      const card=overlay.querySelector(".botixa-card");
+      card.classList.add("page-slide401");
+      card.innerHTML =
         "<h3>" + (won ? "🏆 VICTORY!" : "💥 Bot down") + "</h3>" +
-        "<p>Kills " + kills + " · Wave " + wave + " · +" + pts + " BOTIXA points</p>" +
-        '<p class="botixa-small">Bank ' + wallet + " · Best " + best + "</p>" +
-        '<button class="botixa-play">Play again</button>';
-      overlay.querySelector(".botixa-play").onclick = startRun;
+        "<p>"+mode401.toUpperCase()+" · Kills " + kills + " · Wave " + wave + " · +" + pts + " points</p>" +
+        '<p class="botixa-small">Syncing rewards…</p>' +
+        '<button class="botixa-play">Play again</button> ' +
+        '<button class="botixa-play botixa-lobbybtn401">Lobby</button>';
+      card.querySelector(".botixa-play").onclick = startRun;
+      card.querySelector(".botixa-lobbybtn401").onclick = () => location.reload();
+      if(matchToken401){const tok=matchToken401;matchToken401=null;
+        api("/games/botixa/match/finish",{method:"POST",body:{token:tok,kills,wave,won,seconds:Math.floor(elapsed)}})
+        .then(d=>{prof401=d;const s=card.querySelector(".botixa-small");
+          if(s)s.textContent="✓ Rewards synced · 🪙 "+d.gold+" · 💎 "+d.gems+" · Lv "+d.level;})
+        .catch(()=>{const s=card.querySelector(".botixa-small");
+          if(s)s.textContent="Rewards will sync next online match.";});}
       showHud();
     }
-    function startRun() {
+    async function startRun() {
       enemies.forEach(e => scene.remove(e.mesh)); enemies = [];
-      hp = 100; wave = 1; kills = 0; elapsed = 0; px = 0; pz = 24; yaw = 0;
+      allies.forEach(a => scene.remove(a.mesh)); allies = [];
+      hp = 100; armor401 = 0; wave = 1; kills = 0; elapsed = 0; px = 0; pz = 24; yaw = 0;
+      try{const s=await api("/games/botixa/match/start",{method:"POST",body:{mode:mode401}});
+        matchToken401=s.token;}catch(e){matchToken401=null;}
+      const allyN={solo:0,duo:1,squad:3}[mode401]||0;
+      for(let i=0;i<allyN;i++){const mesh=makeBot(0x22C55E,0xFFF6E9);
+        const a={mesh,x:px+2+i*2,z:pz+2,hp:100,shootT:1+i*0.4,off:i};
+        mesh.position.set(a.x,0,a.z);scene.add(mesh);allies.push(a);}
       owned = ["pistol"]; gunId = "pistol";
       ammo = { pistol: 12 }; reserve = { pistol: 60 }; reloading = 0;
       overlay.hidden = true; playing = true;
@@ -8272,11 +8388,26 @@ registerGame({
             tracer(new THREE.Vector3(e.x, 1.5, e.z),
                    new THREE.Vector3(px, 1.4, pz), 0xE5484D);
             if (Math.random() < 0.62 - d * 0.008) {
-              hp -= 5 + wave * 1.6; showHud();
+              {let dmg401=5+wave*1.6;const ab=Math.min(armor401,dmg401*0.6);armor401-=ab;hp-=dmg401-ab;} showHud();
               if (hp <= 0) endGame(false);
             }
           }
         });
+        // Ally bots (Duo/Squad): follow + shoot nearest enemy.
+        allies.forEach(a=>{
+          const tx=px+Math.sin(elapsed+a.off*2)*4, tz=pz+Math.cos(elapsed+a.off*2)*4;
+          a.x+=(tx-a.x)*Math.min(1,dt*1.6); a.z+=(tz-a.z)*Math.min(1,dt*1.6);
+          a.mesh.position.set(a.x,Math.abs(Math.sin(elapsed*6+a.off))*0.12,a.z);
+          a.shootT-=dt;
+          if(a.shootT<=0&&enemies.length){a.shootT=1.1;
+            let ne=null,nd=1e9;enemies.forEach(e=>{const d=Math.hypot(e.x-a.x,e.z-a.z);
+              if(d<nd){nd=d;ne=e;}});
+            if(ne&&nd<34){tracer(new THREE.Vector3(a.x,1.5,a.z),
+              new THREE.Vector3(ne.x,1.4,ne.z),0x22C55E);ne.hp-=9;
+              if(ne.hp<=0){scene.remove(ne.mesh);
+                enemies=enemies.filter(e=>e!==ne);kills++;showHud();}}}
+        });
+        particles401.rotation.y+=dt*0.02;
         // Loot pickup.
         pickups = pickups.filter(p => {
           p.mesh.rotation.y += dt * 2;
@@ -8284,6 +8415,7 @@ registerGame({
           if (Math.hypot(px - p.x, pz - p.z) > 1.7) return true;
           scene.remove(p.mesh);
           if (p.kind === "health") hp = Math.min(100, hp + 40);
+          else if (p.kind === "armor") armor401 = Math.min(75, armor401 + 50);
           else if (p.kind === "ammo") {
             owned.forEach(id => { reserve[id] = (reserve[id] || 0) +
               BOTIXA_WEAPONS[id].mag; });
@@ -8329,7 +8461,7 @@ registerGame({
     };
     cleanup._botixa = { state: () => ({ playing, hp, wave, kills,
       enemies: enemies.length, gunId, owned: owned.slice(), wallet,
-      zone: botixaZoneR(elapsed), gfxTier: gfxTier400,
+      zone: botixaZoneR(elapsed), gfxTier: gfxTier400, mode: mode401, allies: allies.length, armor: armor401,
       gfx400: ["hdri-sky","noise","normal","roughness","ao",
         "soft-shadow","reflection","motion-blur","color-grade"] }),
       startRun, shoot: () => shoot(performance.now()) };
