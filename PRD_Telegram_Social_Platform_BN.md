@@ -8997,3 +8997,8 @@ cards, sky-blue accents, mascot avatar).
 - Idempotency: `idempotency_keys` table, `X-Idempotency-Key` replay on payout request.
 - Timeouts: client default GET 20s / mutation 30s, friendly timeout message, no mutation auto-retry.
 - Backup 71→73 tables, routes 254→257. Regression 384/384.
+
+### Phase 398 — Sidebar design 3 + Profile views avatar stack
+- Sidebar soft-card groups (owner-picked design 3): each group its own cream card, navy icon tile, name, "N items hidden", chevron circle; items hidden inside, tap opens/collapses, remembered. Card width unchanged 248px. Bottom-bar pages (Feed/Videos/Design/Games/Tasks/Ranks/Me) no longer repeated in sidebar.
+- Profile views: ONLY viewer part changed — overlapping avatar stack (first 5) + View all; click expands all viewer rows; rest of screen exactly as before.
+- Regression 385/385.

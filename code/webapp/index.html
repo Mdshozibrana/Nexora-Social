@@ -20,8 +20,8 @@
 <meta name="twitter:description" content="Share photos, watch reels, discover designs and play games — all inside Telegram.">
 <meta name="twitter:image" content="https://nexora-xfg0.onrender.com/webapp/og-image.png">
 <link rel="preconnect" href="https://telegram.org">
-<link rel="stylesheet" href="style.css?v=397">
-<link rel="preload" as="script" href="app.js?v=397">
+<link rel="stylesheet" href="style.css?v=398">
+<link rel="preload" as="script" href="app.js?v=398">
 </head>
 <body>
 <!-- Phase 221+222: ONE inline-SVG line-icon set for the app (unslop
@@ -1168,11 +1168,7 @@
   <button class="gb-item gb-nexa" data-go="assistant"><img class="gb-nexa-img" src="nexa/idle.webp" alt="Nexa"><span class="gb-label">Nexa · AI Assistant<span class="gb-nexa-sub">Chat with me</span></span></button>
   <button class="gb-item gb-search" data-go="search"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg></span><span class="gb-label">Search pages</span></button>
   <div class="gb-sec">MAIN</div>
-  <button class="gb-item" data-go="feed"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg></span><span class="gb-label">Home</span></button>
-  <button class="gb-item" data-go="videos"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-play"/></svg></span><span class="gb-label">Videos</span></button>
   <button class="gb-item" data-go="trending"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-trending-up"/></svg></span><span class="gb-label">Trending</span></button>
-  <button class="gb-item" data-go="designs"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-palette"/></svg></span><span class="gb-label">Design</span></button>
-  <button class="gb-item" data-go="games"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-gamepad"/></svg></span><span class="gb-label">Games</span></button>
   <button class="gb-item" data-go="nearby"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-pin"/></svg></span><span class="gb-label">Nearby</span></button>
   <button class="gb-item" data-go="blood"><span class="gb-ic">🩸</span><span class="gb-label">Blood</span></button>
   <button class="gb-item" data-go="skills"><span class="gb-ic">🤝</span><span class="gb-label">Skills</span></button>
@@ -1182,13 +1178,10 @@
   <div class="gb-sec">LIBRARY</div>
   <button class="gb-item" data-go="messages"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-message-circle"/></svg></span><span class="gb-label">Messages</span><span id="gb-msg-badge" class="gb-badge" hidden></span></button>
   <button class="gb-item" data-go="notifications"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-bell"/></svg></span><span class="gb-label">Notifications</span><span id="gb-bell-badge" class="gb-badge" hidden></span></button>
-  <button class="gb-item" data-go="tasks"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-star"/></svg></span><span class="gb-label">Daily Tasks</span></button>
-  <button class="gb-item" data-go="leaderboard"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-trophy"/></svg></span><span class="gb-label">Leaderboard</span></button>
   <button class="gb-item" data-go="saved"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-bookmark"/></svg></span><span class="gb-label">Saved</span><span class="gb-badge" id="badge-saved" hidden></span></button>
   <button class="gb-item" data-go="shared"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-download"/></svg></span><span class="gb-label">Shared with me</span><span class="gb-badge" id="badge-shared" hidden></span></button>
   <div id="gb-custom375"></div>
   <div class="gb-sec">ACCOUNT</div>
-  <button class="gb-item" data-go="profile"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-user"/></svg></span><span class="gb-label">My Profile</span></button>
   <button class="gb-item" data-go="settings"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-settings"/></svg></span><span class="gb-label">Settings</span></button>
   <button class="gb-item" data-go="qr"><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-grid"/></svg></span><span class="gb-label">My QR</span></button>
   <button class="gb-item" id="gb-admin" data-go="admin" hidden><span class="gb-ic"><svg class="ic" aria-hidden="true"><use href="#ic-shield"/></svg></span><span class="gb-label">Admin Panel</span></button>
@@ -1305,8 +1298,8 @@ window.__nxBootWatchdog = setTimeout(function () {
 }, 60000);
 </script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="app.js?v=397"></script>
-<!-- Phase 308: vendor/three/three.min.js?v=397 + games.js?v=397
+<script src="app.js?v=398"></script>
+<!-- Phase 308: vendor/three/three.min.js?v=398 + games.js?v=398
      load lazily on first Games open (or idle preload) via
      ensureGamesAssets() in app.js - not eager script tags. -->
 </body>

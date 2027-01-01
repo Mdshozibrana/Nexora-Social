@@ -6617,3 +6617,26 @@ body { background: var(--c60); color: var(--c10); }
   .design-grid, .game-grid, #game-grid {
     grid-template-columns:repeat(4,1fr); }
 }
+
+/* 398 Sidebar design 3 soft card groups + profile stack.
+   Card width unchanged (248px rule above). Bot theme. */
+#glassbar .gb-group-head378 { background:#FFF6E9;
+  border:1px solid rgba(127,200,248,.55); border-radius:16px;
+  padding:10px 12px; margin:8px 4px 4px; color:#0B3C8C;
+  box-shadow:0 4px 14px rgba(11,60,140,.10); cursor:pointer; }
+#glassbar .gb-group-head378 .gb-tile398 { width:34px; height:34px;
+  border-radius:10px; background:#0B3C8C; color:#FFF6E9;
+  display:inline-flex; align-items:center; justify-content:center;
+  margin-right:10px; flex:none; font-size:16px; }
+#glassbar .gb-group-head378 .gb-sub398 { display:block;
+  font-size:11px; font-weight:600; opacity:.65; }
+#glassbar .gb-chev378 { margin-left:auto; width:26px; height:26px;
+  border-radius:50%; background:rgba(127,200,248,.35);
+  display:inline-flex; align-items:center; justify-content:center; }
+.pv-stack398 { display:flex; align-items:center; background:none;
+  border:0; padding:8px 4px; cursor:pointer; }
+.pv-stack398 .avatar, .pv-stack398 img { width:38px; height:38px;
+  border-radius:50%; margin-right:-12px; border:2px solid #FFF6E9;
+  object-fit:cover; }
+.pv-stack-more398 { margin-left:20px; font-weight:700;
+  color:#0B3C8C; }

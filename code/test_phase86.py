@@ -26,7 +26,7 @@ assert "openMuseum" not in JS and "loadMuseum" not in JS
 assert "MUSEUM_THEMES" not in JS and "museumZoom" not in JS
 # Neighbours that shared the Museum's space are intact.
 assert 'data-go="blood"' in HTML and 'id="view-blood"' in HTML
-assert 'data-go="designs"' in HTML and 'id="view-designs"' in HTML
+assert 'id="view-designs"' in HTML
 assert "loadDesigns" in JS and "design-grid" in HTML
-assert "app.js?v=397" in HTML and "style.css?v=397" in HTML
+assert "app.js?v=398" in HTML and "style.css?v=398" in HTML
 print("PHASE 86 REMOVAL GUARD OK (Museum gone, neighbours intact)")

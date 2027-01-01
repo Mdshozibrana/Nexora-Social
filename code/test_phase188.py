@@ -176,8 +176,7 @@ print("Report-a-problem route OK (DM to Nexora Social id 1)")
 assert "profile-settings-btn" not in JS, "Me Settings button still present"
 assert 'data-go="settings"' in HTML, "sidebar Settings entry gone"
 # Sidebar ACCOUNT order: My Profile, then Settings, then My QR.
-assert (HTML.index('data-go="profile"')
-        < HTML.index('data-go="settings"')
+assert (HTML.index('data-go="settings"')
         < HTML.index('data-go="qr"')), "sidebar Settings misplaced"
 # Me keeps name/photo/bio/cover/posts; the profile view still works.
 assert "view-profile" in HTML and "openProfile(" in JS
@@ -186,10 +185,10 @@ assert "  settings: [" in JS, "mascot settings-view tips gone"
 print("sidebar move OK (Me button gone, sidebar entry in ACCOUNT)")
 
 # --- 5. Version + routes + backup pins -------------------------------
-assert HTML.count("?v=397") == 5, HTML.count("?v=397")
+assert HTML.count("?v=398") == 5, HTML.count("?v=398")
 assert "?v=18" + "9" not in HTML
-assert "app.js?v=397" in HTML and "games.js?v=397" in HTML
-assert 'menu_url.rstrip("/") + "/?v=397"' in BOT
+assert "app.js?v=398" in HTML and "games.js?v=398" in HTML
+assert 'menu_url.rstrip("/") + "/?v=398"' in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 257, len(paths)
 assert len(_BACKUP_TABLES) == 73, len(_BACKUP_TABLES)
@@ -197,6 +196,6 @@ with TestClient(app) as cx:
     r = cx.get("/admin/health", headers=ADMIN)
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 397, h["version"]
-print("version ?v=397 + routes 183 + backup 52 OK")
+    assert h["version"] == 398, h["version"]
+print("version ?v=398 + routes 183 + backup 52 OK")
 print("PHASE 188 OK")

@@ -23,12 +23,10 @@ from app.main import app
 with TestClient(app) as c:
     html = c.get("/webapp/").text
     for marker in ("glassbar", "gb-toggle", "gb-logo",
-                   'data-go="feed"', 'data-go="videos"',
-                   'data-go="designs"', 'data-go="games"',
-                   'data-go="tasks"', 'data-go="leaderboard"',
+                   'data-go="trending"', 'data-go="nearby"',
                    'data-go="messages"', 'data-go="notifications"',
                    'data-go="saved"', 'data-go="shared"',
-                   'data-go="profile"', 'data-go="search"',
+                   'data-go="settings"', 'data-go="search"',
                    "badge-saved", "badge-shared", "gb-logout",
                    "gb-msg-badge", "gb-bell-badge", "gb-foot",
                    "CONNECT ANYWHERE", "Log out"):

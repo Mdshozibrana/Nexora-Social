@@ -10,12 +10,12 @@ CSS = open("webapp/style.css").read()
 
 for marker in ('id="glassbar"', 'id="gb-backdrop"', 'id="gb-toggle"',
                'class="gb-logo"', "CONNECT ANYWHERE",
-               'data-go="designs"', 'data-go="messages"',
+               'data-go="messages"',
                'data-go="notifications"', 'id="gb-msg-badge"',
                'id="gb-bell-badge"', 'id="gb-admin"',
                'id="gb-official"', 'id="gb-logout"',
                'id="gb-foot"', 'id="gb-foot-name"',
-               'class="gb-online"', "?v=397"):
+               'class="gb-online"', "?v=398"):
     assert marker in HTML, marker
 assert 'id="drawer-wrap"' not in HTML
 assert 'class="drawer-item"' not in HTML

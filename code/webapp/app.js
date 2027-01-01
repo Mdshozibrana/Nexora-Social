@@ -57,14 +57,14 @@ function loadVendorCSS(href) {
   return p;
 }
 // Phase 308: Three.js + games.js load lazily, not at boot.
-loadVendor("pack395.js?v=397");
+loadVendor("pack395.js?v=398");
 let _gamesAssetsP = null;
 // Phase 309: Three.js loads promptly for the mascot alone.
 let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=397");
+    const ok = await loadVendor("vendor/three/three.min.js?v=398");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -76,7 +76,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=397");
+    const okGames = await loadVendor("games.js?v=398");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -101,7 +101,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=397");
+  const ok = await loadVendor("analytics.js?v=398");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -925,11 +925,11 @@ function nbEnsureMap() {
   nbInitPromise = (async () => {
     try {
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=397"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=397"),
-        loadVendor("vendor/maplibre/maplibre-gl.js?v=397"),
-        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=397")]);
-await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=397");
+        loadVendor("vendor/leaflet/leaflet.js?v=398"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=398"),
+        loadVendor("vendor/maplibre/maplibre-gl.js?v=398"),
+        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=398")]);
+await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=398");
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1070,8 +1070,8 @@ async function nbSVOpen(lat, lon, label) {
   nbSVShowNote("Looking for a street-level photo…");
   // Phase 214: MapillaryJS loads on demand, in parallel with
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=397"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=397")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=398"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=398")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1486,10 +1486,7 @@ function avatarEl(name, id, big, photoId) {
     img.loading = "lazy";
     img.draggable = false;
     // Phase 112 (owner): tap a profile picture to see it big.
-    // stopPropagation so a tap opens the viewer instead of the
-    // parent's action (open profile / open chat); pointerdown/up
     // stopPropagation (Phase 99 pattern) so a hold on the avatar
-    // never arms a parent card's long-press menu.
     img.onclick = e => { e.stopPropagation();
       openPhotoViewer(photoId, name); };
     img.addEventListener("pointerdown", e => e.stopPropagation());
@@ -1548,9 +1545,6 @@ $("pv-next").onclick = e => { e.stopPropagation(); stepPhotoViewer(1); };
 // ---------------------------------------------------------------- posts ---
 // --- phase 123 --
 // A poll rides under the caption — tappable options with live
-// percentage bars. Before voting the options are buttons; after
-// voting the results stay, the member's own choice is marked,
-// and the rows stop being clickable (a vote is final).
 function pollBlock(p) {
   const box = document.createElement("div");
   box.className = "poll-block";
@@ -1603,9 +1597,6 @@ function pollBlock(p) {
   return box;
 }
 // Phase 170: @mentions — render a caption/comment with tappable
-// mention links. Only usernames the server resolved (mentions)
-// become links; unknown names stay plain text. The text is
-// escaped by construction (text nodes only, never innerHTML).
 function renderRichText(el, text, mentions) {
   el.innerHTML = "";
   const list = (mentions || []).filter(m => m && m.username);
@@ -1631,8 +1622,6 @@ function renderRichText(el, text, mentions) {
   if (last < text.length) el.appendChild(document.createTextNode(text.slice(last)));
 }
 // Phase 170: @ autocomplete — type @ + a prefix in the composer
-// or a comment box and pick a member from the dropdown (uses the
-// existing GET /search). Tap inserts "@username ".
 function attachMentionAutocomplete(ta) {
   if (!ta || ta._mentionWired) return;
   ta._mentionWired = true;
@@ -1981,7 +1970,6 @@ function postCard(p) {
   }
   if (p.media_file_id && p.type === "photo") {
     // Phase 171: albums render through albumFrame (one photo
-    // exactly as before; 2-10 as a swipeable carousel).
     el.appendChild(albumFrame(p));
   } else if (p.media_file_id && p.type === "video") {
     const frame = document.createElement("div");
@@ -1992,9 +1980,6 @@ function postCard(p) {
     vid.preload = "metadata";
     vid.playsInline = true;
     // Phase 51: a preview frame before play — Telegram's own
-    // thumbnail as the poster; posts too old to have one get a
-    // seek-paint nudge (preload=metadata alone paints nothing
-    // inside the Telegram WebView, just a blank pink frame).
     if (p.thumb_file_id) vid.poster = mediaUrl(p.thumb_file_id);
     else vid.addEventListener("loadedmetadata", () => {
       try { vid.currentTime = 0.1; } catch (e) {}
@@ -2108,8 +2093,6 @@ function postCard(p) {
   spacer.className = "spacer";
   actions.appendChild(spacer);
   // Phase 54 (owner): every post gets a Facebook-style ⋮
-  // options button — the old lone 🗑/⚑ icons were all a feed
-  // post had. The sheet (built for reels, fully generic) has
   // Save, Share, Copy link, Download, View profile, Follow,
   // Not interested, Report and Delete.
   const menuBtn = document.createElement("button");
@@ -2193,7 +2176,6 @@ function commentRow(cm, onReply) {
 }
 // --- feed ---
 // Phase 95 (owner): the bot suggests people to follow, in
-// the Feed, while scrolling — a little way down, after the
 // 4th post (not at the very top, not buried at the bottom).
 const SUGGEST_AFTER_POSTS = 4;
 let suggestInserted = false;
@@ -2201,7 +2183,6 @@ let suggestDismissed = false;
 let feedPostCount = 0;
 let feedSeq = 0;  // Phase 313: feed tab-switch sequence guard
 // Phase 340: session feed cache — reopen paints instantly,
- // fresh fetch replaces it. Keyed to member + act-as, 10 min.
 function feedCachePaint() {
   try {
     const c = JSON.parse(sessionStorage.getItem("nx_feed_cache") || "null");
@@ -2227,7 +2208,6 @@ function feedCacheSave(posts, cursor) {
 }
 async function loadFeed(reset) {
   // Phase 313 (audit): capture tab/cursor and a sequence number;
-  // a slow earlier tab must never paint over a newer one.
   const seq = ++feedSeq;
   if (reset && tab === "explore") feedCachePaint();
   if (reset) feedSkeleton();
@@ -5404,6 +5384,27 @@ async function loadProfileViews(box) {
         + "to get discovered.";
       sec.appendChild(p);
     }
+    const _stack = document.createElement("button");
+    _stack.type = "button"; _stack.className = "pv-stack398";
+    _stack.setAttribute("aria-expanded", "false");
+    r.viewers.slice(0, 5).forEach(v => {
+      _stack.appendChild(avatarEl(v.first_name || v.name || "?",
+        v.telegram_id, false, v.photo_file_id || v.photo));
+    });
+    const _more = document.createElement("span");
+    _more.className = "pv-stack-more398";
+    _more.textContent = r.viewers.length > 5
+      ? "+" + (r.viewers.length - 5) + " View all" : "View all";
+    _stack.appendChild(_more);
+    const _rows = document.createElement("div");
+    _rows.className = "pv-rows398"; _rows.hidden = true;
+    _stack.onclick = () => {
+      _rows.hidden = !_rows.hidden;
+      _stack.setAttribute("aria-expanded",
+        _rows.hidden ? "false" : "true");
+      _more.textContent = _rows.hidden ? "View all" : "Hide";
+    };
+    if (r.viewers.length) sec.appendChild(_stack);
     r.viewers.forEach(v => {
       const when = new Date(v.viewed_at);
       const sub = (v.username ? "@" + v.username + " · " : "")
@@ -5412,9 +5413,10 @@ async function loadProfileViews(box) {
         + " " + when.toLocaleTimeString(undefined,
             { hour: "numeric", minute: "2-digit" })
         + (v.view_count > 1 ? " · " + v.view_count + " views" : "");
-      sec.appendChild(personRow(v, sub,
+      _rows.appendChild(personRow(v, sub,
         () => openProfile(v.telegram_id)));
     });
+    sec.appendChild(_rows);
     box.appendChild(sec);
   } catch (e) { /* profile still renders without the section */ }
 }
@@ -9606,7 +9608,7 @@ async function downloadQr(btn, qrUrl) {
 }
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=397");
+  const ok = await loadVendor("daily.js?v=398");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -10081,7 +10083,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=397");
+  const ok = await loadVendor("studio.js?v=398");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -10096,7 +10098,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=397") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=398") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -12109,7 +12111,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=397")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=398")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13426,7 +13428,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=397") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=398") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
@@ -14600,6 +14602,6 @@ function closeHighlightPicker() {
   if (el) el.remove();
 }
 /* phone as before */
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=397").catch(()=>{});
-setTimeout(()=>{loadVendor("sidebar375.js?v=397").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=397");},900);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=398").catch(()=>{});
+setTimeout(()=>{loadVendor("sidebar375.js?v=398").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=398");},900);
 function esc375(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}

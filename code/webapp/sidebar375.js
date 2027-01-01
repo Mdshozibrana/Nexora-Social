@@ -93,6 +93,15 @@ function groupSidebar378() {
     }
     sec.after(body);
     sec.classList.add("gb-group-head378");
+    const _icons398 = {MAIN:"⌂", LIBRARY:"▦", ACCOUNT:"◉"};
+    const _tile = document.createElement("span");
+    _tile.className = "gb-tile398";
+    _tile.textContent = _icons398[name] || "▦";
+    const _sub = document.createElement("span");
+    _sub.className = "gb-sub398";
+    _sub.textContent = body.querySelectorAll(".gb-item").length
+      + " items hidden";
+    sec.prepend(_tile); sec.appendChild(_sub);
     sec.setAttribute("role", "button");
     sec.setAttribute("tabindex", "0");
     const chev = document.createElement("span");

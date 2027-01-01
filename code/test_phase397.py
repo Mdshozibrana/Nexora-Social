@@ -62,9 +62,9 @@ ADMIN = H(777, "Admin", "admin397")
 for h in (USER, ADMIN):
     r = c.post("/auth", headers=h, json={"initData": h["X-Init-Data"]})
     assert r.status_code == 200, r.text
-assert HTML.count("?v=397") == 5
-assert JS.count("?v=397") == 19
-assert _health_version() == 397
+assert HTML.count("?v=398") == 5
+assert JS.count("?v=398") == 19
+assert _health_version() == 398
 assert len({r.path for r in app.routes}) == 257
 assert len(_BACKUP_TABLES) == 73
 assert "20000" in JS and "30000" in JS and "Timed out" in JS
