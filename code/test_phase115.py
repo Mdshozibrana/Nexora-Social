@@ -100,12 +100,12 @@ with TestClient(app) as c:
     assert "loadRelatedDesigns(d);" in js
     css = c.get("/webapp/style.css").text
     assert "#ds-related" in css and "#ds-related-grid" in css
-    for asset in ("style.css?v=395", "app.js?v=395", "games.js?v=395"):
+    for asset in ("style.css?v=396", "app.js?v=396", "games.js?v=396"):
         assert asset in html, asset
     # Earlier phases intact.
     assert "openPhotoViewer" in js, "Phase 112 wiring gone"
     assert "showTaskAd" in js, "Phase 113 wiring gone"
     assert "loadMyQr" in js, "Phase 114 wiring gone"
-    print("client: related section, loader, scroll-top, ?v=395 OK")
+    print("client: related section, loader, scroll-top, ?v=396 OK")
 
 print("PHASE 115 OK")

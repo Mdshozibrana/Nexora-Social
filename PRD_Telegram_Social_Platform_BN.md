@@ -8984,3 +8984,9 @@ cards, sky-blue accents, mascot avatar).
 - Pagination: comments cursor `before_id/limit` + Load older (dedup, in-flight guard), followers/following/my-following/search/payouts/drafts/design-saved/conversations offset+limit with peek `has_more/next_offset`; defaults unchanged.
 - Optimistic: `optRun395` in-flight guard + rollback (no toggle retry), reaction predictor, temp comment, notification follow-back fixed to POST /follow (private returns requested; old POST /follow-request did not exist), suggested-users `is_private`.
 - Regression 382/382.
+
+### Phase 396 — Pack B: Responsive + Empty + Colour 60/30/10
+- Colour tokens `--c60:#FFF6E9 --c30:#7FC8F8 --c10:#0B3C8C`; body cream/navy, primary actions sky→navy (purple gradients overridden), proof in `nexora_designs/phase396_proof/` (cream + dark).
+- Responsive: phone <480 unchanged; 480–767 centred 560px column; ≥768 grids 3-col / 960px; ≥1024 grids 4-col.
+- Empty: shared `nxEmpty` (preserves element id, real action only), wired to comments empty; `.nx-empty` bot-theme style.
+- Regression 383/383.

@@ -62,3 +62,19 @@
     });
   };
 })();
+// Pack B 396 empty state: preserves element id, real action only.
+window.nxEmpty = function (el, title, sub, label, fn) {
+  if (!el) return el;
+  el.classList.add("nx-empty"); el.innerHTML = "";
+  var f = document.createElement("div");
+  f.className = "nx-empty-face"; f.textContent = "N";
+  var b = document.createElement("b"); b.textContent = title || "";
+  var s = document.createElement("span"); s.textContent = sub || "";
+  el.append(f, b, s);
+  if (label && fn) {
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.textContent = label; btn.onclick = fn;
+    el.appendChild(btn);
+  }
+  return el;
+};

@@ -41,11 +41,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=395") == 5
+assert HTML.count("?v=396") == 5
 assert ("?v=34" + "5") not in HTML
-assert JS.count("?v=395") == 19, JS.count("?v=395")
-assert 'menu_url.rstrip("/") + "/?v=395"' in BOT
-assert _health_version() == 395
+assert JS.count("?v=396") == 19, JS.count("?v=396")
+assert 'menu_url.rstrip("/") + "/?v=396"' in BOT
+assert _health_version() == 396
 assert len({r.path for r in app.routes}) == 254
 assert len(_BACKUP_TABLES) == 71
 assert _APP358 < 680000, _APP358
@@ -133,7 +133,7 @@ MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
 assert "compresslevel=9" in MAIN
 assert "daily346-card" in CSS
 # neighbours: banner/mascot/sidebar/upload pins still present
-for bit in ("upload-status", "studio.js?v=395", "games.js?v=395"):
+for bit in ("upload-status", "studio.js?v=396", "games.js?v=396"):
     assert bit in JS or bit in MAIN, bit
 print("4. invite + speed + neighbours OK")
 print("PHASE 346 ALL OK")
