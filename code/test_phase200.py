@@ -238,27 +238,27 @@ assert r.status_code == 200, r.text
 print("API OK (notif prefs + portfolio/privacy toggles + wallet)")
 
 # --- 6. Version pins + routes + backup + health ---------------------
-assert HTML.count("?v=401") == 5, HTML.count("?v=401")
-assert "app.js?v=401" in HTML and "games.js?v=401" in HTML
+assert HTML.count("?v=402") == 5, HTML.count("?v=402")
+assert "app.js?v=402" in HTML and "games.js?v=402" in HTML
 assert ("?v=20" + "0") not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert 'menu_url.rstrip("/") + "/?v=401"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=402"' in BOT
 assert ("/?v=19" + "9") not in BOT
 paths = set()
 for route in app.routes:
     paths.add(route.path)
-assert len(paths) == 265, len(paths)
+assert len(paths) == 267, len(paths)
 app.dependency_overrides[admin_user] = lambda: object()
 try:
     r = c.get("/admin/health")
     assert r.status_code == 200, r.text
     h = r.json()
-    assert h["version"] == 401, h["version"]
+    assert h["version"] == 402, h["version"]
 finally:
     app.dependency_overrides.clear()
-assert len(_BACKUP_TABLES) == 75, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 76, len(_BACKUP_TABLES)
 # Phase 199 RLS gap: do NOT touch the role script's grant list.
 ROLE = open(os.path.join(ROOT, "code/migrations/phase164_rls_role.sql")).read()
 assert "portfolios" in ROLE and "portfolio_items" in ROLE
-print("version ?v=401 + routes 189 + backup 54 OK")
+print("version ?v=402 + routes 189 + backup 54 OK")
 print("PHASE 200 ALL OK")

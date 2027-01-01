@@ -61,15 +61,15 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(798, "Member", "member398")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=401") == 5
-assert JS.count("?v=401") == 19
-assert _health_version() == 401
-assert len({r.path for r in app.routes}) == 265
-assert len(_BACKUP_TABLES) == 75
+assert HTML.count("?v=402") == 5
+assert JS.count("?v=402") == 19
+assert _health_version() == 402
+assert len({r.path for r in app.routes}) == 267
+assert len(_BACKUP_TABLES) == 76
 for go in ("feed","videos","designs","games","tasks","leaderboard","profile"):
     assert f'data-go="{go}"' not in HTML.split('id="glassbar"')[1].split("</aside>")[0], go
 assert "gb-tile398" in CSS and "pv-stack398" in JS and "pv-stack398" in CSS
-assert "min(248px, 72vw)" in CSS
+assert "min(216px, 64vw)" in CSS
 SB = open(os.path.join(ROOT,"code/webapp/sidebar375.js")).read()
 assert "items hidden" not in SB and "gb-tile398" not in SB
 print("ALL PHASE 398 TESTS PASS")

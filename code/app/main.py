@@ -12090,6 +12090,92 @@ def admin_sidebar_save375(payload: dict = Body(...),
     return {"ok": True, "items": items}
 
 
+# Phase 402: safe admin code upload inside the bot. Staged only —
+# validated, hashed, audit-logged, downloadable; NEVER executed or
+# deployed automatically (deploy stays GitHub -> Render, so a bad
+# upload cannot break or take over the live bot). Admin+TOTP+fresh
+# via admin_user. Previous uploads are the backup/rollback copies.
+_CODE402_EXT={".py",".js",".css",".html",".json",".md",".txt",".zip"}
+_CODE402_BAD=("..",".env","id_rsa","credentials","secret",".pem",".key")
+def _code402_validate(name,data):
+    import ast as _ast, io as _io, zipfile as _zip
+    low=name.lower()
+    if any(b in low for b in _CODE402_BAD): raise HTTPException(400,"secret-looking filename refused")
+    ext="."+low.rsplit(".",1)[-1] if "." in low else ""
+    if ext not in _CODE402_EXT: raise HTTPException(400,"allowed: py js css html json md txt zip")
+    if len(data)>2*1024*1024: raise HTTPException(400,"max 2 MB")
+    notes=[]
+    if ext==".zip":
+        try: z=_zip.ZipFile(_io.BytesIO(data))
+        except Exception: raise HTTPException(400,"bad zip")
+        names=z.namelist()
+        if len(names)>500: raise HTTPException(400,"too many files")
+        for n in names:
+            nl=n.lower()
+            if n.startswith("/") or ".." in n.split("/") or any(b in nl for b in _CODE402_BAD):
+                raise HTTPException(400,f"unsafe zip entry {n}")
+            if nl.endswith(".py"):
+                try: _ast.parse(z.read(n).decode("utf-8","replace"))
+                except SyntaxError as e: raise HTTPException(400,f"python syntax {n}:{e.lineno}")
+        notes.append(f"{len(names)} files, paths safe, python syntax ok")
+    elif ext==".py":
+        try: _ast.parse(data.decode("utf-8"))
+        except Exception as e: raise HTTPException(400,f"python syntax error {e}")
+        notes.append("python syntax ok")
+    elif ext==".json":
+        try: json.loads(data.decode("utf-8"))
+        except Exception: raise HTTPException(400,"bad json")
+        notes.append("json ok")
+    else:
+        try: data.decode("utf-8")
+        except Exception: raise HTTPException(400,"not utf-8 text")
+        notes.append("utf-8 text ok")
+    return "; ".join(notes)
+@app.post("/admin/code-upload")
+async def admin_code_upload402(file: UploadFile = File(...),
+    admin: models.User = Depends(admin_user), db: Session = Depends(get_db)):
+    import base64 as _b64, hashlib as _hl
+    data=await file.read()
+    name=(file.filename or "code.txt")[:200]
+    report=_code402_validate(name,data)
+    row=models.CodeUpload402(filename=name,size=len(data),
+        sha256=_hl.sha256(data).hexdigest(),report=report,
+        content_b64=_b64.b64encode(data).decode(),status="staged",
+        uploaded_by=admin.telegram_id)
+    db.add(row);db.flush()
+    _audit(db,admin,"code_upload402",detail=f"{name} {len(data)}B staged")
+    db.commit()
+    return {"id":row.id,"filename":name,"size":len(data),
+      "sha256":row.sha256,"report":report,"status":"staged",
+      "note":"Staged only — not executed/deployed. Deploy via GitHub."}
+@app.get("/admin/code-upload")
+def admin_code_list402(admin: models.User = Depends(admin_user),
+    db: Session = Depends(get_db)):
+    rows=db.query(models.CodeUpload402).order_by(
+        models.CodeUpload402.id.desc()).limit(20).all()
+    return {"uploads":[{"id":r.id,"filename":r.filename,"size":r.size,
+      "sha256":r.sha256,"report":r.report,"status":r.status,
+      "created_at":r.created_at.isoformat() if r.created_at else None}
+      for r in rows]}
+@app.get("/admin/code-upload/{uid}")
+def admin_code_download402(uid: int, admin: models.User = Depends(admin_user),
+    db: Session = Depends(get_db)):
+    import base64 as _b64
+    from fastapi.responses import Response as _Resp
+    r=db.get(models.CodeUpload402,uid)
+    if r is None: raise HTTPException(404,"not found")
+    _audit(db,admin,"code_download402",detail=r.filename);db.commit()
+    return _Resp(content=_b64.b64decode(r.content_b64),
+        media_type="application/octet-stream",
+        headers={"Content-Disposition":f'attachment; filename="{r.filename}"'})
+@app.delete("/admin/code-upload/{uid}")
+def admin_code_delete402(uid: int, admin: models.User = Depends(admin_user),
+    db: Session = Depends(get_db)):
+    r=db.get(models.CodeUpload402,uid)
+    if r is None: raise HTTPException(404,"not found")
+    _audit(db,admin,"code_delete402",detail=r.filename)
+    db.delete(r);db.commit();return {"ok":True}
+
 # Phase 376: Facebook data import — accepts the Facebook
 # download exactly as-is (ZIP, JSON or HTML export, nested
 # folders, no conversion/rename by the user). Preview first,
@@ -15026,6 +15112,7 @@ _BACKUP_TABLES = [
     ("idempotency_keys", models.IdempotencyKey),
     ("botixa_profiles", models.BotixaProfile),
     ("botixa_matches", models.BotixaMatch),
+    ("code_uploads402", models.CodeUpload402),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
 _BACKUP_MAX_BYTES = 50 * 1024 * 1024

@@ -50,7 +50,7 @@ including history notes — it corrupted the phase260_proof.js and
 phase263_proof.js header comments (?v=262 -> ?v=264/265) across
 the 264/265 sweeps; both were fixed back by hand to ?v=262.
 
-- 1. Versions ?v=401, routes 236, backup 69, health 357, ceiling
+- 1. Versions ?v=402, routes 236, backup 69, health 357, ceiling
    680000, sprite 60.
 - 2. Markers (25 folded bodies + chevrons; id order; fold map
    covers all 24 loader sections; verify folds with no loader;
@@ -152,24 +152,24 @@ AYESHA = H(601, "Ayesha", "ayesha")
 BILAL = H(602, "Bilal", "bilal")
 CHANDNI = H(603, "Chandni", "chandni")
 
-# --- 1. Version pins: ?v=401, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=401") == 5, HTML.count("?v=401")
+# --- 1. Version pins: ?v=402, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=402") == 5, HTML.count("?v=402")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=401") == 19, JS.count("?v=401")
+assert JS.count("?v=402") == 19, JS.count("?v=402")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=401"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=402"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=401" in HTML
-assert "style.css?v=401" in HTML
-assert _health_version() == 401, _health_version()
+assert "games.js?v=402" in HTML
+assert "style.css?v=402" in HTML
+assert _health_version() == 402, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 265, len(paths)
+assert len(paths) == 267, len(paths)
 assert "/admin/stats" in paths
 assert "/admin/challenge/completions" in paths
-assert len(_BACKUP_TABLES) == 75, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 76, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=401, routes 236, backup 69, health 357, "
+print("1. version ?v=402, routes 236, backup 69, health 357, "
       "ceiling 680000, sprite 60 OK")
 
 # --- 2. Markers. -----------------------------------------------------------
@@ -331,20 +331,20 @@ r = subprocess.run(
 assert r.returncode != 0, "harness must FAIL on pre-265 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
 assert "FAIL A0. fold engine exists" in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=401, 0x ?v=354" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=402, 0x ?v=354" in r.stdout, r.stdout
 assert "FAIL C1a. panel open fires ONLY /admin/stats" in r.stdout, r.stdout
 print("4b. node harness fails on pre-265 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=401") == 5, html.count("?v=401")
+assert html.count("?v=402") == 5, html.count("?v=402")
 assert ("?v=27" + "0") not in html
 assert 'id="cp-body-payouts"' in html
 assert 'id="cp-body-challenge"' in html
 assert 'id="cp-body-health"' in html
 assert '<span class="cp-chev">' in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=401") == 19, served_js.count("?v=401")
+assert served_js.count("?v=402") == 19, served_js.count("?v=402")
 assert ("?v=27" + "0") not in served_js
 assert "CP_FOLD_LOADERS" in served_js
 assert "loadAdminStats" in served_js

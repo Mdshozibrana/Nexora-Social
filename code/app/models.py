@@ -1272,3 +1272,17 @@ class BotixaMatch(Base):
     mode=Column(String(8),default="solo"); started_at=Column(DateTime,default=datetime.utcnow)
     finished_at=Column(DateTime,nullable=True); kills=Column(Integer,default=0)
     wave=Column(Integer,default=1); won=Column(Boolean,default=False)
+
+
+class CodeUpload402(Base):
+    """Phase 402 admin staged code upload (never executed)."""
+    __tablename__ = "code_uploads402"
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    filename = Column(String(200), nullable=False)
+    size = Column(Integer, default=0)
+    sha256 = Column(String(64), default="")
+    report = Column(Text, default="")
+    content_b64 = Column(Text, default="")
+    status = Column(String(16), default="staged")
+    uploaded_by = Column(BigInteger, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)

@@ -6717,3 +6717,9 @@ body { background: var(--c60); color: var(--c10); }
 @keyframes image-trail401{50%{transform:translateX(8px) rotate(4deg);opacity:.75}}
 .botixa-panels401{scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){.botixa-marquee401 span,.colour-shift401{animation:none}}
+
+/* Phase 402 sidebar smaller (owner: became big again) */
+#glassbar.open{width:min(216px, 64vw)!important}
+#glassbar .gb-group-head378{font-size:14px!important}
+#glassbar .gb-group378 .gb-item,#glassbar .gb-group378 .gb-label{font-size:13px!important}
+#glassbar .gb-text399,#glassbar .gb-name399{font-size:13px!important}

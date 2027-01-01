@@ -57,10 +57,10 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member385")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=401") == 5 and ("?v=38" + "4") not in HTML
-assert JS.count("?v=401") == 19
-assert _health_version() == 401
-assert len({r.path for r in app.routes}) == 265
+assert HTML.count("?v=402") == 5 and ("?v=38" + "4") not in HTML
+assert JS.count("?v=402") == 19
+assert _health_version() == 402
+assert len({r.path for r in app.routes}) == 267
 assert ".searchbar:focus-within" in CSS
 assert "search-chip385" in CSS
 assert "hero-search" in HTML and "search-input" in HTML

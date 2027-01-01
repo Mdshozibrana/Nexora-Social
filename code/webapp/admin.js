@@ -2878,7 +2878,31 @@ async function loadMemberView373(id) {
 
 // Phase 375: Sidebar Builder admin (safe no-code).
 let sb375Items = [], sb375Pages = [], sb375Icons = [];
+async function loadCodeUpload402(){
+  const sec=$("cp-sec-sidebarbuilder"); if(!sec||$("code402-box"))return;
+  const box=document.createElement("div");box.id="code402-box";
+  box.innerHTML="<h4>Code Upload (safe, staged)</h4>"+
+   "<p>Upload code zip/file inside the bot. Validated + hashed + audit-logged. "+
+   "Never executed automatically — deploy stays GitHub to Render.</p>"+
+   '<input type="file" id="code402-file" accept=".py,.js,.css,.html,.json,.md,.txt,.zip">'+
+   '<button type="button" id="code402-up">Upload code</button>'+
+   '<div id="code402-status"></div><div id="code402-list"></div>';
+  sec.appendChild(box);
+  const render=async()=>{try{const r=await api("/admin/code-upload");
+    $("code402-list").innerHTML=(r.uploads||[]).map(u=>
+     "<div>"+esc375(u.filename)+" · "+u.size+"B · "+esc375(u.status)+
+     " · "+esc375(u.report)+"</div>").join("");}catch(e){}};
+  $("code402-up").onclick=async()=>{
+    const f=$("code402-file").files[0];const st=$("code402-status");
+    if(!f){st.textContent="Pick a file first.";return;}
+    const fd=new FormData();fd.append("file",f);
+    try{const r=await apiFormProgress("/admin/code-upload",fd);
+      st.textContent="Staged: "+r.filename+" — "+r.report;render();}
+    catch(e){st.textContent="Refused: "+(e.message||e);}};
+  render();
+}
 async function loadSidebarBuilder375() {
+  loadCodeUpload402();
   const st = $("sb375-status");
   try {
     const r = await api("/admin/sidebar-items");

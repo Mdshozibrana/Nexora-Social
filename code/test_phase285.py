@@ -14,7 +14,7 @@ GET /saved/collections; no new route (routes stay 232).
 Ceiling stays 680,000 (re-based in 282; app.js 661,064 B).
 
 Checks:
-- 1. Version pins: ?v=401, routes 236, backup 69, health 357,
+- 1. Version pins: ?v=402, routes 236, backup 69, health 357,
    app.js < 680,000 (bytes AND chars), sprite 60.
 - 2. 285 code markers: tiles + recent + empty + list preserved;
    server covers; CSS rules + 281 fixes hold + nesting + diagnostics.
@@ -115,32 +115,32 @@ OTHER = H(2852, "Rafi", "rafi")
 THIRD = H(2853, "Sana", "sana")
 
 
-# --- 1. Version pins: ?v=401, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=401") == 5, HTML.count("?v=401")
+# --- 1. Version pins: ?v=402, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=402") == 5, HTML.count("?v=402")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=401") == 19, JS.count("?v=401")
+assert JS.count("?v=402") == 19, JS.count("?v=402")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=401"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=402"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=401" in HTML
-assert "style.css?v=401" in HTML
-assert _health_version() == 401, _health_version()
+assert "games.js?v=402" in HTML
+assert "style.css?v=402" in HTML
+assert _health_version() == 402, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 265, len(paths)
+assert len(paths) == 267, len(paths)
 assert "/services" in paths
 assert "/me/services" in paths
 assert "/me/challenge90" in paths
 assert "/me/qr-card" in paths
 assert "/saved/collections" in paths
 assert "/me/saved" in paths
-assert len(_BACKUP_TABLES) == 75, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 76, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=401, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=402, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2a. Saved client markers: tiles + recent + empty + list kept. ------
 SV_START = JS.index("// ---------------------------------------------------------------- saved ---")
@@ -511,7 +511,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-285 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=401" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=402" in r.stdout, r.stdout
 assert "FAIL S1. loadSaved renders" in r.stdout, r.stdout
 assert "FAIL S2. client markers" in r.stdout, r.stdout
 assert "FAIL S3. CSS rules" in r.stdout, r.stdout
@@ -520,7 +520,7 @@ print("4b. node harness fails on pre-285 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=401") == 5, html.count("?v=401")
+assert html.count("?v=402") == 5, html.count("?v=402")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-qr"' in html
@@ -531,7 +531,7 @@ assert 'id="saved-recent-wrap"' in html
 assert "Nothing saved yet" in html
 assert "Posts and videos you saved" in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=401") == 19, served_js.count("?v=401")
+assert served_js.count("?v=402") == 19, served_js.count("?v=402")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "qr-profile-card" in served_js
@@ -593,7 +593,7 @@ served_games = c.get("/webapp/games.js").text
 assert "const GQP_SCENES = {" in served_games
 assert 'sc.className = "gqp-scene";' in served_games
 assert "card.append(ic, nm, ds, pl, sc);" in served_games
-assert "games.js?v=401" in html
+assert "games.js?v=402" in html
 assert '<div class="gqp-map">' in html
 assert "gqp-mascot-spot" in html
 assert ".gqp-mascot-spot" in served_css

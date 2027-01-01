@@ -7,7 +7,7 @@ removed (routes 236 -> 235); CSP frame-src back to 'self' only.
 YOUTUBE_API_KEY env/config stays dormant, untouched. Cinema
 chrome, Explore/Following, rail, Stars tip, 288 watch timer and
 the designed empty state unchanged.
-1. Versions ?v=401, routes 236, backup 69, health 357, size
+1. Versions ?v=402, routes 236, backup 69, health 357, size
    ceiling, sprite 60, admin sections 25.
 2. Markers: Shorts gone client+server, member path intact.
 3. Server behaviour: endpoint 404; member video feed answers;
@@ -90,27 +90,27 @@ BOB = H(702, "Bob")
 
 MEMBER = ALICE
 
-# --- 1. Version pins: ?v=401, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=401") == 5, HTML.count("?v=401")
+# --- 1. Version pins: ?v=402, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=402") == 5, HTML.count("?v=402")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=401") == 19, JS.count("?v=401")
+assert JS.count("?v=402") == 19, JS.count("?v=402")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=401"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=402"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=401" in HTML
-assert "style.css?v=401" in HTML
-assert _health_version() == 401, _health_version()
+assert "games.js?v=402" in HTML
+assert "style.css?v=402" in HTML
+assert _health_version() == 402, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 265, len(paths)
+assert len(paths) == 267, len(paths)
 assert "/videos/youtube-shorts" not in paths, paths
 for p in ("/feed", "/me/challenge/watch"):
     assert p in paths, p
-assert len(_BACKUP_TABLES) == 75, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 76, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
 assert HTML.count('h3 class="admin-sec"') == 27, \
     HTML.count('h3 class="admin-sec"')
-print("1. version ?v=401, routes 236, backup 69, health 357, sprite 60, "
+print("1. version ?v=402, routes 236, backup 69, health 357, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: Shorts gone, member path intact. -------------------------
@@ -190,10 +190,10 @@ print("4b. node harness fails on pre-292 files OK (reproduction proven)")
 
 # --- 5. Served assets carry no Shorts. -------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=401") == 5, html.count("?v=401")
+assert html.count("?v=402") == 5, html.count("?v=402")
 assert ("?v=30" + "6") not in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=401") == 19, served_js.count("?v=401")
+assert served_js.count("?v=402") == 19, served_js.count("?v=402")
 assert ("?v=30" + "6") not in served_js
 assert "ytReelCard" not in served_js
 assert "youtube-nocookie" not in served_js

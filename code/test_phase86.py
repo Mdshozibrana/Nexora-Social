@@ -28,5 +28,5 @@ assert "MUSEUM_THEMES" not in JS and "museumZoom" not in JS
 assert 'data-go="blood"' in HTML and 'id="view-blood"' in HTML
 assert 'id="view-designs"' in HTML
 assert "loadDesigns" in JS and "design-grid" in HTML
-assert "app.js?v=401" in HTML and "style.css?v=401" in HTML
+assert "app.js?v=402" in HTML and "style.css?v=402" in HTML
 print("PHASE 86 REMOVAL GUARD OK (Museum gone, neighbours intact)")

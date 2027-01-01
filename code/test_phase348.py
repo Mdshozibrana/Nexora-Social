@@ -42,13 +42,13 @@ assert r.status_code == 200, r.text
 
 
 # 1 version pins
-assert HTML.count("?v=401") == 5
+assert HTML.count("?v=402") == 5
 assert ("?v=34" + "7") not in HTML
-assert JS.count("?v=401") == 19, JS.count("?v=401")
-assert 'menu_url.rstrip("/") + "/?v=401"' in BOT
-assert _health_version() == 401
-assert len({r.path for r in app.routes}) == 265
-assert len(_BACKUP_TABLES) == 75
+assert JS.count("?v=402") == 19, JS.count("?v=402")
+assert 'menu_url.rstrip("/") + "/?v=402"' in BOT
+assert _health_version() == 402
+assert len({r.path for r in app.routes}) == 267
+assert len(_BACKUP_TABLES) == 76
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
@@ -81,7 +81,7 @@ for bit in ('"/posts/upload-media"', '"Add photo or video"',
             '"Back"', '"Post"', "await startStaging();",
             "Caption is optional"):
     assert bit in WIZ, bit
-assert 'loadVendor("wizard.js?v=401")' in JS
+assert 'loadVendor("wizard.js?v=402")' in JS
 print("3. wizard/staging wiring OK")
 
 # 4 behaviour
