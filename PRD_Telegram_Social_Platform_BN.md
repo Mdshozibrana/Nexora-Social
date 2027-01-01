@@ -8972,3 +8972,9 @@ cards, sky-blue accents, mascot avatar).
   Honest: procedural equirect, not a photo HDRI file;
   AO baked not SSAO; blur overlay not per-object.
 - ?v=393, routes 254. Regression 380/380.
+
+### Phase 394 — Redis cache (Upstash REST, ready-not-active)
+- New `code/app/cache394.py`: Upstash Redis via REST/httpx (no redis package), env-only `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`, Bearer header, 2s timeout, circuit breaker (3 failures → 60s open), bounded in-memory TTL fallback (max 256), public keys only (`nx394:` prefix; feed/personalized/private keys refused), async wrappers via `asyncio.to_thread`.
+- Wired: `GET /sidebar-items` cached 120s; `POST /admin/sidebar-items` invalidates. No feed/personalized caching.
+- **Ready-not-active**: until owner creates free Upstash account and sets the two env vars on Render, in-memory fallback serves; nothing faked.
+- Tests `test_phase394.py` (fake REST, fallback, negative control); regression 381/381.

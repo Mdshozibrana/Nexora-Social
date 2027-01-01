@@ -11883,7 +11883,13 @@ def _sb375_clean(raw):
 @app.get("/sidebar-items")
 def sidebar_items375(user=Depends(current_user),
                      db=Depends(get_db)):
-    return {"items": [i for i in _sb375_items(db) if i.get("enabled")]}
+    from app.cache394 import cache_get, cache_set
+    hit = cache_get("nx394:sidebar-items")
+    if hit is not None:
+        return hit
+    out = {"items": [i for i in _sb375_items(db) if i.get("enabled")]}
+    cache_set("nx394:sidebar-items", out, ttl=120)
+    return out
 @app.get("/admin/sidebar-items")
 def admin_sidebar_items375(admin=Depends(admin_user),
                            db=Depends(get_db)):
@@ -11903,6 +11909,8 @@ def admin_sidebar_save375(payload: dict = Body(...),
     _audit(db, admin, "sidebar_builder375",
            detail=f"{len(items)} items")
     db.commit()
+    from app.cache394 import cache_del
+    cache_del("nx394:sidebar-items")
     return {"ok": True, "items": items}
 
 

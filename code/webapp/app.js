@@ -64,7 +64,7 @@ let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=393");
+    const ok = await loadVendor("vendor/three/three.min.js?v=394");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -76,7 +76,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=393");
+    const okGames = await loadVendor("games.js?v=394");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -102,7 +102,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=393");
+  const ok = await loadVendor("analytics.js?v=394");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -943,11 +943,11 @@ function nbEnsureMap() {
   nbInitPromise = (async () => {
     try {
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=393"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=393"),
-        loadVendor("vendor/maplibre/maplibre-gl.js?v=393"),
-        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=393")]);
-await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=393");
+        loadVendor("vendor/leaflet/leaflet.js?v=394"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=394"),
+        loadVendor("vendor/maplibre/maplibre-gl.js?v=394"),
+        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=394")]);
+await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=394");
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1093,8 +1093,8 @@ async function nbSVOpen(lat, lon, label) {
   // the photo lookup — a failed load falls back to the static
   // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=393"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=393")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=394"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=394")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9589,7 +9589,7 @@ async function downloadQr(btn, qrUrl) {
 }
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=393");
+  const ok = await loadVendor("daily.js?v=394");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -10064,7 +10064,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=393");
+  const ok = await loadVendor("studio.js?v=394");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -10079,7 +10079,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=393") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=394") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -12093,7 +12093,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=393")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=394")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13410,7 +13410,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=393") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=394") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
@@ -14584,6 +14584,6 @@ function closeHighlightPicker() {
   if (el) el.remove();
 }
 /* phone as before */
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=393").catch(()=>{});
-setTimeout(()=>{loadVendor("sidebar375.js?v=393").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=393");},900);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=394").catch(()=>{});
+setTimeout(()=>{loadVendor("sidebar375.js?v=394").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=394");},900);
 function esc375(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}

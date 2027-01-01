@@ -45,6 +45,8 @@ class Settings:
     # Emergency maintenance mode: "1" makes the API answer 503
     # (except /health) without stopping the service (security §14).
     MAINTENANCE_MODE: str = os.environ.get("MAINTENANCE_MODE", "")
+    UPSTASH_REDIS_REST_URL: str = os.environ.get("UPSTASH_REDIS_REST_URL", "")
+    UPSTASH_REDIS_REST_TOKEN: str = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "")
     # How long a Telegram initData stays acceptable, in seconds.
     # Telegram issues fresh initData at every app open; 1h caps the
     # replay window of a captured string (security §1).
@@ -270,3 +272,4 @@ OFFICIAL_FOLLOWER_BASE = 10000
 # Admin Panel and approves/rejects.
 VERIFICATION_MIN_FOLLOWERS = 1000
 VERIFICATION_MIN_REFERRALS = 50
+
