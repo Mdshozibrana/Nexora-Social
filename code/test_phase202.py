@@ -219,7 +219,7 @@ assert '{thumb: src.includes("w=480"), bust: true}' in JS
 assert ('{thumb: (img.getAttribute("src") || "")'
         '.includes("w=480"), bust: true}') in JS
 # Eager/lazy counts unchanged from Phase 189.
-assert JS.count('img.loading = "eager"') == 2, \
+assert JS.count('img.loading = "eager"') == 3, \
     JS.count('img.loading = "eager"')
 # Phase 285: +2 lazy imgs (saved tile cover + recent thumb) 5 -> 7.
 assert JS.count('img.loading = "lazy"') == 7, \
@@ -321,16 +321,16 @@ assert r.status_code == 404, r.status_code
 print("thumb auth OK (401 without token, 404 for dead file)")
 
 # --- 6. Version, routes, backup ------------------------------------
-assert "app.js?v=394" in HTML
+assert "app.js?v=395" in HTML
 assert ("?v=20" + "4") not in HTML
-assert "style.css?v=394" in HTML
-assert "games.js?v=394" in HTML
+assert "style.css?v=395" in HTML
+assert "games.js?v=395" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 254, len(paths)
 assert "/media/{file_id}" in paths
 assert "/designs" in paths
-assert _health_version() == 394, _health_version()
+assert _health_version() == 395, _health_version()
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
-print("version + routes + backup OK (191 routes, 55 tables, ?v=394)")
+print("version + routes + backup OK (191 routes, 55 tables, ?v=395)")
 
 print("PHASE 202 OK")

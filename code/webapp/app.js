@@ -12,7 +12,6 @@ const initData = tg.initData || "";
 let pinToken = "";
 try { pinToken = sessionStorage.getItem("nx_pin_token") || ""; } catch (e) { pinToken = ""; }
 let me = null;
-// only (user-bound, 1 hour, refreshed while open); never in a URL.
 // Phase 229: unique cache-buster per media rebuild.
 let mediaBust = 0;
 function mediaUrl(id, opts) {
@@ -58,13 +57,14 @@ function loadVendorCSS(href) {
   return p;
 }
 // Phase 308: Three.js + games.js load lazily, not at boot.
+loadVendor("pack395.js?v=395");
 let _gamesAssetsP = null;
 // Phase 309: Three.js loads promptly for the mascot alone.
 let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=394");
+    const ok = await loadVendor("vendor/three/three.min.js?v=395");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -76,7 +76,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=394");
+    const okGames = await loadVendor("games.js?v=395");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -91,7 +91,6 @@ async function openGamesLazy() {
   const ok = await ensureGamesAssets();
   if (!grid) return;
   if (ok) {
-    // buildGrid appends cards after the hint — clear the hint.
     const hint = grid.querySelector(".hint");
     if (hint && grid.querySelector(".game-card")) hint.remove();
   } else if (!grid.querySelector(".game-card")) {
@@ -102,7 +101,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=394");
+  const ok = await loadVendor("analytics.js?v=395");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -115,8 +114,6 @@ let profileCursor = null;
 let profileUser = null;
 const $ = id => document.getElementById(id);
 // Phase 20: while the admin acts as a managed user, every request
-// carries the act-as header and the server resolves the caller to
-// that managed member (admins only, managed targets only).
 function actAsId() { return sessionStorage.getItem("nx_actas") || ""; }
 // Phase 328: admin calls act as the real admin.
 const actAsHdr = p => actAsId() && !String(p).startsWith("/admin/")
@@ -127,7 +124,6 @@ const actAsHdr = p => actAsId() && !String(p).startsWith("/admin/")
   : {}; // Phase 373 token
 async function apiOnce(path, options = {}) {
   // Phase 183 (audit M17): opt-in client timeout — pass
-  // timeoutMs and the request aborts instead of hanging.
   // Only the assistant call uses it today; other calls keep
   // no timeout (uploads go through XHR).
   const { timeoutMs, ...rest } = options;
@@ -153,8 +149,6 @@ async function apiOnce(path, options = {}) {
     try { const j = await res.json(); if (j.detail) msg = j.detail; }
     catch (e) { /* keep the generic message */ }
     // Phase 190: keep the status on the error — bootFailed tells
-    // a dead server (5xx) from a refused login (401) by it, since
-    // the message itself may be the server's detail text.
     const err = new Error(msg);
     err.status = res.status;
     throw err;
@@ -162,9 +156,7 @@ async function apiOnce(path, options = {}) {
   return res.json();
 }
 // Phase 319: inline TOTP — wherever the server asks for admin
-// verification, ask in place and retry the original action.
 // Phase 328: Verify progress, no double-submit, wrong/
-// expired + no-response messages, time-bounded call.
 let totpWait = null;
 const isTotpErr = e => e && e.status === 403 &&
 /Admin verification/.test(e.message || "");
@@ -236,8 +228,6 @@ throw e;
 }
 async function api(p, o) { return withTotp(() => apiOnce(p, o)); }
 // Phase 360: Reactions. Tap = love toggle (as before);
-// long-press (or right-click) opens the picker. The button
-// shows my reaction emoji, or the top reactions + total.
 const RX362 = [["love","\u2764\ufe0f","Love"],["like","\uD83D\uDC4D","Like"],
   ["haha","\uD83D\uDE02","Haha"],["wow","\uD83D\uDE2E","Wow"],
   ["sad","\uD83D\uDE22","Sad"],["angry","\uD83D\uDE21","Angry"]];
@@ -402,11 +392,7 @@ function logUploadFailure(entry) {
 function apiFormProgressOnce(path, form, onProgress, uploadId) {
   return new Promise((resolve, reject) => {
     // Phase 27/342: network cut retries over fetch (twice),
-    // same upload id — server dedupe, never a duplicate post.
     // Phase 345: stage/tries/elapsed tracked for diagnostics;
-    // a 202 fast-ack (slow server->Telegram send) polls the
-    // status endpoint with short requests until done/failed
-    // instead of holding one request open until it dies.
     let tries = 0, stage = "uploading", lastPct = 0;
     const started = Date.now();
     let file = null;
@@ -438,10 +424,6 @@ function apiFormProgressOnce(path, form, onProgress, uploadId) {
       reject(err);
     };
     // Phase 343: fresh FormData per attempt (a reused one dies
-    // in some WebViews) + recovery poll: if the connection
-    // dropped during the server->Telegram send, the shielded
-    // job still lands — poll its status and take the result
-    // instead of re-uploading into the same drop.
     const fresh = () => { const f = new FormData();
       for (const [k, v] of form.entries()) f.append(k, v);
       return f; };
@@ -573,7 +555,6 @@ function newUploadId() {
     Math.random().toString(36).slice(2, 10);
 }
 // Phase 33: shrink photos in-browser before upload;
-// any failure falls back to the original file.
 async function shrinkForUpload(file) {
   try {
     const isImg = /^image\//.test(file.type || "")
@@ -599,7 +580,6 @@ async function shrinkForUpload(file) {
       cx.drawImage(img, 0, 0, canvas.width, canvas.height);
       // Phase 342: a big PNG screenshot re-encodes as clear
       // JPEG q88 (PNG stays only when it has transparency) —
-      // the multi-MB PNG was what the upload kept dying on.
       let alpha = false;
       try {
         const d = cx.getImageData(0, 0, canvas.width,
@@ -651,7 +631,6 @@ function popOnce(el) {
   setTimeout(() => el.classList.remove("just-on"), 350);
 }
 // Phase 338 smooth: heart burst, keyboard lift (--kb),
-// feed skeleton + retry, per-view scroll memory.
 const reducedMotion = () => !!(window.matchMedia &&
   matchMedia("(prefers-reduced-motion: reduce)").matches);
 // Phase 340: gentle Telegram haptics (like/win).
@@ -749,7 +728,6 @@ function adminAttach() {
 }
 function showView(name, viaBack) {
   // Phase 146: leaving the profile view forgets the remembered
-  // profile — only a reload while still on a profile restores it.
   if (name !== "profile") forgetProfile();
   // Phase 20: admin view refuses non-admins.
   if (name === "admin" && !(me && me.is_admin)) name = "feed";
@@ -767,7 +745,6 @@ function showView(name, viaBack) {
   if (_vg197) _vg197.classList.toggle("immersive", name === "game");
   if (document.body) document.body.classList.toggle("game-open", name === "game");
   // Phase 290: chat-open lets CSS pin the composer above the
-  // bottom nav and lift the mascot clear of Send.
   if (document.body) document.body.classList.toggle("chat-open", name === "chat");
   mascotSync();  // Phase 246: a game hides the mascot button — stop the loop
   // Phase 156: the mascot tips follow the page — reset on switch.
@@ -838,8 +815,6 @@ function showView(name, viaBack) {
   moveNavPill();
   updateBackButton();
   // Phase 271: stale-tile guard — a sync reflow now + one layout
-  // read on the next frame, so the compositor re-issues the paint
-  // with the detached admin gone instead of reusing an old tile.
   if (sc) { void sc.offsetHeight; requestAnimationFrame(() => { void sc.offsetHeight; }); }
 }
 // ---------- Phase 77: the back button stays inside the app ----
@@ -898,8 +873,6 @@ function nbWirePopupEl(el) {
     if (m && m._nb) { nbClosePopups(); nbRoute(m._nb); }
   };
   // Phase 149: Street View — the popup's marker (or "me")
-  // carries the point; the map popup closes first, then the
-  // full-screen viewer opens over the map.
   const sv = el.querySelector("[data-nb-streetview]");
   if (sv) sv.onclick = () => {
     const id = sv.dataset.nbStreetview;
@@ -943,11 +916,11 @@ function nbEnsureMap() {
   nbInitPromise = (async () => {
     try {
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=394"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=394"),
-        loadVendor("vendor/maplibre/maplibre-gl.js?v=394"),
-        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=394")]);
-await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=394");
+        loadVendor("vendor/leaflet/leaflet.js?v=395"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=395"),
+        loadVendor("vendor/maplibre/maplibre-gl.js?v=395"),
+        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=395")]);
+await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=395");
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -991,7 +964,6 @@ function nbSVPickNearest(lat, lon, imgs) {
   return best;
 }
 // Phase 182 (audit L18): the timeout ABORTS the fetch — the
-// old Promise.race only stopped waiting while the request
 // kept running in the background.
 function nbFetchTimeout(url, ms) {
   const ctl = new AbortController();
@@ -1029,7 +1001,6 @@ async function nbSVLookup(lat, lon) {
     let imgs = (j && j.data) || [];
     if (!imgs.length && left() > 0) {
       // Radius search is capped at 50 m; widen to a small
-      // bbox (0.003 deg square — far under the 0.01 deg API
       // limit) and take the nearest of those.
       const d = 0.0015;
       const bbox = [lon - d, lat - d, lon + d, lat + d].join(",");
@@ -1040,7 +1011,6 @@ async function nbSVLookup(lat, lon) {
     return nbSVPickNearest(lat, lon, imgs);
   } catch (e) {
     // Timeout / network failure: not "no photo here" — the
-    // lookup itself failed, so the caller shows the honest
     // line instead.
     return { error: true };
   }
@@ -1090,11 +1060,9 @@ async function nbSVOpen(lat, lon, label) {
   }
   nbSVShowNote("Looking for a street-level photo…");
   // Phase 214: MapillaryJS loads on demand, in parallel with
-  // the photo lookup — a failed load falls back to the static
-  // photo via nbSVCanInteractive() below, exactly as before.
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=394"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=394")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=395"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=395")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -1154,7 +1122,6 @@ function nbDir(b) { return NB_DIRS[Math.round(b / 45) % 8]; }
 function nbEsc(t) { const d = document.createElement("div");
   d.textContent = t == null ? "" : String(t); return d.innerHTML; }
 // Phase 80 (owner's pick: Sample F — Story Circles): markers
-// are bubble pins carrying the member's photo; the stories row
 // up top mirrors the same people.
 const NB_PALS = [["#81C7FF", "#1E88E5"], ["#FFCC80", "#FB8C00"],
                  ["#B39DFF", "#673AB7"], ["#8CE8C3", "#00A86B"],
@@ -1191,7 +1158,6 @@ function nbGeo(res) {
 }
 function nbLocate() {
   // Telegram's LocationManager (Bot API 8.0+) where offered,
-  // the browser geolocation API everywhere else.
   return new Promise(res => {
     const lm = tg.LocationManager;
     if (!lm) return nbGeo(res);
@@ -1348,8 +1314,6 @@ async function nbRoute(q, silent) {
   if (!nbPos || !nbMap) return;
   nbTarget = q.id;
   // Phase 182 (audit L17): the FOOT profile — the URL used
-  // to say driving on the routed-foot service while the label
-  // says "Walking route" and the PRD says foot routing.
   const url = "https://routing.openstreetmap.de/routed-foot/route/v1/" +
     "foot/" + nbPos.lon + "," + nbPos.lat + ";" + q.lon + "," +
     q.lat + "?overview=full&geometries=geojson";
@@ -1390,7 +1354,6 @@ async function openNearby() {
   const gen = ++nbGen;
   const live = () => gen === nbGen && currentView === "nearby";
   // Phase 246: the flat map is ready before any people or route
-  // is painted, so a slow Leaflet load can never paint markers
   // onto a missing map.
   const ok = await nbEnsureMap();
   if (!ok || !live()) return;
@@ -1452,7 +1415,6 @@ $("nearby-toggle").onclick = async () => {
   } catch (e) { nbSetStatus("Could not turn sharing on — try again."); }
 };
 // Phase 149: Street View close button (the overlay is a plain
-// fixed div — closing it returns to the map exactly as it was).
 const svCloseBtn = $("sv-close");
 if (svCloseBtn) svCloseBtn.onclick = nbSVClose;
 const NAV_IDS = ["nav-feed", "nav-videos", "nav-design", "nav-games", "nav-tasks",
@@ -1473,11 +1435,7 @@ function verifiedBadge() {
   return b;
 }
 // Phase 221: ONE inline-SVG line-icon set for the Feed (unslop
-// icon pass) — the sprite lives in index.html; icon() returns
-// the <svg> markup for a symbol. 18px, 1.5 stroke,
-// currentColor; a liked heart is filled by CSS
 // (fill: currentColor on the svg). User content is NEVER
-// passed through here — names/captions ride text nodes.
 function icon(n) {
   return '<svg class="ic" aria-hidden="true"><use href="#ic-' + n +
     '"></use></svg>';
@@ -1499,7 +1457,6 @@ function fitVerifiedNames(root) {
   });
 }
 // Card/row builders schedule their fit for the next frame,
-// when the element is attached and laid out.
 function fitVerifiedNamesSoon(el) {
   requestAnimationFrame(() => fitVerifiedNames(el || document));
 }
@@ -1726,7 +1683,11 @@ function albumFrame(p) {
   if (items.length <= 1) {
     const img = document.createElement("img");
     img.src = mediaUrl(items[0].file_id, {feed: true});
-    img.loading = "lazy";
+    if (!window._nxFirst395) { window._nxFirst395 = 1;
+      img.loading = "eager"; img.decoding = "async";
+      try { img.fetchPriority = "high"; } catch (e) {}
+      img.dataset.nxEager = "1";
+    } else { img.loading = "lazy"; img.decoding = "async"; }
     img.alt = "photo";
     img.onclick = () => openPhotoViewer(items[0].file_id, "", items, 0);
     frame.appendChild(img);
@@ -1737,7 +1698,7 @@ function albumFrame(p) {
   items.forEach((it, i) => {
     const img = document.createElement("img");
     img.src = mediaUrl(it.file_id, {feed: true});
-    img.loading = "lazy";
+    img.loading = "lazy"; img.decoding = "async";
     img.alt = "photo " + (i + 1);
     img.onclick = () => openPhotoViewer(it.file_id, "", items, i);
     track.appendChild(img);
@@ -1900,6 +1861,31 @@ async function openComments(p, onCount) {
         list.appendChild(none);
       }
       data.comments.forEach(cm => list.appendChild(commentRow(cm, onReply)));
+      if (data.has_more && data.next_before) {
+        const more = mkEl("button", "hint cmt-more395",
+          "Load older comments");
+        more.onclick = () => {
+          const go = async () => {
+            const d2 = await api("/posts/" + p.id +
+              "/comments?before_id=" + data.next_before +
+              "&limit=100");
+            const seen = new Set([...list.querySelectorAll(
+              "[data-comment-id]")].map(n => n.dataset.commentId));
+            d2.comments.slice().reverse().forEach(cm => {
+              if (!seen.has(String(cm.id)))
+                list.insertBefore(commentRow(cm, onReply),
+                  list.firstChild);
+            });
+            if (d2.has_more && d2.next_before) {
+              data.next_before = d2.next_before;
+              list.insertBefore(more, list.firstChild);
+            } else more.remove();
+          };
+          if (window.nxPage395) window.nxPage395(more, go);
+          else go();
+        };
+        list.insertBefore(more, list.firstChild);
+      }
     } catch (e) {
       hint.textContent = "Could not load comments. Tap to retry.";
       hint.onclick = () => { hint.onclick = null; load(); };
@@ -1912,9 +1898,13 @@ async function openComments(p, onCount) {
     if (!text) return;
     const body = { text };
     if (replyTarget) body.parent_id = replyTarget.id;
+    const _tmp = mkEl("div", "comment cmt-temp395");
+    _tmp.textContent = text;
+    list.appendChild(_tmp);
     try {
       const cm = await api("/posts/" + p.id + "/comments", {
         method: "POST", body: JSON.stringify(body) });
+      _tmp.remove();
       const none = list.querySelector(".cmt-empty");
       if (none) none.remove();
       const parentRow = replyTarget && list.querySelector(
@@ -1929,7 +1919,8 @@ async function openComments(p, onCount) {
       p.comment_count = (p.comment_count || 0) + 1;
       if (onCount) onCount(p.comment_count);
       list.scrollTop = list.scrollHeight;
-    } catch (e) { setStatus("Could not send the comment."); }
+    } catch (e) { _tmp.remove();
+      setStatus("Could not send the comment."); }
   };
   send.onclick = doSend;
   input.addEventListener("keydown", e => { if (e.key === "Enter") doSend(); });
@@ -2039,13 +2030,28 @@ function postCard(p) {
   const paintLike = () => rxPaint(likeBtn, p, true);
   paintLike();
   const sendRx = async kind => {
+    const _prev = { liked: p.liked, like_count: p.like_count,
+      my_reaction: p.my_reaction, reactions: p.reactions };
+    const _apply = () => {
+      const same = p.liked && p.my_reaction === kind;
+      p.liked = !same;
+      p.my_reaction = same ? null : kind;
+      p.like_count = Math.max(0, (p.like_count || 0) +
+        (same ? -1 : (_prev.liked ? 0 : 1)));
+      paintLike();
+      if (p.liked) { popOnce(likeBtn); heartBurst(likeBtn); }
+    };
     try {
-      const r = await api("/posts/" + p.id + "/like",
+      const _req = () => api("/posts/" + p.id + "/like",
         { method: "POST", body: JSON.stringify({ reaction: kind }) });
+      const r = window.optRun395
+        ? await window.optRun395("rx" + p.id, _apply, _req,
+            () => { Object.assign(p, _prev); paintLike(); })
+        : await _req();
+      if (!r) return;
       p.liked = r.liked; p.like_count = r.like_count;
       p.my_reaction = r.my_reaction; p.reactions = r.reactions;
       paintLike();
-      if (r.liked) { popOnce(likeBtn); heartBurst(likeBtn); }
     } catch (e) { setStatus("Could not update reaction."); }
   };
   const wasLong = rxWire(likeBtn, () => p, sendRx);
@@ -9589,7 +9595,7 @@ async function downloadQr(btn, qrUrl) {
 }
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=394");
+  const ok = await loadVendor("daily.js?v=395");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -10064,7 +10070,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=394");
+  const ok = await loadVendor("studio.js?v=395");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -10079,7 +10085,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=394") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=395") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -11076,11 +11082,10 @@ function notifSingleRow(it) {
       e.stopPropagation();
       b.disabled = true;
       try {
-        await api("/users/" + it.actor.id + (it.actor.is_private
-          ? "/follow-request" : "/follow"), { method: "POST" });
-        b.textContent = it.actor.is_private
-          ? "Requested" : "Following";
-        setStatus(it.actor.is_private
+        const _fr = await api("/users/" + it.actor.id + "/follow",
+          { method: "POST" });
+        b.textContent = _fr.requested ? "Requested" : "Following";
+        setStatus(_fr.requested
           ? "Follow request sent." : "Following " +
             (it.actor.name || "them") + ".");
       } catch (err) {
@@ -12093,7 +12098,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=394")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=395")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13410,7 +13415,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=394") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=395") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
@@ -14584,6 +14589,6 @@ function closeHighlightPicker() {
   if (el) el.remove();
 }
 /* phone as before */
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=394").catch(()=>{});
-setTimeout(()=>{loadVendor("sidebar375.js?v=394").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=394");},900);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=395").catch(()=>{});
+setTimeout(()=>{loadVendor("sidebar375.js?v=395").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=395");},900);
 function esc375(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}

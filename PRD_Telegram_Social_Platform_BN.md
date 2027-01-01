@@ -8978,3 +8978,9 @@ cards, sky-blue accents, mascot avatar).
 - Wired: `GET /sidebar-items` cached 120s; `POST /admin/sidebar-items` invalidates. No feed/personalized caching.
 - **Ready-not-active**: until owner creates free Upstash account and sets the two env vars on Render, in-memory fallback serves; nothing faked.
 - Tests `test_phase394.py` (fake REST, fallback, negative control); regression 381/381.
+
+### Phase 395 — Pack A: Lazy + Pagination + Optimistic
+- Lazy: `pack395.js` nxImg + MutationObserver (decoding async, loading lazy; design/banner/viewer/QR/cover eager), first feed image eager + fetchpriority high, rest lazy; no resolution change, no deferred-src.
+- Pagination: comments cursor `before_id/limit` + Load older (dedup, in-flight guard), followers/following/my-following/search/payouts/drafts/design-saved/conversations offset+limit with peek `has_more/next_offset`; defaults unchanged.
+- Optimistic: `optRun395` in-flight guard + rollback (no toggle retry), reaction predictor, temp comment, notification follow-back fixed to POST /follow (private returns requested; old POST /follow-request did not exist), suggested-users `is_private`.
+- Regression 382/382.

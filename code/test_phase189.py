@@ -205,7 +205,7 @@ assert 'media.append(img, shield, retry)' in block, block
 # Phase 285: +2 lazy imgs (saved tile cover + recent thumb) 5 -> 7.
 assert JS.count('img.loading = "lazy"') == 7, \
     JS.count('img.loading = "lazy"')
-assert JS.count('img.loading = "eager"') == 2, \
+assert JS.count('img.loading = "eager"') == 3, \
     JS.count('img.loading = "eager"')
 # Failed-state helpers + exhausted-branch wiring.
 assert "function markDesignImgFailed(t)" in JS
@@ -266,20 +266,20 @@ assert len(body["dead"]) == 1, body
 print("designs health OK (live ok, dead reported with getFile 404)")
 
 # --- 7. Client markers, version, routes, backup --------------------
-assert "app.js?v=394" in HTML
+assert "app.js?v=395" in HTML
 assert ("?v=18" + "9") not in HTML
-assert "style.css?v=394" in HTML
-assert "games.js?v=394" in HTML
+assert "style.css?v=395" in HTML
+assert "games.js?v=395" in HTML
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 254, len(paths)
 assert "/admin/designs/health" in paths
 assert "/designs" in paths
 h = c.get("/admin/health", headers=ADMIN).json()
-assert h["version"] == 394, h
+assert h["version"] == 395, h
 r = c.get("/admin/backup", headers=ADMIN)
 assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 71, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
-print("client + version + routes + backup OK (184 routes, 52 tables, ?v=394)")
+print("client + version + routes + backup OK (184 routes, 52 tables, ?v=395)")
 
 print("PHASE 189 OK")

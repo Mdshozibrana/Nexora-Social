@@ -129,17 +129,17 @@ assert "14 games" not in MAIN, "stale 14-games in Nexa knowledge"
 print("3. mascot + Nexa know 5 games OK")
 
 # --- 4. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=394") == 5, HTML.count("?v=394")
+assert HTML.count("?v=395") == 5, HTML.count("?v=395")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=394" in HTML and "games.js?v=394" in HTML
-assert "style.css?v=394" in HTML
-assert 'menu_url.rstrip("/") + "/?v=394"' in BOT
+assert "app.js?v=395" in HTML and "games.js?v=395" in HTML
+assert "style.css?v=395" in HTML
+assert 'menu_url.rstrip("/") + "/?v=395"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 254, len(paths)
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
-assert _health_version() == 394, _health_version()
-print("4. version ?v=394, routes 191, backup 55, health 209 OK")
+assert _health_version() == 395, _health_version()
+print("4. version ?v=395, routes 191, backup 55, health 209 OK")
 
 HARNESS_PRELUDE = r'''
 "use strict";
@@ -444,10 +444,10 @@ _run_node_harness()
 
 # --- 6. Served assets: version + markers + neighbours. ----------------
 html = c.get("/webapp/").text
-assert html.count("?v=394") == 5, html.count("?v=394")
+assert html.count("?v=395") == 5, html.count("?v=395")
 assert "?v=20" + "8" not in html
-assert "app.js?v=394" in html and "games.js?v=394" in html
-assert "style.css?v=394" in html and "three.min.js?v=394" in html
+assert "app.js?v=395" in html and "games.js?v=395" in html
+assert "style.css?v=395" in html and "three.min.js?v=395" in html
 served_games = c.get("/webapp/games.js").text
 for marker in ("plane-landing", "Island Plane Landing", "pl-yoke",
                "pl-throttle", "pl-map", "pl-speed", "pl-phase",
@@ -461,6 +461,6 @@ for marker in ("Phase 209 — Island Plane Landing", ".pl-wrap",
                ".pl-yoke", ".pl-thr-handle", ".pl-over",
                "#view-game.immersive .pl-wrap"):
     assert marker in css, marker
-print("6. served assets ?v=394 + markers OK")
+print("6. served assets ?v=395 + markers OK")
 
 print("PHASE 209 OK (Island Plane Landing)")

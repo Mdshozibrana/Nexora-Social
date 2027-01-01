@@ -472,7 +472,7 @@ assert ".stats-link" in CSS and ".follow-list-name" in CSS
 for fn in ("user_followers", "user_following"):
     seg = MAIN[MAIN.index(f"def {fn}("):]
     seg = seg[:seg.index("def ", 10) if "def " in seg[10:] else len(seg)]
-    assert "limit(100)" in seg, fn
+    assert "limit(max(1, min(limit, 200)) + 1)" in seg, fn
 print("L9 followers/following lists + private/block + tappable counts OK")
 
 # --- L19: design delete is admin-own --------------------------------------
@@ -632,10 +632,10 @@ finally:
     shutil.rmtree(scratch, ignore_errors=True)
 
 # --- version, routes, backup ----------------------------------------------
-assert HTML.count("?v=394") == 5, HTML.count("?v=394")
+assert HTML.count("?v=395") == 5, HTML.count("?v=395")
 assert "?v=18" + "3" not in HTML
 BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
-assert "/?v=394" in BOT and "/?v=18" + "3" not in BOT
+assert "/?v=395" in BOT and "/?v=18" + "3" not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 254, len(paths)
 assert "/users/{telegram_id}/followers" in paths
@@ -647,7 +647,7 @@ assert r.status_code == 200, r.text
 assert len(r.json()["tables"]) == 71, len(r.json()["tables"])
 assert len(_BACKUP_TABLES) == 71, len(_BACKUP_TABLES)
 r = c.get("/admin/health", headers=ADMIN)
-assert r.json()["version"] == 394, r.json()
+assert r.json()["version"] == 395, r.json()
 print("version + routes 183 + backup 52 OK")
 
 print("PHASE 184 OK")

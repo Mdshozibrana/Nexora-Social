@@ -1718,6 +1718,15 @@ def current_user(request: Request = None,
     return user
 
 
+def _page395(limit, offset, default, cap):
+    """Pack A pagination: clamp limit/offset (peek has_more)."""
+    try: limit = int(limit or default)
+    except Exception: limit = default
+    try: offset = int(offset or 0)
+    except Exception: offset = 0
+    return max(1, min(limit, cap)), max(0, offset)
+
+
 @app.get("/")
 def root():
     return RedirectResponse(url="/webapp/", status_code=302)
@@ -2435,6 +2444,7 @@ def suggested_users(limit: int = 10, user: models.User = Depends(current_user),
             "bio": cand.bio or "",
             "is_verified": _verified(cand),
             "is_official": cand.telegram_id == OFFICIAL_ID,
+            "is_private": bool(getattr(cand, "is_private", False)),
             "photo_file_id": cand.photo_file_id,
             "followers": followers,
             "posts": posts,
@@ -4111,12 +4121,17 @@ def save_draft(body: DraftIn, user: models.User = Depends(current_user),
 
 
 @app.get("/drafts")
-def list_drafts(user: models.User = Depends(current_user),
+def list_drafts(limit: int = 50, offset: int = 0,
+                user: models.User = Depends(current_user),
                 db: Session = Depends(get_db)):
+    limit, offset = _page395(limit, offset, 50, 100)
     rows = db.query(models.Draft).filter_by(
         user_id=user.telegram_id).order_by(
-        models.Draft.updated_at.desc()).limit(50).all()
-    return {"drafts": [draft_dict(d) for d in rows]}
+        models.Draft.updated_at.desc(), models.Draft.id.desc()) \
+        .offset(offset).limit(limit + 1).all()
+    return {"drafts": [draft_dict(d) for d in rows[:limit]],
+            "has_more": len(rows) > limit,
+            "next_offset": offset + limit}
 
 
 @app.delete("/drafts/{draft_id}")
@@ -5510,15 +5525,20 @@ def _presence361(u):
 
 
 @app.get("/me/following")
-def my_following(user: models.User = Depends(current_user),
+def my_following(limit: int = 100, offset: int = 0,
+                 user: models.User = Depends(current_user),
                  db: Session = Depends(get_db)):
     """People the viewer follows — the share picker's default list."""
+    limit, offset = _page395(limit, offset, 100, 200)
     rows = db.query(models.User).join(
         models.Follow, models.Follow.following_id == models.User.telegram_id) \
         .filter(models.Follow.follower_id == user.telegram_id,
                 models.User.telegram_id != OFFICIAL_ID) \
-        .order_by(models.User.first_name).limit(100).all()
-    return {"users": [{
+        .order_by(models.User.first_name, models.User.telegram_id) \
+        .offset(offset).limit(limit + 1).all()
+    _has = len(rows) > limit; rows = rows[:limit]
+    return {"has_more": _has, "next_offset": offset + limit,
+            "users": [{
         "telegram_id": u.telegram_id, "first_name": u.first_name,
         "username": u.username, "is_verified": _verified(u),
         "photo_file_id": u.photo_file_id,
@@ -5564,7 +5584,7 @@ def _follow_list_user(db, viewer_id, u):
 
 
 @app.get("/users/{telegram_id}/followers")
-def user_followers(telegram_id: int,
+def user_followers(telegram_id: int, limit: int = 100, offset: int = 0,
                    user: models.User = Depends(current_user),
                    db: Session = Depends(get_db)):
     """Phase 184 (audit L9): who follows this member — avatar +
@@ -5576,13 +5596,17 @@ def user_followers(telegram_id: int,
         models.Follow,
         models.Follow.follower_id == models.User.telegram_id) \
         .filter(models.Follow.following_id == telegram_id) \
-        .order_by(models.User.first_name).limit(100).all()
-    return {"users": [_follow_list_user(db, user.telegram_id, u)
+        .order_by(models.User.first_name, models.User.telegram_id) \
+        .offset(max(0, offset)).limit(max(1, min(limit, 200)) + 1).all()
+    _has = len(rows) > max(1, min(limit, 200))
+    rows = rows[:max(1, min(limit, 200))]
+    return {"has_more": _has, "next_offset": max(0, offset) + len(rows),
+            "users": [_follow_list_user(db, user.telegram_id, u)
                       for u in rows]}
 
 
 @app.get("/users/{telegram_id}/following")
-def user_following(telegram_id: int,
+def user_following(telegram_id: int, limit: int = 100, offset: int = 0,
                    user: models.User = Depends(current_user),
                    db: Session = Depends(get_db)):
     """Phase 184 (audit L9): who this member follows — same
@@ -5592,8 +5616,12 @@ def user_following(telegram_id: int,
         models.Follow,
         models.Follow.following_id == models.User.telegram_id) \
         .filter(models.Follow.follower_id == telegram_id) \
-        .order_by(models.User.first_name).limit(100).all()
-    return {"users": [_follow_list_user(db, user.telegram_id, u)
+        .order_by(models.User.first_name, models.User.telegram_id) \
+        .offset(max(0, offset)).limit(max(1, min(limit, 200)) + 1).all()
+    _has = len(rows) > max(1, min(limit, 200))
+    rows = rows[:max(1, min(limit, 200))]
+    return {"has_more": _has, "next_offset": max(0, offset) + len(rows),
+            "users": [_follow_list_user(db, user.telegram_id, u)
                       for u in rows]}
 
 
@@ -5712,7 +5740,8 @@ def comment_dict(db, cm, reply_count=0, replies=None,
 
 
 @app.get("/posts/{post_id}/comments")
-def list_comments(post_id: int, user: models.User = Depends(current_user),
+def list_comments(post_id: int, before_id: int = 0, limit: int = 0,
+                  user: models.User = Depends(current_user),
                   db: Session = Depends(get_db)):
     # Phase 179 (audit M4): "post_read" budget, shared with
     # GET /posts/{id} — comments load once per post open.
@@ -5734,9 +5763,15 @@ def list_comments(post_id: int, user: models.User = Depends(current_user),
     # Second-pass audit (R1): this was the one unbounded list in the
     # API — a post with tens of thousands of comments returned all
     # of them at once. Now the LATEST 500, in reading order.
-    tops = db.query(models.Comment).filter_by(
-        post_id=p.id, parent_id=None) \
-        .order_by(models.Comment.id.desc()).limit(500).all()
+    _lim = max(1, min(limit, 500)) if limit else 500
+    _q = db.query(models.Comment).filter_by(
+        post_id=p.id, parent_id=None)
+    if before_id:
+        _q = _q.filter(models.Comment.id < before_id)
+    tops = _q.order_by(models.Comment.id.desc()).limit(_lim + 1).all()
+    _has_more395 = len(tops) > _lim
+    tops = tops[:_lim]
+    _next_before395 = tops[-1].id if (_has_more395 and tops) else 0
     tops.reverse()
     # Phase 118: replies — one level deep, oldest first, in one
     # extra query for the whole post.
@@ -5799,7 +5834,8 @@ def list_comments(post_id: int, user: models.User = Depends(current_user),
             liked_by_me=cm.id in liked_cm,
             my_reaction=_cmine.get(cm.id),
             reactions=_crcounts.get(cm.id, {})))
-    return {"comments": out}
+    return {"comments": out, "has_more": _has_more395,
+            "next_before": _next_before395}
 
 
 @app.post("/posts/{post_id}/comments")
@@ -7882,7 +7918,8 @@ def my_qr_card(qt: str = "", db: Session = Depends(get_db)):
 
 
 @app.get("/search")
-def search(q: str = "", user: models.User = Depends(current_user),
+def search(q: str = "", limit: int = 20, offset: int = 0,
+           user: models.User = Depends(current_user),
            db: Session = Depends(get_db)):
     _enforce_rate("search", f"u{user.telegram_id}")
     q = q.strip()[:100]
@@ -7928,9 +7965,13 @@ def search(q: str = "", user: models.User = Depends(current_user),
     if not q:
         return {"users": [], "posts": []}
     like = _like_pattern(q)
+    _sl, _so = _page395(limit, offset, 20, 50)
     users = db.query(models.User).filter(
         (models.User.first_name.ilike(like, escape="\\"))
-        | (models.User.username.ilike(like, escape="\\"))).limit(20).all()
+        | (models.User.username.ilike(like, escape="\\"))) \
+        .order_by(models.User.first_name, models.User.telegram_id) \
+        .offset(_so).limit(_sl + 1).all()
+    _shas = len(users) > _sl; users = users[:_sl]
     muted = _muted_ids(db, user.telegram_id)
     users = [u for u in users
              if u.telegram_id not in hidden
@@ -7943,7 +7984,8 @@ def search(q: str = "", user: models.User = Depends(current_user),
             "is_verified": _verified(u),
             "photo_file_id": u.photo_file_id,
         } for u in users],
-        "posts": [],
+        "posts": [], "has_more": _shas,
+        "next_offset": _so + _sl,
     }
 
 
@@ -9520,12 +9562,17 @@ def request_payout(body: PayoutRequestIn,
 
 
 @app.get("/me/payouts")
-def my_payouts(user: models.User = Depends(current_user),
+def my_payouts(limit: int = 50, offset: int = 0,
+               user: models.User = Depends(current_user),
                db: Session = Depends(get_db)):
+    limit, offset = _page395(limit, offset, 50, 100)
     rows = db.query(models.PayoutRequest).filter_by(
         user_id=user.telegram_id).order_by(
-        models.PayoutRequest.id.desc()).limit(50).all()
-    return {"requests": [_payout_dict(r, user) for r in rows]}
+        models.PayoutRequest.id.desc()).offset(offset) \
+        .limit(limit + 1).all()
+    return {"requests": [_payout_dict(r, user) for r in rows[:limit]],
+            "has_more": len(rows) > limit,
+            "next_offset": offset + limit}
 
 
 # ---------------------------------------------------------------------------
@@ -13647,15 +13694,20 @@ def toggle_design_save(design_id: int,
 
 
 @app.get("/me/design-saved")
-def my_design_saved(user: models.User = Depends(current_user),
+def my_design_saved(limit: int = 50, offset: int = 0,
+                    user: models.User = Depends(current_user),
                     db: Session = Depends(get_db)):
+    limit, offset = _page395(limit, offset, 50, 100)
     rows = db.query(models.Design).join(
         models.DesignSave,
         models.DesignSave.design_id == models.Design.id) \
         .filter(models.DesignSave.user_id == user.telegram_id) \
-        .order_by(models.DesignSave.id.desc()).limit(50).all()
+        .order_by(models.DesignSave.id.desc()).offset(offset) \
+        .limit(limit + 1).all()
     return {"designs": [_design_dict(db, d, user, saved=True)
-                        for d in rows]}
+                        for d in rows[:limit]],
+            "has_more": len(rows) > limit,
+            "next_offset": offset + limit}
 
 
 @app.post("/designs/{design_id}/share")
@@ -15540,7 +15592,8 @@ def messages_unread(user: models.User = Depends(current_user),
 
 
 @app.get("/messages")
-def conversations(user: models.User = Depends(current_user),
+def conversations(limit: int = 0, offset: int = 0,
+                  user: models.User = Depends(current_user),
                   db: Session = Depends(get_db)):
     me = user.telegram_id
     hidden = _block_related_ids(db, me)
@@ -15571,7 +15624,14 @@ def conversations(user: models.User = Depends(current_user),
             order.append(other)
         if m.recipient_id == me and m.read_at is None:
             c["unread"] += 1
-    return {"conversations": [convs[o] for o in order]}
+    _all = [convs[o] for o in order]
+    if limit:
+        _cl, _co = _page395(limit, offset, 50, 200)
+        return {"conversations": _all[_co:_co + _cl],
+                "has_more": len(_all) > _co + _cl,
+                "next_offset": _co + _cl}
+    return {"conversations": _all, "has_more": False,
+            "next_offset": len(_all)}
 
 
 @app.get("/messages/{uid}")

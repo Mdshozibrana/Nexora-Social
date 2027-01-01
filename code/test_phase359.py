@@ -43,11 +43,11 @@ assert r.status_code == 200, r.text
 
 # 1 version pins
 # 1 version pins
-assert HTML.count("?v=394") == 5
+assert HTML.count("?v=395") == 5
 assert ("?v=35" + "9") not in HTML
-assert JS.count("?v=394") == 18, JS.count("?v=394")
-assert 'menu_url.rstrip("/") + "/?v=394"' in BOT
-assert _health_version() == 394
+assert JS.count("?v=395") == 19, JS.count("?v=395")
+assert 'menu_url.rstrip("/") + "/?v=395"' in BOT
+assert _health_version() == 395
 assert len({r.path for r in app.routes}) == 254
 assert len(_BACKUP_TABLES) == 71
 assert HTML.count('<symbol id="ic-') == 60
@@ -57,7 +57,7 @@ print("1. version/routes/backup/sprite/admin OK")
 
 # 2 lazy module + entry points, no eager tag
 CA = open(os.path.join(ROOT, "code/webapp/analytics.js")).read()
-assert 'loadVendor("analytics.js?v=394")' in JS
+assert 'loadVendor("analytics.js?v=395")' in JS
 assert "analytics.js" not in HTML
 assert "Creator Analytics" in JS and "Creator Analytics" in CA
 assert "openCreatorAnalytics" in CA
