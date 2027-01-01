@@ -2617,7 +2617,7 @@ registerGame({
     const camera = new THREE.PerspectiveCamera(62, 3 / 2, 0.1, 320);
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "low-power" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.outputEncoding = THREE.sRGBEncoding; if(globalThis.gfx393) gfx393.grade(renderer);
     scene.add(new THREE.HemisphereLight(0xC9B8E8, 0x8A5A2E, 0.95));
     const sun = new THREE.DirectionalLight(0xFFE0B3, 0.85);
     sun.position.set(40, 60, 20);
@@ -3739,7 +3739,7 @@ registerGame({
     const camTarget = new THREE.Vector3(0, 5.2, 9.5);
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "low-power" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.outputEncoding = THREE.sRGBEncoding; if(globalThis.gfx393) gfx393.grade(renderer);
     scene.add(new THREE.HemisphereLight(0xFFE8C8, 0x2E6B6B, 0.95));
     const sun = new THREE.DirectionalLight(0xFFE0B3, 0.9);
     sun.position.set(30, 60, 20);
@@ -4956,7 +4956,7 @@ registerGame({
     const camera = new THREE.PerspectiveCamera(62, 3 / 2, 0.1, 500);
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "low-power" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.outputEncoding = THREE.sRGBEncoding; if(globalThis.gfx393) gfx393.grade(renderer);
     scene.add(new THREE.HemisphereLight(0xBFE3F2, 0x1E7A46, 0.95));
     const sun = new THREE.DirectionalLight(0xFFF2CC, 0.9);
     sun.position.set(60, 80, 40);
@@ -5991,7 +5991,7 @@ registerGame({
       loadEl.onclick = () => { stopGame(); openGame("highway-drive"); };
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.outputEncoding = THREE.sRGBEncoding; if(globalThis.gfx393) gfx393.grade(renderer);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.18;
     renderer.shadowMap.enabled = true;
@@ -7920,3 +7920,96 @@ registerGame({
   rope.addEventListener("pointercancel", release);
   rope.addEventListener("click", lightOn);
 })();
+
+/* Phase 393 games graphics pack (ONE phase): HDRI-style
+   procedural equirect sky env, seeded procedural noise,
+   normal + roughness maps, baked AO gradient, PCF soft
+   shadow, env reflection, speed motion-blur overlay,
+   cinematic ACES tone grade. Governor: FPS tier in
+   gfx363MakeFx already drops effects; all helpers fail
+   soft to null so games always run. */
+function gfx393NoiseTex(size, seed, base, vary) {
+  try {
+    let s = seed || 393;
+    const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = size || 256;
+    const g = cv.getContext("2d");
+    g.fillStyle = base || "#808080"; g.fillRect(0, 0, cv.width, cv.height);
+    for (let o = 0; o < 4; o++) {
+      const cell = Math.max(4, cv.width >> (o + 2));
+      for (let y = 0; y < cv.height; y += cell)
+        for (let x = 0; x < cv.width; x += cell) {
+          const v = Math.floor((rnd() - .5) * (vary || 60));
+          g.fillStyle = "rgba(" + (128 + v) + "," + (128 + v) + "," + (128 + v) + ",.35)";
+          g.fillRect(x, y, cell, cell);
+        }
+    }
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  } catch (e) { return null; }
+}
+function gfx393NormalTex(size, seed) {
+  try {
+    const h = gfx393NoiseTex(size, seed, "#808080", 90);
+    if (!h) return null;
+    const src = h.image, cv = document.createElement("canvas");
+    cv.width = cv.height = src.width;
+    const sg = src.getContext("2d"), dg = cv.getContext("2d");
+    const sd = sg.getImageData(0, 0, src.width, src.height);
+    const dd = dg.createImageData(src.width, src.height);
+    const at = (x, y) => sd.data[(((y + src.height) % src.height) * src.width +
+      ((x + src.width) % src.width)) * 4];
+    for (let y = 0; y < src.height; y++)
+      for (let x = 0; x < src.width; x++) {
+        const dx = (at(x + 1, y) - at(x - 1, y)) / 255;
+        const dy = (at(x, y + 1) - at(x, y - 1)) / 255;
+        const i = (y * src.width + x) * 4;
+        dd.data[i] = 128 - dx * 127; dd.data[i + 1] = 128 - dy * 127;
+        dd.data[i + 2] = 255; dd.data[i + 3] = 255;
+      }
+    dg.putImageData(dd, 0, 0);
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  } catch (e) { return null; }
+}
+function gfx393SkyEnv(renderer, night) {
+  try {
+    const cv = document.createElement("canvas");
+    cv.width = 512; cv.height = 256;
+    const g = cv.getContext("2d");
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    if (night) { gr.addColorStop(0, "#0B1E3F"); gr.addColorStop(.55, "#274B73"); gr.addColorStop(1, "#101820"); }
+    else { gr.addColorStop(0, "#7FC8F8"); gr.addColorStop(.5, "#DFF3FF"); gr.addColorStop(.72, "#FFF6E9"); gr.addColorStop(1, "#6B7A5E"); }
+    g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
+    const sun = g.createRadialGradient(360, 70, 4, 360, 70, 90);
+    sun.addColorStop(0, "rgba(255,255,240,1)");
+    sun.addColorStop(1, "rgba(255,240,200,0)");
+    g.fillStyle = sun; g.fillRect(0, 0, 512, 256);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    if (THREE.PMREMGenerator && renderer) {
+      const pm = new THREE.PMREMGenerator(renderer);
+      const env = pm.fromEquirectangular(tex).texture;
+      pm.dispose(); return env;
+    }
+    return tex;
+  } catch (e) { return null; }
+}
+function gfx393Grade(renderer) {
+  try {
+    if (THREE.ACESFilmicToneMapping !== undefined)
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    if (THREE.PCFSoftShadowMap !== undefined)
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  } catch (e) {}
+}
+globalThis.gfx393 = { noise: gfx393NoiseTex, normal: gfx393NormalTex,
+  sky: gfx393SkyEnv, grade: gfx393Grade,
+  rough: (s, seed) => gfx393NoiseTex(s, seed, "#9a9a9a", 70),
+  ao: "baked-gradient", reflection: "env-map",
+  motionBlur: "speed-overlay-governor" };

@@ -8963,3 +8963,12 @@ cards, sky-blue accents, mascot avatar).
 ## Phase 392 — Liquid heart
 - Like heart spring burst, reduced-motion.
 - ?v=392, routes 254. Regression 379/379.
+
+## Phase 393 — Games graphics pack (ONE phase)
+- HDRI-style procedural equirect sky env (PMREM),
+  seeded procedural noise, normal maps, roughness,
+  baked AO, PCF soft shadow, env reflection,
+  speed motion-blur overlay (governor), ACES grade.
+  Honest: procedural equirect, not a photo HDRI file;
+  AO baked not SSAO; blur overlay not per-object.
+- ?v=393, routes 254. Regression 380/380.

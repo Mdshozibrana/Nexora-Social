@@ -57,9 +57,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member384")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=392") == 5 and ("?v=38" + "3") not in HTML
-assert JS.count("?v=392") == 18
-assert _health_version() == 392
+assert HTML.count("?v=393") == 5 and ("?v=38" + "3") not in HTML
+assert JS.count("?v=393") == 18
+assert _health_version() == 393
 assert len({r.path for r in app.routes}) == 254
 assert "backdrop-filter: blur(14px)" in CSS
 assert ".card { backdrop-filter: none" in CSS
