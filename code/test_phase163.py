@@ -246,7 +246,7 @@ for bit in ("loadBloodDonors", "loadBloodRequests", "loadRanks",
             "sendNexa", "mascotOnView", "composer-post", "glassbar",
             "fitVerifiedNames", "nbPaintPeople", "openStoryViewers"):
     assert bit in JS or bit in GAMES or bit in CSS, bit
-assert GAMES.count("registerGame({") == 7, "games count changed"
+assert GAMES.count("registerGame({") == 6, "games count changed"
 assert "arch-remote" not in GAMES and "arch-shoot" not in GAMES, \
     "Phase 161 removal must stay removed"
 print("neighbours OK")
@@ -258,17 +258,17 @@ with TestClient(app) as c:
                   json={"initData": ALICE["X-Init-Data"]}).status_code == 200
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 76, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 74, len(r.json()["tables"])
     print("backup: 44 tables OK")
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 267, len(paths)
+assert len(paths) == 259, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 10. Version.
-assert HTML.count("?v=403") == 5, HTML.count("?v=403")
+assert HTML.count("?v=404") == 5, HTML.count("?v=404")
 assert "?v=16" + "2" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
 assert "Phase 163" in CSS and "Phase 163" in JS and "Phase 163" in MAIN
-print("version OK (?v=403 x10, no old-version literals)")
+print("version OK (?v=404 x10, no old-version literals)")
 
 print("PHASE 163 OK")

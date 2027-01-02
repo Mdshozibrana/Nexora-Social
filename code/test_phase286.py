@@ -17,7 +17,7 @@ re-activation. New tables announcements + announcement_reads
 Ceiling stays 680,000 (app.js 670,915 B).
 
 Checks:
-- 1. Version pins: ?v=403, routes 236, backup 69, health 357,
+- 1. Version pins: ?v=404, routes 236, backup 69, health 357,
    app.js < 680,000 (bytes AND chars), sprite 60.
 - 2. 286 markers: client rows/tabs/empty/admin form; server
    grouping/filters/announcements; CSS + 281 fixes + nesting 25.
@@ -120,33 +120,33 @@ UMA = H(2865, "Uma", "uma")
 ADMIN = H(777, "Owner")
 
 
-# --- 1. Version pins: ?v=403, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=403") == 5, HTML.count("?v=403")
+# --- 1. Version pins: ?v=404, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=404") == 5, HTML.count("?v=404")
 assert ("?v=30" + "6") not in HTML
 assert ("?v=27" + "2") not in HTML
-assert JS.count("?v=403") == 20, JS.count("?v=403")
+assert JS.count("?v=404") == 19, JS.count("?v=404")
 assert ("?v=30" + "6") not in JS
 assert ("?v=27" + "2") not in JS
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
 assert ("/?v=30" + "6") not in BOT
 assert ("/?v=27" + "2") not in BOT
-assert "games.js?v=403" in HTML
-assert "style.css?v=403" in HTML
-assert _health_version() == 403, _health_version()
+assert "games.js?v=404" in HTML
+assert "style.css?v=404" in HTML
+assert _health_version() == 404, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 267, len(paths)
+assert len(paths) == 259, len(paths)
 for _p in ("/admin/announcements", "/admin/announcements/{ann_id}",
            "/admin/announcements/{ann_id}/delete",
            "/me/announcements/{ann_id}/read", "/me/notifications",
            "/me/qr-card", "/saved/collections"):
     assert _p in paths, _p
-assert len(_BACKUP_TABLES) == 76, len(_BACKUP_TABLES)
+assert len(_BACKUP_TABLES) == 74, len(_BACKUP_TABLES)
 _bnames = [n for n, _m in _BACKUP_TABLES]
 assert "announcements" in _bnames and "announcement_reads" in _bnames
 assert _APP358 < 680000, _APP358
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=403, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=404, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2a. Client markers: grouped rows, tabs, empty, admin form. ---------
 NF = JS[JS.index("let notifCursor = null;"):
@@ -560,7 +560,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-286 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL V1. version pins ?v=403" in r.stdout, r.stdout
+assert "FAIL V1. version pins ?v=404" in r.stdout, r.stdout
 assert "FAIL S1. loadNotifications renders" in r.stdout, r.stdout
 assert "FAIL S2. client markers" in r.stdout, r.stdout
 assert "FAIL S3. CSS rules" in r.stdout, r.stdout
@@ -569,7 +569,7 @@ print("4b. node harness fails on pre-286 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=403") == 5, html.count("?v=403")
+assert html.count("?v=404") == 5, html.count("?v=404")
 assert ("?v=30" + "6") not in html
 assert ("?v=27" + "2") not in html
 assert 'id="view-qr"' in html
@@ -583,7 +583,7 @@ assert 'id="saved-recent-wrap"' in html
 assert "Nothing saved yet" in html
 assert "Posts and videos you saved" in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=403") == 20, served_js.count("?v=403")
+assert served_js.count("?v=404") == 19, served_js.count("?v=404")
 assert ("?v=30" + "6") not in served_js
 assert ("?v=27" + "2") not in served_js
 assert "qr-profile-card" in served_js
@@ -651,7 +651,7 @@ served_games = c.get("/webapp/games.js").text
 assert "const GQP_SCENES = {" in served_games
 assert 'sc.className = "gqp-scene";' in served_games
 assert "card.append(ic, nm, ds, pl, sc);" in served_games
-assert "games.js?v=403" in html
+assert "games.js?v=404" in html
 assert '<div class="gqp-map">' in html
 assert "gqp-mascot-spot" in html
 assert ".gqp-mascot-spot" in served_css

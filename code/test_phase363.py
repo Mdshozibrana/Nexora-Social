@@ -43,13 +43,13 @@ assert r.status_code == 200, r.text
 
 
 # 1 version pins
-assert HTML.count("?v=403") == 5
+assert HTML.count("?v=404") == 5
 assert ("?v=36" + "2") not in HTML
-assert JS.count("?v=403") == 20, JS.count("?v=403")
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
-assert _health_version() == 403
-assert len({r.path for r in app.routes}) == 267
-assert len(_BACKUP_TABLES) == 76
+assert JS.count("?v=404") == 19, JS.count("?v=404")
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
+assert _health_version() == 404
+assert len({r.path for r in app.routes}) == 259
+assert len(_BACKUP_TABLES) == 74
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
 assert len(JS.encode()) < 680000
@@ -72,7 +72,7 @@ for s in ("nx_forestdrive_garage", "nx_highway_garage",
     assert s in GAMES, s
 hw = GAMES[GAMES.index('id: "highway-drive"'):]
 assert "nx_forestdrive_garage" not in hw
-assert GAMES.count("registerGame({") == 7
+assert GAMES.count("registerGame({") == 6
 print("2. GFX363 wiring + wallets separate OK")
 # 3 node harness: governor thresholds + negative controls,
 # items 7/8/10 auto-off, fx rig drop/recover/dispose

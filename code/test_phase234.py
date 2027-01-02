@@ -97,18 +97,18 @@ def H(uid, name, auth_date=None):
 
 ALICE, BOB, ADMIN = H(111, "Alice"), H(222, "Bob"), H(777, "Admin")
 
-# --- 1. Version pins: ?v=403, routes 236, backup 69, health 234. --------
-assert HTML.count("?v=403") == 5, HTML.count("?v=403")
+# --- 1. Version pins: ?v=404, routes 236, backup 69, health 234. --------
+assert HTML.count("?v=404") == 5, HTML.count("?v=404")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=403") == 20, JS.count("?v=403")
+assert JS.count("?v=404") == 19, JS.count("?v=404")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
-assert "games.js?v=403" in HTML
-assert _health_version() == 403, _health_version()
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
+assert "games.js?v=404" in HTML
+assert _health_version() == 404, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 267, len(paths)
-assert len(_BACKUP_TABLES) == 76, len(_BACKUP_TABLES)
-print("1. version ?v=403, routes 236, backup 69, health 234 OK")
+assert len(paths) == 259, len(paths)
+assert len(_BACKUP_TABLES) == 74, len(_BACKUP_TABLES)
+print("1. version ?v=404, routes 236, backup 69, health 234 OK")
 
 # --- 2. Shell: plain Games title, lamp hint icon, sprite 60. -------------
 _gi = HTML.index('<section id="view-games"')
@@ -169,7 +169,7 @@ for s in ('🏹 Level ', '🎯 BULLSEYE! +50', "🤝 It's a draw!",
           '🚲 Bike Run', '👤 Solo', '👥 2 Players', '🆕 New run'):
     assert s in GAMES, s
 # Behaviour markers intact: registry, grid, lamp, HUD glass, vivid buttons.
-assert GAMES.count("registerGame({") == 7, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 6, GAMES.count("registerGame({")
 assert "function openGame" in GAMES
 assert "buildGrid" in GAMES
 for marker in ('id="games-dark"', 'id="pull-rope"', 'id="pull-knob"'):
@@ -222,7 +222,7 @@ assert r.json()["me"]["score"] == 0, r.json()
 r = c.get("/me/pin/status", headers=ALICE)
 assert r.status_code == 200 and r.json() == {"pin_set": False}, r.text
 r = c.get("/admin/health", headers=ADMIN)
-assert r.status_code == 200 and r.json()["version"] == 403, r.text
+assert r.status_code == 200 and r.json()["version"] == 404, r.text
 print("5. behaviour: health, auth, plane leaderboard, PIN status OK")
 
 # --- 6. Node harness: positive + negative control. -------------------------
@@ -260,12 +260,12 @@ print("6. harness OK (positive + negative control)")
 
 # --- 7. Served assets carry the restyle. -----------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=403") == 5, html.count("?v=403")
+assert html.count("?v=404") == 5, html.count("?v=404")
 assert ("?v=27" + "0") not in html
 assert '<h2 class="view-title">Games</h2>' in html
 assert '<use href="#ic-bulb"/>' in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=403") == 20, served_js.count("?v=403")
+assert served_js.count("?v=404") == 19, served_js.count("?v=404")
 served_games = c.get("/webapp/games.js").text
 assert "pl.innerHTML = '<svg" in served_games
 assert "ic-play" in served_games
@@ -279,8 +279,8 @@ print("7. served assets OK")
 for name in ("Archery", "Forest Drive", "Runner Rush",
              "Island Plane Landing"):
     assert name in GAMES, name
-assert "7 games are built in — Archery, Forest Drive, Runner Rush, " \
-    "Island Plane Landing, Highway Drive, Nexora Hole and BOTIXA." in JS
+assert "6 games are built in — Archery, Forest Drive, Runner Rush, " \
+    "Island Plane Landing, Highway Drive and Nexora Hole." in JS
 assert "0xFDE68A" in GAMES, "Runner Rush cloud gold lost"
 assert '"#FDE68A"' in GAMES, "plane score texture gold lost"
 print("8. games untouched OK")

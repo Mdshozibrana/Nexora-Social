@@ -58,10 +58,10 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(795, "Member", "member395")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=403") == 5
-assert JS.count("?v=403") == 20
-assert _health_version() == 403
-assert len({r.path for r in app.routes}) == 267
+assert HTML.count("?v=404") == 5
+assert JS.count("?v=404") == 19
+assert _health_version() == 404
+assert len({r.path for r in app.routes}) == 259
 PACK = open(os.path.join(ROOT, "code/webapp/pack395.js")).read()
 assert "nxImg" in PACK and "optRun395" in PACK and "nxPage395" in PACK
 assert "data-src" not in PACK and "data-src" not in JS

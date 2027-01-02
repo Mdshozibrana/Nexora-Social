@@ -6640,83 +6640,12 @@ body { background: var(--c60); color: var(--c10); }
   object-fit:cover; }
 .pv-stack-more398 { margin-left:20px; font-weight:700;
   color:#0B3C8C; }
-
-/* Phase 399 BOTIXA Arena Clash */
-.botixa-wrap{position:relative;flex:1 1 auto;min-height:480px;width:100%;overflow:hidden;border-radius:16px;background:#BFE6FA}
-.botixa-canvas{display:block;width:100%;height:100%;touch-action:none}
-.botixa-hud{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none;z-index:3}
-.botixa-chip{background:rgba(11,60,140,.88);color:#FFF6E9;border:1px solid #7FC8F8;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700}
-.botixa-cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#0B3C8C;font-size:24px;font-weight:900;text-shadow:0 0 6px #FFF6E9;pointer-events:none;z-index:3}
-.botixa-joy{position:absolute;left:18px;bottom:22px;width:112px;height:112px;border-radius:50%;background:rgba(255,246,233,.35);border:2px solid rgba(127,200,248,.9);touch-action:none;z-index:4}
-.botixa-stick{position:absolute;left:31px;top:31px;width:50px;height:50px;border-radius:50%;background:#0B3C8C;border:3px solid #7FC8F8}
-.botixa-fire{position:absolute;right:20px;bottom:30px;width:86px;height:86px;border-radius:50%;background:#E5484D;color:#fff;font-weight:900;font-size:17px;border:4px solid #FFF6E9;z-index:4;touch-action:none}
-.botixa-fire:active{transform:scale(.93)}
-.botixa-swap{position:absolute;right:26px;bottom:128px;min-height:44px;border-radius:999px;background:#FFF6E9;color:#0B3C8C;font-weight:800;border:2px solid #7FC8F8;padding:8px 14px;z-index:4}
-.botixa-ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(11,60,140,.45);z-index:5}
-.botixa-ov[hidden]{display:none}
-.botixa-card{background:#FFF6E9;color:#0B3C8C;border:3px solid #7FC8F8;border-radius:20px;padding:22px;text-align:center;max-width:300px}
-.botixa-card h3{margin:0 0 8px;font-size:30px;letter-spacing:2px}
-.botixa-small{font-size:13px;opacity:.85}
-.botixa-play{background:#0B3C8C;color:#FFF6E9;border:0;border-radius:999px;padding:13px 30px;font-size:17px;font-weight:900;min-height:48px}
 /* Phase 399 sidebar group head fix: column text, no overlap */
 #glassbar .gb-group-head378{display:flex!important;align-items:center;gap:10px;box-sizing:border-box}
 #glassbar .gb-text399{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.25}
 #glassbar .gb-name399{font-size:14px!important;font-weight:800;white-space:nowrap;color:#0B3C8C}
 #glassbar .gb-group-head378 .gb-sub398{font-size:11px!important;font-weight:600;white-space:nowrap}
 
-.botixa-blur400{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(127,200,248,.38) 78%,rgba(11,60,140,.5) 100%);mix-blend-mode:screen}
-.botixa-canvas{filter:saturate(1.12) contrast(1.05)}
-
-/* Phase 401 BOTIXA lobby + UI animations */
-.botixa-lobby401{max-width:min(94vw,430px);max-height:92%;overflow:auto;position:relative}
-.growing-card401{animation:grow401 .45s cubic-bezier(.2,1.4,.4,1)}
-@keyframes grow401{from{transform:scale(.82);opacity:0}}
-.shrinking-headline401{animation:shrink401 .6s ease}
-@keyframes shrink401{from{letter-spacing:14px;opacity:0}}
-.drawn-underline401{position:relative;display:inline-block}
-.drawn-underline401:after{content:"";position:absolute;left:0;bottom:-4px;height:3px;width:100%;background:#7FC8F8;transform-origin:left;animation:draw401 .8s ease}
-@keyframes draw401{from{transform:scaleX(0)}}
-.botixa-curtain401{position:absolute;inset:0;background:#0B3C8C;animation:curtain401 .7s ease forwards;pointer-events:none;border-radius:20px;z-index:2}
-@keyframes curtain401{to{transform:translateY(-102%);opacity:0}}
-.botixa-hero401{display:flex;gap:12px;align-items:center;text-align:left;background:rgba(127,200,248,.22);border-radius:16px;padding:10px;margin:10px 0}
-.botixa-avatar401{font-size:52px;animation:bob401 1.6s ease-in-out infinite}
-@keyframes bob401{50%{transform:translateY(-6px) rotate(-3deg)}}
-.botixa-prof401{font-size:13px;line-height:1.45}
-.botixa-modes401{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.botixa-modes401 button,.botixa-row401 button{min-height:44px;border-radius:999px;border:2px solid #7FC8F8;background:#fff;color:#0B3C8C;font-weight:800;padding:8px 12px}
-.botixa-modes401 button.on{background:#0B3C8C;color:#FFF6E9}
-.tab-glide401 button{transition:all .25s ease}
-.botixa-row401{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px}
-.botixa-panels401{margin:8px 0}
-.gallery-stretch401 .botixa-line401{animation:stretch401 .35s ease}
-@keyframes stretch401{from{transform:scaleX(.7);opacity:0}}
-.botixa-line401{display:flex;justify-content:space-between;gap:8px;background:#fff;border-radius:10px;padding:8px 10px;margin:5px 0;font-size:13px;text-align:left}
-.botixa-line401 button{border:0;border-radius:999px;background:#0B3C8C;color:#fff;font-weight:800;padding:6px 12px;min-height:36px}
-.button-to-tick401{background:#22C55E!important;color:#fff!important}
-.soft-shake401{animation:shake401 .35s ease}
-@keyframes shake401{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-.grey-shapes401{background:repeating-linear-gradient(45deg,#e5e7eb,#e5e7eb 8px,#f3f4f6 8px,#f3f4f6 16px);border-radius:10px;padding:10px}
-.page-slide401{animation:slide401 .4s ease}
-@keyframes slide401{from{transform:translateX(40px);opacity:0}}
-@media(prefers-reduced-motion:reduce){.growing-card401,.shrinking-headline401,.botixa-avatar401,.botixa-curtain401{animation:none}}
-
-/* Phase 401 UI list pack 2 */
-.text-mask401{background:linear-gradient(90deg,#0B3C8C,#7FC8F8,#0B3C8C);-webkit-background-clip:text;background-clip:text;color:transparent}
-.botixa-marquee401{overflow:hidden;white-space:nowrap;font-weight:900;color:#0B3C8C}
-.botixa-marquee401 span{display:inline-block;animation:marquee401 9s linear infinite}
-@keyframes marquee401{to{transform:translateX(-50%)}}
-.botixa-sideways401{display:flex;gap:8px;overflow-x:auto;padding:8px 2px;scroll-snap-type:x mandatory}
-.botixa-sideways401 span{flex:0 0 auto;background:#0B3C8C;color:#FFF6E9;border-radius:999px;padding:8px 12px;font-weight:800;scroll-snap-align:start}
-.sticky-stack401{position:sticky;top:0;z-index:1}
-.tilt-card401{transform:perspective(700px) rotateX(1deg)}
-.film-grain401{box-shadow:inset 0 0 0 999px rgba(127,200,248,.04)}
-.colour-shift401{animation:hue401 8s ease-in-out infinite alternate}
-@keyframes hue401{to{filter:hue-rotate(6deg)}}
-.cursor-label401{cursor:pointer}
-.botixa-avatar401:hover{animation:image-trail401 .5s ease}
-@keyframes image-trail401{50%{transform:translateX(8px) rotate(4deg);opacity:.75}}
-.botixa-panels401{scroll-behavior:smooth}
-@media(prefers-reduced-motion:reduce){.botixa-marquee401 span,.colour-shift401{animation:none}}
 
 /* Phase 402 sidebar smaller (owner: became big again) */
 #glassbar.open{width:min(216px, 64vw)!important}
@@ -6741,49 +6670,35 @@ body { background: var(--c60); color: var(--c10); }
 #glassbar:not(.open) #gb-toggle{width:24px!important;height:24px!important;
   font-size:15px!important}
 
-/* Phase 403 BOTIXA premium HUD/controls (visual rebuild). */
-.botixa-chip{background:linear-gradient(145deg,rgba(11,60,140,.94),rgba(18,49,94,.9))!important;
-  color:#FFF6E9!important;border:1.5px solid #7FC8F8!important;
-  box-shadow:0 4px 14px rgba(11,60,140,.35),inset 0 1px 0 rgba(255,255,255,.35);
-  font-size:13px!important;padding:7px 12px!important}
-.botixa-hpbar403{display:block;flex-basis:150px;height:12px;border-radius:999px;
-  background:rgba(11,60,140,.55);border:1.5px solid #7FC8F8;overflow:hidden}
-.botixa-hpbar403 i{display:block;height:100%;width:100%;border-radius:999px;
-  background:linear-gradient(90deg,#22C55E,#A3E635);transition:width .25s ease}
-.botixa-map403{position:absolute;top:64px;right:10px;width:86px;height:86px;
-  border-radius:50%;border:2.5px solid rgba(255,246,233,.9);z-index:3;
-  box-shadow:0 6px 18px rgba(11,60,140,.4);pointer-events:none}
-.botixa-cross{color:#FFF6E9!important;font-size:30px!important;
-  text-shadow:0 0 3px #0B3C8C,0 0 10px rgba(11,60,140,.8)!important}
-.botixa-joy{background:rgba(11,60,140,.28)!important;
-  border:2.5px solid rgba(255,246,233,.85)!important;
-  box-shadow:0 8px 22px rgba(11,60,140,.35),inset 0 0 0 6px rgba(127,200,248,.25)}
-.botixa-stick{background:linear-gradient(145deg,#7FC8F8,#0B3C8C)!important;
-  border:3px solid #FFF6E9!important;box-shadow:0 6px 16px rgba(11,60,140,.5)}
-html[data-theme] .botixa-fire,.botixa-fire{
-  background:radial-gradient(circle at 35% 30%,#FF8A7A,#E5484D 55%,#B3261E)!important;
-  color:#FFF6E9!important;border:4px solid rgba(255,246,233,.95)!important;
-  box-shadow:0 10px 26px rgba(179,38,30,.5),inset 0 2px 0 rgba(255,255,255,.5)}
-html[data-theme] .botixa-swap,.botixa-swap{
-  background:linear-gradient(145deg,#FFF6E9,#FFE3B8)!important;
-  color:#0B3C8C!important;border:2.5px solid #0B3C8C!important;
-  box-shadow:0 6px 16px rgba(11,60,140,.35)}
-.botixa-wrap{border:3px solid rgba(11,60,140,.35);
-  box-shadow:0 14px 36px rgba(11,60,140,.28)}
-.botixa-canvas{filter:saturate(1.18) contrast(1.08)}
-.botixa-compass403{position:absolute;top:98px;left:50%;transform:translateX(-50%);
-  width:190px;overflow:hidden;z-index:3;pointer-events:none;text-align:center;
-  color:#FFF6E9;font-size:11px;font-weight:900;letter-spacing:.14em;
-  text-shadow:0 1px 4px rgba(11,60,140,.9);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);
-  mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
-.botixa-compass403 span{display:inline-block;white-space:nowrap}
-.botixa-feed403{position:absolute;top:118px;left:50%;transform:translate(-50%,-8px);
-  z-index:4;pointer-events:none;background:rgba(11,60,140,.88);color:#FFF6E9;
-  border:1.5px solid #7FC8F8;border-radius:999px;padding:7px 16px;font-weight:900;
-  font-size:13px;opacity:0;transition:all .25s ease}
-.botixa-feed403.show403{opacity:1;transform:translate(-50%,0)}
-.botixa-vignette403{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;
-  background:radial-gradient(ellipse at center,transparent 52%,rgba(179,38,30,.55) 100%)}
-.botixa-cross.hit403{color:#E5484D!important;transform:translate(-50%,-50%) scale(1.45)}
-.botixa-cross{transition:transform .12s ease,color .12s ease}
+
+/* Phase 404 Portfolio: owner reference (neumorphic sheet, ring
+   avatar, skill bars, project cards, social circles, bottom bar)
+   recoloured to bot theme cream #FFF6E9 / sky #7FC8F8 / navy
+   #0B3C8C. Real data only — no invented skill percentages. */
+#view-profile .pf404{background:linear-gradient(180deg,#FFF9F0,#FFF6E9);border-radius:32px;margin:0 -6px 14px;padding:18px 18px 20px;box-shadow:inset 0 2px 6px #fff,0 18px 40px rgba(11,60,140,.14)}
+.pf404-title{text-align:center;font-size:21px;font-weight:800;letter-spacing:.28em;color:#0B3C8C;text-shadow:0 2px 0 #fff,0 -1px 2px rgba(11,60,140,.25);margin:6px 0 14px}
+.pf404-ring{width:168px;height:168px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#FFF6E9;box-shadow:inset 6px 6px 14px rgba(11,60,140,.16),inset -6px -6px 14px #fff,0 10px 24px rgba(11,60,140,.14)}
+.pf404-avatar{width:132px;height:132px;border-radius:50%;object-fit:cover;border:6px solid #fff;box-shadow:0 6px 18px rgba(11,60,140,.22);background:linear-gradient(160deg,#BFE3FF,#7FC8F8)}
+#view-profile .pf404 .pf-hero{display:block;text-align:center}
+#view-profile .pf404 .pf-hero::before,#view-profile .pf404 .pf-hero::after{display:none}
+#view-profile .pf404 .pf-cover{display:none}
+#view-profile .pf404 .pf-id{text-align:center}
+#view-profile .pf404 .pf-name{justify-content:center;font-size:26px}
+#view-profile .pf404 .pf-role{text-align:center;color:#31527D;font-weight:600}
+#view-profile .pf404 .pf-loc,#view-profile .pf404 .pf-avail{margin-left:auto;margin-right:auto}
+#view-profile .pf404 .pf-sec-title{letter-spacing:.22em;text-transform:uppercase;font-size:14px;background:none;text-align:center;width:100%}
+#view-profile .pf404 .pf-skills{grid-template-columns:1fr;gap:12px}
+#view-profile .pf404 .pf-skill{background:#FFFDF8;border-radius:999px;padding:12px 18px;box-shadow:inset 3px 3px 8px rgba(11,60,140,.12),inset -3px -3px 8px #fff,0 6px 16px rgba(11,60,140,.10)}
+#view-profile .pf404 .pf-track{height:8px;background:#E3F2FF}
+#view-profile .pf404 .pf-track i{background:linear-gradient(90deg,#0B3C8C,#7FC8F8)}
+#view-profile .pf404 .pf-work-grid{grid-template-columns:1fr;gap:14px}
+#view-profile .pf404 .pf-work-card{display:flex;align-items:center;gap:14px;border-radius:24px;padding:14px;background:#FFFDF8;box-shadow:inset 3px 3px 8px rgba(11,60,140,.10),inset -3px -3px 8px #fff,0 8px 20px rgba(11,60,140,.11)}
+#view-profile .pf404 .pf-work-card img{width:56px;height:56px;aspect-ratio:1;border-radius:16px;flex:none}
+#view-profile .pf404 .pf-work-meta{padding:0}
+.pf404-socials{display:flex;justify-content:center;gap:18px;margin:22px 0 4px}
+.pf404-soc{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#FFFDF8;color:#0B3C8C;box-shadow:inset 3px 3px 8px rgba(11,60,140,.14),inset -3px -3px 8px #fff,0 8px 18px rgba(11,60,140,.13)}
+.pf404-soc .ic{width:24px;height:24px}
+.pf404-bar{display:flex;justify-content:space-around;margin-top:22px;padding:12px 8px;border-radius:999px;background:#FFFDF8;box-shadow:inset 3px 3px 8px rgba(11,60,140,.12),inset -3px -3px 8px #fff,0 10px 24px rgba(11,60,140,.12)}
+.pf404-bar-btn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:#5B7CA6;font-weight:700;font-size:12px;min-height:48px;min-width:64px;cursor:pointer}
+.pf404-bar-btn .ic{width:23px;height:23px}
+.pf404-bar-btn.on{color:#0B3C8C}

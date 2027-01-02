@@ -55,13 +55,13 @@ assert r.status_code == 200, r.text
 
 
 # 1 version pins
-assert HTML.count("?v=403") == 5
+assert HTML.count("?v=404") == 5
 assert ("?v=36" + "3") not in HTML
-assert JS.count("?v=403") == 20, JS.count("?v=403")
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
-assert _health_version() == 403
-assert len({r.path for r in app.routes}) == 267, len({r.path for r in app.routes})
-assert len(_BACKUP_TABLES) == 76
+assert JS.count("?v=404") == 19, JS.count("?v=404")
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
+assert _health_version() == 404
+assert len({r.path for r in app.routes}) == 259, len({r.path for r in app.routes})
+assert len(_BACKUP_TABLES) == 74
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
 assert len(JS.encode()) < 680000

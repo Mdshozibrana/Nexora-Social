@@ -57,14 +57,14 @@ function loadVendorCSS(href) {
   return p;
 }
 // Phase 308: Three.js + games.js load lazily, not at boot.
-loadVendor("pack395.js?v=403");
+loadVendor("pack395.js?v=404");
 let _gamesAssetsP = null;
 // Phase 309: Three.js loads promptly for the mascot alone.
 let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=403");
+    const ok = await loadVendor("vendor/three/three.min.js?v=404");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -76,8 +76,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    await loadVendor("vendor/three/gltf403.js?v=403");
-    const okGames = await loadVendor("games.js?v=403");
+    const okGames = await loadVendor("games.js?v=404");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -102,7 +101,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=403");
+  const ok = await loadVendor("analytics.js?v=404");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -926,11 +925,11 @@ function nbEnsureMap() {
   nbInitPromise = (async () => {
     try {
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=403"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=403"),
-        loadVendor("vendor/maplibre/maplibre-gl.js?v=403"),
-        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=403")]);
-await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=403");
+        loadVendor("vendor/leaflet/leaflet.js?v=404"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=404"),
+        loadVendor("vendor/maplibre/maplibre-gl.js?v=404"),
+        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=404")]);
+await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=404");
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1071,8 +1070,8 @@ async function nbSVOpen(lat, lon, label) {
   nbSVShowNote("Looking for a street-level photo…");
   // Phase 214: MapillaryJS loads on demand, in parallel with
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=403"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=403")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=404"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=404")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -5929,8 +5928,14 @@ async function renderPortfolioTab(userId) {
   const items=pf.items||[];
   const roleTxt=(pf.role||"").replace(/Markerter/g,"Marketer");
   const toks=roleTxt.split(/[\u00b7,|/]/).map(x=>x.trim()).filter(Boolean);
-  const sheet=E("div","pf-card pf-card-profile pf356");
+  const sheet=E("div","pf-card pf-card-profile pf356 pf404");
   sheet.appendChild(portfolioDropdownEl(userId,"portfolio"));
+  sheet.appendChild(E("div","pf404-title","• P O R T F O L I O"));
+  const ring=E("div","pf404-ring");
+  const av=E("img","pf404-avatar"); av.alt="";
+  const avSrc=pf.photo_file_id||pf.cover_file_id;
+  if (avSrc) av.src=mediaUrl(avSrc); else av.classList.add("pf404-avatar-empty");
+  ring.appendChild(av); sheet.appendChild(ring);
   const hero=E("div","pf-hero"),idEl=E("div","pf-id");
   const loc=(pf.card_address||"").trim();
   if (loc||pf.username) {
@@ -6068,8 +6073,28 @@ async function renderPortfolioTab(userId) {
    hireRow.appendChild(chat);
   }
   sheet.appendChild(hireRow);
+  const socials=[];
+  if (pf.card_website) socials.push(["link",pf.card_website]);
+  if (pf.card_email) socials.push(["send","mailto:"+pf.card_email]);
+  if (pf.card_phone) socials.push(["message-circle","tel:"+pf.card_phone]);
+  if (socials.length) {
+   const soc=E("div","pf404-socials");
+   socials.forEach(([ic,href])=>{const a=E("a","pf404-soc");a.href=href;
+    a.target="_blank";a.rel="noopener";a.innerHTML=icon(ic);soc.appendChild(a);});
+   sheet.appendChild(soc);
+  }
   sheet.appendChild(head("Visiting card"));
   sheet.appendChild(visitingCardEl(pf));
+  const bar=E("div","pf404-bar");
+  [["About","home"],["Work","folder"],["Contact","send"]].forEach(([t,ic],i)=>{
+   const b=E("button","pf404-bar-btn"+(i===0?" on":""));
+   b.type="button"; b.innerHTML=icon(ic); b.appendChild(E("span","",t));
+   b.onclick=()=>{bar.querySelectorAll(".pf404-bar-btn").forEach(x=>x.classList.remove("on"));
+    b.classList.add("on");
+    const tgt=i===0?sheet.querySelector(".pf-about"):i===1?sheet.querySelector(".pf-work-grid"):hireRow;
+    if (tgt) tgt.scrollIntoView({behavior:"smooth",block:"center"});};
+   bar.appendChild(b);});
+  sheet.appendChild(bar);
   box.appendChild(sheet);
   fitVerifiedNames(box);
   const sc=$("app-scroll");
@@ -9609,7 +9634,7 @@ async function downloadQr(btn, qrUrl) {
 }
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=403");
+  const ok = await loadVendor("daily.js?v=404");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -10084,7 +10109,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=403");
+  const ok = await loadVendor("studio.js?v=404");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -10099,7 +10124,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=403") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=404") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -12112,7 +12137,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=403")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=404")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13429,7 +13454,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=403") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=404") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
@@ -14089,7 +14114,7 @@ const MASCOT_TIPS_BY_VIEW = {
     "Share a post from its ⋮ menu to send it to someone you follow.",
   ],
   games: [
-    "7 games are built in — Archery, Forest Drive, Runner Rush, Island Plane Landing, Highway Drive, Nexora Hole and BOTIXA.",
+    "6 games are built in — Archery, Forest Drive, Runner Rush, Island Plane Landing, Highway Drive and Nexora Hole.",
     "Tap a game card to play it right inside the app.",
   ],
   game: [
@@ -14603,6 +14628,6 @@ function closeHighlightPicker() {
   if (el) el.remove();
 }
 /* phone as before */
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=403").catch(()=>{});
-setTimeout(()=>{loadVendor("sidebar375.js?v=403").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=403");},900);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=404").catch(()=>{});
+setTimeout(()=>{loadVendor("sidebar375.js?v=404").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=404");},900);
 function esc375(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}

@@ -57,10 +57,10 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member393")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=403") == 5 and ("?v=39" + "2") not in HTML
-assert JS.count("?v=403") == 20
-assert _health_version() == 403
-assert len({r.path for r in app.routes}) == 267
+assert HTML.count("?v=404") == 5 and ("?v=39" + "2") not in HTML
+assert JS.count("?v=404") == 19
+assert _health_version() == 404
+assert len({r.path for r in app.routes}) == 259
 import pathlib as _pl
 GAMES = _pl.Path("webapp/games.js").read_text()
 for k in ("gfx393NoiseTex", "gfx393NormalTex", "gfx393SkyEnv",

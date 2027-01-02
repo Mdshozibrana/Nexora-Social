@@ -1250,30 +1250,6 @@ class IdempotencyKey(Base):
     __table_args__ = (UniqueConstraint("user_id", "key", "path"),)
 
 
-class BotixaProfile(Base):
-    """Phase 401 BOTIXA server-validated progression/economy."""
-    __tablename__ = "botixa_profiles"
-    user_id=Column(BigInteger,ForeignKey("users.telegram_id"),primary_key=True)
-    xp=Column(Integer,default=0,nullable=False); gold=Column(Integer,default=200,nullable=False)
-    gems=Column(Integer,default=0,nullable=False); matches=Column(Integer,default=0,nullable=False)
-    wins=Column(Integer,default=0,nullable=False); kills=Column(Integer,default=0,nullable=False)
-    best=Column(Integer,default=0,nullable=False); daily_day=Column(String(10),default="")
-    daily_streak=Column(Integer,default=0,nullable=False)
-    owned=Column(Text,default="classic"); equipped=Column(String(32),default="classic")
-    claimed=Column(Text,default=""); settings=Column(Text,default="{}")
-    updated_at=Column(DateTime,default=datetime.utcnow)
-
-class BotixaMatch(Base):
-    """Phase 401 single-use server match token (anti fake-result)."""
-    __tablename__ = "botixa_matches"
-    id=Column(Integer,primary_key=True,autoincrement=True)
-    user_id=Column(BigInteger,ForeignKey("users.telegram_id"),index=True,nullable=False)
-    token=Column(String(64),unique=True,index=True,nullable=False)
-    mode=Column(String(8),default="solo"); started_at=Column(DateTime,default=datetime.utcnow)
-    finished_at=Column(DateTime,nullable=True); kills=Column(Integer,default=0)
-    wave=Column(Integer,default=1); won=Column(Boolean,default=False)
-
-
 class CodeUpload402(Base):
     """Phase 402 admin staged code upload (never executed)."""
     __tablename__ = "code_uploads402"

@@ -11,7 +11,7 @@ list order change. No backend/schema change.
 Checks: per-game icon SVG + scene markers + XML well-formedness,
 no old emoji icon anywhere in games.js, titles plain, list renders
 all 4 cards with the SVG icon, openGame renders icon + title in
-the head, version ?v=403 everywhere, CSS sizing rules present.
+the head, version ?v=404 everywhere, CSS sizing rules present.
 """
 import os
 import re
@@ -32,7 +32,6 @@ EXPECTED = {
     "plane-landing": ("Island Plane Landing", ["0D9488", "F59E0B", "0C2115"]),
     "highway-drive": ("Highway Drive", ["DFF4FC", "22D3EE", "0E7490"]),
     "nexora-hole": ("Nexora Hole", ["A855F7", "1E1B4B"]),
-    "botixa": ("BOTIXA — Arena Clash", ["FFF6E9", "7FC8F8", "0B3C8C"]),
 }
 
 
@@ -42,7 +41,7 @@ def _extract_defs():
         r'id: "([\w-]+)", icon: \'(<svg.*?</svg>)\', name: "([^"]+)",'
         r'\s*title: "([^"]+)",', re.DOTALL)
     defs = pat.findall(js)
-    assert len(defs) == 7, "5 game defs, got %d" % len(defs)
+    assert len(defs) == 6, "5 game defs, got %d" % len(defs)
     return js, defs
 
 
@@ -74,13 +73,13 @@ def test_icons_static():
 def test_version():
     html = open(os.path.join(ROOT, "webapp/index.html"),
                 encoding="utf-8").read()
-    assert html.count("?v=403") == 5, html.count("?v=403")
-    assert "app.js?v=403" in html and "games.js?v=403" in html
+    assert html.count("?v=404") == 5, html.count("?v=404")
+    assert "app.js?v=404" in html and "games.js?v=404" in html
     assert "?v=19" + "7" not in html, "stale ?v=197 in shell"
     bot = open(os.path.join(ROOT, "app/bot.py"), encoding="utf-8").read()
-    assert '/?v=403' in bot, "menu button URL not ?v=403"
+    assert '/?v=404' in bot, "menu button URL not ?v=404"
     assert "?v=19" + "7" not in bot, "stale ?v=197 in bot.py"
-    print("version ?v=403 OK")
+    print("version ?v=404 OK")
 
 
 def test_css():
@@ -124,16 +123,15 @@ function showView() {}
 '''
 
 HARNESS_MAIN = r'''
-assert(GameRegistry.length === 7, "5 games registered, got " + GameRegistry.length);
+assert(GameRegistry.length === 6, "5 games registered, got " + GameRegistry.length);
 const grid = $("game-grid");
-assert(grid.children.length === 7, "5 cards rendered, got " + grid.children.length);
+assert(grid.children.length === 6, "5 cards rendered, got " + grid.children.length);
 const EXPECT = {
   "archery": ["E5484D", "8B5E34"], "forest-drive": ["E5484D", "6B7280"],
   "runner-rush": ["F97316", "1F2937"],
   "plane-landing": ["0D9488", "F59E0B", "0C2115"],
   "highway-drive": ["DFF4FC", "22D3EE"],
   "nexora-hole": ["A855F7", "1E1B4B"],
-  "botixa": ["FFF6E9", "7FC8F8", "0B3C8C"],
 };
 GameRegistry.forEach((g, i) => {
   const card = grid.children[i];
@@ -184,7 +182,7 @@ def main():
     test_version()
     test_css()
     test_node_harness()
-    print("phase198 OK: 4 clear SVG icons, grid + head render, ?v=403")
+    print("phase198 OK: 4 clear SVG icons, grid + head render, ?v=404")
 
 
 if __name__ == "__main__":

@@ -41,13 +41,13 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=403") == 5
+assert HTML.count("?v=404") == 5
 assert ("?v=34" + "1") not in HTML
-assert JS.count("?v=403") == 20, JS.count("?v=403")
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
-assert _health_version() == 403
-assert len({r.path for r in app.routes}) == 267
-assert len(_BACKUP_TABLES) == 76
+assert JS.count("?v=404") == 19, JS.count("?v=404")
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
+assert _health_version() == 404
+assert len({r.path for r in app.routes}) == 259
+assert len(_BACKUP_TABLES) == 74
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
@@ -97,7 +97,7 @@ assert "aspect-ratio: 8 / 3" in CSS and "max-height: 150px" in CSS
 assert "height: 70%" in CSS and ".cmt-handle" in CSS
 assert "function loadDeskRails()" in JS
 assert 'id: "nexora-hole"' in GAMES
-assert GAMES.count("registerGame({") == 7
+assert GAMES.count("registerGame({") == 6
 assert "function upBar(pct, label, cls)" in JS
 assert "innerWidth >= 1024" in JS
 assert "nx_highway_garage" in GAMES and "hornYieldTarget" in GAMES

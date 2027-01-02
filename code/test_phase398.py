@@ -61,11 +61,11 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(798, "Member", "member398")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=403") == 5
-assert JS.count("?v=403") == 20
-assert _health_version() == 403
-assert len({r.path for r in app.routes}) == 267
-assert len(_BACKUP_TABLES) == 76
+assert HTML.count("?v=404") == 5
+assert JS.count("?v=404") == 19
+assert _health_version() == 404
+assert len({r.path for r in app.routes}) == 259
+assert len(_BACKUP_TABLES) == 74
 for go in ("feed","videos","designs","games","tasks","leaderboard","profile"):
     assert f'data-go="{go}"' not in HTML.split('id="glassbar"')[1].split("</aside>")[0], go
 assert "gb-tile398" in CSS and "pv-stack398" in JS and "pv-stack398" in CSS

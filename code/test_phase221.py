@@ -108,7 +108,7 @@ for _m in ('msg.innerHTML = icon("message-circle") + " Message"'):
 assert "🩸" in HTML and "🤝" in HTML, "Blood/Skills emoji gone from index.html"
 assert "🩸" in JS and "🤝" in JS, "Blood/Skills emoji gone from app.js"
 # Only 5 games (Phase 212).
-assert GAMES.count("registerGame({") == 7, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 6, GAMES.count("registerGame({")
 print("1. client: Feed emoji -> line icons, scope held, Blood/Skills kept OK")
 
 # --- 2. CSS: the 221 block — solid surfaces, quiet type, radii. --------
@@ -143,19 +143,19 @@ assert "body::before, body::after { display: none; }" in CSS, \
 print("2. CSS: 221 block — solid surfaces, quiet type, radii, bar nav OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=403") == 5, HTML.count("?v=403")
+assert HTML.count("?v=404") == 5, HTML.count("?v=404")
 assert ("?v=22" + "1") not in HTML
-assert "app.js?v=403" in HTML and "games.js?v=403" in HTML
-assert "style.css?v=403" in HTML
-assert JS.count("?v=403") == 20, JS.count("?v=403")
+assert "app.js?v=404" in HTML and "games.js?v=404" in HTML
+assert "style.css?v=404" in HTML
+assert JS.count("?v=404") == 19, JS.count("?v=404")
 assert ("?v=22" + "1") not in JS
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
 assert ("/?v=22" + "1") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 267, len(paths)
-assert len(_BACKUP_TABLES) == 76, len(_BACKUP_TABLES)
-assert _health_version() == 403, _health_version()
-print("3. version ?v=403, routes 196, backup 55, health 222 OK")
+assert len(paths) == 259, len(paths)
+assert len(_BACKUP_TABLES) == 74, len(_BACKUP_TABLES)
+assert _health_version() == 404, _health_version()
+print("3. version ?v=404, routes 196, backup 55, health 222 OK")
 
 # --- 4. app.js parses + the Node harness proves the Feed. -------------
 r = subprocess.run(["node", "--check",
@@ -171,7 +171,7 @@ h = subprocess.run(["node",
 print(h.stdout)
 assert h.returncode == 0, h.stdout + h.stderr
 # Negative control: the harness must FAIL on the pre-221 files
-# (pinned to fb76f4c, ?v=403) — the checks are discriminating.
+# (pinned to fb76f4c, ?v=404) — the checks are discriminating.
 tmp = tempfile.mkdtemp()
 for _name, _ref in (("app.js", "code/webapp/app.js"),
                     ("style.css", "code/webapp/style.css"),

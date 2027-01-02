@@ -8212,122 +8212,6 @@ def plane_leaderboard(user: models.User = Depends(current_user),
     return {"leaders": out, "me": me}
 
 
-# Phase 401 BOTIXA lobby/progression/economy — server is source of truth.
-# Solo/Duo/Squad are BOT-team modes (honest: no fake human multiplayer;
-# real-time PvP needs a game server, planned separately).
-import secrets as _secrets401
-BOTIXA_SKINS401={"classic":0,"sky":300,"gold":800,"royal":20}
-BOTIXA_MISSIONS401=[("m_kills10","kills",10,150),("m_win1","wins",1,5),
- ("m_match5","matches",5,200),("m_kills50","kills",50,10)]
-def _botixa_profile401(db,uid):
-    r=db.query(models.BotixaProfile).filter_by(user_id=uid).first()
-    if r is None:
-        r=models.BotixaProfile(user_id=uid);db.add(r);db.commit();db.refresh(r)
-    return r
-def _botixa_out401(db,user,r):
-    day,_=_today(); owned=[x for x in (r.owned or "classic").split(",") if x]
-    claimed=[x for x in (r.claimed or "").split(",") if x]
-    lvl=1+(r.xp or 0)//500
-    return {"name":user.first_name,"username":user.username,"level":lvl,
-     "xp":r.xp,"xp_next":lvl*500,"gold":r.gold,"gems":r.gems,
-     "matches":r.matches,"wins":r.wins,"kills":r.kills,"best":r.best,
-     "daily_ready":r.daily_day!=day,"daily_streak":r.daily_streak,
-     "owned":owned,"equipped":r.equipped,
-     "skins":[{"id":k,"price":v,"currency":"gems" if k=="royal" else "gold",
-       "owned":k in owned} for k,v in BOTIXA_SKINS401.items()],
-     "missions":[{"id":m,"metric":met,"goal":g,"reward":rw,
-       "progress":min(g,getattr(r,met) or 0),"claimed":m in claimed}
-       for m,met,g,rw in BOTIXA_MISSIONS401],
-     "battle_pass":{"tier":min(10,1+(r.xp or 0)//1000),
-       "xp":r.xp,"next":min(10,1+(r.xp or 0)//1000)*1000},
-     "settings":r.settings or "{}","multiplayer":"bot-teams"}
-@app.get("/games/botixa/profile")
-def botixa_profile401(user: models.User=Depends(current_user),db: Session=Depends(get_db)):
-    return _botixa_out401(db,user,_botixa_profile401(db,user.telegram_id))
-@app.post("/games/botixa/daily")
-def botixa_daily401(user: models.User=Depends(current_user),db: Session=Depends(get_db)):
-    _enforce_rate("game_score",f"u{user.telegram_id}")
-    r=_botixa_profile401(db,user.telegram_id);day,_=_today()
-    if r.daily_day==day: raise HTTPException(409,"daily already claimed")
-    r.daily_streak=(r.daily_streak or 0)+1;r.daily_day=day
-    reward=50+min(150,(r.daily_streak-1)*10);r.gold+=reward
-    if r.daily_streak%7==0: r.gems+=2
-    db.commit();return {"reward_gold":reward,**_botixa_out401(db,user,r)}
-class BotixaStart401(BaseModel): mode: str="solo"
-@app.post("/games/botixa/match/start")
-def botixa_start401(payload: BotixaStart401,user: models.User=Depends(current_user),db: Session=Depends(get_db)):
-    _enforce_rate("game_score",f"u{user.telegram_id}")
-    if payload.mode not in ("solo","duo","squad"): raise HTTPException(400,"bad mode")
-    _botixa_profile401(db,user.telegram_id)
-    tok=_secrets401.token_hex(24)
-    db.add(models.BotixaMatch(user_id=user.telegram_id,token=tok,mode=payload.mode));db.commit()
-    return {"token":tok,"mode":payload.mode,"allies":{"solo":0,"duo":1,"squad":3}[payload.mode]}
-class BotixaFinish401(BaseModel):
-    token: str; kills: int; wave: int; won: bool=False; seconds: int=0
-@app.post("/games/botixa/match/finish")
-def botixa_finish401(payload: BotixaFinish401,user: models.User=Depends(current_user),db: Session=Depends(get_db)):
-    _enforce_rate("game_score",f"u{user.telegram_id}")
-    m=db.query(models.BotixaMatch).filter_by(token=payload.token,user_id=user.telegram_id).first()
-    if m is None or m.finished_at is not None: raise HTTPException(409,"match token invalid or used")
-    age=(datetime.utcnow()-m.started_at).total_seconds()
-    maxk=sum(2+w*2 for w in range(1,6))
-    if not(1<=payload.wave<=5) or not(0<=payload.kills<=maxk): raise HTTPException(400,"result out of range")
-    if payload.won and payload.wave<5: raise HTTPException(400,"win needs wave 5")
-    if age<20 or payload.seconds>age+30: raise HTTPException(400,"match too short")
-    if age>3600: raise HTTPException(409,"match expired")
-    pts=payload.kills*25+max(0,payload.wave-1)*40+(200 if payload.won else 0)
-    r=_botixa_profile401(db,user.telegram_id)
-    m.finished_at=datetime.utcnow();m.kills=payload.kills;m.wave=payload.wave;m.won=payload.won
-    r.matches+=1;r.kills+=payload.kills;r.wins+=1 if payload.won else 0
-    r.best=max(r.best or 0,pts);r.xp+=pts//2+20;r.gold+=pts//5
-    if payload.won: r.gems+=1
-    db.commit();return {"points":pts,**_botixa_out401(db,user,r)}
-class BotixaSkin401(BaseModel): skin: str
-@app.post("/games/botixa/shop/buy")
-def botixa_buy401(payload: BotixaSkin401,user: models.User=Depends(current_user),db: Session=Depends(get_db)):
-    _enforce_rate("game_score",f"u{user.telegram_id}")
-    if payload.skin not in BOTIXA_SKINS401: raise HTTPException(400,"bad skin")
-    r=_botixa_profile401(db,user.telegram_id);owned=[x for x in r.owned.split(",") if x]
-    if payload.skin in owned: raise HTTPException(409,"already owned")
-    price=BOTIXA_SKINS401[payload.skin]
-    if payload.skin=="royal":
-        if r.gems<price: raise HTTPException(400,"not enough gems")
-        r.gems-=price
-    else:
-        if r.gold<price: raise HTTPException(400,"not enough gold")
-        r.gold-=price
-    owned.append(payload.skin);r.owned=",".join(owned);r.equipped=payload.skin;db.commit()
-    return _botixa_out401(db,user,r)
-@app.post("/games/botixa/equip")
-def botixa_equip401(payload: BotixaSkin401,user: models.User=Depends(current_user),db: Session=Depends(get_db)):
-    r=_botixa_profile401(db,user.telegram_id)
-    if payload.skin not in [x for x in r.owned.split(",") if x]: raise HTTPException(400,"not owned")
-    r.equipped=payload.skin;db.commit();return _botixa_out401(db,user,r)
-class BotixaClaim401(BaseModel): mission: str
-@app.post("/games/botixa/mission/claim")
-def botixa_claim401(payload: BotixaClaim401,user: models.User=Depends(current_user),db: Session=Depends(get_db)):
-    _enforce_rate("game_score",f"u{user.telegram_id}")
-    r=_botixa_profile401(db,user.telegram_id)
-    spec=next((x for x in BOTIXA_MISSIONS401 if x[0]==payload.mission),None)
-    if spec is None: raise HTTPException(400,"bad mission")
-    claimed=[x for x in (r.claimed or "").split(",") if x]
-    if payload.mission in claimed: raise HTTPException(409,"already claimed")
-    if (getattr(r,spec[1]) or 0)<spec[2]: raise HTTPException(400,"mission not complete")
-    claimed.append(payload.mission);r.claimed=",".join(claimed)
-    if spec[0] in ("m_win1","m_kills50"): r.gems+=spec[3]
-    else: r.gold+=spec[3]
-    db.commit();return _botixa_out401(db,user,r)
-@app.get("/games/botixa/leaderboard")
-def botixa_board401(user: models.User=Depends(current_user),db: Session=Depends(get_db)):
-    muted=_muted_ids(db,user.telegram_id)
-    q=db.query(models.BotixaProfile,models.User).join(models.User,
-      models.User.telegram_id==models.BotixaProfile.user_id).filter(models.User.is_banned==False)
-    if muted: q=q.filter(~models.BotixaProfile.user_id.in_(muted))
-    rows=q.order_by(models.BotixaProfile.xp.desc(),models.BotixaProfile.user_id).limit(20).all()
-    return {"leaders":[{"rank":i+1,"name":u.first_name,"username":u.username,
-      "level":1+(r.xp or 0)//500,"xp":r.xp,"wins":r.wins,"kills":r.kills}
-      for i,(r,u) in enumerate(rows)]}
-
 # ---------------------------------------------------------------------------
 # Daily tasks (owner request, Oct 31): small daily goals that pay points,
 # each claimable ONCE per day. Progress is counted from today's real
@@ -15110,8 +14994,6 @@ _BACKUP_TABLES = [
     ("collab_members", models.CollabMember),
     ("job_queue", models.JobQueue),
     ("idempotency_keys", models.IdempotencyKey),
-    ("botixa_profiles", models.BotixaProfile),
-    ("botixa_matches", models.BotixaMatch),
     ("code_uploads402", models.CodeUpload402),
 ]
 _BACKUP_MODELS = {name: m for name, m in _BACKUP_TABLES}
@@ -17223,10 +17105,10 @@ _NEXA_SYSTEM = (
     "forgotten PIN is cleared after a fresh Telegram sign-in "
     "check. "
     "GAMES: open the Games page and pull the lamp cord to "
-    "light the room, then play 7 games — Archery, "
+    "light the room, then play 6 games — Archery, "
     "Forest Drive, Runner Rush, Island Plane Landing, "
-    "Highway Drive, Nexora Hole and BOTIXA (arena fighting, "
-    "swallow the city and grow biggest in 90 seconds) "
+    "Highway Drive and Nexora Hole (swallow the city "
+    "and grow biggest in 90 seconds) "
     "(Highway Drive is Future EV 2040: white holographic "
     "cockpit, solar canopy highway, pod traffic) "
     "(Archery: drag to aim past the drifting bars at the SUCCESS "
@@ -17335,9 +17217,9 @@ def _nexa_fallback(text):
                 "Tap Forgot PIN on the lock screen and your Telegram "
                 "identity clears it.")
     if has("game", "গেম", "খেল"):
-        return ("The Games page has 7 games — Archery, Forest Drive, "
+        return ("The Games page has 6 games — Archery, Forest Drive, "
                 "Runner Rush, Island Plane Landing, Highway Drive "
-                "Nexora Hole and BOTIXA! "
+                "and Nexora Hole! "
                 "Pull the lamp "
                 "cord to light the room first.")
     if has("suggest", "who to follow", "কাকে ফলো", "সাজেস্ট",

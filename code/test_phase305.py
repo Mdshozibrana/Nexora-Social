@@ -78,20 +78,20 @@ ALICE = H(701, "Alice", "alice305")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=403") == 5, HTML.count("?v=403")
+assert HTML.count("?v=404") == 5, HTML.count("?v=404")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=403") == 20, JS.count("?v=403")
+assert JS.count("?v=404") == 19, JS.count("?v=404")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert _health_version() == 403, _health_version()
+assert _health_version() == 404, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 267, len(paths)
-assert len(_BACKUP_TABLES) == 76, len(_BACKUP_TABLES)
+assert len(paths) == 259, len(paths)
+assert len(_BACKUP_TABLES) == 74, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
-print("1. version ?v=403, routes 236, backup 69, health 357 OK")
+print("1. version ?v=404, routes 236, backup 69, health 357 OK")
 
 # --- 2. Premium redesign + separate points wiring -------------------------
 for marker in ("Phase 305: expert premium", "Phase 305: portrait cockpit",
@@ -119,7 +119,7 @@ for marker in ('id: "archery"', 'id: "forest-drive"', 'id: "runner-rush"',
                "nx_forestdrive_bestdist", "nx_highway_bestdist",
                "createDriveAudio", "showReelSheet", "closeReelMenu"):
     assert marker in GAMES or marker in JS, marker
-assert GAMES.count("registerGame({") == 7, GAMES.count("registerGame({")
+assert GAMES.count("registerGame({") == 6, GAMES.count("registerGame({")
 r = c.get("/webapp/")
 assert r.status_code == 200, r.status_code
 print("3. neighbours OK")
@@ -151,7 +151,7 @@ print("4b. node harness fails on pre-305 files OK")
 
 # --- 5. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=403") == 5
+assert html.count("?v=404") == 5
 served_games = c.get("/webapp/games.js").text
 assert "Phase 305: expert premium" in served_games
 assert "Highway Shop" in served_games

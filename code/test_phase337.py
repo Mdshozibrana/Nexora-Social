@@ -41,13 +41,13 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=403") == 5
+assert HTML.count("?v=404") == 5
 assert ("?v=33" + "5") not in HTML
-assert JS.count("?v=403") == 20, JS.count("?v=403")
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
-assert _health_version() == 403
-assert len({r.path for r in app.routes}) == 267
-assert len(_BACKUP_TABLES) == 76
+assert JS.count("?v=404") == 19, JS.count("?v=404")
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
+assert _health_version() == 404
+assert len({r.path for r in app.routes}) == 259
+assert len(_BACKUP_TABLES) == 74
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
@@ -72,13 +72,13 @@ print("2. proof harness + negative control OK")
 GAMES = open(os.path.join(ROOT, "code/webapp/games.js")).read()
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
 assert 'id: "nexora-hole"' in GAMES
-assert GAMES.count("registerGame({") == 7
+assert GAMES.count("registerGame({") == 6
 assert '"nexora-hole":' in GAMES  # quest-path scene
 assert "card.onclick = () => openGame(g.id);" in GAMES
-assert "openGamesLazy" in JS and "games.js?v=403" in JS
+assert "openGamesLazy" in JS and "games.js?v=404" in JS
 assert "Six games on a quest path" in HTML
-assert "7 games are built in" in JS and "Nexora Hole" in JS
-assert "The Games page has 7 games" in MAIN
+assert "6 games are built in" in JS and "Nexora Hole" in JS
+assert "The Games page has 6 games" in MAIN
 assert "nx_hole_wallet" in GAMES and "nx_hole_best" in GAMES
 assert "HOLE_TIME = 90" in GAMES
 e337 = CSS[CSS.index("Phase 337"):CSS.index("Phase 356 Portfolio")]
@@ -96,8 +96,8 @@ r = c.post("/auth", headers=MEMBER,
 assert r.status_code == 200, r.text
 from app.main import _nexa_fallback
 ans = _nexa_fallback("what games are there?")
-assert ans and "7 games" in ans and "Nexora Hole" in ans, ans
-print("4. Nexa knows 7 games OK")
+assert ans and "6 games" in ans and "Nexora Hole" in ans, ans
+print("4. Nexa knows 6 games OK")
 
 # 5 neighbours: banner carousel, mascot, sidebar, comment sheet
 bar = JS[JS.index("async function loadAnnouncementBar"):

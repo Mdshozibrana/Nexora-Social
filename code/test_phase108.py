@@ -63,8 +63,8 @@ with TestClient(app) as c:
     print("open/close wiring OK")
 
     html = c.get("/webapp/").text
-    for asset in ("style.css?v=403", "app.js?v=403", "games.js?v=403"):
+    for asset in ("style.css?v=404", "app.js?v=404", "games.js?v=404"):
         assert asset in html, asset
-    print("asset version ?v=403 OK")
+    print("asset version ?v=404 OK")
 
 print("PHASE 108 OK")

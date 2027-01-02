@@ -26,13 +26,13 @@ BOT = open(os.path.join(ROOT, "code/app/bot.py")).read()
 c = TestClient(app)
 
 # 1 version pins
-assert HTML.count("?v=403") == 5
+assert HTML.count("?v=404") == 5
 assert ("?v=31" + "2") not in HTML
-assert JS.count("?v=403") == 20, JS.count("?v=403")
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
-assert _health_version() == 403
-assert len({r.path for r in app.routes}) == 267
-assert len(_BACKUP_TABLES) == 76
+assert JS.count("?v=404") == 19, JS.count("?v=404")
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
+assert _health_version() == 404
+assert len({r.path for r in app.routes}) == 259
+assert len(_BACKUP_TABLES) == 74
 assert _APP358 < 680000
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
@@ -71,7 +71,7 @@ assert "if (seq === feedSeq) setStatus" in JS
 print("5. feed tab-switch sequence guard OK")
 
 # 6 neighbours + harness + negative control
-assert GAMES.count("registerGame({") == 7
+assert GAMES.count("registerGame({") == 6
 assert "mascotInit3D" in JS and "ensureThree" in JS
 assert "glassbar" in JS
 assert JS.count("X-Pin-Token") >= 4

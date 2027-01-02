@@ -13,7 +13,7 @@ and works exactly as before Phase 159 (same aim state, same
 clamp, same release); the mascot is NOT hidden while Archery is
 open; the help text is back to its pre-159 wording; Solo + 2
 Players intact; neighbours (incl. Phase 160 .vname); backup 44
-tables; routes 163; ?v=403 x10, no old version literals.
+tables; routes 163; ?v=404 x10, no old version literals.
 """
 import hashlib, hmac, json, os, re, subprocess, time, urllib.parse
 
@@ -83,7 +83,7 @@ for bit in DEAD:
 assert "Phase 159" not in GAMES, "Phase 159 marker still in games.js"
 assert "Phase 159" not in CSS, "Phase 159 marker still in style.css"
 assert "Phase 159" not in HTML, "Phase 159 marker still in index.html"
-assert GAMES.count("registerGame({") == 7, "games count changed"
+assert GAMES.count("registerGame({") == 6, "games count changed"
 print("removal OK (no remote markup/classes/helpers/markers anywhere)")
 
 # 3. Board structure restored to pre-159: the canvas goes straight
@@ -156,17 +156,17 @@ print("neighbours OK (incl. Phase 160 .vname)")
 with TestClient(app) as c:
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 76, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 74, len(r.json()["tables"])
     print("backup: 44 tables OK")
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 267, len(paths)
+assert len(paths) == 259, len(paths)
 print("routes: 163 OK (no new endpoints)")
 
 # 10. Version.
-assert HTML.count("?v=403") == 5, HTML.count("?v=403")
+assert HTML.count("?v=404") == 5, HTML.count("?v=404")
 assert "?v=16" + "0" not in HTML
-assert "app.js?v=403" in HTML and "games.js?v=403" in HTML
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
+assert "app.js?v=404" in HTML and "games.js?v=404" in HTML
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
 assert "Phase 161" in HTML
-print("version OK (?v=403 x10, no old-version literals)")
+print("version OK (?v=404 x10, no old-version literals)")
 print("PHASE 159 REMOVAL OK")

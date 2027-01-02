@@ -48,7 +48,7 @@ c = TestClient(app)
 # --- 1. Client: one cream sheet (Phase 356 mockup), flat gone. ------
 # Phase 356 (owner): the two theme cards became ONE theme-independent
 # cream sheet matching the approved mockup; markers updated to it.
-assert '"pf-card pf-card-profile pf356"' in JS, "cream sheet missing"
+assert '"pf-card pf-card-profile pf356 pf404"' in JS, "cream sheet missing"
 assert '"pf-hero"' in JS and '"pf-cover"' in JS, "hero/arch cover missing"
 assert "sheet.appendChild(hero);" in JS, "hero not in sheet"
 assert "sheet.appendChild(grid);" in JS, "grid not in sheet"
@@ -72,17 +72,17 @@ assert "#FFF6E9" in CSS and "#0B3C8C" in CSS and "#7FC8F8" in CSS
 print("2. CSS: cream sheet, theme-independent OK")
 
 # --- 3. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=403") == 5, HTML.count("?v=403")
+assert HTML.count("?v=404") == 5, HTML.count("?v=404")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=403" in HTML and "games.js?v=403" in HTML
-assert "style.css?v=403" in HTML
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
+assert "app.js?v=404" in HTML and "games.js?v=404" in HTML
+assert "style.css?v=404" in HTML
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
-assert len(paths) == 267, len(paths)
-assert len(_BACKUP_TABLES) == 76, len(_BACKUP_TABLES)
-assert _health_version() == 403, _health_version()
-print("3. version ?v=403, routes 191, backup 55, health 207 OK")
+assert len(paths) == 259, len(paths)
+assert len(_BACKUP_TABLES) == 74, len(_BACKUP_TABLES)
+assert _health_version() == 404, _health_version()
+print("3. version ?v=404, routes 191, backup 55, health 207 OK")
 
 # --- 4. app.js still parses + the Node harness proves the cards. -----
 r = subprocess.run(["node", "--check",

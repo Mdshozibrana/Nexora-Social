@@ -98,7 +98,7 @@ m = re.search(r"const THEME_PALETTES = \[(.*?)\n\];", JS, re.S)
 THEMES_N = len(re.findall(r'\{ id: "', m.group(1)))
 assert THEMES_N == 35, THEMES_N
 GAMES_N = len(re.findall(r'\n  id: "', GAMES))
-assert GAMES_N == 7, GAMES_N
+assert GAMES_N == 6, GAMES_N
 assert len(NOTIF_PREF_KEYS) == 10, NOTIF_PREF_KEYS
 print("live numbers OK (check-in 20, streak 30, Star 5000, tick 1000/50,"
       " 6 reactions, 24 h stories, top 20, units 1-10, 500 m, 5m-90d,"
@@ -119,7 +119,7 @@ assert not os.path.exists("webapp/assets/mascot-head.webp")
 wrap = HTML[HTML.index('id="mascot-wrap"'):]
 wrap = wrap[:wrap.index("</div>\n</div>") + len("</div>\n</div>")]
 assert 'class="mascot-nexa-img"' in wrap  # Phase 309 waiting state
-assert "vendor/three/three.min.js?v=403" in HTML
+assert "vendor/three/three.min.js?v=404" in HTML
 three = open("webapp/vendor/three/three.min.js").read()
 assert len(three) > 500 * 1024, len(three)
 assert "WebGLRenderer" in three and "REVISION" in three
@@ -281,9 +281,9 @@ with TestClient(app) as c:
     # backup still 43 tables.
     r = c.get("/admin/backup", headers=ALICE)
     assert r.status_code == 200, r.text
-    assert len(r.json()["tables"]) == 76, len(r.json()["tables"])
+    assert len(r.json()["tables"]) == 74, len(r.json()["tables"])
     paths = {rt.path for rt in app.routes}
-    assert len(paths) == 267, len(paths)
+    assert len(paths) == 259, len(paths)
     assert not any("mascot" in p for p in paths), paths
     print("routes 158 + backup 43 tables OK (no new endpoints, no schema change)")
 
@@ -298,7 +298,7 @@ assert "museum" not in JS.lower() and "museum" not in HTML.lower()
 print("neighbours OK (Blood, Nearby, composer, glassbar, feed photos)")
 
 # 10. Version.
-assert HTML.count("?v=403") == 5, HTML.count("?v=403")
+assert HTML.count("?v=404") == 5, HTML.count("?v=404")
 assert "?v=15" + "5" not in HTML
-assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
 print("PHASE 156 OK")

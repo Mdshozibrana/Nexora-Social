@@ -61,11 +61,11 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(798, "Member", "member400")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=403") == 5
-assert JS.count("?v=403") == 20
-assert _health_version() == 403
-assert len({r.path for r in app.routes}) == 267
-assert len(_BACKUP_TABLES) == 76
+assert HTML.count("?v=404") == 5
+assert JS.count("?v=404") == 19
+assert _health_version() == 404
+assert len({r.path for r in app.routes}) == 259
+assert len(_BACKUP_TABLES) == 74
 for go in ("feed","videos","designs","games","tasks","leaderboard","profile"):
     assert f'data-go="{go}"' not in HTML.split('id="glassbar"')[1].split("</aside>")[0], go
 assert "gb-tile398" in CSS and "pv-stack398" in JS and "pv-stack398" in CSS
@@ -74,29 +74,12 @@ SB = open(os.path.join(ROOT,"code/webapp/sidebar375.js")).read()
 assert "items hidden" not in SB and "gb-tile398" not in SB
 
 GAMES = open(os.path.join(ROOT,"code/webapp/games.js")).read()
-assert GAMES.count("registerGame({") == 7
-for needle in ("BOTIXA","botixa","nx_botixa_points","botixaZoneR","botixaWaveCount","botixaPoints","Pistol","Rifle","Shotgun","Sniper","botixa-joy","botixa-fire","keys[\"w\"]","#FFF6E9","#7FC8F8","#0B3C8C"):
-    assert needle in GAMES or needle in CSS, needle
-assert "botixa:" in GAMES  # quest-path scene station
-# negative control: separate points, no main-points award call in BOTIXA slice
-slice400 = GAMES.split("Phase 399: BOTIXA")[1].split("(function buildGrid")[0]
-assert "nx_botixa_points" in slice400 and "/points" not in slice400 and "award" not in slice400.lower()
+assert GAMES.count("registerGame({") == 6
+assert 'id: "botixa"' not in GAMES and "botixa:" not in GAMES  # Phase 404 removal
 assert ("?v=39" + "9") not in HTML
 SB400 = open(os.path.join(ROOT,"code/webapp/sidebar375.js")).read()
 assert "items hidden" not in SB400
 assert "gb-text399" in SB400 and "gb-name399" in SB400
 assert "flex-direction:column" in SB400 and "white-space:nowrap" in SB400
 assert 'sec.prepend(_tile); sec.appendChild(_sub)' not in SB400
-# Phase 400 BOTIXA graphics pack
-s400 = GAMES.split("Phase 400: BOTIXA graphics")[1].split("(function buildGrid")[0]
-for needle in ("gfx393.sky","gfx393.noise","gfx393.normal","gfx393.rough",
-  "normalMap","roughnessMap","envMapIntensity","scene.environment",
-  "aoBlob400","castShadow","receiveShadow","PCFSoft","gfx393.grade",
-  "botixa-blur400","gfxTier400","prefers-reduced-motion",
-  "hdri-sky","soft-shadow","motion-blur","color-grade"):
-    assert needle in s400 or needle in CSS, needle
-assert "MeshLambertMaterial" not in s400  # PBR standard now
-assert "MeshStandardMaterial" in s400
-# negative control: other games / points untouched
-assert GAMES.count("registerGame({") == 7 and "nx_botixa_points" in s400
 print("ALL PHASE 400 TESTS PASS")
