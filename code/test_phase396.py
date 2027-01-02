@@ -59,9 +59,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(796, "Member", "member396")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=406") == 5
-assert JS.count("?v=406") == 19
-assert _health_version() == 406
+assert HTML.count("?v=407") == 5
+assert JS.count("?v=407") == 19
+assert _health_version() == 407
 assert len({r.path for r in app.routes}) == 260
 assert "--c60:#FFF6E9" in CSS and "--c30:#7FC8F8" in CSS
 assert "--c10:#0B3C8C" in CSS

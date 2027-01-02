@@ -22,7 +22,7 @@ Fix (wiring only — the 260 model, routes, and copy are untouched):
 This is Phase 263 (version follows build order; 261 went live
 before 260, 260 shipped as ?v=262).
 
-- 1. Versions ?v=406, routes 236, backup 69, health 357, size
+- 1. Versions ?v=407, routes 236, backup 69, health 357, size
    ceiling, sprite 60.
 - 2. Wiring markers (loadTasks calls loadChallenge; honest line;
    challenge box in the Tasks view; 260 markers intact).
@@ -115,16 +115,16 @@ def H(uid, name, username=None):
 
 MEMBER = H(601, "Ayesha", "ayesha")
 
-# --- 1. Version pins: ?v=406, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=406") == 5, HTML.count("?v=406")
+# --- 1. Version pins: ?v=407, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=407") == 5, HTML.count("?v=407")
 assert ("?v=27" + "0") not in HTML
-assert JS.count("?v=406") == 19, JS.count("?v=406")
+assert JS.count("?v=407") == 19, JS.count("?v=407")
 assert ("?v=27" + "0") not in JS
-assert 'menu_url.rstrip("/") + "/?v=406"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=407"' in BOT
 assert ("/?v=27" + "0") not in BOT
-assert "games.js?v=406" in HTML
-assert "style.css?v=406" in HTML
-assert _health_version() == 406, _health_version()
+assert "games.js?v=407" in HTML
+assert "style.css?v=407" in HTML
+assert _health_version() == 407, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 260, len(paths)
 for p in ("/me/challenge", "/me/challenge/complete",
@@ -133,7 +133,7 @@ for p in ("/me/challenge", "/me/challenge/complete",
 assert len(_BACKUP_TABLES) == 74, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60, HTML.count('<symbol id="ic-')
-print("1. version ?v=406, routes 236, backup 69, health 357, sprite 60 OK")
+print("1. version ?v=407, routes 236, backup 69, health 357, sprite 60 OK")
 
 # --- 2. Wiring markers. ---------------------------------------------------
 # loadTasks() fires loadChallenge() first (fire-and-forget).
@@ -203,7 +203,7 @@ r = subprocess.run(
     capture_output=True, text=True, cwd=ROOT, timeout=180)
 assert r.returncode != 0, "harness must FAIL on pre-263 files:\n" + r.stdout
 assert "DONE failures=0" not in r.stdout, r.stdout
-assert "FAIL F1. shell 5x ?v=406, 0x ?v=354" in r.stdout, r.stdout
+assert "FAIL F1. shell 5x ?v=407, 0x ?v=354" in r.stdout, r.stdout
 assert "FAIL A4. loadTasks body calls loadChallenge()" in r.stdout, r.stdout
 assert "FAIL W2. Tasks open fetches /me/tasks AND /me/challenge" in r.stdout, r.stdout
 assert "FAIL W5. failed challenge fetch shows the honest line" in r.stdout, r.stdout
@@ -211,11 +211,11 @@ print("4b. node harness fails on pre-263 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the markers. ------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=406") == 5, html.count("?v=406")
+assert html.count("?v=407") == 5, html.count("?v=407")
 assert ("?v=27" + "0") not in html
 assert 'id="challenge-box"' in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
-assert served_js.count("?v=406") == 19, served_js.count("?v=406")
+assert served_js.count("?v=407") == 19, served_js.count("?v=407")
 assert ("?v=27" + "0") not in served_js
 assert "loadChallenge" in served_js
 assert "Weekly Challenge" in served_js

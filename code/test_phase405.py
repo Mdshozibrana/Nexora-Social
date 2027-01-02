@@ -61,9 +61,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(800, "Member", "member405")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=406") == 5
-assert JS.count("?v=406") == 19
-assert _health_version() == 406
+assert HTML.count("?v=407") == 5
+assert JS.count("?v=407") == 19
+assert _health_version() == 407
 assert len({r.path for r in app.routes}) == 260
 assert len(_BACKUP_TABLES) == 74
 for go in ("feed","videos","designs","games","tasks","leaderboard","profile"):

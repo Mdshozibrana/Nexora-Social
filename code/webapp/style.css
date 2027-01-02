@@ -6710,3 +6710,6 @@ body { background: var(--c60); color: var(--c10); }
 .bubble-deleted{opacity:.65}
 #chat-reply-bar{display:flex;align-items:center;gap:8px;background:#FFF6E9;color:#0B3C8C;border:1px solid #7FC8F8;border-radius:10px;padding:6px 10px;font-size:12px}
 #chat-reply-x{margin-left:auto;border:0;background:none;font-size:16px;cursor:pointer;color:#0B3C8C}
+
+/* Phase 407 motion blur overlay (plane) */
+.pl-blur407{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(255,255,255,.35) 82%,rgba(11,60,140,.28) 100%);mix-blend-mode:screen}

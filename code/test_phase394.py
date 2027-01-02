@@ -57,9 +57,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member394")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=406") == 5 and ("?v=39" + "3") not in HTML
-assert JS.count("?v=406") == 19
-assert _health_version() == 406
+assert HTML.count("?v=407") == 5 and ("?v=39" + "3") not in HTML
+assert JS.count("?v=407") == 19
+assert _health_version() == 407
 assert len({r.path for r in app.routes}) == 260
 from app.cache394 import cache_get, cache_set, cache_del
 assert cache_set("nx394:test", {"a": 1}, ttl=30)

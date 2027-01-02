@@ -5124,6 +5124,42 @@ registerGame({
         new THREE.MeshBasicMaterial({ color: c }));
       m.position.set(x, yy, z); jet.add(m); nav405[k] = m;
     });
+    // Phase 407 Pack 2 (plane only): detailed jet, gear
+    // suspension, motion-blur overlay.
+    const win407 = new THREE.MeshBasicMaterial({ color: 0x0B2536 });
+    for (let i = 0; i < 9; i++) for (const sx of [-0.62, 0.62]) {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.16, 0.22), win407);
+      w.position.set(sx, 1.18, 1.7 - i * 0.42); jet.add(w);
+    }
+    const cheat407 = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.1, 4.6),
+      new THREE.MeshBasicMaterial({ color: 0xF59E0B }));
+    cheat407.position.set(0, 0.78, -0.1); jet.add(cheat407);
+    for (const sx of [-3.8, 3.8]) {
+      const wl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.7, 0.7), goldMat);
+      wl.position.set(sx, 1.15, 0.25); wl.rotation.z = sx < 0 ? 0.35 : -0.35;
+      jet.add(wl);
+    }
+    for (const ex of [-1.6, 1.6]) {
+      const fan = new THREE.Mesh(new THREE.CircleGeometry(0.34, 16),
+        new THREE.MeshBasicMaterial({ color: 0x111827 }));
+      fan.position.set(ex, 0.55, 1.42); jet.add(fan);
+      const lip = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.06, 8, 20),
+        new THREE.MeshBasicMaterial({ color: 0xCBD5E1 }));
+      lip.position.set(ex, 0.55, 1.42); jet.add(lip);
+    }
+    const ant407 = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.5, 6), darkMat);
+    ant407.position.set(0, 1.85, 0.6); jet.add(ant407);
+    const gear407 = [];
+    [[0, 2.2], [-0.8, -0.6], [0.8, -0.6]].forEach(([gx, gz]) => {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.55, 8),
+        new THREE.MeshBasicMaterial({ color: 0x94A3B8 }));
+      strut.position.set(gx, 0.5, gz); jet.add(strut);
+      gear407.push(strut);
+    });
+    let gear407v = 0, gear407x = 0;
+    const blur407 = document.createElement("div");
+    blur407.className = "pl-blur407";
+    wrap.appendChild(blur407);
     const beacon405 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6),
       new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
     beacon405.position.set(0, 1.62, -0.4); jet.add(beacon405);
@@ -5413,7 +5449,7 @@ registerGame({
             lastRating = lr.rating;
             lastLand = { off: Math.abs(pos.x), sink: Math.abs(vy), bonus: lr.bonus };
             if (lr.rating === "Perfect") plConfetti();
-            plThud(false);
+            plThud(false); gear407v += Math.min(2.2, Math.abs(vy) * 0.45);
             airborne = false; vy = 0; phase = "ROLLOUT";
           }
         }
@@ -5429,6 +5465,14 @@ registerGame({
       const strobe405 = (performance.now() % 1200) < 90;
       nav405.tail.visible = strobe405;
       beacon405.visible = (performance.now() % 1000) < 500;
+      const gearTarget407 = airborne ? 0 :
+        Math.min(0.22, 0.06 + speed * 0.004);
+      gear407v += ((gearTarget407 - gear407x) * 90 - gear407v * 10) * dt;
+      gear407x += gear407v * dt;
+      jet.position.y -= gear407x;
+      gear407.forEach((g) => { g.scale.y = 1 - gear407x * 1.6; });
+      blur407.style.opacity = String(
+        Math.max(0, Math.min(0.55, (speed - 24) / 40)));
       camTarget.set(pos.x - fx * 11, 4.5 + y * 0.55, pos.z - fz * 11);
       camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
       camera.lookAt(pos.x + fx * 8, 1 + y * 0.8, pos.z + fz * 8);
