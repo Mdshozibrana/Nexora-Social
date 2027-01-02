@@ -57,9 +57,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member390")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=410") == 5 and ("?v=38" + "9") not in HTML
-assert JS.count("?v=410") == 19
-assert _health_version() == 410
+assert HTML.count("?v=411") == 5 and ("?v=38" + "9") not in HTML
+assert JS.count("?v=411") == 19
+assert _health_version() == 411
 assert len({r.path for r in app.routes}) == 260
 assert "tilt390" in CSS
 print("ALL PHASE 390 TESTS PASS")

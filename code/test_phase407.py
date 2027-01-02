@@ -61,9 +61,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(800, "Member", "member407")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=410") == 5
-assert JS.count("?v=410") == 19
-assert _health_version() == 410
+assert HTML.count("?v=411") == 5
+assert JS.count("?v=411") == 19
+assert _health_version() == 411
 assert len({r.path for r in app.routes}) == 260
 assert len(_BACKUP_TABLES) == 74
 for go in ("feed","videos","designs","games","tasks","leaderboard","profile"):
@@ -126,7 +126,7 @@ for _n in ("wet405","normalMap","roughnessMap","blob405","nav405","beacon405","s
     assert _n in GAMES405,_n
 # DM react/reply/edit/delete proof markers
 JS406=open(os.path.join(ROOT,"code/webapp/app.js")).read()
-for _n in ("bubble-actions","setChatReply","chat-reply-bar","bubble-quote","This message was deleted"):
+for _n in ("bubble-dots411","setChatReply","chat-reply-bar","bubble-quote","This message was deleted"):
     assert _n in JS406 or _n in open(os.path.join(ROOT,"code/webapp/index.html")).read(),_n
 
 # Phase 406 functional proof: other user reacts + replies;

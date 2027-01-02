@@ -6704,8 +6704,6 @@ body { background: var(--c60); color: var(--c10); }
 .pf404-bar-btn.on{color:#0B3C8C}
 
 /* Phase 406 DM actions */
-.bubble-actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
-.bubble-actions button{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid rgba(11,60,140,.25);background:rgba(255,246,233,.9);color:#0B3C8C;cursor:pointer}
 .bubble-quote{border-left:3px solid #7FC8F8;background:rgba(127,200,248,.18);padding:4px 8px;border-radius:8px;font-size:12px;margin-bottom:5px;opacity:.9}
 .bubble-deleted{opacity:.65}
 #chat-reply-bar{display:flex;align-items:center;gap:8px;background:#FFF6E9;color:#0B3C8C;border:1px solid #7FC8F8;border-radius:10px;padding:6px 10px;font-size:12px}
@@ -6720,3 +6718,24 @@ body { background: var(--c60); color: var(--c10); }
    theme-proof. */
 #glassbar .gb-logo{overflow:hidden!important;padding:0!important;background:#F6EBD8!important}
 #glassbar .gb-logo-img409{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
+
+/* Phase 411 DM hold-react + 3-dot menu (owner): visible
+   React/Reply/Edit/Delete pills removed. Hold message ->
+   floating reaction bar above bubble, emoji sized in JS in
+   proportion to bubble width. 3-dot on the right side of
+   the message opens Reply / Edit / Delete. */
+#view-chat .bubble{position:relative;-webkit-touch-callout:none}
+#view-chat .bubble.has-dots411{padding-right:34px;user-select:none;-webkit-user-select:none}
+.bubble-dots411{position:absolute;top:4px;right:4px;width:26px;height:30px;border:0;background:transparent;color:inherit;opacity:.65;font-size:18px;font-weight:800;line-height:1;cursor:pointer;border-radius:8px;padding:0}
+.bubble-dots411:active{opacity:1;background:rgba(127,200,248,.35)}
+.bubble-menu411{position:absolute;top:34px;right:4px;z-index:40;display:flex;flex-direction:column;min-width:128px;background:#FFFDF8;border:1px solid rgba(11,60,140,.18);border-radius:12px;box-shadow:0 10px 28px rgba(11,60,140,.25);overflow:hidden}
+.bubble-menu411[hidden]{display:none}
+.bubble-menu411 button{border:0;background:transparent;text-align:left;padding:11px 14px;font-size:14px;font-weight:600;color:#0B3C8C;cursor:pointer}
+.bubble-menu411 button+button{border-top:1px solid rgba(11,60,140,.10)}
+.bubble-menu411 button:active{background:#EAF4FD}
+.react-picker411{position:absolute;bottom:calc(100% + 6px);z-index:40;display:flex;align-items:center;gap:2px;background:#FFFDF8;border:1px solid rgba(11,60,140,.16);border-radius:999px;padding:4px 8px;box-shadow:0 10px 28px rgba(11,60,140,.28);white-space:nowrap}
+.react-picker411[hidden]{display:none}
+.bubble.theirs .react-picker411{left:0}
+.bubble.mine .react-picker411{right:0}
+.react-picker411 button{border:0;background:transparent;cursor:pointer;line-height:1.15;border-radius:999px}
+.react-picker411 button:active{background:#EAF4FD;transform:scale(1.18)}

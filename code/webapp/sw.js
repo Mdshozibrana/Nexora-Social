@@ -8,9 +8,9 @@
 // phase — a byte-identical sw.js never re-installs, which is
 // how phones stayed stuck on an old shell (v400 cache serving
 // a v408 shell while v409 was live).
-const V = "nexora-v410";
-const SHELL = ["./", "index.html", "app.js?v=410",
-  "style.css?v=410", "og-image.png"];
+const V = "nexora-v411";
+const SHELL = ["./", "index.html", "app.js?v=411",
+  "style.css?v=411", "og-image.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL))
     .then(() => self.skipWaiting()).catch(() => {}));

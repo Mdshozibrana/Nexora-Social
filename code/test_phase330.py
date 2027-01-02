@@ -45,11 +45,11 @@ assert r.status_code == 200, r.text
 STALE = H(777, "Admin", "admin329", auth_date=int(time.time()) - 600)
 
 # 1 version pins
-assert HTML.count("?v=410") == 5
+assert HTML.count("?v=411") == 5
 assert ("?v=32" + "9") not in HTML
-assert JS.count("?v=410") == 19, JS.count("?v=410")
-assert 'menu_url.rstrip("/") + "/?v=410"' in BOT
-assert _health_version() == 410
+assert JS.count("?v=411") == 19, JS.count("?v=411")
+assert 'menu_url.rstrip("/") + "/?v=411"' in BOT
+assert _health_version() == 411
 assert len({r.path for r in app.routes}) == 260
 assert len(_BACKUP_TABLES) == 74
 assert _APP358 < 680000, _APP358

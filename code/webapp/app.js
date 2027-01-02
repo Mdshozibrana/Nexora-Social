@@ -57,14 +57,14 @@ function loadVendorCSS(href) {
   return p;
 }
 // Phase 308: Three.js + games.js load lazily, not at boot.
-loadVendor("pack395.js?v=410");
+loadVendor("pack395.js?v=411");
 let _gamesAssetsP = null;
 // Phase 309: Three.js loads promptly for the mascot alone.
 let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=410");
+    const ok = await loadVendor("vendor/three/three.min.js?v=411");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -76,7 +76,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=410");
+    const okGames = await loadVendor("games.js?v=411");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -101,7 +101,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=410");
+  const ok = await loadVendor("analytics.js?v=411");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -925,11 +925,11 @@ function nbEnsureMap() {
   nbInitPromise = (async () => {
     try {
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=410"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=410"),
-        loadVendor("vendor/maplibre/maplibre-gl.js?v=410"),
-        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=410")]);
-await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=410");
+        loadVendor("vendor/leaflet/leaflet.js?v=411"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=411"),
+        loadVendor("vendor/maplibre/maplibre-gl.js?v=411"),
+        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=411")]);
+await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=411");
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1070,8 +1070,8 @@ async function nbSVOpen(lat, lon, label) {
   nbSVShowNote("Looking for a street-level photo…");
   // Phase 214: MapillaryJS loads on demand, in parallel with
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=410"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=410")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=411"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=411")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9638,7 +9638,7 @@ async function downloadQr(btn, qrUrl) {
 }
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=410");
+  const ok = await loadVendor("daily.js?v=411");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -10113,7 +10113,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=410");
+  const ok = await loadVendor("studio.js?v=411");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -10128,7 +10128,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=410") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=411") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -12141,7 +12141,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=410")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=411")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13062,6 +13062,16 @@ async function openChat(uid) {
 }
 // Phase 183 (audit L12): one chat bubble, shared by the
 // thread load and the older-pages load below.
+// Phase 411: close every open DM reaction bar / 3-dot menu.
+function closeBubblePopups411() {
+  document.querySelectorAll(
+    ".react-picker411,.bubble-menu411").forEach(el => {
+      el.hidden = true; });
+}
+document.addEventListener("pointerdown", e => {
+  if (!e.target.closest ||
+      !e.target.closest(".bubble")) closeBubblePopups411();
+}, true);
 function buildChatBubble(m) {
       const b = document.createElement("div");
       b.className = "bubble " + (m.mine ? "mine" : "theirs");
@@ -13135,32 +13145,43 @@ function buildChatBubble(m) {
         });
         b.appendChild(rx);
       }
+      // Phase 411 (owner): no visible React/Reply/Edit/Delete
+      // pills. Hold the message -> reaction bar floats above
+      // it, emoji sized in proportion to the bubble. The
+      // 3-dot button on the right opens Reply (+ Edit/Delete
+      // on own messages).
       const pk = document.createElement("div");
-      pk.className = "react-picker";
+      pk.className = "react-picker411";
       pk.hidden = true;
       DM_REACTIONS.forEach(em => {
         const eb = document.createElement("button");
+        eb.type = "button";
         eb.textContent = em;
         eb.onclick = e => { e.stopPropagation();
-          reactToMessage(m.id, em); };
+          pk.hidden = true; reactToMessage(m.id, em); };
         pk.appendChild(eb);
       });
       b.appendChild(pk);
-      // Phase 406: visible actions on EVERY bubble (theirs too)
-      // — React / Reply for both, Edit / Delete for own only.
       if (!m.deleted) {
-        const act = document.createElement("div");
-        act.className = "bubble-actions";
-        const mkBtn = (label, fn) => {
-          const btn = document.createElement("button");
-          btn.type = "button"; btn.textContent = label;
-          btn.onclick = e => { e.stopPropagation(); fn(); };
-          act.appendChild(btn);
+        b.classList.add("has-dots411");
+        const dots = document.createElement("button");
+        dots.type = "button";
+        dots.className = "bubble-dots411";
+        dots.textContent = "\u22ee";
+        dots.setAttribute("aria-label", "Message options");
+        const menu = document.createElement("div");
+        menu.className = "bubble-menu411";
+        menu.hidden = true;
+        const mkItem = (label, fn) => {
+          const it = document.createElement("button");
+          it.type = "button"; it.textContent = label;
+          it.onclick = e => { e.stopPropagation();
+            menu.hidden = true; fn(); };
+          menu.appendChild(it);
         };
-        mkBtn("React", () => { pk.hidden = !pk.hidden; });
-        mkBtn("Reply", () => setChatReply(m));
+        mkItem("Reply", () => setChatReply(m));
         if (m.mine && m.text) {
-          mkBtn("Edit", async () => {
+          mkItem("Edit", async () => {
             const t = prompt("Edit message", m.text);
             if (t === null || !t.trim()) return;
             try {
@@ -13170,7 +13191,7 @@ function buildChatBubble(m) {
               loadThread(false);
             } catch (e) { setStatus("Edit failed."); }
           });
-          mkBtn("Delete", async () => {
+          mkItem("Delete", async () => {
             if (!confirm("Delete this message?")) return;
             try {
               await api("/dm/messages/" + m.id,
@@ -13179,9 +13200,58 @@ function buildChatBubble(m) {
             } catch (e) { setStatus("Delete failed."); }
           });
         }
-        b.appendChild(act);
+        dots.onclick = e => {
+          e.stopPropagation();
+          const open = menu.hidden;
+          closeBubblePopups411();
+          menu.hidden = !open;
+        };
+        b.appendChild(dots);
+        b.appendChild(menu);
+        // Hold (long-press) to react. Emoji size scales with
+        // the bubble: small message -> small emoji, big
+        // message -> bigger emoji (clamped 20-34px).
+        let holdTimer = null, holdFired = false, sx = 0, sy = 0;
+        const cancelHold = () => {
+          if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        };
+        b.addEventListener("pointerdown", e => {
+          if (e.target.closest(".bubble-dots411,.bubble-menu411," +
+              ".react-picker411,.react-chip,.voice-play")) return;
+          sx = e.clientX; sy = e.clientY; holdFired = false;
+          cancelHold();
+          holdTimer = setTimeout(() => {
+            holdFired = true;
+            const w = b.offsetWidth || 160;
+            const px = Math.max(20, Math.min(34,
+              Math.round(16 + w / 14)));
+            pk.querySelectorAll("button").forEach(eb => {
+              eb.style.cssText = "font-size:" + px +
+                "px;padding:" + Math.round(px / 5) + "px " +
+                Math.round(px / 4) + "px";
+            });
+            closeBubblePopups411();
+            pk.hidden = false;
+            try {
+              const tg = window.Telegram && Telegram.WebApp;
+              if (tg && tg.HapticFeedback)
+                tg.HapticFeedback.impactOccurred("light");
+            } catch (err) {}
+          }, 450);
+        });
+        b.addEventListener("pointermove", e => {
+          if (Math.abs(e.clientX - sx) > 10 ||
+              Math.abs(e.clientY - sy) > 10) cancelHold();
+        });
+        ["pointerup", "pointercancel", "pointerleave"]
+          .forEach(ev => b.addEventListener(ev, cancelHold));
+        b.addEventListener("contextmenu", e => e.preventDefault());
+        // A hold must not also fire the tap (photo viewer).
+        b.addEventListener("click", e => {
+          if (holdFired) { e.stopPropagation();
+            e.preventDefault(); holdFired = false; }
+        }, true);
       }
-      b.onclick = () => { pk.hidden = !pk.hidden; };
       const t = document.createElement("div");
       t.className = "bubble-time";
       t.textContent = relTime(m.created_at) +
@@ -13273,7 +13343,7 @@ async function pollThread() {
       if (!rx) {
         rx = document.createElement("div");
         rx.className = "bubble-reactions";
-        b.insertBefore(rx, b.querySelector(".react-picker"));
+        b.insertBefore(rx, b.querySelector(".react-picker411"));
       }
       rx.innerHTML = "";
       Object.keys(counts).forEach(em => {
@@ -13526,7 +13596,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=410") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=411") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
@@ -14709,8 +14779,8 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.addEventListener("controllerchange",()=>{
     if(hadCtrl410&&!reloaded410){reloaded410=true;location.reload();}
   });
-  navigator.serviceWorker.register("sw.js?v=410",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=411",{updateViaCache:"none"})
     .then(r=>r.update()).catch(()=>{});
 }
-setTimeout(()=>{loadVendor("sidebar375.js?v=410").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=410");},900);
+setTimeout(()=>{loadVendor("sidebar375.js?v=411").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=411");},900);
 function esc375(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
