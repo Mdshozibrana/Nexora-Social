@@ -186,7 +186,7 @@ print("4. node PIN harness OK")
 
 # --- 5. Served assets: version + markers. -------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=408") == 5, html.count("?v=408")
+assert html.count("?v=409") == 5, html.count("?v=409")
 assert "?v=21" + "6" not in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 for marker in ("pin-doorbrand", "showPinLock", "updatePinDots",
@@ -197,7 +197,7 @@ for marker in (".pin-doorbrand", ".pin-dot.success", ".pin-rose.pressed",
                "@media (max-height: 720px)"):
     assert marker in served_css, marker
 assert ".pin-brand {" not in served_css
-print("5. served assets ?v=408 + markers OK")
+print("5. served assets ?v=409 + markers OK")
 
 # --- 6. Server PIN guards unchanged. -------------------------------------
 r = c.get("/me/notification-prefs", headers=ALICE)
@@ -217,19 +217,19 @@ assert "pin-doorbrand" not in GAMES and "pin-lock" not in GAMES
 print("7. games untouched (4 kept games) OK")
 
 # --- 8. Version pins + routes + backup + health. --------------------------
-assert HTML.count("?v=408") == 5, HTML.count("?v=408")
+assert HTML.count("?v=409") == 5, HTML.count("?v=409")
 assert "?v=21" + "6" not in HTML, "shell still on the previous version"
-assert "app.js?v=408" in HTML and "games.js?v=408" in HTML
-assert "style.css?v=408" in HTML
-assert 'menu_url.rstrip("/") + "/?v=408"' in BOT
+assert "app.js?v=409" in HTML and "games.js?v=409" in HTML
+assert "style.css?v=409" in HTML
+assert 'menu_url.rstrip("/") + "/?v=409"' in BOT
 assert ("/?v=21" + "6") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 260, len(paths)
 assert len(_BACKUP_TABLES) == 74, len(_BACKUP_TABLES)
-assert _health_version() == 408, _health_version()
+assert _health_version() == 409, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
-print("8. version ?v=408, routes 196, backup 55, health 217 OK")
+print("8. version ?v=409, routes 196, backup 55, health 217 OK")
 
 # --- 9. Negative control: harness fails on pre-217 code. ------------------
 # Pinned to the fixed Phase 216 commit e89e69d (NOT HEAD — HEAD moves

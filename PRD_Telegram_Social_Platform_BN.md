@@ -9015,3 +9015,7 @@ cards, sky-blue accents, mascot avatar).
 - FPS governor tiers: <45fps pixel-ratio 1; <30fps also soft shadows off + blur off (AO blobs remain).
 - Honest partials: no HDRI file, no true SSAO, no post-process motion blur — browser-feasible equivalents as Phase 393.
 - Regression 387/387 (4-worker parallel shards; bot menu-url + proof-harness version pins swept; 280 re-run green standalone after leftover DB cleanup).
+
+### Phase 409 — Sidebar bot logo
+- Owner order: put the bot logo where the sidebar N letter was. Supplied papercut logo (`ai12_papercut.png`) cropped to the layered N only (text band excluded), saved as `webapp/bot-logo.webp` (160px, 3.5KB); `.gb-logo` tile now shows the image in collapsed pill (36px) and open panel (40px), theme-proof, notification dot kept.
+- Regression 396/396 (4-shard full run; proof-harness version pins + phase130 health pin swept in fixup, failed range re-run green, 280 green standalone after leftover DB cleanup).

@@ -6713,3 +6713,10 @@ body { background: var(--c60); color: var(--c10); }
 
 /* Phase 407 motion blur overlay (plane) */
 .pl-blur407{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(255,255,255,.35) 82%,rgba(11,60,140,.28) 100%);mix-blend-mode:screen}
+
+/* Phase 409 sidebar bot logo (owner: put the bot logo where the
+   N letter was). Supplied papercut logo cropped to the layered N;
+   image fills the tile in collapsed pill and open panel alike,
+   theme-proof. */
+#glassbar .gb-logo{overflow:hidden!important;padding:0!important;background:#F6EBD8!important}
+#glassbar .gb-logo-img409{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
