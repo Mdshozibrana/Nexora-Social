@@ -262,6 +262,13 @@ def _migrate():
         if "story_id" not in msg_cols:
             conn.execute(text(
                 "ALTER TABLE messages ADD COLUMN story_id INTEGER"))
+        # Phase 406: DM reply/edit/delete columns.
+        for _c, _d in (("reply_to_id", "INTEGER"),
+                       ("edited_at", "TIMESTAMP"),
+                       ("deleted_at", "TIMESTAMP")):
+            if _c not in msg_cols:
+                conn.execute(text(
+                    f"ALTER TABLE messages ADD COLUMN {_c} {_d}"))
     # Phase 192: Phase 181 added delivered_targets to the
     # Broadcast model but never migrated existing databases.
     # create_all only creates missing TABLES, so the old DB
@@ -15794,8 +15801,28 @@ def _thread_reactions(db, message_ids, me_id):
     return out
 
 
-def _message_dict(m, me_id, reactions=None, stories=None):
-    d = {"id": m.id, "mine": m.sender_id == me_id, "text": m.text,
+def _dm_quotes(db, rows, me):
+    ids = [m.reply_to_id for m in rows
+           if getattr(m, "reply_to_id", None)]
+    out = {}
+    if ids:
+        for q in db.query(models.Message).filter(
+                models.Message.id.in_(ids)).all():
+            out[q.id] = {"id": q.id, "mine": q.sender_id == me,
+                         "deleted": q.deleted_at is not None,
+                         "text": "" if q.deleted_at else
+                         (q.text or ("Photo" if q.media_file_id
+                                     else ""))[:120]}
+    return out
+
+
+def _message_dict(m, me_id, reactions=None, stories=None, quotes=None):
+    _del = getattr(m, "deleted_at", None) is not None
+    d = {"id": m.id, "mine": m.sender_id == me_id,
+         "text": "" if _del else m.text,
+         "deleted": _del,
+         "edited": getattr(m, "edited_at", None) is not None,
+         "reply_to_id": getattr(m, "reply_to_id", None),
          "media_file_id": m.media_file_id,
          "media_type": m.media_type,
          "media_duration": m.media_duration,
@@ -15811,6 +15838,10 @@ def _message_dict(m, me_id, reactions=None, stories=None):
     if reactions is not None:
         d["reactions"] = reactions["reactions"]
         d["my_reaction"] = reactions["my_reaction"]
+    if getattr(m, "reply_to_id", None) is not None:
+        d["quote"] = (quotes or {}).get(m.reply_to_id) or {
+            "id": m.reply_to_id, "text": "", "mine": False,
+            "deleted": True}
     return d
 
 
@@ -15925,7 +15956,8 @@ def message_thread(uid: int, before_id: int = 0,
                 "my_reaction": r.get("my_reaction")})
         return {"user": _brief_user(other),
                 "messages": [_message_dict(
-                    m, me, react.get(m.id), previews)
+                    m, me, react.get(m.id), previews,
+                    _dm_quotes(db, rows, me))
                     for m in rows],
                 "updates": updates, "next_cursor": None}
     if before_id:
@@ -15941,7 +15973,8 @@ def message_thread(uid: int, before_id: int = 0,
     previews = _story_previews(
         db, [m.story_id for m in rows if m.story_id is not None])
     return {"user": _brief_user(other),
-            "messages": [_message_dict(m, me, react.get(m.id), previews)
+            "messages": [_message_dict(m, me, react.get(m.id), previews,
+                                       _dm_quotes(db, rows, me))
                          for m in rows],
             # Phase 183 (audit L12): the oldest id on this
             # page (rows are ascending after the reverse),
@@ -15951,6 +15984,7 @@ def message_thread(uid: int, before_id: int = 0,
 
 class MessageIn(BaseModel):
     text: str = Field(default="", max_length=2000)
+    reply_to_id: Optional[int] = None
     media_file_id: Optional[str] = None
     media_type: Optional[str] = None
     media_duration: Optional[int] = None
@@ -16012,10 +16046,16 @@ async def send_message(uid: int, body: MessageIn,
         else:
             raise HTTPException(
                 400, "DMs support photos and voice only")
+    reply_to_id = None
+    if body.reply_to_id:
+        q = db.get(models.Message, body.reply_to_id)
+        if q is None or {q.sender_id, q.recipient_id} != {me, uid}:
+            raise HTTPException(400, "Reply target not in this chat")
+        reply_to_id = q.id
     m = models.Message(sender_id=me, recipient_id=uid, text=text,
                        media_file_id=media_file_id,
                        media_type=media_type if media_file_id else None,
-                       media_duration=secs)
+                       media_duration=secs, reply_to_id=reply_to_id)
     db.add(m)
     db.commit()
     db.refresh(m)
@@ -16207,6 +16247,50 @@ def react_message(message_id: int, body: ReactIn,
         counts[r.emoji] = counts.get(r.emoji, 0) + 1
     return {"message_id": m.id, "reacted": reacted, "emoji": mine,
             "reactions": counts, "my_reaction": mine}
+
+
+class MessageEditIn(BaseModel):
+    text: str = Field(default="", max_length=2000)
+
+
+@app.patch("/dm/messages/{message_id}")
+def edit_message(message_id: int, body: MessageEditIn,
+                 user: models.User = Depends(current_user),
+                 db: Session = Depends(get_db)):
+    """Phase 406: edit your OWN DM text message."""
+    m = db.get(models.Message, message_id)
+    if m is None:
+        raise HTTPException(404, "Message not found")
+    if m.sender_id != user.telegram_id:
+        raise HTTPException(403, "Only your own message can be edited")
+    if m.deleted_at is not None:
+        raise HTTPException(400, "Message was deleted")
+    text = (body.text or "").strip()
+    if not text:
+        raise HTTPException(400, "Message is empty")
+    m.text = text
+    m.edited_at = datetime.utcnow()
+    db.commit()
+    return _message_dict(m, user.telegram_id,
+                         {"reactions": {}, "my_reaction": None})
+
+
+@app.delete("/dm/messages/{message_id}")
+def delete_message(message_id: int,
+                   user: models.User = Depends(current_user),
+                   db: Session = Depends(get_db)):
+    """Phase 406: delete your OWN DM message (soft delete —
+    the bubble shows 'This message was deleted')."""
+    m = db.get(models.Message, message_id)
+    if m is None:
+        raise HTTPException(404, "Message not found")
+    if m.sender_id != user.telegram_id:
+        raise HTTPException(403, "Only your own message can be deleted")
+    m.deleted_at = datetime.utcnow()
+    m.text = ""
+    m.media_file_id = None
+    db.commit()
+    return {"ok": True, "id": m.id, "deleted": True}
 
 
 def _story_previews(db, story_ids):

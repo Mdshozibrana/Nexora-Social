@@ -75,20 +75,20 @@ ALICE = H(701, "Alice", "alice306")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=405") == 5, HTML.count("?v=405")
+assert HTML.count("?v=406") == 5, HTML.count("?v=406")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=405") == 19, JS.count("?v=405")
+assert JS.count("?v=406") == 19, JS.count("?v=406")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=405"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=406"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert _health_version() == 405, _health_version()
+assert _health_version() == 406, _health_version()
 paths = {r.path for r in app.routes}
-assert len(paths) == 259, len(paths)
+assert len(paths) == 260, len(paths)
 assert len(_BACKUP_TABLES) == 74, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
-print("1. version ?v=405, routes 236, backup 69, health 357 OK")
+print("1. version ?v=406, routes 236, backup 69, health 357 OK")
 
 # --- 2. Distinct cars / Kawasaki / 300 / coin HUD / people --------------
 for marker in ("Phase 306: Kawasaki-style superbike inline-4",
@@ -153,7 +153,7 @@ print("4b. node harness fails on pre-306 files OK")
 
 # --- 5. Served assets -------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=405") == 5
+assert html.count("?v=406") == 5
 served_games = c.get("/webapp/games.js").text
 assert "Phase 306: Kawasaki-style" in served_games
 assert "Hyper EV 2040" in served_games

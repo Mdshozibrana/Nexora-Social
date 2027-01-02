@@ -57,14 +57,14 @@ function loadVendorCSS(href) {
   return p;
 }
 // Phase 308: Three.js + games.js load lazily, not at boot.
-loadVendor("pack395.js?v=405");
+loadVendor("pack395.js?v=406");
 let _gamesAssetsP = null;
 // Phase 309: Three.js loads promptly for the mascot alone.
 let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=405");
+    const ok = await loadVendor("vendor/three/three.min.js?v=406");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -76,7 +76,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=405");
+    const okGames = await loadVendor("games.js?v=406");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -101,7 +101,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=405");
+  const ok = await loadVendor("analytics.js?v=406");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -925,11 +925,11 @@ function nbEnsureMap() {
   nbInitPromise = (async () => {
     try {
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=405"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=405"),
-        loadVendor("vendor/maplibre/maplibre-gl.js?v=405"),
-        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=405")]);
-await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=405");
+        loadVendor("vendor/leaflet/leaflet.js?v=406"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=406"),
+        loadVendor("vendor/maplibre/maplibre-gl.js?v=406"),
+        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=406")]);
+await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=406");
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1070,8 +1070,8 @@ async function nbSVOpen(lat, lon, label) {
   nbSVShowNote("Looking for a street-level photo…");
   // Phase 214: MapillaryJS loads on demand, in parallel with
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=405"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=405")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=406"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=406")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9634,7 +9634,7 @@ async function downloadQr(btn, qrUrl) {
 }
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=405");
+  const ok = await loadVendor("daily.js?v=406");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -10109,7 +10109,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=405");
+  const ok = await loadVendor("studio.js?v=406");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -10124,7 +10124,7 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=405") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=406") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
@@ -12137,7 +12137,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=405")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=406")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13098,7 +13098,20 @@ function buildChatBubble(m) {
         };
         b.appendChild(chip);
       }
-      if (m.text) b.appendChild(document.createTextNode(m.text));
+      if (m.quote) {
+        const q = document.createElement("div");
+        q.className = "bubble-quote";
+        q.textContent = (m.quote.mine ? "You: " : "") +
+          (m.quote.deleted ? "This message was deleted"
+                           : (m.quote.text || "Photo"));
+        b.appendChild(q);
+      }
+      if (m.deleted) {
+        const d = document.createElement("i");
+        d.className = "bubble-deleted";
+        d.textContent = "This message was deleted";
+        b.appendChild(d);
+      } else if (m.text) b.appendChild(document.createTextNode(m.text));
       // Phase 138: reactions under the bubble (tappable chips) +
       // a tap-to-open emoji picker. The 8 s poll rebuilds the
       // thread, so an open picker closes on the next refresh.
@@ -13129,10 +13142,46 @@ function buildChatBubble(m) {
         pk.appendChild(eb);
       });
       b.appendChild(pk);
+      // Phase 406: visible actions on EVERY bubble (theirs too)
+      // — React / Reply for both, Edit / Delete for own only.
+      if (!m.deleted) {
+        const act = document.createElement("div");
+        act.className = "bubble-actions";
+        const mkBtn = (label, fn) => {
+          const btn = document.createElement("button");
+          btn.type = "button"; btn.textContent = label;
+          btn.onclick = e => { e.stopPropagation(); fn(); };
+          act.appendChild(btn);
+        };
+        mkBtn("React", () => { pk.hidden = !pk.hidden; });
+        mkBtn("Reply", () => setChatReply(m));
+        if (m.mine && m.text) {
+          mkBtn("Edit", async () => {
+            const t = prompt("Edit message", m.text);
+            if (t === null || !t.trim()) return;
+            try {
+              await api("/dm/messages/" + m.id,
+                { method: "PATCH",
+                  body: JSON.stringify({ text: t.trim() }) });
+              loadThread(false);
+            } catch (e) { setStatus("Edit failed."); }
+          });
+          mkBtn("Delete", async () => {
+            if (!confirm("Delete this message?")) return;
+            try {
+              await api("/dm/messages/" + m.id,
+                { method: "DELETE" });
+              loadThread(false);
+            } catch (e) { setStatus("Delete failed."); }
+          });
+        }
+        b.appendChild(act);
+      }
       b.onclick = () => { pk.hidden = !pk.hidden; };
       const t = document.createElement("div");
       t.className = "bubble-time";
       t.textContent = relTime(m.created_at) +
+        (m.edited ? " · edited" : "") +
         (m.mine && m.read ? " · seen" : "");
       b.appendChild(t);
       return b;
@@ -13270,6 +13319,22 @@ async function loadOlderThread() {
   }
 }
 let chatSending = false;
+let chatReplyTo = null;
+function setChatReply(m) {
+  chatReplyTo = m;
+  const bar = $("chat-reply-bar");
+  if (bar) {
+    bar.hidden = false;
+    $("chat-reply-text").textContent =
+      "Replying to: " + ((m.text || "Photo").slice(0, 80));
+  }
+  $("chat-input").focus();
+}
+function clearChatReply() {
+  chatReplyTo = null;
+  const bar = $("chat-reply-bar");
+  if (bar) bar.hidden = true;
+}
 async function sendChat() {
   const inp = $("chat-input");
   const text = inp.value.trim();
@@ -13284,7 +13349,9 @@ async function sendChat() {
     await api("/messages/" + chatWith,
       { method: "POST",
         headers: { "X-Upload-Id": newUploadId() },
-        body: JSON.stringify({ text }) });
+        body: JSON.stringify({ text,
+          reply_to_id: chatReplyTo ? chatReplyTo.id : null }) });
+    clearChatReply();
     loadThread(true);
   } catch (e) {
     inp.value = text;
@@ -13294,6 +13361,7 @@ async function sendChat() {
   }
 }
 $("chat-send").onclick = sendChat;
+$("chat-reply-x").onclick = clearChatReply;
 $("chat-input").addEventListener("keydown", e => {
   if (e.key === "Enter") sendChat();
 });
@@ -13454,7 +13522,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=405") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=406") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
@@ -14628,6 +14696,6 @@ function closeHighlightPicker() {
   if (el) el.remove();
 }
 /* phone as before */
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=405").catch(()=>{});
-setTimeout(()=>{loadVendor("sidebar375.js?v=405").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=405");},900);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=406").catch(()=>{});
+setTimeout(()=>{loadVendor("sidebar375.js?v=406").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=406");},900);
 function esc375(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}

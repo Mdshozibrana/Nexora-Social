@@ -61,10 +61,10 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(798, "Member", "member400")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=405") == 5
-assert JS.count("?v=405") == 19
-assert _health_version() == 405
-assert len({r.path for r in app.routes}) == 259
+assert HTML.count("?v=406") == 5
+assert JS.count("?v=406") == 19
+assert _health_version() == 406
+assert len({r.path for r in app.routes}) == 260
 assert len(_BACKUP_TABLES) == 74
 for go in ("feed","videos","designs","games","tasks","leaderboard","profile"):
     assert f'data-go="{go}"' not in HTML.split('id="glassbar"')[1].split("</aside>")[0], go

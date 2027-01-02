@@ -744,6 +744,10 @@ class Message(Base):
     media_duration = Column(Integer, nullable=True)
     # Phase 139: story replies — a DM that answers a story.
     story_id = Column(Integer, nullable=True)
+    # Phase 406: DM reply quote + own edit/delete.
+    reply_to_id = Column(Integer, nullable=True)
+    edited_at = Column(DateTime, nullable=True)
+    deleted_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     read_at = Column(DateTime, nullable=True)
 

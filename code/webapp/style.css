@@ -6702,3 +6702,11 @@ body { background: var(--c60); color: var(--c10); }
 .pf404-bar-btn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:#5B7CA6;font-weight:700;font-size:12px;min-height:48px;min-width:64px;cursor:pointer}
 .pf404-bar-btn .ic{width:23px;height:23px}
 .pf404-bar-btn.on{color:#0B3C8C}
+
+/* Phase 406 DM actions */
+.bubble-actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.bubble-actions button{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid rgba(11,60,140,.25);background:rgba(255,246,233,.9);color:#0B3C8C;cursor:pointer}
+.bubble-quote{border-left:3px solid #7FC8F8;background:rgba(127,200,248,.18);padding:4px 8px;border-radius:8px;font-size:12px;margin-bottom:5px;opacity:.9}
+.bubble-deleted{opacity:.65}
+#chat-reply-bar{display:flex;align-items:center;gap:8px;background:#FFF6E9;color:#0B3C8C;border:1px solid #7FC8F8;border-radius:10px;padding:6px 10px;font-size:12px}
+#chat-reply-x{margin-left:auto;border:0;background:none;font-size:16px;cursor:pointer;color:#0B3C8C}

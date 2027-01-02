@@ -55,12 +55,12 @@ from app.db import SessionLocal
 from app.main import _media_allowlist_ct, _media_visible
 
 # 1 version pins
-assert HTML.count("?v=405") == 5
+assert HTML.count("?v=406") == 5
 assert ("?v=34" + "9") not in HTML
-assert JS.count("?v=405") == 19, JS.count("?v=405")
-assert 'menu_url.rstrip("/") + "/?v=405"' in BOT
-assert _health_version() == 405
-assert len({r.path for r in app.routes}) == 259
+assert JS.count("?v=406") == 19, JS.count("?v=406")
+assert 'menu_url.rstrip("/") + "/?v=406"' in BOT
+assert _health_version() == 406
+assert len({r.path for r in app.routes}) == 260
 assert len(_BACKUP_TABLES) == 74
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
@@ -85,7 +85,7 @@ print("2. proof harness + negative control OK")
 # 3 wiring markers
 MAIN = open(os.path.join(ROOT, "code/app/main.py")).read()
 VOICE = open(os.path.join(ROOT, "code/webapp/voice.js")).read()
-assert 'loadVendor("voice.js?v=405")' in JS
+assert 'loadVendor("voice.js?v=406")' in JS
 assert "previewVoice351(chunks" in JS
 assert "sendVoiceNote(chunks, rec.mimeType" not in JS  # no auto-send
 assert "window.nxVoice351" in VOICE
