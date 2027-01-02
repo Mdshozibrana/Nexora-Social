@@ -9019,3 +9019,8 @@ cards, sky-blue accents, mascot avatar).
 ### Phase 409 — Sidebar bot logo
 - Owner order: put the bot logo where the sidebar N letter was. Supplied papercut logo (`ai12_papercut.png`) cropped to the layered N only (text band excluded), saved as `webapp/bot-logo.webp` (160px, 3.5KB); `.gb-logo` tile now shows the image in collapsed pill (36px) and open panel (40px), theme-proof, notification dot kept.
 - Regression 396/396 (4-shard full run; proof-harness version pins + phase130 health pin swept in fixup, failed range re-run green, 280 green standalone after leftover DB cleanup).
+
+### Phase 410 — Service-worker cache-bust fix (owner stuck on v408)
+- Root cause: `webapp/sw.js` was frozen at Phase 400 (`nexora-v400`, SHELL `?v=400`) — sweeps never bumped it, so the byte-identical worker never re-installed; its stale-while-revalidate fetch returned the cached shell first and `Cache.put(navigate-request)` silently failed, freezing the old index. Owner phone showed v408 while v409 was live.
+- Fix: shell (navigation/index) network-first with cached shell as offline fallback only, put under plain `index.html` key; versioned assets cache-first; `V=nexora-v410` + SHELL `?v=410` (MUST bump every phase); new worker on activate deletes old caches, claims clients and navigates open windows once (old shell has no update listener); app registers with `updateViaCache:"none"` + `reg.update()` + one guarded controllerchange reload; middleware serves `sw.js` `no-cache` (never immutable); diagnostics overlay shows SW controller URL.
+- Regression 397/397 (4-shard full run; phase111 Cache-Control count pin 4→5, phase280 + phase23 re-run green standalone after DB cleanup).

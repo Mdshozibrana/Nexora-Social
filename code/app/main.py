@@ -479,7 +479,13 @@ async def webapp_no_cache(request, call_next):
         # cache hard — an unversioned URL must revalidate, or a
         # deploy could be masked for a week. Static images get a
         # day (Nexa WebPs/og-image were no-cache before).
-        if path.endswith((".js", ".css")) and \
+        if path.endswith("/sw.js"):
+            # Phase 410: the service worker script itself must
+            # NEVER be immutable-cached — a stale sw.js means the
+            # phone never installs the new worker and stays on
+            # the old shell (owner stuck on v408 while v409 live).
+            response.headers["Cache-Control"] = "no-cache"
+        elif path.endswith((".js", ".css")) and \
                 "v=" in request.url.query:
             response.headers["Cache-Control"] = \
                 "public, max-age=31536000, immutable"  # Phase 371: ?v=N immutable, 1y
