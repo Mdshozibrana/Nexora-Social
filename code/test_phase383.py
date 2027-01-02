@@ -57,9 +57,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member383")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=407") == 5 and ("?v=38" + "2") not in HTML
-assert JS.count("?v=407") == 19
-assert _health_version() == 407
+assert HTML.count("?v=408") == 5 and ("?v=38" + "2") not in HTML
+assert JS.count("?v=408") == 19
+assert _health_version() == 408
 assert len({r.path for r in app.routes}) == 260
 assert "--fs-16: 16px" in CSS and "--fs-24: 24px" in CSS
 assert ".gb-group-head378 { font-size: 16px" in CSS

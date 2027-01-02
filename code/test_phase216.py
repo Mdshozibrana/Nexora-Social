@@ -218,19 +218,19 @@ assert JS.count("{thumb: true}") == 11, JS.count("{thumb: true}")
 print("7. Phase 214/215 markers intact OK")
 
 # --- 8. Version pins + routes + backup + health -------------------------
-assert HTML.count("?v=407") == 5, HTML.count("?v=407")
+assert HTML.count("?v=408") == 5, HTML.count("?v=408")
 assert "?v=21" + "5" not in HTML, "shell still on the previous version"
-assert "app.js?v=407" in HTML and "games.js?v=407" in HTML
-assert "style.css?v=407" in HTML
-assert 'menu_url.rstrip("/") + "/?v=407"' in BOT
+assert "app.js?v=408" in HTML and "games.js?v=408" in HTML
+assert "style.css?v=408" in HTML
+assert 'menu_url.rstrip("/") + "/?v=408"' in BOT
 assert ("/?v=21" + "5") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 260, len(paths)
 assert len(_BACKUP_TABLES) == 74, len(_BACKUP_TABLES)
-assert _health_version() == 407, _health_version()
+assert _health_version() == 408, _health_version()
 r = c.get("/health")
 assert r.status_code == 200, r.status_code
-print("8. version ?v=407, routes 196, backup 55, health 216 OK")
+print("8. version ?v=408, routes 196, backup 55, health 216 OK")
 
 # --- 9. Negative control: harness must fail on pre-216 app.js -----------
 # Pinned to the fixed Phase 215 commit eb47b4c (NOT HEAD — HEAD moves

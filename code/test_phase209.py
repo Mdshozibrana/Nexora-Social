@@ -129,24 +129,24 @@ assert "14 games" not in MAIN, "stale 14-games in Nexa knowledge"
 print("3. mascot + Nexa know 5 games OK")
 
 # --- 4. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=407") == 5, HTML.count("?v=407")
+assert HTML.count("?v=408") == 5, HTML.count("?v=408")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=407" in HTML and "games.js?v=407" in HTML
-assert "style.css?v=407" in HTML
-assert 'menu_url.rstrip("/") + "/?v=407"' in BOT
+assert "app.js?v=408" in HTML and "games.js?v=408" in HTML
+assert "style.css?v=408" in HTML
+assert 'menu_url.rstrip("/") + "/?v=408"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 260, len(paths)
 assert len(_BACKUP_TABLES) == 74, len(_BACKUP_TABLES)
-assert _health_version() == 407, _health_version()
-print("4. version ?v=407, routes 191, backup 55, health 209 OK")
+assert _health_version() == 408, _health_version()
+print("4. version ?v=408, routes 191, backup 55, health 209 OK")
 
 HARNESS_PRELUDE = r'''
 "use strict";
 function makeCtx2d() {
   const calls = [];
   const ctx = { calls, fillStyle: "", strokeStyle: "", lineWidth: 1,
-    fillRect() { calls.push("fillRect"); }, clearRect() { calls.push("clearRect"); },
+    fillRect() { calls.push("fillRect"); }, createLinearGradient() { return { addColorStop() {} }; }, clearRect() { calls.push("clearRect"); },
     beginPath() { calls.push("beginPath"); }, closePath() { calls.push("closePath"); },
     arc() { calls.push("arc"); }, ellipse() { calls.push("ellipse"); },
     stroke() { calls.push("stroke"); }, fill() { calls.push("fill"); },
@@ -242,7 +242,7 @@ function mkNode() {
     children: [], parent: null,
     add(...objs) { for (const o of objs) { o.parent = n; n.children.push(o); } return n; },
     remove(...objs) { for (const o of objs) { const i = n.children.indexOf(o); if (i >= 0) n.children.splice(i, 1); } return n; },
-    traverse(fn) { fn(n); for (const c of n.children) c.traverse(fn); } };
+    lookAt() {}, traverse(fn) { fn(n); for (const c of n.children) c.traverse(fn); } };
   return n;
 }
 const created = { meshes: [], geometries: [], materials: [], renderers: [], textures: [], renderCalls: 0, disposeCalls: 0 };
@@ -323,7 +323,7 @@ HARNESS_MAIN = r'''
   assert(created.renderers.length === 1, "one renderer created");
   assert(created.meshes.length >= 240, "scene has 240+ meshes, got " + created.meshes.length);
   assert(created.geometries.length >= 12, "geometries built, got " + created.geometries.length);
-  assert(created.textures.length === 1, "ground canvas texture created");
+  assert(created.textures.length === 2, "ground canvas texture created");
   assert(cleanup._pl.palms().length === 42, "42 palms placed");
   assert(cleanup._pl.rings().length === 5, "5 rings placed");
   assert(scoreText === "✈️ Score: 0 · Best: 0", "initial score, got " + scoreText);
@@ -445,10 +445,10 @@ _run_node_harness()
 
 # --- 6. Served assets: version + markers + neighbours. ----------------
 html = c.get("/webapp/").text
-assert html.count("?v=407") == 5, html.count("?v=407")
+assert html.count("?v=408") == 5, html.count("?v=408")
 assert "?v=20" + "8" not in html
-assert "app.js?v=407" in html and "games.js?v=407" in html
-assert "style.css?v=407" in html and "three.min.js?v=407" in html
+assert "app.js?v=408" in html and "games.js?v=408" in html
+assert "style.css?v=408" in html and "three.min.js?v=408" in html
 served_games = c.get("/webapp/games.js").text
 for marker in ("plane-landing", "Island Plane Landing", "pl-yoke",
                "pl-throttle", "pl-map", "pl-speed", "pl-phase",
@@ -462,6 +462,6 @@ for marker in ("Phase 209 — Island Plane Landing", ".pl-wrap",
                ".pl-yoke", ".pl-thr-handle", ".pl-over",
                "#view-game.immersive .pl-wrap"):
     assert marker in css, marker
-print("6. served assets ?v=407 + markers OK")
+print("6. served assets ?v=408 + markers OK")
 
 print("PHASE 209 OK (Island Plane Landing)")

@@ -4952,15 +4952,34 @@ registerGame({
     wrap.addEventListener("pointerdown", onWrapDown);
     // --- Three.js scene ---
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x8ED6F2);
-    scene.fog = new THREE.Fog(0x8ED6F2, 90, 260);
+    // Phase 408 Pack 3: HDRI-style sunset (procedural PMREM env
+    // + gradient sky dome + sun disc; no HDRI file shipped).
+    scene.background = new THREE.Color(0xF7B267);
+    scene.fog = new THREE.Fog(0xF2A65A, 90, 260);
     const camera = new THREE.PerspectiveCamera(62, 3 / 2, 0.1, 500);
     const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "low-power" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputEncoding = THREE.sRGBEncoding; if(globalThis.gfx393) gfx393.grade(renderer);
-    scene.add(new THREE.HemisphereLight(0xBFE3F2, 0x1E7A46, 0.95));
-    const sun = new THREE.DirectionalLight(0xFFF2CC, 0.9);
-    sun.position.set(60, 80, 40);
+    scene.add(new THREE.HemisphereLight(0xFFD9A0, 0x1E7A46, 0.95));
+    const sun = new THREE.DirectionalLight(0xFFB35C, 1.05);
+    sun.position.set(-90, 34, -60);
+    const sky408 = new THREE.Mesh(new THREE.SphereGeometry(420, 24, 12),
+      new THREE.MeshBasicMaterial({ side: THREE.BackSide,
+        map: (() => { const c = document.createElement("canvas");
+          c.width = 4; c.height = 256; const g = c.getContext("2d");
+          const gr = g.createLinearGradient(0, 0, 0, 256);
+          gr.addColorStop(0, "#2B4C7E"); gr.addColorStop(0.45, "#7FB2D9");
+          gr.addColorStop(0.72, "#F7B267"); gr.addColorStop(1, "#F4845F");
+          g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+          return new THREE.CanvasTexture(c); })() }));
+    scene.add(sky408);
+    const sunDisc408 = new THREE.Mesh(new THREE.CircleGeometry(26, 24),
+      new THREE.MeshBasicMaterial({ color: 0xFFE3A3, fog: false }));
+    sunDisc408.position.set(-300, 70, -210);
+    sunDisc408.lookAt(0, 20, 0);
+    scene.add(sunDisc408);
+    try { const env408 = gfx363Env(renderer, false);
+      if (env408) scene.environment = env408; } catch (e) {}
     scene.add(sun);
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(ISLAND_R, 48),
@@ -5157,6 +5176,7 @@ registerGame({
       gear407.push(strut);
     });
     let gear407v = 0, gear407x = 0;
+    let fps408 = 60, gov408 = false;
     const blur407 = document.createElement("div");
     blur407.className = "pl-blur407";
     wrap.appendChild(blur407);
@@ -5449,7 +5469,7 @@ registerGame({
             lastRating = lr.rating;
             lastLand = { off: Math.abs(pos.x), sink: Math.abs(vy), bonus: lr.bonus };
             if (lr.rating === "Perfect") plConfetti();
-            plThud(false); gear407v += Math.min(2.2, Math.abs(vy) * 0.45);
+            plThud(false); plTone(2400, 0.12, "sawtooth", 0.08, 0); gear407v += Math.min(2.2, Math.abs(vy) * 0.45);
             airborne = false; vy = 0; phase = "ROLLOUT";
           }
         }
@@ -5473,9 +5493,28 @@ registerGame({
       gear407.forEach((g) => { g.scale.y = 1 - gear407x * 1.6; });
       blur407.style.opacity = String(
         Math.max(0, Math.min(0.55, (speed - 24) / 40)));
-      camTarget.set(pos.x - fx * 11, 4.5 + y * 0.55, pos.z - fz * 11);
-      camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
+      // Phase 408 cinematic camera: speed FOV kick, low chase
+      // on landing, touchdown shake.
+      const camDist408 = phase === "LAND" || phase === "ROLLOUT" ? 13 : 11;
+      const camH408 = phase === "LAND" ? 3.2 : 4.5;
+      camTarget.set(pos.x - fx * camDist408, camH408 + y * 0.55,
+                    pos.z - fz * camDist408);
+      camera.position.lerp(camTarget, 1 - Math.pow(0.004, dt));
+      if (gear407x > 0.12) camera.position.y +=
+        (Math.random() - 0.5) * gear407x * 0.35;
       camera.lookAt(pos.x + fx * 8, 1 + y * 0.8, pos.z + fz * 8);
+      const fov408 = 62 + Math.max(0, Math.min(10, (speed - 26) * 0.45));
+      if (Math.abs(camera.fov - fov408) > 0.1) {
+        camera.fov += (fov408 - camera.fov) * Math.min(1, dt * 3);
+        camera.updateProjectionMatrix();
+      }
+      // Phase 408 mobile governor: drop pixel ratio if slow.
+      fps408 = fps408 * 0.95 + (1 / Math.max(dt, 0.001)) * 0.05;
+      if (fps408 < 38 && !gov408) {
+        gov408 = true;
+        renderer.setPixelRatio(1);
+        sun.castShadow = false;
+      }
       if (audio && !muted) {
         const eg = airborne ? 0.04 + throttle * 0.10 : throttle * 0.05;
         audio.engGain.gain.value = eg;
