@@ -80,20 +80,20 @@ BOB = H(702, "Bob", "bob298")
 
 
 # --- 1. Version pins ------------------------------------------------------
-assert HTML.count("?v=402") == 5, HTML.count("?v=402")
+assert HTML.count("?v=403") == 5, HTML.count("?v=403")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=402") == 19, JS.count("?v=402")
+assert JS.count("?v=403") == 20, JS.count("?v=403")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=402"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert _health_version() == 402, _health_version()
+assert _health_version() == 403, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 267, len(paths)
 assert len(_BACKUP_TABLES) == 76, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
-print("1. version ?v=402, routes 236, backup 69, health 357 OK")
+print("1. version ?v=403, routes 236, backup 69, health 357 OK")
 
 # --- 2. AdsGram gone from client render path ------------------------------
 for marker in ("initAds", "maybeShowAd", "sad.adsgram", "Adsgram",
@@ -146,7 +146,7 @@ print("4b. node harness fails on pre-298 files OK")
 
 # --- 5. Served assets ------------------------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=402") == 5
+assert html.count("?v=403") == 5
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 assert "maybeShowAd" not in served_js and "sad.adsgram" not in served_js
 print("5. served shell + app.js carry the removal OK")

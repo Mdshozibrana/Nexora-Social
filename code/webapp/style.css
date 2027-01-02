@@ -6723,3 +6723,67 @@ body { background: var(--c60); color: var(--c10); }
 #glassbar .gb-group-head378{font-size:14px!important}
 #glassbar .gb-group378 .gb-item,#glassbar .gb-group378 .gb-label{font-size:13px!important}
 #glassbar .gb-text399,#glassbar .gb-name399{font-size:13px!important}
+
+/* Phase 403 compact original slim sidebar pill (owner screenshot:
+   collapsed pill stretched long covering feed). Group bodies keep
+   an inline max-height when a group was left open; collapsed, every
+   non-head child is removed from layout so no empty height remains.
+   Open panel width/behaviour unchanged; pill stays draggable. */
+#glassbar:not(.open){width:48px!important;height:auto!important;
+  max-height:none!important;padding:6px 5px!important;
+  border-radius:999px!important;overflow:visible!important}
+#glassbar:not(.open)>:not(.gb-head){display:none!important}
+#glassbar:not(.open) .gb-head{flex-direction:column!important;
+  gap:6px!important;margin:0!important}
+#glassbar:not(.open) .gb-brand{display:none!important}
+#glassbar:not(.open) .gb-logo{width:36px!important;height:36px!important;
+  border-radius:12px!important;font-size:18px!important}
+#glassbar:not(.open) #gb-toggle{width:24px!important;height:24px!important;
+  font-size:15px!important}
+
+/* Phase 403 BOTIXA premium HUD/controls (visual rebuild). */
+.botixa-chip{background:linear-gradient(145deg,rgba(11,60,140,.94),rgba(18,49,94,.9))!important;
+  color:#FFF6E9!important;border:1.5px solid #7FC8F8!important;
+  box-shadow:0 4px 14px rgba(11,60,140,.35),inset 0 1px 0 rgba(255,255,255,.35);
+  font-size:13px!important;padding:7px 12px!important}
+.botixa-hpbar403{display:block;flex-basis:150px;height:12px;border-radius:999px;
+  background:rgba(11,60,140,.55);border:1.5px solid #7FC8F8;overflow:hidden}
+.botixa-hpbar403 i{display:block;height:100%;width:100%;border-radius:999px;
+  background:linear-gradient(90deg,#22C55E,#A3E635);transition:width .25s ease}
+.botixa-map403{position:absolute;top:64px;right:10px;width:86px;height:86px;
+  border-radius:50%;border:2.5px solid rgba(255,246,233,.9);z-index:3;
+  box-shadow:0 6px 18px rgba(11,60,140,.4);pointer-events:none}
+.botixa-cross{color:#FFF6E9!important;font-size:30px!important;
+  text-shadow:0 0 3px #0B3C8C,0 0 10px rgba(11,60,140,.8)!important}
+.botixa-joy{background:rgba(11,60,140,.28)!important;
+  border:2.5px solid rgba(255,246,233,.85)!important;
+  box-shadow:0 8px 22px rgba(11,60,140,.35),inset 0 0 0 6px rgba(127,200,248,.25)}
+.botixa-stick{background:linear-gradient(145deg,#7FC8F8,#0B3C8C)!important;
+  border:3px solid #FFF6E9!important;box-shadow:0 6px 16px rgba(11,60,140,.5)}
+html[data-theme] .botixa-fire,.botixa-fire{
+  background:radial-gradient(circle at 35% 30%,#FF8A7A,#E5484D 55%,#B3261E)!important;
+  color:#FFF6E9!important;border:4px solid rgba(255,246,233,.95)!important;
+  box-shadow:0 10px 26px rgba(179,38,30,.5),inset 0 2px 0 rgba(255,255,255,.5)}
+html[data-theme] .botixa-swap,.botixa-swap{
+  background:linear-gradient(145deg,#FFF6E9,#FFE3B8)!important;
+  color:#0B3C8C!important;border:2.5px solid #0B3C8C!important;
+  box-shadow:0 6px 16px rgba(11,60,140,.35)}
+.botixa-wrap{border:3px solid rgba(11,60,140,.35);
+  box-shadow:0 14px 36px rgba(11,60,140,.28)}
+.botixa-canvas{filter:saturate(1.18) contrast(1.08)}
+.botixa-compass403{position:absolute;top:98px;left:50%;transform:translateX(-50%);
+  width:190px;overflow:hidden;z-index:3;pointer-events:none;text-align:center;
+  color:#FFF6E9;font-size:11px;font-weight:900;letter-spacing:.14em;
+  text-shadow:0 1px 4px rgba(11,60,140,.9);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 25%,#000 75%,transparent)}
+.botixa-compass403 span{display:inline-block;white-space:nowrap}
+.botixa-feed403{position:absolute;top:118px;left:50%;transform:translate(-50%,-8px);
+  z-index:4;pointer-events:none;background:rgba(11,60,140,.88);color:#FFF6E9;
+  border:1.5px solid #7FC8F8;border-radius:999px;padding:7px 16px;font-weight:900;
+  font-size:13px;opacity:0;transition:all .25s ease}
+.botixa-feed403.show403{opacity:1;transform:translate(-50%,0)}
+.botixa-vignette403{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at center,transparent 52%,rgba(179,38,30,.55) 100%)}
+.botixa-cross.hit403{color:#E5484D!important;transform:translate(-50%,-50%) scale(1.45)}
+.botixa-cross{transition:transform .12s ease,color .12s ease}

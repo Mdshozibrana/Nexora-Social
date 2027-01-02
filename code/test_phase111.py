@@ -83,8 +83,8 @@ with TestClient(app) as c:
     assert "#app-scroll.sheet-open" in css, "Phase 108 lock gone"
     print("Phase 108/109/110 markers OK")
 
-    for asset in ("style.css?v=402", "app.js?v=402", "games.js?v=402"):
+    for asset in ("style.css?v=403", "app.js?v=403", "games.js?v=403"):
         assert asset in html, asset
-    print("asset version ?v=402 OK")
+    print("asset version ?v=403 OK")
 
 print("PHASE 111 OK")

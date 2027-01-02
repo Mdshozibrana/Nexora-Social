@@ -11,7 +11,7 @@ task-go class, chevron, role=button, keyboard handler, pressed
 state, 44px. Daily Journey Map rows already tap (279, tjmGo);
 audited, unchanged. Routes 235, backup 69, sprite 60, admin
 sections 25 unchanged.
-1. Versions ?v=402, routes 236, backup 69, health 357, ceiling.
+1. Versions ?v=403, routes 236, backup 69, health 357, ceiling.
 2. Markers: chGo destinations + affordance, neighbours intact.
 3. Server: /me/challenge returns the 8 task keys.
 4. Node harness positive + negative control on bdf0c7de.
@@ -90,23 +90,23 @@ ALICE = H(701, "Alice")
 MEMBER = ALICE
 
 
-# --- 1. Version pins: ?v=402, routes 236, backup 69, health 357. --------
-assert HTML.count("?v=402") == 5, HTML.count("?v=402")
+# --- 1. Version pins: ?v=403, routes 236, backup 69, health 357. --------
+assert HTML.count("?v=403") == 5, HTML.count("?v=403")
 assert ("?v=30" + "6") not in HTML
-assert JS.count("?v=402") == 19, JS.count("?v=402")
+assert JS.count("?v=403") == 20, JS.count("?v=403")
 assert ("?v=30" + "6") not in JS
-assert 'menu_url.rstrip("/") + "/?v=402"' in BOT
+assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
 assert ("/?v=30" + "6") not in BOT
-assert "games.js?v=402" in HTML
-assert "style.css?v=402" in HTML
-assert _health_version() == 402, _health_version()
+assert "games.js?v=403" in HTML
+assert "style.css?v=403" in HTML
+assert _health_version() == 403, _health_version()
 paths = {r.path for r in app.routes}
 assert len(paths) == 267, len(paths)
 assert len(_BACKUP_TABLES) == 76, len(_BACKUP_TABLES)
 assert _APP358 < 680000, _APP358
 assert HTML.count('<symbol id="ic-') == 60
 assert HTML.count('h3 class="admin-sec"') == 27
-print("1. version ?v=402, routes 236, backup 69, health 357, sprite 60, "
+print("1. version ?v=403, routes 236, backup 69, health 357, sprite 60, "
       "admin 25 OK")
 
 # --- 2. Markers: chGo destinations + affordance, neighbours intact. -----
@@ -180,7 +180,7 @@ print("4b. node harness fails on pre-296 files OK (reproduction proven)")
 
 # --- 5. Served assets carry the fix. --------------------------------------
 html = c.get("/webapp/").text
-assert html.count("?v=402") == 5, html.count("?v=402")
+assert html.count("?v=403") == 5, html.count("?v=403")
 assert ("?v=30" + "6") not in html
 served_js = c.get("/webapp/app.js").text + c.get("/webapp/admin.js").text + c.get("/webapp/admin.js").text
 assert "function chGo(t)" in served_js

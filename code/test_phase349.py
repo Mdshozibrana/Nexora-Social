@@ -42,11 +42,11 @@ assert r.status_code == 200, r.text
 
 
 # 1 version pins
-assert HTML.count("?v=402") == 5
+assert HTML.count("?v=403") == 5
 assert ("?v=34" + "7") not in HTML
-assert JS.count("?v=402") == 19, JS.count("?v=402")
-assert 'menu_url.rstrip("/") + "/?v=402"' in BOT
-assert _health_version() == 402
+assert JS.count("?v=403") == 20, JS.count("?v=403")
+assert 'menu_url.rstrip("/") + "/?v=403"' in BOT
+assert _health_version() == 403
 assert len({r.path for r in app.routes}) == 267
 assert len(_BACKUP_TABLES) == 76
 assert _APP358 < 680000, _APP358
@@ -77,7 +77,7 @@ assert "transcode_to_mp4" not in MAIN
 assert "could not be converted" not in MAIN
 assert '("sendDocument", "document"' in TG
 assert "S.error !== S.stageError" in WIZ
-assert 'loadVendor("wizard.js?v=402")' in JS
+assert 'loadVendor("wizard.js?v=403")' in JS
 print("3. no-conversion wiring OK")
 
 # 4 behaviour

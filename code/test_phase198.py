@@ -11,7 +11,7 @@ list order change. No backend/schema change.
 Checks: per-game icon SVG + scene markers + XML well-formedness,
 no old emoji icon anywhere in games.js, titles plain, list renders
 all 4 cards with the SVG icon, openGame renders icon + title in
-the head, version ?v=402 everywhere, CSS sizing rules present.
+the head, version ?v=403 everywhere, CSS sizing rules present.
 """
 import os
 import re
@@ -74,13 +74,13 @@ def test_icons_static():
 def test_version():
     html = open(os.path.join(ROOT, "webapp/index.html"),
                 encoding="utf-8").read()
-    assert html.count("?v=402") == 5, html.count("?v=402")
-    assert "app.js?v=402" in html and "games.js?v=402" in html
+    assert html.count("?v=403") == 5, html.count("?v=403")
+    assert "app.js?v=403" in html and "games.js?v=403" in html
     assert "?v=19" + "7" not in html, "stale ?v=197 in shell"
     bot = open(os.path.join(ROOT, "app/bot.py"), encoding="utf-8").read()
-    assert '/?v=402' in bot, "menu button URL not ?v=402"
+    assert '/?v=403' in bot, "menu button URL not ?v=403"
     assert "?v=19" + "7" not in bot, "stale ?v=197 in bot.py"
-    print("version ?v=402 OK")
+    print("version ?v=403 OK")
 
 
 def test_css():
@@ -184,7 +184,7 @@ def main():
     test_version()
     test_css()
     test_node_harness()
-    print("phase198 OK: 4 clear SVG icons, grid + head render, ?v=402")
+    print("phase198 OK: 4 clear SVG icons, grid + head render, ?v=403")
 
 
 if __name__ == "__main__":
