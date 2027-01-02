@@ -57,9 +57,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member377")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=411") == 5 and ("?v=37" + "6") not in HTML
-assert JS.count("?v=411") == 19
-assert _health_version() == 411
+assert HTML.count("?v=412") == 5 and ("?v=37" + "6") not in HTML
+assert JS.count("?v=412") == 20
+assert _health_version() == 412
 assert len({r.path for r in app.routes}) == 260
 assert "tiles.openfreemap.org/styles/bright" in JS
 assert "OpenFreeMap" in JS and "OpenMapTiles" in JS

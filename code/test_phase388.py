@@ -57,9 +57,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member388")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=411") == 5 and ("?v=38" + "7") not in HTML
-assert JS.count("?v=411") == 19
-assert _health_version() == 411
+assert HTML.count("?v=412") == 5 and ("?v=38" + "7") not in HTML
+assert JS.count("?v=412") == 20
+assert _health_version() == 412
 assert len({r.path for r in app.routes}) == 260
 assert "Phase 388 toggle squash" in CSS
 print("ALL PHASE 388 TESTS PASS")

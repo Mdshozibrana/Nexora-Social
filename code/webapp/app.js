@@ -57,14 +57,14 @@ function loadVendorCSS(href) {
   return p;
 }
 // Phase 308: Three.js + games.js load lazily, not at boot.
-loadVendor("pack395.js?v=411");
+loadVendor("pack395.js?v=412");
 let _gamesAssetsP = null;
 // Phase 309: Three.js loads promptly for the mascot alone.
 let _threeP = null;
 function ensureThree() {
   if (_threeP) return _threeP;
   _threeP = (async () => {
-    const ok = await loadVendor("vendor/three/three.min.js?v=411");
+    const ok = await loadVendor("vendor/three/three.min.js?v=412");
     if (ok && !mascotTickFn
         && typeof mascotInit3D === "function") mascotInit3D();
     if (!ok) _threeP = null;  // allow a retry
@@ -76,7 +76,7 @@ function ensureGamesAssets() {
   if (_gamesAssetsP) return _gamesAssetsP;
   _gamesAssetsP = (async () => {
     await ensureThree();
-    const okGames = await loadVendor("games.js?v=411");
+    const okGames = await loadVendor("games.js?v=412");
     if (!okGames) _gamesAssetsP = null;  // allow a retry tap
     return okGames;
   })();
@@ -101,7 +101,7 @@ async function openGamesLazy() {
 }
 // Phase 359: Creator Analytics lazy module.
 async function openAnalyticsLazy() {
-  const ok = await loadVendor("analytics.js?v=411");
+  const ok = await loadVendor("analytics.js?v=412");
   if (ok && window.openCreatorAnalytics)
     window.openCreatorAnalytics();
   else setStatus("Analytics could not load — tap again.");
@@ -925,11 +925,11 @@ function nbEnsureMap() {
   nbInitPromise = (async () => {
     try {
       await Promise.all([
-        loadVendor("vendor/leaflet/leaflet.js?v=411"),
-        loadVendorCSS("vendor/leaflet/leaflet.css?v=411"),
-        loadVendor("vendor/maplibre/maplibre-gl.js?v=411"),
-        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=411")]);
-await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=411");
+        loadVendor("vendor/leaflet/leaflet.js?v=412"),
+        loadVendorCSS("vendor/leaflet/leaflet.css?v=412"),
+        loadVendor("vendor/maplibre/maplibre-gl.js?v=412"),
+        loadVendorCSS("vendor/maplibre/maplibre-gl.css?v=412")]);
+await loadVendor("vendor/maplibre/leaflet-maplibre-gl.js?v=412");
       if (typeof L === "undefined") {
         nbSetStatus("The map is still loading — reopen Nearby in a moment.");
         return false;
@@ -1070,8 +1070,8 @@ async function nbSVOpen(lat, lon, label) {
   nbSVShowNote("Looking for a street-level photo…");
   // Phase 214: MapillaryJS loads on demand, in parallel with
   const svLib = Promise.all([
-    loadVendor("vendor/mapillary/mapillary.js?v=411"),
-    loadVendorCSS("vendor/mapillary/mapillary.css?v=411")]);
+    loadVendor("vendor/mapillary/mapillary.js?v=412"),
+    loadVendorCSS("vendor/mapillary/mapillary.css?v=412")]);
   const img = await nbSVLookup(lat, lon);
   if (img && img.auth) {
     nbSVShowNote("Couldn't load Street View — access was refused. "
@@ -9638,7 +9638,7 @@ async function downloadQr(btn, qrUrl) {
 }
 // Phase 346: Daily Challenge + Invite (lazy daily.js).
 async function _daily346() {
-  const ok = await loadVendor("daily.js?v=411");
+  const ok = await loadVendor("daily.js?v=412");
   return ok && window.nxDaily346 ? window.nxDaily346 : null;
 }
 async function loadDaily346() {
@@ -10113,7 +10113,7 @@ function paintAttach() {
 }
 // Phase 344: Photo Studio (lazy studio.js, ceiling-safe).
 async function openStudio(after) {
-  const ok = await loadVendor("studio.js?v=411");
+  const ok = await loadVendor("studio.js?v=412");
   if (!ok || !window.openPhotoStudio)
     return composerStatus("Photo Studio could not load — tap Edit to retry.");
   window.openPhotoStudio(composerFile, (f) => {
@@ -10128,10 +10128,19 @@ async function openStudio(after) {
 // keeps the old one-tap Post flow.
 async function openWizard348() {
   if (!composerFiles.length) return;
-  if (await loadVendor("wizard.js?v=411") && window.nxWizard348)
+  if (await loadVendor("wizard.js?v=412") && window.nxWizard348)
     window.nxWizard348.open();
   else composerStatus("Attached ✓ — now tap Post.");
 }
+// Phase 412: Product Card (lazy product.js, ceiling-safe) —
+// upload a product photo, background auto-removes on-device,
+// premium 3D-style card, download/share.
+$("product-card412").onclick = async () => {
+  const ok = await loadVendor("product.js?v=412");
+  if (!ok || !window.openProductCard412)
+    return setStatus("Product Card could not load — tap again.");
+  window.openProductCard412();
+};
 $("composer-media").onclick = () => $("composer-file").click();
 $("composer-file").onchange = () => {
   // Phase 171: multi-pick — up to 10 photos in one album. A video
@@ -12141,7 +12150,7 @@ function relTime(iso) {
 // act-as entry points, composer switch) stay below in app.js.
 let _admin358 = null;
 function _ensureAdmin358() {
-  if (!_admin358) _admin358 = loadVendor("admin.js?v=411")
+  if (!_admin358) _admin358 = loadVendor("admin.js?v=412")
     .then(ok => { if (!ok) _admin358 = null; return ok; });
   return _admin358;
 }
@@ -13039,6 +13048,7 @@ async function loadPeople() {
 }
 // --- chat thread --
 let chatWith = null;
+let chatPeer412 = null; // Phase 412: peer user for bubble avatars
 // Phase 183 (audit L12): the oldest id on the loaded thread
 // page, or null when the whole history is loaded.
 let threadCursor = null;
@@ -13050,6 +13060,7 @@ function stopChatPoll() {
 }
 async function openChat(uid) {
   chatWith = uid;
+  chatPeer412 = null;
   showView("chat");
   $("chat-thread").innerHTML = "";
   await loadThread(true);
@@ -13072,6 +13083,22 @@ document.addEventListener("pointerdown", e => {
   if (!e.target.closest ||
       !e.target.closest(".bubble")) closeBubblePopups411();
 }, true);
+// Phase 412 (owner): the profile picture beside a message
+// opens that person's profile. Inner avatar is pointer-
+// events:none (CSS) so its photo-viewer tap never fires.
+function chatAvatar412(user) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "msg-avatar412";
+  btn.title = "Open profile";
+  btn.setAttribute("aria-label",
+    "Open " + (user.first_name || "member") + " profile");
+  btn.appendChild(avatarEl(user.first_name, user.telegram_id,
+                           false, user.photo_file_id));
+  btn.onclick = e => { e.stopPropagation();
+    openProfile(user.telegram_id); };
+  return btn;
+}
 function buildChatBubble(m) {
       const b = document.createElement("div");
       b.className = "bubble " + (m.mine ? "mine" : "theirs");
@@ -13210,7 +13237,8 @@ function buildChatBubble(m) {
         b.appendChild(menu);
         // Hold (long-press) to react. Emoji size scales with
         // the bubble: small message -> small emoji, big
-        // message -> bigger emoji (clamped 20-34px).
+        // message -> bigger emoji (clamped 14-24px; owner
+        // said 20-34px was too big, Phase 412).
         let holdTimer = null, holdFired = false, sx = 0, sy = 0;
         const cancelHold = () => {
           if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
@@ -13223,8 +13251,8 @@ function buildChatBubble(m) {
           holdTimer = setTimeout(() => {
             holdFired = true;
             const w = b.offsetWidth || 160;
-            const px = Math.max(20, Math.min(34,
-              Math.round(16 + w / 14)));
+            const px = Math.max(14, Math.min(24,
+              Math.round(11 + w / 20)));
             pk.querySelectorAll("button").forEach(eb => {
               eb.style.cssText = "font-size:" + px +
                 "px;padding:" + Math.round(px / 5) + "px " +
@@ -13258,7 +13286,16 @@ function buildChatBubble(m) {
         (m.edited ? " · edited" : "") +
         (m.mine && m.read ? " · seen" : "");
       b.appendChild(t);
-      return b;
+      // Phase 412: avatar beside every message (theirs on
+      // the left, mine on the right), tap -> profile.
+      const row = document.createElement("div");
+      row.className = "msg-row412 " + (m.mine ? "mine" : "theirs");
+      const who412 = m.mine
+        ? (me || { first_name: "Me", telegram_id: chatWith })
+        : (chatPeer412 ||
+           { first_name: "?", telegram_id: chatWith });
+      row.append(chatAvatar412(who412), b);
+      return row;
 }
 async function loadThread(scroll) {
   if (!chatWith) return;
@@ -13281,6 +13318,18 @@ async function loadThread(scroll) {
     av.innerHTML = "";
     av.appendChild(avatarEl(r.user.first_name, r.user.telegram_id,
                             false, r.user.photo_file_id));
+    // Phase 412 (owner): chat header name + photo are
+    // clickable and open that user's profile.
+    chatPeer412 = r.user;
+    const goProfile412 = () => openProfile(r.user.telegram_id);
+    [ct, av].forEach(el => {
+      el.classList.add("chat-profile-link412");
+      el.title = "Open profile";
+      el.setAttribute("role", "button");
+      el.setAttribute("aria-label",
+        "Open " + (r.user.first_name || "member") + " profile");
+      el.onclick = goProfile412;
+    });
     const box = $("chat-thread");
     box.innerHTML = "";
     if (threadCursor) {
@@ -13596,7 +13645,7 @@ async function toggleVoiceRec() {
   }, 1000);
 }
 async function previewVoice351(chunks, mime, secs) { // 351
-  if (await loadVendor("voice.js?v=411") && window.nxVoice351)
+  if (await loadVendor("voice.js?v=412") && window.nxVoice351)
     window.nxVoice351.preview(chunks, mime, secs);
   else sendVoiceNote(chunks, mime, secs);
 }
@@ -14779,8 +14828,8 @@ if("serviceWorker" in navigator){
   navigator.serviceWorker.addEventListener("controllerchange",()=>{
     if(hadCtrl410&&!reloaded410){reloaded410=true;location.reload();}
   });
-  navigator.serviceWorker.register("sw.js?v=411",{updateViaCache:"none"})
+  navigator.serviceWorker.register("sw.js?v=412",{updateViaCache:"none"})
     .then(r=>r.update()).catch(()=>{});
 }
-setTimeout(()=>{loadVendor("sidebar375.js?v=411").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=411");},900);
+setTimeout(()=>{loadVendor("sidebar375.js?v=412").then(()=>window.groupSidebar378&&groupSidebar378());loadVendor("fb376.js?v=412");},900);
 function esc375(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}

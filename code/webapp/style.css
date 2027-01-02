@@ -6739,3 +6739,23 @@ body { background: var(--c60); color: var(--c10); }
 .bubble.mine .react-picker411{right:0}
 .react-picker411 button{border:0;background:transparent;cursor:pointer;line-height:1.15;border-radius:999px}
 .react-picker411 button:active{background:#EAF4FD;transform:scale(1.18)}
+
+/* Phase 412 DM profile links (owner): avatar beside every
+   message (theirs left, mine right) + inbox header name and
+   photo, all tap -> profile. Inner avatar never takes the
+   tap itself, so the photo viewer cannot steal it. */
+.msg-row412{display:flex;gap:6px;align-items:flex-end;max-width:88%}
+.msg-row412.theirs{align-self:flex-start}
+.msg-row412.mine{align-self:flex-end;flex-direction:row-reverse}
+#view-chat .msg-row412 .bubble{max-width:calc(100% - 38px);align-self:auto}
+.msg-avatar412{flex:none;width:32px;height:32px;padding:0;border:0;background:transparent;border-radius:50%;cursor:pointer}
+.msg-avatar412>*{pointer-events:none;width:32px;height:32px;font-size:12px;object-fit:cover;border-radius:50%}
+.msg-avatar412:active{opacity:.75}
+.chat-profile-link412{cursor:pointer}
+#chat-avatar.chat-profile-link412>*{pointer-events:none}
+.chat-profile-link412:active{opacity:.75}
+/* Phase 412 Product Card panel scrolls on small phones */
+.nxpc412 .nxst-stage{min-height:220px}
+.nxpc-panel412{overflow-y:auto}
+.nxpc-panel412 .nxst-row{margin-bottom:10px}
+#product-card412{margin-top:10px;min-height:44px}

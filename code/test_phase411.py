@@ -61,9 +61,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(800, "Member", "member408")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=411") == 5
-assert JS.count("?v=411") == 19
-assert _health_version() == 411
+assert HTML.count("?v=412") == 5
+assert JS.count("?v=412") == 20
+assert _health_version() == 412
 assert len({r.path for r in app.routes}) == 260
 assert len(_BACKUP_TABLES) == 74
 for go in ("feed","videos","designs","games","tasks","leaderboard","profile"):
@@ -175,29 +175,29 @@ assert ("?v=40"+"8") not in HTML
 print("ALL PHASE 411 TESTS PASS")
 # Phase 410 service-worker cache-bust fix
 SW410=open(os.path.join(ROOT,"code/webapp/sw.js")).read()
-assert 'const V = "nexora-v411"' in SW410
-assert '"app.js?v=411"' in SW410 and '"style.css?v=411"' in SW410
+assert 'const V = "nexora-v412"' in SW410
+assert '"app.js?v=412"' in SW410 and '"style.css?v=412"' in SW410
 assert "nexora-v400" not in SW410  # negative control: frozen v400 cache gone
 assert 'fetch(r, { cache: "no-cache" })' in SW410  # shell network-first
 assert 'c.put("index.html", copy)' in SW410  # plain key, not navigate request
 assert "c.navigate(c.url)" in SW410  # old shell windows reload on activate
 assert "skipWaiting" in SW410 and "clients.claim" in SW410
-assert 'register("sw.js?v=411",{updateViaCache:"none"})' in JS
+assert 'register("sw.js?v=412",{updateViaCache:"none"})' in JS
 assert "controllerchange" in JS and "hadCtrl410" in JS
 assert "sw410" in JS  # diagnostics line
-r=c.get("/webapp/sw.js?v=411"); assert r.status_code==200, r.status_code
+r=c.get("/webapp/sw.js?v=412"); assert r.status_code==200, r.status_code
 assert r.headers.get("cache-control")=="no-cache", r.headers.get("cache-control")
-assert "nexora-v411" in r.text
-r=c.get("/webapp/app.js?v=411"); assert r.status_code==200
+assert "nexora-v412" in r.text
+r=c.get("/webapp/app.js?v=412"); assert r.status_code==200
 assert "immutable" in r.headers.get("cache-control","")  # versioned assets still hard-cache
-r=c.get("/webapp/"); assert r.status_code==200 and "?v=411" in r.text
+r=c.get("/webapp/"); assert r.status_code==200 and "?v=412" in r.text
 assert r.headers.get("cache-control")=="no-cache"
 # Phase 411 DM hold-react + 3-dot menu (owner redesign)
 JS411=open(os.path.join(ROOT,"code/webapp/app.js")).read()
 CSS411=open(os.path.join(ROOT,"code/webapp/style.css")).read()
 for _n in ("bubble-dots411","bubble-menu411","react-picker411",
            "closeBubblePopups411","pointerdown","450",
-           "16 + w / 14","Math.min(34","Math.max(20"):
+           "11 + w / 20","Math.min(24","Math.max(14"):
     assert _n in JS411, _n
 assert "bubble-actions" not in JS411  # negative: visible pills gone
 assert "bubble-actions" not in CSS411

@@ -180,18 +180,18 @@ with TestClient(app) as c:
     print("neighbours OK (composer, sidebar, mascot, startapp)")
 
     # 7. Version + routes + backup.
-    assert HTML.count("?v=411") == 5, HTML.count("?v=411")
+    assert HTML.count("?v=412") == 5, HTML.count("?v=412")
     assert "?v=16" + "8" not in HTML
-    assert "app.js?v=411" in HTML and "style.css?v=411" in HTML
-    assert 'menu_url.rstrip("/") + "/?v=411"' in BOT
+    assert "app.js?v=412" in HTML and "style.css?v=412" in HTML
+    assert 'menu_url.rstrip("/") + "/?v=412"' in BOT
     paths = {rt.path for rt in app.routes}
     assert len(paths) == 260, len(paths)
     assert "/inbox-posts" not in paths and "/posts" in paths, paths
     h = c.get("/admin/health", headers=ADMIN).json()
-    assert h["version"] == 411, h
+    assert h["version"] == 412, h
     r = c.get("/admin/backup", headers=ADMIN)
     assert r.status_code == 200, r.text
     assert len(r.json()["tables"]) == 74, len(r.json()["tables"])
-    print("version + routes + backup OK (174 routes, 48 tables, ?v=411)")
+    print("version + routes + backup OK (174 routes, 48 tables, ?v=412)")
 
 print("PHASE 169 OK")
