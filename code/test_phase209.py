@@ -129,17 +129,17 @@ assert "14 games" not in MAIN, "stale 14-games in Nexa knowledge"
 print("3. mascot + Nexa know 5 games OK")
 
 # --- 4. Version pins + routes + backup + health. ----------------------
-assert HTML.count("?v=404") == 5, HTML.count("?v=404")
+assert HTML.count("?v=405") == 5, HTML.count("?v=405")
 assert "?v=20" + "8" not in HTML
-assert "app.js?v=404" in HTML and "games.js?v=404" in HTML
-assert "style.css?v=404" in HTML
-assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
+assert "app.js?v=405" in HTML and "games.js?v=405" in HTML
+assert "style.css?v=405" in HTML
+assert 'menu_url.rstrip("/") + "/?v=405"' in BOT
 assert ("/?v=20" + "8") not in BOT
 paths = {rt.path for rt in app.routes}
 assert len(paths) == 259, len(paths)
 assert len(_BACKUP_TABLES) == 74, len(_BACKUP_TABLES)
-assert _health_version() == 404, _health_version()
-print("4. version ?v=404, routes 191, backup 55, health 209 OK")
+assert _health_version() == 405, _health_version()
+print("4. version ?v=405, routes 191, backup 55, health 209 OK")
 
 HARNESS_PRELUDE = r'''
 "use strict";
@@ -269,7 +269,7 @@ let THREE = {
     return r;
   },
   HemisphereLight: function () { return mkNode(); },
-  DirectionalLight: function () { return mkNode(); },
+  DirectionalLight: function () { const n=mkNode(); n.shadow={mapSize:{set(){}}}; return n; },
   Mesh: function (geo, mat) { const m = mkNode(); m.geometry = geo; m.material = mat; created.meshes.push(m); return m; },
   Group: function () { return mkNode(); },
   BoxGeometry: function (...a) { return mkGeo("box", a); },
@@ -287,6 +287,7 @@ let THREE = {
   Points: function (geo, mat) { const m = mkNode(); m.geometry = geo; m.material = mat; return m; },
   MeshLambertMaterial: function (p) { return mkMat("lambert", p); },
   MeshStandardMaterial: function (p) { return mkMat("standard", p); },
+  MeshBasicMaterial: function (p) { return mkMat("basic", p); },
   CanvasTexture: function (cv) { const t = { canvas: cv, encoding: null, disposed: false, dispose() { t.disposed = true; } }; created.textures.push(t); return t; },
   Vector3: function (x, y, z) { return mkVec3(x, y, z); },
 };
@@ -444,10 +445,10 @@ _run_node_harness()
 
 # --- 6. Served assets: version + markers + neighbours. ----------------
 html = c.get("/webapp/").text
-assert html.count("?v=404") == 5, html.count("?v=404")
+assert html.count("?v=405") == 5, html.count("?v=405")
 assert "?v=20" + "8" not in html
-assert "app.js?v=404" in html and "games.js?v=404" in html
-assert "style.css?v=404" in html and "three.min.js?v=404" in html
+assert "app.js?v=405" in html and "games.js?v=405" in html
+assert "style.css?v=405" in html and "three.min.js?v=405" in html
 served_games = c.get("/webapp/games.js").text
 for marker in ("plane-landing", "Island Plane Landing", "pl-yoke",
                "pl-throttle", "pl-map", "pl-speed", "pl-phase",
@@ -461,6 +462,6 @@ for marker in ("Phase 209 — Island Plane Landing", ".pl-wrap",
                ".pl-yoke", ".pl-thr-handle", ".pl-over",
                "#view-game.immersive .pl-wrap"):
     assert marker in css, marker
-print("6. served assets ?v=404 + markers OK")
+print("6. served assets ?v=405 + markers OK")
 
 print("PHASE 209 OK (Island Plane Landing)")

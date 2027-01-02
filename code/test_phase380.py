@@ -57,9 +57,9 @@ def H(uid, name, username=None, auth_date=None):
 USER = H(780, "Member", "member380")
 r = c.post("/auth", headers=USER, json={"initData": USER["X-Init-Data"]})
 assert r.status_code == 200, r.text
-assert HTML.count("?v=404") == 5 and ("?v=37" + "9") not in HTML
-assert JS.count("?v=404") == 19
-assert _health_version() == 404
+assert HTML.count("?v=405") == 5 and ("?v=37" + "9") not in HTML
+assert JS.count("?v=405") == 19
+assert _health_version() == 405
 assert len({r.path for r in app.routes}) == 259
 assert "ambient380" in CSS and "127,200,248" in CSS
 assert "prefers-reduced-motion" in CSS

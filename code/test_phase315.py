@@ -42,11 +42,11 @@ for h in (A, B):
     assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=404") == 5
+assert HTML.count("?v=405") == 5
 assert ("?v=31" + "4") not in HTML
-assert JS.count("?v=404") == 19, JS.count("?v=404")
-assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
-assert _health_version() == 404
+assert JS.count("?v=405") == 19, JS.count("?v=405")
+assert 'menu_url.rstrip("/") + "/?v=405"' in BOT
+assert _health_version() == 405
 assert len({r.path for r in app.routes}) == 259
 assert len(_BACKUP_TABLES) == 74
 assert _APP358 < 680000
@@ -84,7 +84,7 @@ assert ups[last]["reactions"], ups
 print("2. chat delta + tail updates OK")
 
 # 3 cache headers
-r = c.get("/webapp/app.js?v=404")
+r = c.get("/webapp/app.js?v=405")
 assert "immutable" in r.headers.get("cache-control", ""), r.headers
 r = c.get("/webapp/app.js")
 assert r.headers.get("cache-control") == "no-cache", r.headers

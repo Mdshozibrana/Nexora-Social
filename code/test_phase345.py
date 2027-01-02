@@ -41,11 +41,11 @@ r = c.post("/auth", headers=ADMIN, json={"initData": ADMIN["X-Init-Data"]})
 assert r.status_code == 200, r.text
 
 # 1 version pins
-assert HTML.count("?v=404") == 5
+assert HTML.count("?v=405") == 5
 assert ("?v=34" + "2") not in HTML
-assert JS.count("?v=404") == 19, JS.count("?v=404")
-assert 'menu_url.rstrip("/") + "/?v=404"' in BOT
-assert _health_version() == 404
+assert JS.count("?v=405") == 19, JS.count("?v=405")
+assert 'menu_url.rstrip("/") + "/?v=405"' in BOT
+assert _health_version() == 405
 assert len({r.path for r in app.routes}) == 259
 assert len(_BACKUP_TABLES) == 74
 assert _APP358 < 680000, _APP358

@@ -5086,6 +5086,47 @@ registerGame({
       wh.rotation.z = Math.PI / 2;
     });
     scene.add(jet);
+    // Phase 405 Pack 1 (plane only): normal-mapped wet runway,
+    // contact shadow, nav lights. Honest browser equivalents.
+    const wet405 = new THREE.Mesh(
+      new THREE.PlaneGeometry(RW.half * 2 + 1.2, RW.z1 - RW.z0),
+      new THREE.MeshStandardMaterial({ color: 0x2B3138,
+        roughness: 0.14, metalness: 0.25, transparent: true,
+        opacity: 0.55, envMapIntensity: 1.4,
+        normalMap: globalThis.gfx393 ? gfx393.normal(256, 405) : null,
+        roughnessMap: globalThis.gfx393 ? gfx393.rough(256, 406) : null }));
+    wet405.rotation.x = -Math.PI / 2;
+    wet405.position.y = 0.03;
+    wet405.receiveShadow = true;
+    scene.add(wet405);
+    // wet reflection streaks under runway edge lights
+    const streak405 = new THREE.MeshBasicMaterial({ color: 0xFDE68A,
+      transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending,
+      depthWrite: false });
+    for (let z = -80; z <= 80; z += 20) for (const sx of [-6.5, 6.5]) {
+      const st = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 5), streak405);
+      st.rotation.x = -Math.PI / 2; st.position.set(sx, 0.05, z + 2);
+      scene.add(st);
+    }
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    jet.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    ground.receiveShadow = true;
+    const blob405 = new THREE.Mesh(new THREE.CircleGeometry(3.4, 24),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true,
+        opacity: 0.34, depthWrite: false }));
+    blob405.rotation.x = -Math.PI / 2; blob405.position.y = 0.06;
+    scene.add(blob405);
+    const nav405 = {};
+    [["left", 0xEF4444, -3.85, 0.85, 0.4], ["right", 0x22C55E, 3.85, 0.85, 0.4],
+     ["tail", 0xFFFFFF, 0, 1.15, -3.55]].forEach(([k, c, x, yy, z]) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6),
+        new THREE.MeshBasicMaterial({ color: c }));
+      m.position.set(x, yy, z); jet.add(m); nav405[k] = m;
+    });
+    const beacon405 = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xEF4444 }));
+    beacon405.position.set(0, 1.62, -0.4); jet.add(beacon405);
     // --- the five golden rings (Phase 228: two bob, one smaller) ---
     const ringMeshes = RINGS.map((r) => {
       const mat = new THREE.MeshLambertMaterial({ color: 0xF59E0B, emissive: 0x7A4A00 });
@@ -5381,6 +5422,13 @@ registerGame({
       jet.rotation.y = heading;
       jet.rotation.z = steerVis * 0.45;
       jet.rotation.x = -vy * 0.02;
+      blob405.position.x = pos.x; blob405.position.z = pos.z;
+      const bs405 = Math.max(0.35, 1 - y / 55);
+      blob405.scale.set(bs405, bs405, 1);
+      blob405.material.opacity = 0.34 * bs405;
+      const strobe405 = (performance.now() % 1200) < 90;
+      nav405.tail.visible = strobe405;
+      beacon405.visible = (performance.now() % 1000) < 500;
       camTarget.set(pos.x - fx * 11, 4.5 + y * 0.55, pos.z - fz * 11);
       camera.position.lerp(camTarget, 1 - Math.pow(0.001, dt));
       camera.lookAt(pos.x + fx * 8, 1 + y * 0.8, pos.z + fz * 8);
